@@ -549,6 +549,41 @@ class MessageProcessorTest {
         assertTrue(effects.calls.contains("heard:$senderDevice"))
     }
 
+    /** A message drained behind a receiving open is asked about before it is routed — always
+     * after a launch — and was read by nobody: the question reached this executor and only a debug
+     * line (todo 324; iOS #559). Mutation that reddens it: put `CheckAckInDb` back among the
+     * actions only logged. */
+    @Test
+    fun `a question about a drained message is answered and the message read`() = runBlocking {
+        val effects = RecordingEffects().apply { ackedInDb = false }
+        held.hold(incoming(id = "m2"))
+        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted(senderDevice, "m2", byteArrayOf(1)))))
+
+        CfeTimerBridge(gateway, effects, held, sessionManager).execute(listOf(CfeAction.CheckAckInDb("m2")))
+
+        val asked = gateway.events.single() as CfeIncomingEvent.AckDbResult
+        assertEquals("m2", asked.messageId)
+        assertEquals(false, asked.isProcessed)
+        assertTrue(effects.calls.any { it.startsWith("onDecrypted:") && it.endsWith(":m2") })
+        assertTrue("the core answered for it", !held.isHeld("m2"))
+    }
+
+    /** The core is told what this app knows, and a message it confirms as handled is released, so
+     * its redelivery does not wait for a drain that already happened. Mutation that reddens it:
+     * answer `isProcessed = false` always, or drop the `held.take` on `DuplicateDropped`. */
+    @Test
+    fun `a drained message handled before is answered as such and released`() = runBlocking {
+        val effects = RecordingEffects().apply { ackedInDb = true }
+        held.hold(incoming(id = "m3"))
+        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.DuplicateDropped("m3"))))
+
+        CfeTimerBridge(gateway, effects, held, sessionManager).execute(listOf(CfeAction.CheckAckInDb("m3")))
+
+        assertEquals(true, (gateway.events.single() as CfeIncomingEvent.AckDbResult).isProcessed)
+        assertTrue(effects.calls.none { it.startsWith("onDecrypted:") })
+        assertTrue("released, not left waiting", !held.isHeld("m3"))
+    }
+
     /** An init opened by the core comes back as an ordinary decrypt; its plaintext is a nonce,
      * not a message. Mutation that reddens it: drop the SESSION_RESET_INIT arm of
      * `deliverDecrypted` — the nonce becomes a `$<uuid>` bubble, as it did on the stand. */

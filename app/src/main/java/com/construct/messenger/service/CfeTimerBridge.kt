@@ -198,7 +198,16 @@ class CfeTimerBridge @Inject constructor(
                     held.take(action.messageId)
                     effects.onControlFrame(action.contactId, action.messageId, action.contentType.toInt(), action.body)
                 }
-                is CfeAction.DuplicateDropped -> effects.markProcessed(action.messageId, "")
+                // A message drained behind a receiving open, asked about before it is routed —
+                // always after a launch, when the core remembers no processed id. Answered as the
+                // live path answers its own (MessageProcessor), and the core's decision carried
+                // out. Until 2026-11-30 this was a debug line, and the message was read by nobody
+                // (todo 324; iOS #559).
+                is CfeAction.CheckAckInDb -> answerAckCheck(action.messageId)
+                is CfeAction.DuplicateDropped -> {
+                    held.take(action.messageId)
+                    effects.markProcessed(action.messageId, "")
+                }
                 is CfeAction.MalformedDropped -> effects.markProcessed(action.messageId, "")
                 is CfeAction.MarkMessageDelivered -> effects.markDelivered(action.messageId)
                 is CfeAction.NotifyNewMessage -> effects.notifyNewMessage(action.chatId, action.preview)
@@ -208,7 +217,6 @@ class CfeTimerBridge @Inject constructor(
                 -> Log.i(TAG, "CFE deferred action ${action::class.simpleName}")
                 // Granted in answer to a message, which is where it is acted on; no alarm pays it.
                 is CfeAction.OpenReceiving,
-                is CfeAction.CheckAckInDb,
                 is CfeAction.SendEncryptedMessage,
                 -> Log.d(TAG, "CFE routing action on timer path: ${action::class.simpleName}")
                 is CfeAction.OpenSession -> answerOpenSession(action.contactId)
@@ -221,6 +229,30 @@ class CfeTimerBridge @Inject constructor(
                 is CfeAction.SessionOpenedAtRisk -> sessionManager.openedAtRisk(action.contactId)
             }
         }
+    }
+
+    /**
+     * The core's question about a drained message, answered from this app's record; its follow-up
+     * is carried out here. An empty follow-up is a verdict read by our answer, as on the live
+     * path: handled before (released), or no decision (held for the redelivery, and said).
+     */
+    private suspend fun answerAckCheck(messageId: String) {
+        val processed = effects.isAckedInDb(messageId)
+        val followup = runCatching {
+            eventMutex.withLock { orchestrator.handleEvent(CfeIncomingEvent.AckDbResult(messageId, processed)) }
+        }.getOrElse {
+            Log.e(TAG, "ackDbResult for drained ${messageId.take(8)}… failed — held for redelivery", it)
+            return
+        }
+        if (followup.isEmpty()) {
+            if (processed) {
+                held.take(messageId)
+            } else {
+                Log.e(TAG, "no decision for drained ${messageId.take(8)}… after the ACK question — held for redelivery")
+            }
+            return
+        }
+        execute(followup)
     }
 
     private companion object {
