@@ -167,6 +167,7 @@ class ExoVideoNoteEngine @Inject constructor(
                     if (state == Player.STATE_ENDED) onEnd()
                 }
             })
+            VideoPlaybackLog.attach(this, "note", key.messageId)
             prepare()
             playWhenReady = true
         }

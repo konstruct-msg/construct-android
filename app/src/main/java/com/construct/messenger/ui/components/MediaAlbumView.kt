@@ -385,10 +385,13 @@ private fun VideoPage(item: MediaItem, active: Boolean, load: suspend (MediaItem
             try {
                 bytes = load(item)
             } catch (e: MediaUnavailable) {
+                com.construct.messenger.diagnostics.Log.i("VideoPlayback", "viewer ${item.mediaId.take(8)}: unavailable")
                 failure = unavailable
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // Said in the log: "failed to load" on screen told nothing of why.
+                com.construct.messenger.diagnostics.Log.w("VideoPlayback", "viewer ${item.mediaId.take(8)}: not loaded", e)
                 failure = failed
             } finally {
                 loading = false
@@ -426,6 +429,7 @@ private fun VideoPage(item: MediaItem, active: Boolean, load: suspend (MediaItem
                 androidx.media3.datasource.ByteArrayDataSource(data)
             }.createMediaSource(androidx.media3.common.MediaItem.fromUri("data://${item.mediaId}"))
             setMediaSource(source)
+            com.construct.messenger.media.VideoPlaybackLog.attach(this, "viewer", item.mediaId)
             prepare()
             playWhenReady = true
         }
