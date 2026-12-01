@@ -24,7 +24,6 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.DevicesOther
-import androidx.compose.material.icons.filled.HighlightOff
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PhoneIphone
@@ -75,7 +74,6 @@ private sealed interface DevicesConfirm {
     data class Revoke(val device: LinkedDevice) : DevicesConfirm
     data object SignOutThis : DevicesConfirm
     data object SignOutOthers : DevicesConfirm
-    data object SignOutAll : DevicesConfirm
 }
 
 @Composable
@@ -102,13 +100,10 @@ fun DevicesRoute(
                 onConfirm = { dismiss(); viewModel.revoke(open.device) },
                 onDismiss = dismiss,
             )
-            DevicesConfirm.SignOutThis -> CTConfirmDialog(
-                title = stringResource(R.string.sign_out_this_device),
-                message = stringResource(R.string.sign_out_this_device_message),
-                confirmLabel = stringResource(R.string.logout_confirm_action),
-                dismissLabel = stringResource(R.string.action_cancel),
-                isDestructive = true,
-                onConfirm = { dismiss(); viewModel.signOut(allDevices = false) },
+            // Everything on this device is erased: the undo window of deleting the identity.
+            DevicesConfirm.SignOutThis -> SignOutSheet(
+                signingOut = ui.signingOut,
+                onSignOut = viewModel::signOut,
                 onDismiss = dismiss,
             )
             DevicesConfirm.SignOutOthers -> CTConfirmDialog(
@@ -120,16 +115,17 @@ fun DevicesRoute(
                 onConfirm = { dismiss(); viewModel.revokeOthers() },
                 onDismiss = dismiss,
             )
-            DevicesConfirm.SignOutAll -> CTConfirmDialog(
-                title = stringResource(R.string.sign_out_all_devices),
-                message = stringResource(R.string.sign_out_all_devices_message),
-                confirmLabel = stringResource(R.string.sign_out_all_devices),
-                dismissLabel = stringResource(R.string.action_cancel),
-                isDestructive = true,
-                onConfirm = { dismiss(); viewModel.signOut(allDevices = true) },
-                onDismiss = dismiss,
-            )
         }
+    }
+    if (ui.notSignedOut.isNotEmpty()) {
+        CTConfirmDialog(
+            title = stringResource(R.string.error),
+            message = stringResource(R.string.sign_out_others_failed, ui.notSignedOut.joinToString(", ")),
+            confirmLabel = stringResource(R.string.ok),
+            dismissLabel = null,
+            onConfirm = viewModel::dismissError,
+            onDismiss = viewModel::dismissError,
+        )
     }
     ui.error?.let { message ->
         CTConfirmDialog(
@@ -152,8 +148,9 @@ fun DevicesRoute(
 /**
  * The account's devices and the ways to end their sessions.
  *
- * **Canon:** iOS `DevicesView` — this device first, the others with a remove control, then
- * session management. Linking a new device is offered in every build, as on iOS; history
+ * **Canon:** iOS `DevicesView` — this device first, then the others, then session management.
+ * Removing another device, one or all, is the primary device's only (the server refuses it from a
+ * linked device); a linked device says so instead. Linking a new device is offered in every build, as on iOS; history
  * re-transfer is not ported.
  */
 @Composable
@@ -202,13 +199,14 @@ private fun DevicesScreen(
                         if (index > 0) HorizontalDivider()
                         DeviceRow(
                             device = device,
-                            // The server refuses to revoke the primary device; no control that
-                            // can only fail.
-                            onRevoke = if (device.isPrimary) null else ({ onConfirm(DevicesConfirm.Revoke(device)) }),
+                            // The server refuses to revoke the primary device, and refuses a linked
+                            // device anything but itself; no control that can only fail.
+                            onRevoke = if (!ui.removesOthers || device.isPrimary) null
+                            else ({ onConfirm(DevicesConfirm.Revoke(device)) }),
                         )
                     }
                 }
-                if (others.size > 1) Hint(stringResource(R.string.other_devices_hint))
+                if (ui.removesOthers && others.size > 1) Hint(stringResource(R.string.other_devices_hint))
             }
 
             CTSettingsSectionHeader(title = stringResource(R.string.device_link_title))
@@ -229,20 +227,15 @@ private fun DevicesScreen(
                     title = stringResource(R.string.sign_out_this_device),
                     onClick = { onConfirm(DevicesConfirm.SignOutThis) },
                 )
-                if (others.isNotEmpty()) {
+                if (ui.removesOthers && others.isNotEmpty()) {
                     SignOutButton(
                         icon = Icons.Default.PersonOff,
                         title = stringResource(R.string.sign_out_other_devices),
                         onClick = { onConfirm(DevicesConfirm.SignOutOthers) },
                     )
                 }
-                SignOutButton(
-                    icon = Icons.Default.HighlightOff,
-                    title = stringResource(R.string.sign_out_all_devices),
-                    onClick = { onConfirm(DevicesConfirm.SignOutAll) },
-                )
             }
-            Hint(stringResource(R.string.sign_out_all_hint))
+            if (!ui.removesOthers && others.isNotEmpty()) Hint(stringResource(R.string.sign_out_others_primary_only))
         }
     }
 }

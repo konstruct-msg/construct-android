@@ -184,14 +184,14 @@ class AuthRepositoryImpl @Inject constructor(
         cryptoManager.setLocalUserId(userId, keystoreManager.getKyberPrekeys())
     }
 
-    override suspend fun logout(allDevices: Boolean) {
+    override suspend fun logout() {
         // Nothing is announced to contacts: the device leaves the account's directory. Until
         // 2026-09-27 an END_SESSION went to every contact here.
         val token = keystoreManager.getAccessToken()
         if (token != null) {
             runCatching {
                 grpcClient.auth.logout(
-                    LogoutRequest.newBuilder().setAccessToken(token).setAllDevices(allDevices).build(),
+                    LogoutRequest.newBuilder().setAccessToken(token).build(),
                 )
             }.onFailure { Log.w(TAG, "Logout RPC failed", it) }
         }
@@ -209,7 +209,7 @@ class AuthRepositoryImpl @Inject constructor(
         // Then everything else this device holds for the account: a device that still reads as
         // the account after signing out has not signed out (decisions/sign-out-wipes-the-device.md).
         // The steps above stay, so the keys and tokens are gone even if this does not run.
-        LocalDataWipe.run(context, if (allDevices) "sign-out-all" else "sign-out")
+        LocalDataWipe.run(context, "sign-out")
     }
 
     override suspend fun deleteAccount() {
