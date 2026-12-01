@@ -30,7 +30,7 @@ class MockAuthRepository @Inject constructor() : AuthRepository {
         mutableAuthState.value = AuthState()
     }
 
-    override suspend fun logout(allDevices: Boolean) {
+    override suspend fun logout() {
         mutableAuthState.value = AuthState()
     }
 }

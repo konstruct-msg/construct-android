@@ -189,12 +189,12 @@ class AccountViewModel @Inject constructor(
         }
     }
 
-    /** [allDevices]: the server ends every session of the account, this one included. */
-    fun signOut(allDevices: Boolean = false) {
+    /** This device; it is erased. Called when the sign-out sheet's undo window runs out. */
+    fun signOut() {
         if (state.value.signingOut) return
         state.update { it.copy(signingOut = true) }
         viewModelScope.launch {
-            authRepository.logout(allDevices)
+            authRepository.logout()
             events.emit(AccountEvent.SignedOut)
         }
     }
@@ -206,10 +206,11 @@ class AccountViewModel @Inject constructor(
     fun startDeletion() {
         if (state.value.deletion is Deletion.Counting || state.value.deletion is Deletion.Requesting) return
         deletionJob = viewModelScope.launch {
-            for (left in DELETE_ABORT_SECONDS downTo 1) {
-                state.update { it.copy(deletion = Deletion.Counting(left)) }
+            val window = UndoWindow().apply { start(UndoWindow.SECONDS) }
+            do {
+                window.secondsLeft?.let { left -> state.update { it.copy(deletion = Deletion.Counting(left)) } }
                 delay(1_000)
-            }
+            } while (!window.tick())
             state.update { it.copy(deletion = Deletion.Requesting) }
             try {
                 authRepository.deleteAccount()
@@ -234,8 +235,5 @@ class AccountViewModel @Inject constructor(
 
     private companion object {
         const val TAG = "AccountViewModel"
-
-        /** iOS `DeleteAccountSheetLayout.abortWindowSeconds`. */
-        const val DELETE_ABORT_SECONDS = 10
     }
 }

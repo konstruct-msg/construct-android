@@ -47,10 +47,11 @@ interface AuthRepository {
     suspend fun awaitJoin(deviceId: String): DeviceJoinEnd? = throw UnsupportedOperationException("device linking")
 
     /**
-     * `Logout` RPC, drop tokens, stop the runtime. Nothing is sent to contacts. [allDevices] asks
-     * the server to end every session of the account, this one included.
+     * `Logout` RPC for this device, drop tokens, stop the runtime, erase. Nothing is sent to
+     * contacts. Other devices are taken out by the primary, one `RevokeDevice` each (vault
+     * decisions/access-renews-by-device-signature п. 5); `all_devices` never took them out.
      */
-    suspend fun logout(allDevices: Boolean = false)
+    suspend fun logout()
 
     /**
      * Asks the server to delete the account (`UserService.DeleteAccount`, confirmation "DELETE",

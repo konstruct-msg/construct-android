@@ -266,12 +266,8 @@
     <string name="notifications_connection_footer">Android requires an ongoing notification while the connection runs. You can hide it here; delivery keeps working.</string>
     <string name="account_manage">manage</string>
     <string name="account_danger_zone">Danger Zone</string>
-    <string name="account_sign_out_all">sign out all devices</string>
     <string name="account_delete">delete account</string>
     <string name="account_delete_action">delete</string>
-    <string name="logout_all_confirm_title">Sign Out All Devices?</string>
-    <string name="logout_all_confirm_message">All sessions on all your devices will be invalidated immediately. You will need to re-authenticate on every device using your seed phrase.</string>
-    <string name="logout_all_confirm_action">Sign Out All</string>
     <string name="logout_no_backup_title">No Recovery Phrase Saved</string>
     <string name="logout_no_backup_message">You haven\'t saved your recovery phrase yet. If you sign out without it, you may permanently lose this identity and its messages.</string>
     <string name="logout_no_backup_setup">Set Up Recovery First</string>
@@ -279,7 +275,7 @@
     <string name="delete_account_title">Delete identity</string>
     <string name="delete_account_message">Final confirmation: Your identity will be deleted from the server, and all local encryption keys will be cleared after server confirmation. This action is irreversible.</string>
     <string name="delete_account_button">Delete Identity</string>
-    <string name="delete_account_abort_hint">tap to abort · %1$ds</string>
+    <string name="undo_abort_hint">tap to abort · %1$ds</string>
     <string name="delete_account_local_only">Delete local data only</string>
     <string name="delete_account_local_title">Delete local data only?</string>
     <string name="delete_account_local_warning">Your account may still exist on the server. All local encryption keys and app data will be permanently deleted from this device. You will no longer be able to use this account from here.</string>
@@ -359,11 +355,10 @@
     <string name="session_management">Session Management</string>
     <string name="sign_out_this_device">Sign Out This Device</string>
     <string name="sign_out_this_device_message">Everything on this device — chats, media, contacts — will be erased, and the app will close. Other linked devices remain active.</string>
-    <string name="sign_out_other_devices">Sign Out Other Devices</string>
+    <string name="sign_out_other_devices">Sign Out All Other Devices</string>
+    <string name="sign_out_others_primary_only">Other devices can be signed out only from the primary device — the one the identity was created on.</string>
+    <string name="sign_out_others_failed">These devices were not signed out: %1$s. Try again.</string>
     <string name="sign_out_other_devices_message">All other linked devices will be signed out. This device stays active.</string>
-    <string name="sign_out_all_devices">Sign Out All Devices</string>
-    <string name="sign_out_all_devices_message">You will be signed out on ALL devices simultaneously. Use this if a device was lost or compromised.</string>
-    <string name="sign_out_all_hint">Signing out of all devices invalidates all sessions immediately. You will need to re-authenticate on every device.</string>
     <string name="device_revoke">Remove Device</string>
     <string name="device_revoke_confirm_title">Remove Device</string>
     <string name="device_revoke_confirm_message">Remove \"%1$s\"? It will be signed out and erase everything it holds the next time it connects.</string>
@@ -408,8 +403,6 @@
     <string name="account_user_id">user id</string>
     <string name="account_user_id_copied">copied</string>
     <string name="account_sign_out">sign out</string>
-    <string name="logout_confirm_title">Sign out?</string>
-    <string name="logout_confirm_message">You will be signed out on this device, and everything it holds — chats, media, contacts — will be erased; the app will close. Sign back in with your seed phrase; your other devices can send the history back.</string>
     <string name="logout_confirm_action">Sign out</string>
     <string name="changes_encrypted_footer">&gt; changes are end-to-end encrypted</string>
     <string name="username_length_error">username must be 3–20 characters</string>

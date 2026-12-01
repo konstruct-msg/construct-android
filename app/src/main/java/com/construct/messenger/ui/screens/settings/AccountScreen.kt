@@ -61,7 +61,6 @@ import com.construct.messenger.R
 import com.construct.messenger.ui.components.AvatarCropDialog
 import com.construct.messenger.ui.components.AvatarViewerDialog
 import com.construct.messenger.ui.components.CTAvatar
-import com.construct.messenger.ui.components.CTConfirmDialog
 import com.construct.messenger.ui.components.CTNavBar
 import com.construct.messenger.ui.components.CTStatus
 import com.construct.messenger.ui.components.CTStatusBadge
@@ -137,31 +136,24 @@ fun AccountScreen(
             onDismiss = { viewModel.abortDeletion(); showDelete = false },
         )
     }
-    // Which sign-out was asked for; the no-backup warning comes first when the phrase is missing.
-    var confirmSignOut by remember { mutableStateOf<Boolean?>(null) }
-    var noBackupFor by remember { mutableStateOf<Boolean?>(null) }
-    val askSignOut = { allDevices: Boolean ->
-        if (ui.recoveryMissing) noBackupFor = allDevices else confirmSignOut = allDevices
-    }
-    noBackupFor?.let { allDevices ->
+    // Signing out erases this device, so the undo window of deleting; the no-backup warning comes
+    // first when the phrase is missing. Other devices are signed out from Linked devices, on the
+    // primary device only.
+    var showSignOut by remember { mutableStateOf(false) }
+    var noBackup by remember { mutableStateOf(false) }
+    val askSignOut = { if (ui.recoveryMissing) noBackup = true else showSignOut = true }
+    if (noBackup) {
         NoBackupDialog(
-            onSetUp = { noBackupFor = null; onRecoverySetup() },
-            onProceed = { noBackupFor = null; confirmSignOut = allDevices },
-            onDismiss = { noBackupFor = null },
+            onSetUp = { noBackup = false; onRecoverySetup() },
+            onProceed = { noBackup = false; showSignOut = true },
+            onDismiss = { noBackup = false },
         )
     }
-    confirmSignOut?.let { allDevices ->
-        CTConfirmDialog(
-            title = stringResource(if (allDevices) R.string.logout_all_confirm_title else R.string.logout_confirm_title),
-            message = stringResource(if (allDevices) R.string.logout_all_confirm_message else R.string.logout_confirm_message),
-            confirmLabel = stringResource(if (allDevices) R.string.logout_all_confirm_action else R.string.logout_confirm_action),
-            dismissLabel = stringResource(R.string.action_cancel),
-            isDestructive = true,
-            onConfirm = {
-                confirmSignOut = null
-                viewModel.signOut(allDevices)
-            },
-            onDismiss = { confirmSignOut = null },
+    if (showSignOut) {
+        SignOutSheet(
+            signingOut = ui.signingOut,
+            onSignOut = viewModel::signOut,
+            onDismiss = { showSignOut = false },
         )
     }
 
@@ -172,8 +164,7 @@ fun AccountScreen(
         onSave = viewModel::save,
         onDraftChange = viewModel::onDraftChange,
         onDisplayNameDraftChange = viewModel::onDisplayNameDraftChange,
-        onSignOut = { askSignOut(false) },
-        onSignOutAll = { askSignOut(true) },
+        onSignOut = askSignOut,
         onDevices = onDevices,
         onDeleteAccount = { showDelete = true },
         onAvatar = { if (avatar != null) viewingAvatar = true else changeAvatar() },
@@ -191,7 +182,6 @@ private fun AccountContent(
     onDraftChange: (String) -> Unit,
     onDisplayNameDraftChange: (String) -> Unit = {},
     onSignOut: () -> Unit,
-    onSignOutAll: () -> Unit,
     onDevices: () -> Unit,
     onDeleteAccount: () -> Unit,
     onAvatar: () -> Unit = {},
@@ -324,12 +314,6 @@ private fun AccountContent(
             // iOS "Danger zone": the two things that cannot be taken back.
             Column(modifier = Modifier.alpha(if (ui.editing) 0.4f else 1f)) {
                 SectionHeader(stringResource(R.string.account_danger_zone), color = CTColor.danger)
-                RowDivider()
-                InfoRow(
-                    label = stringResource(R.string.account_sign_out_all),
-                    labelColor = CTColor.danger.copy(alpha = 0.85f),
-                    onClick = onSignOutAll.takeUnless { ui.editing || ui.signingOut },
-                ) { Chevron(CTColor.danger.copy(alpha = 0.6f)) }
                 RowDivider()
                 InfoRow(
                     label = stringResource(R.string.account_delete),

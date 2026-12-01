@@ -25,18 +25,27 @@ data class DevicesUiState(
     val loading: Boolean = false,
     /** What failed, as a string resource; shown once and cleared by [DevicesViewModel.dismissError]. */
     @StringRes val error: Int? = null,
+    /** Devices "sign out of all others" could not take out, by label; shown once, then cleared. */
+    val notSignedOut: List<String> = emptyList(),
     val signingOut: Boolean = false,
 ) {
     val current: LinkedDevice? get() = devices.firstOrNull { it.isCurrent }
     val others: List<LinkedDevice> get() = devices.filterNot { it.isCurrent }
+
+    /**
+     * Whether this device may take the others out: only the primary may, as the server holds it
+     * (`RevokeDevice` from a linked device is `PERMISSION_DENIED`; vault
+     * decisions/access-renews-by-device-signature п. 5). A list without this device says no.
+     */
+    val removesOthers: Boolean get() = current?.isPrimary == true
 }
 
 /**
  * Settings → Linked devices.
  *
- * **Canon:** iOS `DevicesView` — list, revoke one, sign out this / the others / all. Revoking the
- * others is one `RevokeDevice` each, as on iOS; the primary device is skipped because the server
- * refuses it.
+ * **Canon:** iOS `DevicesView` — list, sign out of this device, and on the primary device only:
+ * remove one, sign out of all the others. Removing the others is one `RevokeDevice` each, as on
+ * iOS.
  */
 @HiltViewModel
 class DevicesViewModel @Inject constructor(
@@ -67,25 +76,37 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
+    /**
+     * "Sign out of all devices but this one": each one taken out in turn. One that stays is named
+     * to the person — a silent partial sign-out reads as done.
+     */
     fun revokeOthers() {
+        if (!state.value.removesOthers) return
         viewModelScope.launch {
-            state.value.others.filterNot { it.isPrimary }.forEach { device ->
-                attempt(R.string.devices_revoke_failed) { devicesRepository.revoke(device.id) }
+            val stayed = state.value.others.filterNot { device ->
+                runCatching { devicesRepository.revoke(device.id) }
+                    .onFailure {
+                        if (it is CancellationException) throw it
+                        Log.w(TAG, "revoke ${device.shortId} failed", it)
+                    }
+                    .isSuccess
             }
             refresh()
+            if (stayed.isNotEmpty()) state.update { s -> s.copy(notSignedOut = stayed.map { it.name ?: it.shortId }) }
         }
     }
 
-    fun signOut(allDevices: Boolean) {
+    /** This device only; the others are taken out by the primary ([revokeOthers]). */
+    fun signOut() {
         if (state.value.signingOut) return
         state.update { it.copy(signingOut = true) }
         viewModelScope.launch {
-            authRepository.logout(allDevices)
+            authRepository.logout()
             events.emit(AccountEvent.SignedOut)
         }
     }
 
-    fun dismissError() = state.update { it.copy(error = null) }
+    fun dismissError() = state.update { it.copy(error = null, notSignedOut = emptyList()) }
 
     /** Runs [block]; a failure is logged, becomes [DevicesUiState.error] and a null result. */
     private suspend fun <T> attempt(@StringRes error: Int, block: suspend () -> T): T? = try {
