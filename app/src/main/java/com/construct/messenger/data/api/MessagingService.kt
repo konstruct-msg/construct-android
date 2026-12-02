@@ -3,6 +3,7 @@ package com.construct.messenger.data.api
 import shared.proto.services.v1.MessagingServiceOuterClass.IntakeVerdict
 import com.construct.messenger.util.ServerMessageOrder
 import com.construct.messenger.diagnostics.Log
+import com.construct.messenger.data.auth.AuthSessionManager
 import com.construct.messenger.stealth.StealthPolicy
 import com.construct.messenger.stealth.StealthSenderService
 import com.google.protobuf.ByteString
@@ -37,6 +38,7 @@ import shared.proto.services.v1.MessagingServiceOuterClass.SendSealedMessageRequ
 @Singleton
 class MessagingService @Inject constructor(
     private val grpcClient: GrpcClient,
+    private val authSession: AuthSessionManager,
 ) {
 
     data class SendResult(
@@ -82,7 +84,9 @@ class MessagingService @Inject constructor(
             .setAttemptId(attemptId)
             .build()
 
-        val response = grpcClient.messaging.sendMessage(request)
+        val response = authSession.withAuthRetry {
+            grpcClient.messaging.sendMessage(request)
+        }
         return SendResult(
             messageId = response.messageId,
             success = response.success,
@@ -131,7 +135,9 @@ class MessagingService @Inject constructor(
             setLimit(limit)
             sinceCursor?.let { setSinceCursor(it) }
         }.build()
-        return grpcClient.messaging.getPendingMessages(request)
+        return authSession.withAuthRetry {
+            grpcClient.messaging.getPendingMessages(request)
+        }
     }
 
     companion object {

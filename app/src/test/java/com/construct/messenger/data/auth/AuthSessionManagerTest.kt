@@ -10,7 +10,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -164,6 +163,7 @@ class AuthSessionManagerTest {
 
     @Test
     fun `withAuthRetry retries once after a successful refresh`() = runTest {
+        whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
         whenever(tokenRefreshCoordinator.refreshIfPossible()).thenReturn(
             TokenRefreshResult.Success(
                 accessToken = "new_access",
@@ -183,27 +183,36 @@ class AuthSessionManagerTest {
         assertEquals("call must be retried exactly once", 2, calls)
     }
 
+    /**
+     * A permanently refused refresh token signs the device in again, then the call retries once —
+     * the same recovery `ensureFresh` performs. Mutation: clear the session / throw instead — reddens.
+     */
     @Test
-    fun `withAuthRetry invalidates session on permanent refresh failure`() = runTest {
+    fun `withAuthRetry signs in again and retries on permanent refresh failure`() = runTest {
+        whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
         whenever(tokenRefreshCoordinator.refreshIfPossible()).thenReturn(
-            TokenRefreshResult.Failure(TokenRefreshError.NoRefreshToken),
+            TokenRefreshResult.Failure(TokenRefreshError.TokenRevoked),
         )
+        whenever(deviceReauth.recover("v4.public.x")).thenReturn(true)
 
-        var thrown: SessionInvalidatedException? = null
-        try {
-            manager.withAuthRetry { throw StatusRuntimeException(Status.UNAUTHENTICATED) }
-        } catch (e: SessionInvalidatedException) {
-            thrown = e
+        var calls = 0
+        val result = manager.withAuthRetry {
+            calls++
+            if (calls == 1) throw StatusRuntimeException(Status.UNAUTHENTICATED)
+            "recovered-ok"
         }
 
-        assertNotNull("expected SessionInvalidatedException", thrown)
-        assertTrue(thrown!!.reason is TokenRefreshError.NoRefreshToken)
-        verify(keystoreManager).clearTokens()
-        assertEquals(AuthSessionManager.AuthSessionState.INVALIDATED, manager.state.value)
+        assertEquals("recovered-ok", result)
+        assertEquals(2, calls)
+        verify(deviceReauth).recover("v4.public.x")
+        verify(tokenRefreshCoordinator).invalidateCache()
+        verify(keystoreManager, never()).clearTokens()
+        assertEquals(AuthSessionManager.AuthSessionState.AUTHENTICATED, manager.state.value)
     }
 
     @Test
     fun `withAuthRetry rethrows original error on transient refresh failure`() = runTest {
+        whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
         whenever(tokenRefreshCoordinator.refreshIfPossible()).thenReturn(
             TokenRefreshResult.Failure(TokenRefreshError.NetworkError(RuntimeException("io"))),
         )
@@ -218,6 +227,7 @@ class AuthSessionManagerTest {
 
         assertTrue("original error must propagate", thrown === original)
         verify(keystoreManager, never()).clearTokens()
+        verify(deviceReauth, never()).recover(org.mockito.kotlin.any())
     }
 
     @Test
