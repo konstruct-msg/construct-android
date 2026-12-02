@@ -35,6 +35,8 @@ object CTColor {
     private val roles: ColorScheme get() = if (isDark) DarkColorScheme else LightColorScheme
 
     val bg: Color get() = roles.background
+    /** The settings root uses pure black in dark mode, without recolouring other tabs. */
+    val settingsGround: Color get() = if (isDark) Color.Black else bg
     val bgMsg: Color get() = roles.surfaceContainerHighest
     val accent: Color get() = roles.primary
     val accentDim: Color get() = roles.primaryContainer
