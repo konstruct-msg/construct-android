@@ -25,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -164,7 +163,7 @@ private fun NotificationsScreen(
                 when (permission) {
                     SystemPermission.ALLOWED -> Unit
                     SystemPermission.NOT_ASKED -> {
-                        HorizontalDivider()
+                        SettingsDivider()
                         CTSettingsRow(
                             label = stringResource(R.string.notifications_grant),
                             labelColor = CTColor.accent,
@@ -173,7 +172,7 @@ private fun NotificationsScreen(
                         )
                     }
                     SystemPermission.DENIED -> {
-                        HorizontalDivider()
+                        SettingsDivider()
                         CTSettingsRow(
                             label = stringResource(R.string.notifications_open_system_settings),
                             disclosure = true,
@@ -224,7 +223,7 @@ private fun NotificationsScreen(
                         color = CTColor.textDim,
                     )
                 }
-                HorizontalDivider()
+                SettingsDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.notifications_connection_notification),
                     icon = Icons.Default.NotificationsActive,
@@ -257,7 +256,7 @@ private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean
                 checkedTrackColor = CTColor.accent,
                 uncheckedThumbColor = CTColor.textDim,
                 uncheckedTrackColor = CTColor.outMsgBg,
-                uncheckedBorderColor = CTColor.noise,
+                uncheckedBorderColor = CTColor.textDim, // `outline`: a control's edge owes 3:1
             ),
         )
     }

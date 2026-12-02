@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -171,14 +170,14 @@ private fun SecurityContent(
         ) {
             RecoveryRow(recovery = ui.recovery, held = ui.recoveryHeld, onClick = onRecovery)
             Hint(stringResource(R.string.security_recovery_hint))
-            HorizontalDivider()
+            SettingsDivider()
 
             PinBlock(lock = lock, onPin = onPin, onBiometric = onBiometric, onLockDelay = onLockDelay)
-            HorizontalDivider()
+            SettingsDivider()
 
             LockdownRow(lockdown = ui.lockdown, onChange = onLockdown)
             Hint(stringResource(R.string.security_lockdown_hint))
-            HorizontalDivider()
+            SettingsDivider()
 
             CTSettingsRow(
                 label = stringResource(R.string.issued_invites_title),
@@ -186,10 +185,10 @@ private fun SecurityContent(
                 disclosure = true,
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onIssuedInvites),
             )
-            HorizontalDivider()
+            SettingsDivider()
 
             KtSection(ui.kt)
-            HorizontalDivider()
+            SettingsDivider()
 
             SettingsHeading(stringResource(R.string.security_section_discovery))
             DiscoveryRow(ui = ui, onChange = onDiscoverable)
@@ -201,7 +200,7 @@ private fun SecurityContent(
                 },
                 color = if (ui.failed) CTColor.danger else CTColor.textDim,
             )
-            HorizontalDivider()
+            SettingsDivider()
 
             SecurityRow(vertical = CTLayout.chromeGap) {
                 RowIcon(Icons.Default.MarkChatRead, if (ui.sendsDeliveryReceipts) CTColor.accent else CTColor.textDim)
@@ -235,7 +234,7 @@ private fun PinBlock(
         Chevron()
     }
     if (!lock.pinEnabled) return
-    HorizontalDivider()
+    SettingsDivider()
     SecurityRow(vertical = CTLayout.chromeGap) {
         RowIcon(Icons.Default.Fingerprint, if (lock.biometricEnabled) CTColor.accent else CTColor.textDim)
         Text(
@@ -246,9 +245,9 @@ private fun PinBlock(
         )
         CTSwitch(checked = lock.biometricEnabled, onCheckedChange = onBiometric, enabled = lock.biometricAvailable)
     }
-    HorizontalDivider()
+    SettingsDivider()
     SecurityRow(modifier = Modifier.clickable(onClick = onLockDelay)) {
-        RowIcon(Icons.Default.Timer, CTColor.textDim)
+        RowIcon(Icons.Default.Timer, CTColor.text)
         Text(
             text = stringResource(R.string.lock_delay),
             style = CTFont.body,
@@ -258,7 +257,7 @@ private fun PinBlock(
         Text(text = stringResource(lock.lockDelay.label), style = CTFont.secondary, color = CTColor.textDim)
         Chevron()
     }
-    HorizontalDivider()
+    SettingsDivider()
     SecurityRow(modifier = Modifier.clickable { onPin(PinFlow.DISABLE) }) {
         RowIcon(Icons.Default.Cancel, CTColor.danger)
         Text(text = stringResource(R.string.pin_disable), style = CTFont.body, color = CTColor.danger)
@@ -431,7 +430,7 @@ private fun Chevron() {
     Icon(
         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
         contentDescription = null,
-        tint = CTColor.textDim,
+        tint = CTColor.text, // as CTSettingsRow's chevron: textDim read washed out on black
         modifier = Modifier.size(CTIcon.row),
     )
 }
@@ -447,7 +446,7 @@ private fun CTSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabl
             checkedTrackColor = CTColor.accent,
             uncheckedThumbColor = CTColor.textDim,
             uncheckedTrackColor = CTColor.outMsgBg,
-            uncheckedBorderColor = CTColor.noise,
+            uncheckedBorderColor = CTColor.textDim, // `outline`: a control's edge owes 3:1
         ),
     )
 }

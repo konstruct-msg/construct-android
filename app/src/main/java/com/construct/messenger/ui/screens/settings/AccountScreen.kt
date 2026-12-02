@@ -549,7 +549,7 @@ private fun Divider(thick: Boolean = false) {
         modifier = Modifier
             .fillMaxWidth()
             .height(if (thick) 1.dp else 0.5.dp)
-            .background(CTColor.noise),
+            .background(CTColor.settingsLine),
     )
 }
 
@@ -560,7 +560,7 @@ private fun RowDivider() {
             .padding(horizontal = ROW_H_PAD)
             .fillMaxWidth()
             .height(0.5.dp)
-            .background(CTColor.noise.copy(alpha = 0.5f)),
+            .background(CTColor.settingsLine),
     )
 }
 

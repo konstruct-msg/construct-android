@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -105,7 +104,7 @@ private fun IssuedInvitesScreen(
             title = stringResource(R.string.issued_invites_title),
             onBack = onNavigateBack,
         )
-        Box(Modifier.fillMaxWidth().height(1.dp).background(CTColor.noise))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(CTColor.settingsLine))
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -130,7 +129,7 @@ private fun IssuedInvitesScreen(
             } else {
                 SettingsRows {
                     ui.acts.forEachIndexed { index, act ->
-                        if (index > 0) HorizontalDivider()
+                        if (index > 0) SettingsDivider()
                         InviteRow(
                             act = act,
                             nowEpochSec = ui.nowEpochSec,

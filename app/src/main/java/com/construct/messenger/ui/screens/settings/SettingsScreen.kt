@@ -33,8 +33,6 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.QrCode
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -178,7 +176,7 @@ fun SettingsScreen(
 
             ProfileRow(account = account, onClick = navigation.onAccount)
 
-            OutlinedButton(
+            SettingsOutlinedButton(
                 onClick = navigation.onInvite,
                 modifier = Modifier.fillMaxWidth(),
                 shape = OutlinedTextFieldDefaults.shape,
@@ -232,7 +230,7 @@ fun SettingsScreen(
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onNetwork),
                 )
-                HorizontalDivider()
+                SettingsDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.orientation_settings_replay),
                     icon = Icons.AutoMirrored.Outlined.MenuBook,

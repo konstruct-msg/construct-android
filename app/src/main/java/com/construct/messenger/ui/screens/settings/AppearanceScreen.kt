@@ -29,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -185,7 +184,7 @@ private fun <T> ChoiceSection(
     SettingsHeading(title = title)
     SettingsRows(modifier = Modifier.selectableGroup()) {
         options.forEachIndexed { index, option ->
-            if (index > 0) HorizontalDivider()
+            if (index > 0) SettingsDivider()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

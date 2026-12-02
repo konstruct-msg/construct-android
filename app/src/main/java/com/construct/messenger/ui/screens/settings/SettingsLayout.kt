@@ -1,5 +1,6 @@
 package com.construct.messenger.ui.screens.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
@@ -8,16 +9,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +54,40 @@ internal fun SettingsHeading(title: String, color: Color = MaterialTheme.colorSc
         modifier = Modifier.padding(horizontal = CTSpace.l).padding(top = CTSpace.xl, bottom = CTSpace.m).semantics { heading() },
         style = MaterialTheme.typography.titleSmall,
         color = color,
+    )
+}
+
+/** A hairline between settings rows, in [CTColor.settingsLine]: `outlineVariant` vanishes on the black ground. */
+@Composable
+internal fun SettingsDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(modifier = modifier, color = CTColor.settingsLine)
+}
+
+/**
+ * An outlined button on the settings ground: the outline in `outline` (6:1 on black, where the
+ * library's `outlineVariant` gives 1.26 and the button has no visible edge), the label and icon
+ * in `onSurface`, as the rows beside it.
+ */
+@Composable
+internal fun SettingsOutlinedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = ButtonDefaults.outlinedShape,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = shape,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface),
+        border = BorderStroke(
+            ButtonDefaults.outlinedButtonBorder().width,
+            if (enabled) scheme.outline else CTColor.settingsLine,
+        ),
+        content = content,
     )
 }
 
