@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -114,7 +113,7 @@ private fun TranscriptionScreen(state: TranscriptionUiState, onNavigateBack: () 
             }
             SettingsRows {
                 SwitchRow(stringResource(R.string.stt_auto_transcribe), state.settings.autoTranscribe, actions.autoTranscribe)
-                HorizontalDivider()
+                SettingsDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.stt_language_label),
                     value = languageName(state.settings.language),
@@ -132,7 +131,7 @@ private fun TranscriptionScreen(state: TranscriptionUiState, onNavigateBack: () 
             SettingsHeading(title = stringResource(R.string.stt_models))
             SettingsRows {
                 WhisperModel.entries.forEachIndexed { i, model ->
-                    if (i > 0) HorizontalDivider()
+                    if (i > 0) SettingsDivider()
                     ModelRow(model, state.models[model] ?: WhisperModels.State.Absent, model == inUse, actions) { deleting = model }
                 }
             }

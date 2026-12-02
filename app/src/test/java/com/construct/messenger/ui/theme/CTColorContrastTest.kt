@@ -96,4 +96,16 @@ class CTColorContrastTest {
         assertReadable(CTColor.textDimLight, CTColor.bgLight, "textDimLight on bgLight")
         assertReadable(CTColor.textDimLight, CTColor.bgMsgLight, "textDimLight on a light card")
     }
+
+    /**
+     * The settings hairline is seen on the black settings ground: at least the prototype's 1.96
+     * (0x434551 on 0x141218); [CTColor.noiseDark], 1.26, is the line nobody saw. Below the 3:1 of
+     * a control's edge on purpose — it separates, it is not a boundary.
+     * Mutation: make `settingsLineDark` 0x1E1E1E — this reddens at 1.26.
+     */
+    @Test
+    fun theSettingsLineIsSeenOnBlack() {
+        val ratio = contrast(CTColor.settingsLineDark, Color.Black)
+        assertTrue("settingsLine on black reads %.2f, under the prototype's 1.96".format(ratio), ratio >= 1.96)
+    }
 }

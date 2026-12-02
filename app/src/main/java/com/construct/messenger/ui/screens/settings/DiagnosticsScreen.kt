@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -88,7 +87,7 @@ fun DiagnosticsScreen(onNavigateBack: () -> Unit, model: DiagnosticsViewModel = 
                         }
                     },
                 )
-                HorizontalDivider()
+                SettingsDivider()
                 val noLogs = stringResource(R.string.diagnostics_logs_unavailable)
                 CTSettingsRow(
                     label = stringResource(R.string.diagnostics_send_logs_to_chat).uppercase(),
@@ -101,7 +100,7 @@ fun DiagnosticsScreen(onNavigateBack: () -> Unit, model: DiagnosticsViewModel = 
                         }
                     },
                 )
-                HorizontalDivider()
+                SettingsDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.diagnostics_clear_logs).uppercase(),
                     icon = Icons.Default.Delete,

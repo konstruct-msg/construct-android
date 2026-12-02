@@ -14,7 +14,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -134,7 +133,7 @@ private fun DataStorageScreen(
                         )
                     }
                 }
-                HorizontalDivider()
+                SettingsDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.storage_clear_media_cache),
                     icon = Icons.Outlined.Delete,
@@ -153,7 +152,7 @@ private fun DataStorageScreen(
             SettingsHeading(title = stringResource(R.string.media_autodownload))
             SettingsRows {
                 MediaAutoDownload.entries.forEachIndexed { i, setting ->
-                    if (i > 0) HorizontalDivider()
+                    if (i > 0) SettingsDivider()
                     ChoiceRow(
                         label = stringResource(
                             when (setting) {
@@ -172,7 +171,7 @@ private fun DataStorageScreen(
             SettingsHeading(title = stringResource(R.string.storage_auto_clear))
             SettingsRows {
                 KEEP_DAYS.forEachIndexed { i, days ->
-                    if (i > 0) HorizontalDivider()
+                    if (i > 0) SettingsDivider()
                     ChoiceRow(
                         label = stringResource(
                             when (days) {

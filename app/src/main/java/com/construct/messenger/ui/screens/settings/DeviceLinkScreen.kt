@@ -134,7 +134,7 @@ fun DeviceLinkRoute(onNavigateBack: () -> Unit, viewModel: DeviceLinkViewModel =
             Button(onClick = viewModel::showOffer, enabled = !ui.busy, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.device_link_show_qr))
             }
-            OutlinedButton(
+            SettingsOutlinedButton(
                 onClick = { if (granted) viewModel.startScan() else launcher.launch(Manifest.permission.CAMERA) },
                 enabled = !ui.busy,
                 modifier = Modifier.fillMaxWidth(),

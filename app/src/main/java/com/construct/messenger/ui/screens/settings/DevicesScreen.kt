@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.PhoneIphone
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -192,7 +191,7 @@ private fun DevicesScreen(
                 SettingsHeading(title = stringResource(R.string.other_devices))
                 SettingsRows {
                     others.forEachIndexed { index, device ->
-                        if (index > 0) HorizontalDivider()
+                        if (index > 0) SettingsDivider()
                         DeviceRow(
                             device = device,
                             // The server refuses to revoke the primary device, and refuses a linked
@@ -207,7 +206,7 @@ private fun DevicesScreen(
 
             SettingsHeading(title = stringResource(R.string.device_link_title))
             Column(modifier = Modifier.padding(horizontal = CTLayout.edgePad)) {
-                OutlinedButton(onClick = onLinkDevice, modifier = Modifier.fillMaxWidth()) {
+                SettingsOutlinedButton(onClick = onLinkDevice, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.device_link_title))
                 }
             }

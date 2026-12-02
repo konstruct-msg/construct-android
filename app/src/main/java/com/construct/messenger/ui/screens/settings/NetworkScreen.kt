@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.VpnLock
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -129,7 +128,7 @@ private fun NetworkContent(ui: NetworkUiState, onNavigateBack: () -> Unit, onMod
                     }
                 }
                 ui.lastHeartbeatAt?.let { at ->
-                    HorizontalDivider()
+                    SettingsDivider()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -218,7 +217,7 @@ private fun TransportDetail(ui: NetworkUiState) {
             valueColor = CTColor.textDim,
             icon = Icons.Default.Dns,
         )
-        HorizontalDivider()
+        SettingsDivider()
         CTSettingsRow(
             label = stringResource(R.string.veil_path).uppercase(),
             value = stringResource(if (onVeil) R.string.veil_path_veil else R.string.veil_path_direct),
@@ -227,7 +226,7 @@ private fun TransportDetail(ui: NetworkUiState) {
             status = if (onVeil) CTStatus.OK else null,
         )
         if (route is TransportRoute.State.VeilActive) {
-            HorizontalDivider()
+            SettingsDivider()
             CTSettingsRow(
                 label = stringResource(R.string.veil_front).uppercase(),
                 value = route.relay,
@@ -235,7 +234,7 @@ private fun TransportDetail(ui: NetworkUiState) {
                 icon = Icons.Default.Shield,
             )
             ui.info.latencyMs?.let { ms ->
-                HorizontalDivider()
+                SettingsDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.veil_latency).uppercase(),
                     value = "$ms ms",

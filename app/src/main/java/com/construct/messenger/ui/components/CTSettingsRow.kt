@@ -56,7 +56,9 @@ fun CTSettingsRow(
         isDestructive -> scheme.error
         else -> labelColor ?: scheme.onSurface
     }
-    val leading = if (isDestructive || labelColor != null) headline else scheme.onSurfaceVariant
+    // The icon and the chevron are drawn as the label is, as in the prototype: in `onSurfaceVariant`
+    // they read at a third of the label's contrast and the row looked washed out on black.
+    val leading = headline
     val trailing = when {
         isDestructive -> scheme.error
         isAction -> scheme.primary
@@ -92,7 +94,7 @@ fun CTSettingsRow(
             containerColor = Color.Transparent,
             headlineColor = headline,
             leadingIconColor = leading,
-            trailingIconColor = if (isDestructive) scheme.error else scheme.onSurfaceVariant,
+            trailingIconColor = if (isDestructive) scheme.error else scheme.onSurface,
         ),
     )
 }
