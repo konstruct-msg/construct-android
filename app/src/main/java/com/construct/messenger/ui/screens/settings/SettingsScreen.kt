@@ -34,6 +34,12 @@ import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -65,10 +71,7 @@ import com.construct.messenger.recovery.HeldPhrase
 import com.construct.messenger.recovery.RecoveryViewModel
 import com.construct.messenger.ui.components.CTAvatar
 import com.construct.messenger.ui.components.DialogButton
-import com.construct.messenger.ui.components.CTNavBar
-import com.construct.messenger.ui.components.CTSectionGroup
 import com.construct.messenger.ui.components.CTSettingsRow
-import com.construct.messenger.ui.components.CTSettingsSectionHeader
 import com.construct.messenger.ui.components.CTStatus
 import com.construct.messenger.ui.components.CTStatusBadge
 import com.construct.messenger.ui.components.ConnectionStatus
@@ -124,15 +127,8 @@ fun SettingsRoute(
     )
 }
 
-/**
- * Settings root: identity, invite, the settings that exist, about.
- *
- * **Canon:** iOS `SettingsView` (compact layout) — cards separated by space, no section headers,
- * row labels in sentence case as iOS and the designer's mock have them (owner, 2026-11-26; they
- * were upper-cased here). Rows appear only for what Android actually has: a row that opens
- * nothing reads as broken. Transcription (TODO 116) is whisper.cpp on the device. Diagnostics is
- * the log half of iOS `DiagnosticsView`, in debug and tester (`INTERNAL_TOOLS`) builds only.
- */
+/** Settings prototype layout; only destinations supported on this device are exposed. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     account: OwnAccount?,
@@ -154,13 +150,17 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             // Edge-to-edge: the screen keeps itself clear of the bars. Inside MainTabView the
             // Scaffold has already padded and consumed them, so these add nothing there.
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(title = stringResource(R.string.settings_title))
+        CenterAlignedTopAppBar(
+            title = { Text(stringResource(R.string.settings_title)) },
+            windowInsets = WindowInsets(0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = CTColor.settingsGround),
+        )
         if (pasteOpen && onImportConfig != null) {
             ConfigPasteDialog(onImport = onImportConfig, onDismiss = { pasteOpen = false })
         }
@@ -170,8 +170,8 @@ fun SettingsScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = LIST_SPACING / 2),
-            verticalArrangement = Arrangement.spacedBy(LIST_SPACING),
+                .padding(horizontal = CTSpace.l, vertical = CTSpace.xl),
+            verticalArrangement = Arrangement.spacedBy(CTSpace.l),
         ) {
             // iOS: the warning is first, above the identity.
             if (recoveryMissing && !bannerDismissed) {
@@ -185,62 +185,55 @@ fun SettingsScreen(
                 )
             }
 
-            CTSectionGroup {
-                ProfileRow(account = account, onClick = navigation.onAccount)
+            ProfileRow(account = account, onClick = navigation.onAccount)
+
+            OutlinedButton(
+                onClick = navigation.onInvite,
+                modifier = Modifier.fillMaxWidth(),
+                shape = OutlinedTextFieldDefaults.shape,
+            ) {
+                Icon(Icons.Outlined.QrCode, contentDescription = null)
+                Spacer(Modifier.width(CTSpace.s))
+                Text(stringResource(R.string.settings_row_invite))
             }
 
-            CTSectionGroup {
-                CTSettingsRow(
-                    label = stringResource(R.string.settings_row_invite),
-                    icon = Icons.Outlined.QrCode,
-                    disclosure = true,
-                    modifier = Modifier.clickable(onClick = navigation.onInvite),
-                )
-            }
-
-            CTSectionGroup {
+            Column {
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_devices),
                     icon = Icons.Outlined.Laptop,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onDevices),
                 )
-                HorizontalDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_appearance),
                     icon = Icons.Outlined.Brush,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onAppearance),
                 )
-                HorizontalDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_security),
                     icon = Icons.Outlined.Lock,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onSecurity),
                 )
-                HorizontalDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.data_and_storage),
                     icon = Icons.Outlined.Storage,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onDataStorage),
                 )
-                HorizontalDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.stt_section_title),
                     icon = Icons.Outlined.ClosedCaption,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onTranscription),
                 )
-                HorizontalDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_notifications),
                     icon = Icons.Outlined.Notifications,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onNotifications),
                 )
-                HorizontalDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_network),
                     icon = Icons.Outlined.Public,
@@ -248,16 +241,13 @@ fun SettingsScreen(
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onNetwork),
                 )
-            }
-
-            CTSectionGroup {
+                HorizontalDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.orientation_settings_replay),
                     icon = Icons.AutoMirrored.Outlined.MenuBook,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onOrientation),
                 )
-                HorizontalDivider()
                 // iOS `versionDisplayString`: `v0.2.0 (2)`, and ` BETA` in orange on a
                 // non-production build.
                 CTSettingsRow(
@@ -285,16 +275,12 @@ fun SettingsScreen(
 
             // iOS shows this in DEBUG and internal builds; Android writes logs in debug only.
             if (Diagnostics.isEnabled) {
-                Column {
-                    CTSectionGroup {
-                        CTSettingsRow(
-                            label = stringResource(R.string.diagnostics_logs),
-                            labelColor = DEBUG_ORANGE,
-                            disclosure = true,
-                            modifier = Modifier.clickable(onClick = navigation.onDiagnostics),
-                        )
-                    }
-                }
+                CTSettingsRow(
+                    label = stringResource(R.string.diagnostics_logs),
+                    labelColor = DEBUG_ORANGE,
+                    disclosure = true,
+                    modifier = Modifier.clickable(onClick = navigation.onDiagnostics),
+                )
             }
         }
     }
@@ -426,9 +412,6 @@ private fun RecoveryBanner(held: HeldPhrase, onSetUp: () -> Unit, onDismiss: () 
 
 private const val SETTINGS_PREFS = "settings_prefs"
 private const val KEY_RECOVERY_BANNER_DISMISSED = "recovery_banner_dismissed"
-
-/** iOS `SettingsRootLayout.listSpacing`. */
-private val LIST_SPACING = 30.dp
 
 @Preview(backgroundColor = 0xFF090909, showBackground = true, heightDp = 800, widthDp = 360)
 @Composable
