@@ -110,6 +110,8 @@
     <!-- Synaps -->
     <string name="synaps_title">Synapses</string>
     <string name="paste_invite_link">Paste invite link</string>
+    <string name="qr_from_photo">From photo</string>
+    <string name="qr_no_code_in_image">No QR code found in this picture.</string>
     <string name="clipboard_no_valid_invite">No valid invite link found in clipboard.</string>
     <string name="synaps_empty_title">No contacts yet</string>
     <string name="synaps_share_copied">Invite copied</string>

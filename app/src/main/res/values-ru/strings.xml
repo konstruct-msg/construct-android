@@ -107,6 +107,8 @@
     <!-- Synaps -->
     <string name="synaps_title">Синапсы</string>
     <string name="paste_invite_link">Вставить ссылку-приглашение</string>
+    <string name="qr_from_photo">Из фото</string>
+    <string name="qr_no_code_in_image">На картинке нет QR-кода.</string>
     <string name="clipboard_no_valid_invite">В буфере обмена не найдено действительной ссылки-приглашения.</string>
     <string name="synaps_empty_title">Пока нет контактов</string>
     <string name="synaps_share_copied">Инвайт скопирован</string>
