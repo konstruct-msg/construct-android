@@ -34,10 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.construct.messenger.R
 import com.construct.messenger.diagnostics.Diagnostics
-import com.construct.messenger.ui.components.CTNavBar
-import com.construct.messenger.ui.components.CTSectionGroup
 import com.construct.messenger.ui.components.CTSettingsRow
-import com.construct.messenger.ui.components.CTSettingsSectionHeader
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTSpace
@@ -65,11 +62,11 @@ fun DiagnosticsScreen(onNavigateBack: () -> Unit, model: DiagnosticsViewModel = 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(title = stringResource(R.string.diagnostics_logs), showBack = true, onBack = onNavigateBack)
+        SettingsBar(title = stringResource(R.string.diagnostics_logs), onBack = onNavigateBack)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -77,8 +74,8 @@ fun DiagnosticsScreen(onNavigateBack: () -> Unit, model: DiagnosticsViewModel = 
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = CTSpace.l),
         ) {
-            CTSettingsSectionHeader(title = stringResource(R.string.diagnostics_title), color = DEBUG_ORANGE)
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.diagnostics_title), color = DEBUG_ORANGE)
+            SettingsRows {
                 CTSettingsRow(
                     label = stringResource(R.string.diagnostics_share_logs).uppercase(),
                     value = if (bytes >= 0) Formatter.formatShortFileSize(context, bytes) else "",
@@ -119,8 +116,8 @@ fun DiagnosticsScreen(onNavigateBack: () -> Unit, model: DiagnosticsViewModel = 
             }
 
             if (recent.isNotEmpty()) {
-                CTSettingsSectionHeader(title = stringResource(R.string.diagnostics_recent_logs), color = DEBUG_ORANGE)
-                CTSectionGroup {
+                SettingsHeading(title = stringResource(R.string.diagnostics_recent_logs), color = DEBUG_ORANGE)
+                SettingsRows {
                     SelectionContainer {
                         Text(
                             text = recent.asReversed().joinToString("\n"),

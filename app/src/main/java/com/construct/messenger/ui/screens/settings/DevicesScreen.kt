@@ -56,9 +56,6 @@ import com.construct.messenger.R
 import com.construct.messenger.data.model.DevicePlatform
 import com.construct.messenger.data.model.LinkedDevice
 import com.construct.messenger.ui.components.CTConfirmDialog
-import com.construct.messenger.ui.components.CTNavBar
-import com.construct.messenger.ui.components.CTSectionGroup
-import com.construct.messenger.ui.components.CTSettingsSectionHeader
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
@@ -163,13 +160,12 @@ private fun DevicesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(
+        SettingsBar(
             title = stringResource(R.string.linked_devices),
-            showBack = true,
             onBack = onNavigateBack,
         )
         Column(
@@ -187,14 +183,14 @@ private fun DevicesScreen(
             }
 
             ui.current?.let { current ->
-                CTSettingsSectionHeader(title = stringResource(R.string.this_device))
-                CTSectionGroup { DeviceRow(device = current, onRevoke = null) }
+                SettingsHeading(title = stringResource(R.string.this_device))
+                SettingsRows { DeviceRow(device = current, onRevoke = null) }
             }
 
             val others = ui.others
             if (others.isNotEmpty()) {
-                CTSettingsSectionHeader(title = stringResource(R.string.other_devices))
-                CTSectionGroup {
+                SettingsHeading(title = stringResource(R.string.other_devices))
+                SettingsRows {
                     others.forEachIndexed { index, device ->
                         if (index > 0) HorizontalDivider()
                         DeviceRow(
@@ -209,14 +205,14 @@ private fun DevicesScreen(
                 if (ui.removesOthers && others.size > 1) Hint(stringResource(R.string.other_devices_hint))
             }
 
-            CTSettingsSectionHeader(title = stringResource(R.string.device_link_title))
+            SettingsHeading(title = stringResource(R.string.device_link_title))
             Column(modifier = Modifier.padding(horizontal = CTLayout.edgePad)) {
                 OutlinedButton(onClick = onLinkDevice, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.device_link_title))
                 }
             }
 
-            CTSettingsSectionHeader(title = stringResource(R.string.session_management))
+            SettingsHeading(title = stringResource(R.string.session_management))
             // Each its own destructive button, not rows in a group (iOS: a card each).
             Column(
                 modifier = Modifier.padding(horizontal = CTLayout.edgePad),

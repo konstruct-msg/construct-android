@@ -39,7 +39,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.R
 import com.construct.messenger.devicelink.isDeviceLinkText
 import com.construct.messenger.ui.components.CTConfirmDialog
-import com.construct.messenger.ui.components.CTNavBar
 import com.construct.messenger.ui.components.InviteQrImage
 import com.construct.messenger.ui.components.inviteQrSize
 import com.construct.messenger.ui.screens.invite.ScannerViewport
@@ -104,11 +103,11 @@ fun DeviceLinkRoute(onNavigateBack: () -> Unit, viewModel: DeviceLinkViewModel =
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(title = stringResource(R.string.device_link_title), showBack = true, onBack = onNavigateBack)
+        SettingsBar(title = stringResource(R.string.device_link_title), onBack = onNavigateBack)
         Column(
             modifier = Modifier
                 .weight(1f)

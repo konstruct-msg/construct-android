@@ -1,7 +1,18 @@
 package com.construct.messenger.ui.screens.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import com.construct.messenger.ui.theme.HairlineBorder
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
@@ -42,9 +52,6 @@ import com.construct.messenger.data.model.AppTheme
 import com.construct.messenger.data.model.Appearance
 import com.construct.messenger.data.model.ChatFace
 import com.construct.messenger.data.model.TextSize
-import com.construct.messenger.ui.components.CTNavBar
-import com.construct.messenger.ui.components.CTSectionGroup
-import com.construct.messenger.ui.components.CTSettingsSectionHeader
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTFontFamily
@@ -86,13 +93,12 @@ fun AppearanceScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(
+        SettingsBar(
             title = stringResource(R.string.appearance_title),
-            showBack = true,
             onBack = onNavigateBack,
         )
         Column(
@@ -134,15 +140,35 @@ fun AppearanceScreen(
                     ),
                 )
             }
-            ChoiceSection(
-                title = stringResource(R.string.appearance_text_size),
-                footer = stringResource(R.string.appearance_text_size_footer),
-                options = TextSize.entries,
-                selected = appearance.textSize,
-                onSelect = onTextSize,
-            ) { size ->
-                ChoiceLabel(text = stringResource(size.label))
+            val sizes = TextSize.entries
+            val sizeLabel = stringResource(appearance.textSize.label)
+            val sizeTitle = stringResource(R.string.appearance_text_size)
+            SettingsHeading(title = sizeTitle)
+            SettingsRows {
+                Text(sizeLabel, style = CTFont.bodyEmphasis, color = CTColor.text)
+                Slider(
+                    value = sizes.indexOf(appearance.textSize).toFloat(),
+                    onValueChange = {
+                        val size = sizes[it.roundToInt()]
+                        if (size != appearance.textSize) onTextSize(size)
+                    },
+                    valueRange = 0f..sizes.lastIndex.toFloat(),
+                    steps = sizes.size - 2,
+                    modifier = Modifier.semantics {
+                        contentDescription = sizeTitle
+                        stateDescription = sizeLabel
+                    },
+                )
+                Text(
+                    stringResource(R.string.appearance_message_sample),
+                    style = CTFont.message(CTFont.MESSAGE_SIZE),
+                    modifier = Modifier.fillMaxWidth()
+                        .border(HairlineBorder, CTColor.textDim, MaterialTheme.shapes.small)
+                        .padding(CTSpace.m),
+                    color = CTColor.text,
+                )
             }
+            ChoiceFooter(stringResource(R.string.appearance_text_size_footer))
         }
     }
 }
@@ -156,36 +182,34 @@ private fun <T> ChoiceSection(
     onSelect: (T) -> Unit,
     label: @Composable (T) -> Unit,
 ) {
-    CTSettingsSectionHeader(title = title)
-    CTSectionGroup {
+    SettingsHeading(title = title)
+    SettingsRows(modifier = Modifier.selectableGroup()) {
         options.forEachIndexed { index, option ->
             if (index > 0) HorizontalDivider()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onSelect(option) }
+                    .selectable(selected = option == selected, role = Role.RadioButton, onClick = { onSelect(option) })
                     .padding(horizontal = CTSpace.l, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     label(option)
                 }
-                if (option == selected) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = CTColor.accent,
-                        modifier = Modifier.size(CTIcon.nav),
-                    )
-                }
+                RadioButton(selected = option == selected, onClick = null)
             }
         }
     }
+    ChoiceFooter(footer)
+}
+
+@Composable
+private fun ChoiceFooter(footer: String) {
     Text(
         text = footer,
         style = CTFont.caption,
         color = CTColor.textDim,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 14.dp),
+        modifier = Modifier.padding(horizontal = CTSpace.l, vertical = CTSpace.s),
     )
 }
 
