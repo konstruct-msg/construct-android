@@ -10,7 +10,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -27,7 +26,6 @@ import org.mockito.kotlin.whenever
 class AuthSessionManagerTest {
 
     private val keystoreManager: KeystoreManager = mock()
-    private val tokenRefreshCoordinator: TokenRefreshCoordinator = mock()
     private val deviceReauth: DeviceReauth = mock()
     private val generations = kotlinx.coroutines.flow.MutableStateFlow(1L)
     private val grpcClient: com.construct.messenger.data.api.GrpcClient = mock {
@@ -39,70 +37,67 @@ class AuthSessionManagerTest {
 
     @Before
     fun setUp() {
-        manager = AuthSessionManager(keystoreManager, tokenRefreshCoordinator, deviceReauth, grpcClient)
+        manager = AuthSessionManager(keystoreManager, deviceReauth, grpcClient)
     }
 
     // ── keepFresh (TODO 173) ─────────────────────────────────────────────────
 
     /**
-     * A refresh that failed for want of a path is tried again the moment the channels change —
+     * A renewal that failed for want of a path is tried again the moment the channels change —
      * VEIL coming up at start-up — not a minute later. Mutation: wait out the minute only — reddens.
      */
     @Test
-    fun `a failed refresh is tried again as soon as the channels change`() = runTest {
+    fun `a failed renewal is tried again as soon as the channels change`() = runTest {
         whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.old")
         whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(0L)
-        whenever(tokenRefreshCoordinator.refreshIfPossible())
-            .thenReturn(TokenRefreshResult.Failure(TokenRefreshError.NetworkError(RuntimeException("no tunnel"))))
+        whenever(deviceReauth.recover("v4.public.old")).thenReturn(false)
         backgroundScope.launch { manager.keepFresh() }
         runCurrent()
-        verify(tokenRefreshCoordinator, times(1)).refreshIfPossible()
+        verify(deviceReauth, times(1)).recover("v4.public.old")
 
         advanceTimeBy(1_000)
         generations.value = 2L
         runCurrent()
 
-        verify(tokenRefreshCoordinator, times(2)).refreshIfPossible()
+        verify(deviceReauth, times(2)).recover("v4.public.old")
     }
 
     /**
-     * The start's forced refresh, refused before the VEIL tunnel was up, is made when the channels
-     * change — though the token has hours left — and only once. Mutation: `ensureFresh()` without
-     * `force` in the loop — no second refresh; `force` never cleared — a third.
+     * The start's forced renewal, which failed before the VEIL tunnel was up, is made when the
+     * channels change — though the token has hours left — and only once. Mutation: `ensureFresh()`
+     * without `force` in the loop — no second sign-in; `force` never cleared — a third.
      */
     @Test
-    fun `a forced refresh that did not get through is made once the channels change`() = runTest {
+    fun `a forced renewal that did not get through is made once the channels change`() = runTest {
         whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.current")
         whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(System.currentTimeMillis() / 1000 + 20 * 3600)
-        whenever(tokenRefreshCoordinator.refreshIfPossible())
-            .thenReturn(TokenRefreshResult.Failure(TokenRefreshError.NetworkError(RuntimeException("no tunnel"))))
+        whenever(deviceReauth.recover("v4.public.current")).thenReturn(false)
         backgroundScope.launch { manager.keepFresh(forceOwed = true) }
         runCurrent()
-        verify(tokenRefreshCoordinator, times(1)).refreshIfPossible()
+        verify(deviceReauth, times(1)).recover("v4.public.current")
 
-        whenever(tokenRefreshCoordinator.refreshIfPossible()).thenReturn(TokenRefreshResult.Success("v4.public.next", null, System.currentTimeMillis() / 1000 + 24 * 3600))
+        whenever(deviceReauth.recover("v4.public.current")).thenReturn(true)
         generations.value = 2L
         runCurrent()
-        verify(tokenRefreshCoordinator, times(2)).refreshIfPossible()
+        verify(deviceReauth, times(2)).recover("v4.public.current")
 
         // Past the loop's next wake: the token still has hours left, so nothing more is owed.
         advanceTimeBy(21 * 3600 * 1000L)
-        verify(tokenRefreshCoordinator, times(2)).refreshIfPossible()
+        verify(deviceReauth, times(2)).recover("v4.public.current")
     }
 
     /** With nothing changing, the retry still comes after [AuthSessionManager.RETRY_SECONDS]. */
     @Test
-    fun `a failed refresh with no change of channels waits the minute`() = runTest {
+    fun `a failed renewal with no change of channels waits the minute`() = runTest {
         whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.old")
         whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(0L)
-        whenever(tokenRefreshCoordinator.refreshIfPossible())
-            .thenReturn(TokenRefreshResult.Failure(TokenRefreshError.NetworkError(RuntimeException("offline"))))
+        whenever(deviceReauth.recover("v4.public.old")).thenReturn(false)
         backgroundScope.launch { manager.keepFresh() }
         advanceTimeBy(AuthSessionManager.RETRY_SECONDS * 1000 - 1)
-        verify(tokenRefreshCoordinator, times(1)).refreshIfPossible()
+        verify(deviceReauth, times(1)).recover("v4.public.old")
 
         advanceTimeBy(2)
-        verify(tokenRefreshCoordinator, times(2)).refreshIfPossible()
+        verify(deviceReauth, times(2)).recover("v4.public.old")
     }
 
     // ── loadSession (format guard, §13.5) ────────────────────────────────────
@@ -155,58 +150,41 @@ class AuthSessionManagerTest {
     // ── withAuthRetry ────────────────────────────────────────────────────────
 
     @Test
-    fun `withAuthRetry returns on first success without touching refresh`() = runTest {
+    fun `withAuthRetry returns on first success without renewing`() = runTest {
         val result = manager.withAuthRetry { "ok" }
 
         assertEquals("ok", result)
-        verify(tokenRefreshCoordinator, never()).refreshIfPossible()
+        verify(deviceReauth, never()).recover(org.mockito.kotlin.any())
     }
 
+    /**
+     * The 2026-12-02 outage: the server refused a token still valid here. The call signs the device
+     * in with its key and retries once. Mutation: retry without renewing, or throw — reddens.
+     */
     @Test
-    fun `withAuthRetry retries once after a successful refresh`() = runTest {
-        whenever(tokenRefreshCoordinator.refreshIfPossible()).thenReturn(
-            TokenRefreshResult.Success(
-                accessToken = "new_access",
-                refreshToken = null,
-                expiresAt = 1_800_000_000L,
-            ),
-        )
+    fun `withAuthRetry signs in with the device key and retries once`() = runTest {
+        whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
+        whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(Long.MAX_VALUE)
+        whenever(deviceReauth.recover("v4.public.x")).thenReturn(true)
 
         var calls = 0
         val result = manager.withAuthRetry {
             calls++
             if (calls == 1) throw StatusRuntimeException(Status.UNAUTHENTICATED)
-            "retried-ok"
+            "recovered-ok"
         }
 
-        assertEquals("retried-ok", result)
+        assertEquals("recovered-ok", result)
         assertEquals("call must be retried exactly once", 2, calls)
+        verify(deviceReauth).recover("v4.public.x")
+        verify(keystoreManager, never()).clearTokens()
+        assertEquals(AuthSessionManager.AuthSessionState.AUTHENTICATED, manager.state.value)
     }
 
     @Test
-    fun `withAuthRetry invalidates session on permanent refresh failure`() = runTest {
-        whenever(tokenRefreshCoordinator.refreshIfPossible()).thenReturn(
-            TokenRefreshResult.Failure(TokenRefreshError.NoRefreshToken),
-        )
-
-        var thrown: SessionInvalidatedException? = null
-        try {
-            manager.withAuthRetry { throw StatusRuntimeException(Status.UNAUTHENTICATED) }
-        } catch (e: SessionInvalidatedException) {
-            thrown = e
-        }
-
-        assertNotNull("expected SessionInvalidatedException", thrown)
-        assertTrue(thrown!!.reason is TokenRefreshError.NoRefreshToken)
-        verify(keystoreManager).clearTokens()
-        assertEquals(AuthSessionManager.AuthSessionState.INVALIDATED, manager.state.value)
-    }
-
-    @Test
-    fun `withAuthRetry rethrows original error on transient refresh failure`() = runTest {
-        whenever(tokenRefreshCoordinator.refreshIfPossible()).thenReturn(
-            TokenRefreshResult.Failure(TokenRefreshError.NetworkError(RuntimeException("io"))),
-        )
+    fun `withAuthRetry rethrows the original error when the sign-in fails`() = runTest {
+        whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
+        whenever(deviceReauth.recover("v4.public.x")).thenReturn(false)
 
         val original = StatusRuntimeException(Status.UNAUTHENTICATED)
         var thrown: StatusRuntimeException? = null
@@ -221,7 +199,7 @@ class AuthSessionManagerTest {
     }
 
     @Test
-    fun `withAuthRetry rethrows non-auth grpc errors without refresh`() = runTest {
+    fun `withAuthRetry rethrows non-auth grpc errors without renewing`() = runTest {
         try {
             manager.withAuthRetry<Unit> { throw StatusRuntimeException(Status.INTERNAL) }
             fail("expected StatusRuntimeException")
@@ -229,7 +207,7 @@ class AuthSessionManagerTest {
             // expected
         }
 
-        verify(tokenRefreshCoordinator, never()).refreshIfPossible()
+        verify(deviceReauth, never()).recover(org.mockito.kotlin.any())
     }
 
     // ── onAuthenticated / clearSession ───────────────────────────────────────
@@ -267,14 +245,13 @@ class AuthSessionManagerTest {
 
     /** The device-log case: a token that expired overnight. Mutation: return true early. */
     @Test
-    fun `an expired token is refreshed before anything uses it`() = runTest {
+    fun `an expired token is renewed before anything uses it`() = runTest {
         whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
         whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(900L)
-        whenever(tokenRefreshCoordinator.refreshIfPossible())
-            .thenReturn(TokenRefreshResult.Success("new", null, 99_999L))
+        whenever(deviceReauth.recover("v4.public.x")).thenReturn(true)
 
         assertTrue(manager.ensureFresh(nowSeconds = 1_000L))
-        verify(tokenRefreshCoordinator).refreshIfPossible()
+        verify(deviceReauth).recover("v4.public.x")
     }
 
     @Test
@@ -283,70 +260,32 @@ class AuthSessionManagerTest {
         whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(10_000L)
 
         assertTrue(manager.ensureFresh(nowSeconds = 1_000L))
-        verify(tokenRefreshCoordinator, never()).refreshIfPossible()
+        verify(deviceReauth, never()).recover(org.mockito.kotlin.any())
     }
 
     /**
-     * Once per start the token is refreshed with time left: it is where a removed device hears it
+     * Once per start the token is renewed with time left: it is where a removed device hears it
      * (TODO 126); a 24-hour token otherwise kept it from hearing for a day. Mutation: ignore force — reddens.
      */
     @Test
-    fun `a forced refresh goes out with time left`() = runTest {
+    fun `a forced renewal goes out with time left`() = runTest {
         whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
         whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(10_000L)
-        whenever(tokenRefreshCoordinator.refreshIfPossible())
-            .thenReturn(TokenRefreshResult.Success("new", null, 99_999L))
+        whenever(deviceReauth.recover("v4.public.x")).thenReturn(true)
 
         assertTrue(manager.ensureFresh(nowSeconds = 1_000L, force = true))
-        verify(tokenRefreshCoordinator).refreshIfPossible()
+        verify(deviceReauth).recover("v4.public.x")
     }
 
-    /** A background refresh that fails must not wipe the session, nor a sign-in that fails after it. */
+    /** A background renewal that fails must not wipe the session. Mutation: clear on failure — reddens. */
     @Test
-    fun `a failed refresh reports false and clears nothing`() = runTest {
+    fun `a failed renewal reports false and clears nothing`() = runTest {
         whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
         whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(null)
-        whenever(tokenRefreshCoordinator.refreshIfPossible())
-            .thenReturn(TokenRefreshResult.Failure(TokenRefreshError.TokenRevoked))
         whenever(deviceReauth.recover("v4.public.x")).thenReturn(false)
 
         assertFalse(manager.ensureFresh(nowSeconds = 1_000L))
         verify(keystoreManager, never()).clearTokens()
-    }
-
-    /**
-     * TODO 171, the tester's log: the refresh token revoked, the refusal only logged, ten days of
-     * refused sends. Mutation: no sign-in, or no `invalidateCache` — reddens.
-     */
-    @Test
-    fun `a revoked refresh token is followed by a sign-in with the device key`() = runTest {
-        whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
-        whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(900L)
-        whenever(tokenRefreshCoordinator.refreshIfPossible())
-            .thenReturn(TokenRefreshResult.Failure(TokenRefreshError.TokenRevoked))
-        whenever(deviceReauth.recover("v4.public.x")).thenReturn(true)
-
-        assertTrue(manager.ensureFresh(nowSeconds = 1_000L))
-        verify(deviceReauth).recover("v4.public.x")
-        verify(tokenRefreshCoordinator).invalidateCache()
-        assertEquals(AuthSessionManager.AuthSessionState.AUTHENTICATED, manager.state.value)
-    }
-
-    /** Mutation: sign in on any failure — an offline device would sign in once a minute. */
-    @Test
-    fun `a network failure, or a removed device, does not sign in`() = runTest {
-        whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
-        whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(900L)
-        whenever(tokenRefreshCoordinator.refreshIfPossible())
-            .thenReturn(TokenRefreshResult.Failure(TokenRefreshError.NetworkError(RuntimeException("offline"))))
-        assertFalse(manager.ensureFresh(nowSeconds = 1_000L))
-        whenever(tokenRefreshCoordinator.refreshIfPossible())
-            .thenReturn(TokenRefreshResult.Failure(TokenRefreshError.DeviceRemoved))
-        assertFalse(manager.ensureFresh(nowSeconds = 1_000L))
-        verify(deviceReauth, never()).recover(org.mockito.kotlin.any())
-
-        assertTrue(AuthSessionManager.signsInAgain(TokenRefreshError.NoRefreshToken))
-        assertFalse(AuthSessionManager.signsInAgain(TokenRefreshError.NoDeviceId))
     }
 
     @Test

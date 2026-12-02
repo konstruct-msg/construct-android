@@ -37,6 +37,7 @@ class SealedInnerRecipientDeviceTest {
         addressBook = mock(),
         intake = mock(),
         peerDevices = mock(),
+        authSession = mock(),
     )
 
     /** Mutation: drop `setRecipientDevice`, or derive it from another key — this reddens. */

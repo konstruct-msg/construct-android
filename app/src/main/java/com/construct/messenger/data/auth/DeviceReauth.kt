@@ -17,8 +17,9 @@ import uniffi.construct_core.DeviceRefusalKind
 import uniffi.construct_core.deviceSignInMessage
 
 /**
- * A running device whose refresh token the server no longer takes signs in again with its device
- * key. Until 2026-10-19 nothing did: [AuthSessionManager.ensureFresh] logged `TokenRevoked` and
+ * A running device signs in again with its device key: every renewal of the access token since
+ * 2026-12-02 (there are no refresh tokens), and before that a refresh token the server refused.
+ * Until 2026-10-19 nothing did: [AuthSessionManager.ensureFresh] logged `TokenRevoked` and
  * went on, every send was refused with an expired token, and a restart changed nothing — a stored
  * token counts as a session (tester log `construct-logs-1792403647`: ten days, TODO 171).
  *
@@ -42,6 +43,7 @@ class DeviceReauth internal constructor(
 
     private val lock = Mutex()
     private var lastAttemptMs: Long? = null
+    private var lastAttemptGeneration: Long? = null
 
     /**
      * Signs in again unless [refusedToken] — the access token in store when the refresh was
@@ -50,8 +52,13 @@ class DeviceReauth internal constructor(
     suspend fun recover(refusedToken: String?): Boolean = lock.withLock {
         if (keystoreManager.getAccessToken() != refusedToken) return true
         val now = nowMs()
-        lastAttemptMs?.let { if (now - it < MIN_INTERVAL_MS) return false }
+        // At most one a minute on the same channels. New channels (VEIL up at start-up) may try
+        // at once: a renewal is this sign-in now, and the first one goes before the tunnel is up
+        // (TODO 173 — the refresh it replaced was tried again on the change, not a minute later).
+        val generation = grpcClient.generation
+        lastAttemptMs?.let { if (now - it < MIN_INTERVAL_MS && generation == lastAttemptGeneration) return false }
         lastAttemptMs = now
+        lastAttemptGeneration = generation
         val deviceId = keystoreManager.getDeviceId() ?: return false
 
         val tokens = try {
@@ -72,7 +79,7 @@ class DeviceReauth internal constructor(
             return false
         }
         keystoreManager.saveTokens(tokens, deviceId)
-        Log.i(TAG, "device re-auth: new tokens after a refused refresh")
+        Log.i(TAG, "device re-auth: new tokens from a sign-in with the device key")
         true
     }
 
