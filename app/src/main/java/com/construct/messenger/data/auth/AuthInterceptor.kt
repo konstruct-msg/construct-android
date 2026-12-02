@@ -36,14 +36,13 @@ import javax.inject.Singleton
  * ## Thread-safety
  *
  * [KeystoreManager] reads are thread-safe (backed by `SharedPreferences`). The interceptor
- * does not cache or coordinate writes — that's the [TokenRefreshCoordinator]'s job.
+ * does not cache or coordinate writes — [DeviceReauth] saves the tokens a sign-in returns.
  *
  * ## Design decisions
  *
  * - **No token refresh in the interceptor.** The interceptor is a stateless header injector.
- *   If the server returns `UNAUTHENTICATED`, the caller handles it (typically by calling
- *   [TokenRefreshCoordinator.refreshIfPossible] and retrying, or falling through to device
- *   re-auth on permanent failure).
+ *   If the server returns `UNAUTHENTICATED`, the caller handles it
+ *   ([AuthSessionManager.withAuthRetry]: a sign-in with the device key, then one retry).
  * - **Missing values are silently skipped.** If a token, userId, or deviceId is not yet
  *   persisted (pre-registration), the interceptor simply omits the corresponding header
  *   rather than failing. This simplifies onboarding flows that call unauthenticated RPCs.

@@ -27,16 +27,13 @@ import uniffi.construct_core.sessionTokenClaims
  *   token parsing).
  * - **Single retry on UNAUTHENTICATED** ([withAuthRetry]) — any RPC wrapper may
  *   opt in: on 401 the token is forced fresh ([ensureFresh], single-flight via
- *   [TokenRefreshCoordinator]) and the call is retried exactly once on success.
- *   A permanently refused refresh token is followed by a sign-in with the device
- *   key ([DeviceReauth]) — the same recovery [ensureFresh] performs — so a dead
- *   refresh recovers at the call instead of leaving it refused. Transient
- *   failures rethrow the original error so the caller's own retry/backoff applies.
+ *   [DeviceReauth], a sign-in with the device key) and the call is retried exactly
+ *   once on success. A failed sign-in rethrows the original error so the caller's
+ *   own retry/backoff applies.
  */
 @Singleton
 class AuthSessionManager @Inject constructor(
     private val keystoreManager: KeystoreManager,
-    private val tokenRefreshCoordinator: TokenRefreshCoordinator,
     private val deviceReauth: DeviceReauth,
     private val grpcClient: GrpcClient,
 ) {
@@ -109,11 +106,9 @@ class AuthSessionManager @Inject constructor(
      * Runs [block], retrying it exactly once after the stored token is made fresh
      * when the first attempt fails with gRPC `UNAUTHENTICATED`.
      *
-     * The server just refused the stored token, so the refresh is forced even when
-     * the token still looks valid locally (`ensureFresh(force = true)`). That one
-     * recovery also signs in with the device key when the refresh token is permanently
-     * refused, so a dead refresh recovers here instead of leaving the call refused
-     * until the expiry timer wakes.
+     * The server just refused the stored token, so the renewal is forced even when
+     * the token still looks valid locally (`ensureFresh(force = true)`): a sign-in with
+     * the device key, instead of leaving the call refused until the expiry timer wakes.
      *
      * Transient refresh failures rethrow the original error so the caller's own
      * retry/backoff applies; non-401 gRPC errors are rethrown untouched.
@@ -134,41 +129,37 @@ class AuthSessionManager @Inject constructor(
         }
     }
 
-    /** Wipes tokens and marks the session invalidated. Device id and private keys are kept. */
     /**
-     * Refresh the access token if it expires within [REFRESH_MARGIN_SECONDS], or if its expiry
+     * Renew the access token if it expires within [REFRESH_MARGIN_SECONDS], or if its expiry
      * is unknown. Returns whether the token in store is usable afterwards, as far as this device
      * can tell. **Canon:** iOS `AuthViewModel.scheduleTokenRefresh` (5 minutes early).
+     *
+     * A renewal is a sign-in with the device key ([DeviceReauth]): refresh tokens are gone (vault
+     * `decisions/access-renews-by-device-signature.md`). Until 2026-12-02 this presented the refresh
+     * token, which server #202 refuses, so every renewal was a refusal and then the sign-in; and
+     * the server dropping `RefreshToken` would answer `UNIMPLEMENTED`, which nothing read as
+     * "sign in". A removed device hears it from the sign-in, as before from the refresh.
      *
      * Without it, nothing on Android ever refreshed: [withAuthRetry] had no callers, and a device
      * left overnight came back with every RPC refused — the pending drain, the intake publish —
      * and a stream that opened and then heard nothing (device log, 2026-09-29).
      *
-     * A refresh the server refuses for good ([signsInAgain]) is followed by a sign-in with the
-     * device key ([DeviceReauth]); nothing is wiped. Until 2026-10-19 it was only logged, and a
-     * device whose refresh token was revoked sent nothing for ten days (TODO 171).
+     * A sign-in that fails wipes nothing: the stored token stays until a new one arrives.
      *
-     * [force]: refresh even with time left — once per start (TODO 126). A device with a stored
+     * [force]: renew even with time left — once per start (TODO 126). A device with a stored
      * session never signs in again, and the access token lives 24 h, so a device removed from
      * another one heard it only near the token's end; the refresh is where the server says so.
      */
     suspend fun ensureFresh(nowSeconds: Long = System.currentTimeMillis() / 1000, force: Boolean = false): Boolean {
         val token = keystoreManager.getAccessToken() ?: return false
         if (!force && !needsRefresh(keystoreManager.getAccessTokenExpiresAt(), nowSeconds)) return true
-        return when (val result = tokenRefreshCoordinator.refreshIfPossible()) {
-            is TokenRefreshResult.Success -> {
-                Log.i(TAG, "access token refreshed ahead of expiry")
-                true
-            }
-            is TokenRefreshResult.Failure -> {
-                Log.w(TAG, "access token refresh failed: ${result.error}")
-                if (!signsInAgain(result.error) || !deviceReauth.recover(token)) return false
-                // The refusal is cached; the new refresh token must not be answered with it.
-                tokenRefreshCoordinator.invalidateCache()
-                _state.value = AuthSessionState.AUTHENTICATED
-                true
-            }
+        if (!deviceReauth.recover(token)) {
+            Log.w(TAG, "access token renewal failed — tokens kept")
+            return false
         }
+        Log.i(TAG, "access token renewed with the device key")
+        _state.value = AuthSessionState.AUTHENTICATED
+        return true
     }
 
     /**
@@ -198,6 +189,7 @@ class AuthSessionManager @Inject constructor(
         }
     }
 
+    /** Wipes tokens and marks the session invalidated. Device id and private keys are kept. */
     fun clearSession() {
         keystoreManager.clearTokens()
         userId = null
@@ -209,14 +201,7 @@ class AuthSessionManager @Inject constructor(
         const val REFRESH_MARGIN_SECONDS = 5 * 60L
         const val RETRY_SECONDS = 60L
 
-        /** Unknown expiry refreshes: the answer carries the expiry, and one RPC settles it. */
-        /**
-         * The refresh token is gone or refused, and the device still has its key. Not a removed
-         * device ([TokenRefreshError.DeviceRemoved]), not one with no id, not the network.
-         */
-        fun signsInAgain(error: TokenRefreshError): Boolean =
-            error is TokenRefreshError.TokenRevoked || error is TokenRefreshError.NoRefreshToken
-
+        /** Unknown expiry renews: the answer carries the expiry, and one RPC settles it. */
         fun needsRefresh(expiresAt: Long?, nowSeconds: Long): Boolean =
             expiresAt == null || nowSeconds >= expiresAt - REFRESH_MARGIN_SECONDS
 
