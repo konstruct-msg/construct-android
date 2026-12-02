@@ -24,14 +24,14 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Laptop
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.ClosedCaption
-import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.AlertDialog
@@ -174,7 +174,7 @@ fun SettingsScreen(
                 )
             }
 
-            ProfileRow(account = account, onClick = navigation.onAccount)
+            SettingsCard { ProfileRow(account = account, onClick = navigation.onAccount) }
 
             SettingsOutlinedButton(
                 onClick = navigation.onInvite,
@@ -186,57 +186,66 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_row_invite))
             }
 
-            Column {
+            // iOS groups: what the app does, then about it. A hairline from the label between rows.
+            SettingsCard {
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_devices),
                     icon = Icons.Outlined.Laptop,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onDevices),
                 )
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_appearance),
-                    icon = Icons.Outlined.Brush,
+                    icon = Icons.Outlined.Palette,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onAppearance),
                 )
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_security),
                     icon = Icons.Outlined.Lock,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onSecurity),
                 )
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
                     label = stringResource(R.string.data_and_storage),
-                    icon = Icons.Outlined.Storage,
+                    icon = Icons.Outlined.Folder,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onDataStorage),
                 )
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
                     label = stringResource(R.string.stt_section_title),
-                    icon = Icons.Outlined.ClosedCaption,
+                    icon = Icons.Outlined.Mic,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onTranscription),
                 )
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_notifications),
                     icon = Icons.Outlined.Notifications,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onNotifications),
                 )
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_network),
-                    icon = Icons.Outlined.Public,
+                    icon = Icons.Outlined.Language,
                     status = connection.toStatus(),
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onNetwork),
                 )
-                SettingsDivider()
+            }
+            SettingsCard {
                 CTSettingsRow(
                     label = stringResource(R.string.orientation_settings_replay),
                     icon = Icons.AutoMirrored.Outlined.MenuBook,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onOrientation),
                 )
+                SettingsDivider(inset = SettingsIconRowInset)
                 // iOS `versionDisplayString`: `v0.2.0 (2)`, and ` BETA` in orange on a
                 // non-production build.
                 CTSettingsRow(

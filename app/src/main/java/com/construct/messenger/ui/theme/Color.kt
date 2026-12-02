@@ -38,7 +38,7 @@ object CTColor {
     /** Settings use pure black in dark mode, without recolouring other tabs. */
     val settingsGround: Color get() = if (isDark) Color.Black else bg
     /**
-     * Hairlines on [settingsGround]: the dividers between flat rows, the rule under a bar.
+     * Hairlines in settings: the dividers between the rows of a card, the rule under a bar.
      * [noise] (0x1E1E1E) reads 1.26:1 on black and vanishes there; [settingsLineDark] reads 2.16,
      * the prototype's line 1.96 (0x434551 on 0x141218). Light keeps [noiseLight]. Decorative —
      * a control's boundary owes 3:1 and uses `outline` instead. `CTColorContrastTest` measures it.
