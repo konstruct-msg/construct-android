@@ -143,7 +143,8 @@ fun AppearanceScreen(
             val sizeLabel = stringResource(appearance.textSize.label)
             val sizeTitle = stringResource(R.string.appearance_text_size)
             SettingsHeading(title = sizeTitle)
-            SettingsRows {
+            // On a card its content needs the card's inner margin, as a row has.
+            SettingsRows(contentPadding = true) {
                 Text(sizeLabel, style = CTFont.bodyEmphasis, color = CTColor.text)
                 Slider(
                     value = sizes.indexOf(appearance.textSize).toFloat(),

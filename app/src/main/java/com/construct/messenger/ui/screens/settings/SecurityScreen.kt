@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -168,30 +169,31 @@ private fun SecurityContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
-            RecoveryRow(recovery = ui.recovery, held = ui.recoveryHeld, onClick = onRecovery)
+            // iOS: a card per group, its hint under it.
+            SettingsRows(Modifier.padding(top = CTSpace.l)) {
+                RecoveryRow(recovery = ui.recovery, held = ui.recoveryHeld, onClick = onRecovery)
+            }
             Hint(stringResource(R.string.security_recovery_hint))
-            SettingsDivider()
 
-            PinBlock(lock = lock, onPin = onPin, onBiometric = onBiometric, onLockDelay = onLockDelay)
-            SettingsDivider()
+            SettingsRows { PinBlock(lock = lock, onPin = onPin, onBiometric = onBiometric, onLockDelay = onLockDelay) }
+            Spacer(Modifier.height(CTLayout.chromeGap))
 
-            LockdownRow(lockdown = ui.lockdown, onChange = onLockdown)
+            SettingsRows { LockdownRow(lockdown = ui.lockdown, onChange = onLockdown) }
             Hint(stringResource(R.string.security_lockdown_hint))
-            SettingsDivider()
 
-            CTSettingsRow(
-                label = stringResource(R.string.issued_invites_title),
-                icon = Icons.Default.PendingActions,
-                disclosure = true,
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onIssuedInvites),
-            )
-            SettingsDivider()
-
-            KtSection(ui.kt)
-            SettingsDivider()
+            SettingsRows {
+                CTSettingsRow(
+                    label = stringResource(R.string.issued_invites_title),
+                    icon = Icons.Default.PendingActions,
+                    disclosure = true,
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onIssuedInvites),
+                )
+                SettingsDivider()
+                KtSection(ui.kt)
+            }
 
             SettingsHeading(stringResource(R.string.security_section_discovery))
-            DiscoveryRow(ui = ui, onChange = onDiscoverable)
+            SettingsRows { DiscoveryRow(ui = ui, onChange = onDiscoverable) }
             Hint(
                 text = when {
                     ui.failed -> stringResource(R.string.searchable_failed)
@@ -200,17 +202,18 @@ private fun SecurityContent(
                 },
                 color = if (ui.failed) CTColor.danger else CTColor.textDim,
             )
-            SettingsDivider()
 
-            SecurityRow(vertical = CTLayout.chromeGap) {
-                RowIcon(Icons.Default.MarkChatRead, if (ui.sendsDeliveryReceipts) CTColor.accent else CTColor.textDim)
-                Text(
-                    text = stringResource(R.string.delivery_receipts_toggle_title),
-                    style = CTFont.body,
-                    color = CTColor.text,
-                    modifier = Modifier.weight(1f),
-                )
-                CTSwitch(checked = ui.sendsDeliveryReceipts, onCheckedChange = onDeliveryReceipts)
+            SettingsRows {
+                SecurityRow(vertical = CTLayout.chromeGap) {
+                    RowIcon(Icons.Default.MarkChatRead, if (ui.sendsDeliveryReceipts) CTColor.accent else CTColor.textDim)
+                    Text(
+                        text = stringResource(R.string.delivery_receipts_toggle_title),
+                        style = CTFont.body,
+                        color = CTColor.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    CTSwitch(checked = ui.sendsDeliveryReceipts, onCheckedChange = onDeliveryReceipts)
+                }
             }
             Hint(stringResource(R.string.delivery_receipts_toggle_footer))
         }
@@ -430,7 +433,7 @@ private fun Chevron() {
     Icon(
         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
         contentDescription = null,
-        tint = CTColor.text, // as CTSettingsRow's chevron: textDim read washed out on black
+        tint = CTColor.textDim,
         modifier = Modifier.size(CTIcon.row),
     )
 }
@@ -460,7 +463,8 @@ private fun Hint(text: String, color: Color = CTColor.textDim, top: Dp = 6.dp) {
         color = color,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = CTLayout.edgePad)
+            // Under a card: the Notifications footer's inset.
+            .padding(horizontal = CTLayout.edgePad * 2)
             .padding(top = top, bottom = CTLayout.chromeGap),
     )
 }

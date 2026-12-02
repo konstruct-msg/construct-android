@@ -205,8 +205,13 @@ private fun DevicesScreen(
             }
 
             SettingsHeading(title = stringResource(R.string.device_link_title))
-            Column(modifier = Modifier.padding(horizontal = CTLayout.edgePad)) {
-                SettingsOutlinedButton(onClick = onLinkDevice, modifier = Modifier.fillMaxWidth()) {
+            // The cards' margin (SettingsRows), and Invite's shape.
+            Column(modifier = Modifier.padding(horizontal = CTSpace.l)) {
+                SettingsOutlinedButton(
+                    onClick = onLinkDevice,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = OutlinedTextFieldDefaults.shape,
+                ) {
                     Text(stringResource(R.string.device_link_title))
                 }
             }
@@ -214,7 +219,7 @@ private fun DevicesScreen(
             SettingsHeading(title = stringResource(R.string.session_management))
             // Each its own destructive button, not rows in a group (iOS: a card each).
             Column(
-                modifier = Modifier.padding(horizontal = CTLayout.edgePad),
+                modifier = Modifier.padding(horizontal = CTSpace.l),
                 verticalArrangement = Arrangement.spacedBy(CTSpace.xs),
             ) {
                 SignOutButton(
