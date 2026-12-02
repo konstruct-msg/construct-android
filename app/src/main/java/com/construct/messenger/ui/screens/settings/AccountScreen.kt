@@ -34,6 +34,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,7 +62,6 @@ import com.construct.messenger.R
 import com.construct.messenger.ui.components.AvatarCropDialog
 import com.construct.messenger.ui.components.AvatarViewerDialog
 import com.construct.messenger.ui.components.CTAvatar
-import com.construct.messenger.ui.components.CTNavBar
 import com.construct.messenger.ui.components.CTStatus
 import com.construct.messenger.ui.components.CTStatusBadge
 import com.construct.messenger.ui.components.DialogButton
@@ -192,20 +192,23 @@ private fun AccountContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
     ) {
-        CTNavBar(
+        SettingsBar(
             title = stringResource(if (ui.editing) R.string.account_editing_title else R.string.account_title),
-            showBack = true,
             onBack = onBack,
-            trailingIcon = if (ui.editing) Icons.Default.Check else Icons.Outlined.Edit,
-            trailingColor = if (ui.saving) CTColor.textDim else CTColor.accent,
-            onTrailingAction = { if (ui.editing) onSave() else onEdit() },
-        )
-        Divider(thick = true)
+        ) {
+            IconButton(onClick = { if (ui.editing) onSave() else onEdit() }, enabled = !ui.saving) {
+                Icon(
+                    if (ui.editing) Icons.Default.Check else Icons.Outlined.Edit,
+                    contentDescription = stringResource(if (ui.editing) R.string.action_save else R.string.action_edit),
+                    tint = if (ui.saving) CTColor.textDim else CTColor.accent,
+                )
+            }
+        }
 
         Column(
             modifier = Modifier
@@ -264,7 +267,7 @@ private fun AccountContent(
             }
             Divider(thick = true)
 
-            SectionHeader(stringResource(R.string.account_section_identity))
+            SettingsHeading(stringResource(R.string.account_section_identity))
             RowDivider()
             UsernameRow(ui = ui, onDraftChange = onDraftChange, onEdit = onEdit)
             RowDivider()
@@ -283,7 +286,7 @@ private fun AccountContent(
 
             // Out of reach while editing, as on iOS: one change at a time.
             Column(modifier = Modifier.alpha(if (ui.editing) 0.4f else 1f)) {
-                SectionHeader(stringResource(R.string.account_section_account))
+                SettingsHeading(stringResource(R.string.account_section_account))
                 RowDivider()
                 CopyRow(
                     label = stringResource(R.string.account_user_id),
@@ -313,7 +316,7 @@ private fun AccountContent(
 
             // iOS "Danger zone": the two things that cannot be taken back.
             Column(modifier = Modifier.alpha(if (ui.editing) 0.4f else 1f)) {
-                SectionHeader(stringResource(R.string.account_danger_zone), color = CTColor.danger)
+                SettingsHeading(stringResource(R.string.account_danger_zone), color = CTColor.danger)
                 RowDivider()
                 InfoRow(
                     label = stringResource(R.string.account_delete),
@@ -538,15 +541,6 @@ private fun Chevron(tint: Color = CTColor.accent) {
         tint = tint,
         modifier = Modifier.size(CTIcon.nav),
     )
-}
-
-@Composable
-private fun SectionHeader(title: String, color: Color = CTColor.accent) {
-    Row(modifier = Modifier.padding(horizontal = ROW_H_PAD, vertical = 10.dp)) {
-        Text(">", style = CTFont.ui(12, FontWeight.Bold), color = color)
-        Spacer(Modifier.width(6.dp))
-        Text(title.uppercase(), style = CTFont.ui(12, FontWeight.Bold), color = color, letterSpacing = 2.sp)
-    }
 }
 
 @Composable

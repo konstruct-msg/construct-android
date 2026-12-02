@@ -695,10 +695,10 @@ exported service и Direct Share с именами контактов в ОС н
 
 ### 5.5 SettingsView — экран настроек
 
-- `CTNavBar` + `ScrollView` + `LazyColumn`
-- **Секции**: Profile, Share, Settings, About, Developer
-- Каждая секция: `CTSectionGroup { ... }`
-- Строки: `CTSettingsRow` + `HorizontalDivider()` между ними
+- SettingsBar: заголовок по центру, кнопка назад только на вложенных экранах.
+- Фон настроек в тёмной теме — чёрный; в светлой берётся из темы.
+- Под профилем — отдельная кнопка приглашения и плоский список переходов.
+- На вложенных экранах SettingsHeading и SettingsRows отделяют группы отступами, без карточек.
 - Profile row: `CTHexAvatar` + VStack(name + username + discoverable) + шеврон `Icons.AutoMirrored.Filled.KeyboardArrowRight`
 - Recovery banner (если recovery не настроен): красная карточка с предупреждением
 
@@ -715,10 +715,8 @@ exported service и Direct Share с именами контактов в ОС н
 ### 5.7 AppearanceSettingsView — темы
 
 - `AppTheme` enum: `automatic`, `light`, `dark`
-- `CTSectionGroup` с Radio-like строками
-- Только dark theme реализована
-- `[✓]` для выбранной темы
-- "soon" badge для недоступных
+- Тема и шрифт сообщений выбираются радиокнопками; размер — ползунком с тремя положениями.
+- Под ползунком — образец текста с тем же стилем, что у сообщений. Выбор применяется сразу.
 
 ### 5.8 NetworkSettingsView — сеть
 

@@ -34,12 +34,8 @@ import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -128,7 +124,6 @@ fun SettingsRoute(
 }
 
 /** Settings prototype layout; only destinations supported on this device are exposed. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     account: OwnAccount?,
@@ -156,11 +151,7 @@ fun SettingsScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CenterAlignedTopAppBar(
-            title = { Text(stringResource(R.string.settings_title)) },
-            windowInsets = WindowInsets(0),
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = CTColor.settingsGround),
-        )
+        SettingsBar(title = stringResource(R.string.settings_title))
         if (pasteOpen && onImportConfig != null) {
             ConfigPasteDialog(onImport = onImportConfig, onDismiss = { pasteOpen = false })
         }

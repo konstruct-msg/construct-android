@@ -63,7 +63,6 @@ import com.construct.messenger.recovery.RecoveryStatus
 import com.construct.messenger.recovery.upgradeNeeded
 import com.construct.messenger.security.KtTally
 import com.construct.messenger.ui.components.CTConfirmDialog
-import com.construct.messenger.ui.components.CTNavBar
 import com.construct.messenger.ui.components.CTSettingsRow
 import com.construct.messenger.ui.components.CTStatus
 import com.construct.messenger.ui.components.CTStatusBadge
@@ -156,13 +155,12 @@ private fun SecurityContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(
+        SettingsBar(
             title = stringResource(R.string.security_title),
-            showBack = true,
             onBack = onNavigateBack,
         )
         Column(
@@ -183,7 +181,7 @@ private fun SecurityContent(
             HorizontalDivider()
 
             CTSettingsRow(
-                label = stringResource(R.string.issued_invites_title).uppercase(),
+                label = stringResource(R.string.issued_invites_title),
                 icon = Icons.Default.PendingActions,
                 disclosure = true,
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onIssuedInvites),
@@ -193,6 +191,7 @@ private fun SecurityContent(
             KtSection(ui.kt)
             HorizontalDivider()
 
+            SettingsHeading(stringResource(R.string.security_section_discovery))
             DiscoveryRow(ui = ui, onChange = onDiscoverable)
             Hint(
                 text = when {

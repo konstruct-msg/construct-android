@@ -48,10 +48,7 @@ import com.construct.messenger.transcription.TranscriptionSettings
 import com.construct.messenger.transcription.WhisperModel
 import com.construct.messenger.transcription.WhisperModels
 import com.construct.messenger.ui.components.CTConfirmDialog
-import com.construct.messenger.ui.components.CTNavBar
-import com.construct.messenger.ui.components.CTSectionGroup
 import com.construct.messenger.ui.components.CTSettingsRow
-import com.construct.messenger.ui.components.CTSettingsSectionHeader
 import com.construct.messenger.ui.components.DialogButton
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
@@ -102,11 +99,11 @@ private fun TranscriptionScreen(state: TranscriptionUiState, onNavigateBack: () 
     var picking by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<WhisperModel?>(null) }
     val inUse = state.settings.model ?: state.models.filterValues { it == WhisperModels.State.Installed }.keys.maxOrNull()
-    Column(Modifier.fillMaxSize().background(CTColor.bg).statusBarsPadding().navigationBarsPadding()) {
-        CTNavBar(title = stringResource(R.string.stt_section_title), showBack = true, onBack = onNavigateBack)
+    Column(Modifier.fillMaxSize().background(CTColor.settingsGround).statusBarsPadding().navigationBarsPadding()) {
+        SettingsBar(title = stringResource(R.string.stt_section_title), onBack = onNavigateBack)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = CTLayout.edgePad)) {
-            CTSettingsSectionHeader(title = stringResource(R.string.voice_section_title))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.voice_section_title))
+            SettingsRows {
                 SwitchRow(stringResource(R.string.voice_continuous_playback), state.continuousVoice, actions.continuousVoice)
             }
             Footer(stringResource(R.string.voice_continuous_playback_footer))
@@ -115,7 +112,7 @@ private fun TranscriptionScreen(state: TranscriptionUiState, onNavigateBack: () 
                 Footer(stringResource(R.string.stt_error_unavailable))
                 return@Column
             }
-            CTSectionGroup {
+            SettingsRows {
                 SwitchRow(stringResource(R.string.stt_auto_transcribe), state.settings.autoTranscribe, actions.autoTranscribe)
                 HorizontalDivider()
                 CTSettingsRow(
@@ -127,13 +124,13 @@ private fun TranscriptionScreen(state: TranscriptionUiState, onNavigateBack: () 
             }
             Footer(stringResource(R.string.stt_footer))
 
-            CTSectionGroup {
+            SettingsRows {
                 SwitchRow(stringResource(R.string.stt_translate_toggle), state.settings.translate, actions.translate)
             }
             Footer(stringResource(R.string.stt_translate_footer))
 
-            CTSettingsSectionHeader(title = stringResource(R.string.stt_models))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.stt_models))
+            SettingsRows {
                 WhisperModel.entries.forEachIndexed { i, model ->
                     if (i > 0) HorizontalDivider()
                     ModelRow(model, state.models[model] ?: WhisperModels.State.Absent, model == inUse, actions) { deleting = model }
