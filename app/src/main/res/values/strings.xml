@@ -381,6 +381,7 @@
     <string name="appearance_chat_font_system">System</string>
     <string name="appearance_chat_font_mono">JetBrains Mono</string>
     <string name="appearance_text_size">Text size</string>
+    <string name="appearance_message_sample">This is how your messages will look.</string>
     <string name="appearance_text_size_footer">Applies to message text and the composer. The rest of the interface keeps its size.</string>
     <string name="appearance_text_size_compact">Compact</string>
     <string name="appearance_text_size_standard">Standard</string>

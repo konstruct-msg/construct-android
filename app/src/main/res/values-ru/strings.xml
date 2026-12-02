@@ -385,6 +385,7 @@
     <string name="appearance_chat_font_system">Системный</string>
     <string name="appearance_chat_font_mono">JetBrains Mono</string>
     <string name="appearance_text_size">Размер текста</string>
+    <string name="appearance_message_sample">Так будут выглядеть ваши сообщения.</string>
     <string name="appearance_text_size_footer">Действует на текст сообщений и поле ввода. Остальной интерфейс не меняет размер.</string>
     <string name="appearance_text_size_compact">Компактный</string>
     <string name="appearance_text_size_standard">Обычный</string>
