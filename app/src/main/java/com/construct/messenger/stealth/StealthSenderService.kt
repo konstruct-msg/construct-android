@@ -7,6 +7,7 @@ import android.util.Base64
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.GrpcClient
+import com.construct.messenger.data.auth.AuthSessionManager
 import com.construct.messenger.data.local.PeerDeviceRegistry
 import com.construct.messenger.invite.AccountAddress
 import com.construct.messenger.invite.AccountAddressBook
@@ -44,6 +45,7 @@ import uniffi.construct_core.sealedSealSenderCert
 class StealthSenderService @Inject constructor(
     @ApplicationContext context: Context,
     private val grpcClient: GrpcClient,
+    private val authSession: AuthSessionManager,
     private val cryptoManager: CryptoManager,
     private val serverKeys: ServerKeysProvider,
     private val policy: StealthPolicy,
@@ -80,9 +82,11 @@ class StealthSenderService @Inject constructor(
     /** Returns cached cert bytes, or fetches a fresh one (5-min expiry leeway). */
     suspend fun getSenderCertificate(): ByteArray {
         loadCachedCert()?.let { return it }
-        val response = grpcClient.auth.getSenderCertificate(
-            GetSenderCertificateRequest.getDefaultInstance(),
-        )
+        val response = authSession.withAuthRetry {
+            grpcClient.auth.getSenderCertificate(
+                GetSenderCertificateRequest.getDefaultInstance(),
+            )
+        }
         val cert = response.certificate.toByteArray()
         prefs.edit()
             .putString(KEY_CERT, Base64.encodeToString(cert, Base64.NO_WRAP))

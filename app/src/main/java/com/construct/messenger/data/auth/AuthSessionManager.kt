@@ -26,12 +26,12 @@ import uniffi.construct_core.sessionTokenClaims
  *   re-derive it from the token's `sub` claim (the only permitted client-side
  *   token parsing).
  * - **Single retry on UNAUTHENTICATED** ([withAuthRetry]) — any RPC wrapper may
- *   opt in: on 401 the [TokenRefreshCoordinator] is consulted (single-flight),
- *   the call is retried exactly once on success. Permanent refresh failure
- *   (`revoked` / `already used` / no token / no device id) invalidates the
- *   session: tokens are wiped and the caller gets [SessionInvalidatedException]
- *   → fall through to device re-auth (`LoginUseCase`). Transient failures
- *   rethrow the original error so the caller's own retry/backoff applies.
+ *   opt in: on 401 the token is forced fresh ([ensureFresh], single-flight via
+ *   [TokenRefreshCoordinator]) and the call is retried exactly once on success.
+ *   A permanently refused refresh token is followed by a sign-in with the device
+ *   key ([DeviceReauth]) — the same recovery [ensureFresh] performs — so a dead
+ *   refresh recovers at the call instead of leaving it refused. Transient
+ *   failures rethrow the original error so the caller's own retry/backoff applies.
  */
 @Singleton
 class AuthSessionManager @Inject constructor(
@@ -106,12 +106,17 @@ class AuthSessionManager @Inject constructor(
     }
 
     /**
-     * Runs [block], retrying it exactly once after a successful token refresh
-     * if the first attempt fails with gRPC `UNAUTHENTICATED`.
+     * Runs [block], retrying it exactly once after the stored token is made fresh
+     * when the first attempt fails with gRPC `UNAUTHENTICATED`.
      *
-     * @throws SessionInvalidatedException on permanent refresh failure (caller → device re-auth)
-     * @throws StatusRuntimeException the original error for non-401 statuses and transient
-     *         refresh failures, and any error thrown by the retried call (no retry loops).
+     * The server just refused the stored token, so the refresh is forced even when
+     * the token still looks valid locally (`ensureFresh(force = true)`). That one
+     * recovery also signs in with the device key when the refresh token is permanently
+     * refused, so a dead refresh recovers here instead of leaving the call refused
+     * until the expiry timer wakes.
+     *
+     * Transient refresh failures rethrow the original error so the caller's own
+     * retry/backoff applies; non-401 gRPC errors are rethrown untouched.
      */
     suspend fun <T> withAuthRetry(block: suspend () -> T): T {
         try {
@@ -121,22 +126,11 @@ class AuthSessionManager @Inject constructor(
             if (e !is io.grpc.StatusException && e !is StatusRuntimeException) throw e
             if (Status.fromThrowable(e).code != Status.Code.UNAUTHENTICATED) throw e
 
-            Log.w(TAG, "UNAUTHENTICATED — attempting single-flight token refresh")
-            return when (val result = tokenRefreshCoordinator.refreshIfPossible()) {
-                is TokenRefreshResult.Success -> {
-                    Log.i(TAG, "token refreshed — retrying call once")
-                    block()
-                }
-                is TokenRefreshResult.Failure -> {
-                    if (result.error.isPermanent) {
-                        Log.e(TAG, "permanent refresh failure: ${result.error} — invalidating session")
-                        clearSession()
-                        throw SessionInvalidatedException(result.error)
-                    }
-                    // Transient (network) — the caller's retry/backoff owns this, not us.
-                    throw e
-                }
-            }
+            Log.w(TAG, "UNAUTHENTICATED — forcing a token refresh")
+            val recovered = ensureFresh(force = true)
+            if (!recovered) throw e
+            Log.i(TAG, "token made fresh — retrying call once")
+            return block()
         }
     }
 
@@ -232,11 +226,3 @@ class AuthSessionManager @Inject constructor(
     }
 }
 
-/**
- * Thrown by [AuthSessionManager.withAuthRetry] when the session cannot be
- * recovered — the caller must fall through to device re-auth (PoW + device
- * signature via `LoginUseCase`); there is no login/logout in the messenger.
- */
-class SessionInvalidatedException(
-    val reason: TokenRefreshError,
-) : Exception("Session invalidated: $reason")

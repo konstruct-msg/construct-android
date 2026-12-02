@@ -1,5 +1,6 @@
 package com.construct.messenger.data.api
 
+import com.construct.messenger.data.auth.AuthSessionManager
 import io.grpc.Status
 import io.grpc.StatusException
 import java.io.ByteArrayOutputStream
@@ -21,6 +22,7 @@ import shared.proto.services.v1.MediaServiceOuterClass.UploadMediaRequest
 @Singleton
 class MediaService @Inject constructor(
     private val grpcClient: GrpcClient,
+    private val authSession: AuthSessionManager,
 ) {
     /** The media store no longer has it: expired (7 days) or never existed. Not worth a retry. */
     class NotFound(mediaId: String) : Exception("media ${mediaId.take(8)}… not found")
@@ -62,9 +64,11 @@ class MediaService @Inject constructor(
      */
     suspend fun upload(blob: ByteArray, sha256: ByteArray, onProgress: (Float) -> Unit = {}): Uploaded {
         val stub = grpcClient.media.withDeadlineAfter(UPLOAD_TIMEOUT_S, TimeUnit.SECONDS)
-        val token = stub.generateUploadToken(
-            GenerateUploadTokenRequest.newBuilder().setExpectedSize(blob.size.toLong()).build(),
-        ).uploadToken
+        val token = authSession.withAuthRetry {
+            stub.generateUploadToken(
+                GenerateUploadTokenRequest.newBuilder().setExpectedSize(blob.size.toLong()).build(),
+            )
+        }.uploadToken
         val hashHex = sha256.joinToString("") { "%02x".format(it) }
         val total = maxOf(1, (blob.size + UPLOAD_CHUNK - 1) / UPLOAD_CHUNK)
         val requests = flow {
