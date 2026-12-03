@@ -15,7 +15,7 @@ package com.construct.messenger.util
  * - **Stable.** An entrant takes the evicted emoji's slot, and the others keep theirs: the thumb
  *   learns positions, not scores.
  *
- * Pure, like [ReactionRules]. The counts never leave this device.
+ * Pure. The counts never leave this device.
  */
 data class ReactionQuickSet(val slots: List<String>, val scores: Map<String, Double>) {
 
@@ -36,7 +36,11 @@ data class ReactionQuickSet(val slots: List<String>, val scores: Map<String, Dou
     val isWellFormed: Boolean get() = slots.size == SIZE && slots.toSet().size == SIZE
 
     companion object {
-        val DEFAULTS: List<String> = ReactionRules.QUICK_SET
+        /**
+         * Instagram DM quick set, in display order: the row before it learns. The first is the
+         * double-tap like, the core's `reaction_like` (ReactionQuickSetTest holds them together).
+         */
+        val DEFAULTS: List<String> = listOf("❤️", "😂", "😮", "😢", "😠", "🔥")
         val SIZE: Int = DEFAULTS.size
 
         /** What every count is multiplied by when another reaction is recorded. */

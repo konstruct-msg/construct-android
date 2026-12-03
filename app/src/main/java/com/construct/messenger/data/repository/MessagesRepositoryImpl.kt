@@ -32,12 +32,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.combine
 import com.construct.messenger.data.local.ReactionStore
-import com.construct.messenger.data.local.applyIncoming
+import com.construct.messenger.data.local.applyDecided
 import com.construct.messenger.data.local.current
 import com.construct.messenger.data.local.restoreLocal
 import com.construct.messenger.data.model.MessageReaction
-import com.construct.messenger.util.ReactionRules
 import com.construct.messenger.util.ReactionWire
+import uniffi.construct_core.reactionSendPlan
+import uniffi.construct_core.reactionTargetId
 
 @Singleton
 class MessagesRepositoryImpl @Inject constructor(
@@ -178,20 +179,16 @@ class MessagesRepositoryImpl @Inject constructor(
 
     override suspend fun react(contactId: String, messageId: String, emoji: String): Boolean {
         val myId = keystoreManager.getUserId() ?: return false
-        val target = messageId.lowercase()
-        if (!ReactionRules.isValidTargetId(target)) return false
+        val target = reactionTargetId(messageId) ?: return false
         val nowMs = System.currentTimeMillis()
         val previous = reactions.current(target, myId)
-        val incoming = ReactionRules.localToggle(previous?.emoji, emoji) ?: return false
-        val (action, wireEmoji) = when (incoming) {
-            is ReactionRules.Incoming.Add -> 1 to incoming.emoji
-            ReactionRules.Incoming.Remove -> 2 to ""
-        }
-        reactions.applyIncoming(target, myId, action, wireEmoji, nowMs, nowMs, nowMs)
+        // What the tap means — on, off, or nothing for a non-emoji — is the core's (`reaction_send_plan`).
+        val plan = reactionSendPlan(target, previous?.emoji, emoji, nowMs) ?: return false
+        reactions.applyDecided(plan.targetMessageId, myId, plan.incoming, plan.timestampMs, nowMs)
         // Off the chat's scope: leaving the screen must not leave a reaction half sent.
-        val outcome = scope.async { sendMessage.react(contactId, ReactionWire.encode(target, incoming, nowMs)) }.await()
+        val outcome = scope.async { sendMessage.react(contactId, ReactionWire.encode(plan)) }.await()
         if (outcome is SendOutcome.Failed) {
-            reactions.restoreLocal(target, myId, previous, nowMs)
+            reactions.restoreLocal(plan.targetMessageId, myId, previous, nowMs)
             return false
         }
         return true

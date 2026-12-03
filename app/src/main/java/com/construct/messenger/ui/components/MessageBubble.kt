@@ -74,10 +74,11 @@ import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
 import com.construct.messenger.ui.theme.CTSpace
-import com.construct.messenger.util.ReactionRules
+import com.construct.messenger.util.ReactionQuickSet
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.roundToInt
+import uniffi.construct_core.reactionLike
 
 /**
  * Simple E2EE message bubble.
@@ -111,7 +112,7 @@ fun MessageBubble(
     onJumpToReply: () -> Unit = {},
     onReact: (String) -> Unit = {},
     /** The emoji heading the menu, in display order; the user's own once learned. */
-    reactionRow: List<String> = ReactionRules.QUICK_SET,
+    reactionRow: List<String> = ReactionQuickSet.DEFAULTS,
     onPickMoreReactions: () -> Unit = {},
     onQuoteReply: () -> Unit = {},
     onSelectMessages: () -> Unit = {},
@@ -194,7 +195,7 @@ fun MessageBubble(
                     file = stickerFile(sticker.ref),
                     onMissing = { onStickerMissing(sticker.ref) },
                     onLongPress = onLongPress,
-                    onDoubleTap = { onReact(ReactionRules.LIKE) },
+                    onDoubleTap = { onReact(reactionLike()) },
                 )
             } else if (files != null) {
                 if (replyLabel != null) {
@@ -208,7 +209,7 @@ fun MessageBubble(
                         indication = null,
                         onClick = {},
                         onLongClick = onLongPress,
-                        onDoubleClick = { onReact(ReactionRules.LIKE) },
+                        onDoubleClick = { onReact(reactionLike()) },
                     ),
                 ) {
                     FilesBubble(files, message.body, isOutgoing, maxBubble, fileLoading, fileUnavailable, onOpenFile, onLongPress, tracks, onToggleTrack, onSeekTrack)
@@ -228,7 +229,7 @@ fun MessageBubble(
                     onSeek = onSeekVoice,
                     onCycleRate = onCycleVoiceRate,
                     onLongPress = onLongPress,
-                    onDoubleTap = { onReact(ReactionRules.LIKE) },
+                    onDoubleTap = { onReact(reactionLike()) },
                     transcript = message.transcript,
                     transcribing = transcribing,
                     onTranscribe = onTranscribe,
@@ -251,7 +252,7 @@ fun MessageBubble(
                         expandedWidth = noteWidth,
                         onOpenFullScreen = { viewing = 0 },
                         onLongPress = onLongPress,
-                        onDoubleTap = { onReact(ReactionRules.LIKE) },
+                        onDoubleTap = { onReact(reactionLike()) },
                     )
                     // iOS `VideoNoteBubbleView`: the captions button, the text below the card.
                     if (onTranscribe != null && !note.mediaId.startsWith(com.construct.messenger.util.MediaWire.LOCAL_PREFIX)) {
@@ -273,7 +274,7 @@ fun MessageBubble(
                         album = album,
                         onOpen = { viewing = it },
                         onLongPress = onLongPress,
-                        onDoubleTap = { onReact(ReactionRules.LIKE) },
+                        onDoubleTap = { onReact(reactionLike()) },
                     )
                 }
                 if (message.body.isNotBlank()) {
@@ -283,7 +284,7 @@ fun MessageBubble(
                         color = CTColor.text,
                         linkColor = CTColor.accent,
                         onLongPress = onLongPress,
-                        onDoubleTap = { onReact(ReactionRules.LIKE) },
+                        onDoubleTap = { onReact(reactionLike()) },
                         modifier = Modifier.widthIn(max = 260.dp).padding(top = 2.dp),
                     )
                 }
@@ -315,7 +316,7 @@ fun MessageBubble(
                         onClick = {},
                         onLongClick = onLongPress,
                         // iOS: a double tap is the like — the first of the quick set.
-                        onDoubleClick = { onReact(ReactionRules.LIKE) },
+                        onDoubleClick = { onReact(reactionLike()) },
                     )
                     .padding(horizontal = CTSpace.m, vertical = CTSpace.s),
             ) {
@@ -336,7 +337,7 @@ fun MessageBubble(
                         // iOS: links in the accent on an incoming bubble, in the text colour on ours.
                         linkColor = if (isOutgoing) contentColor else CTColor.accent,
                         onLongPress = onLongPress,
-                        onDoubleTap = { onReact(ReactionRules.LIKE) },
+                        onDoubleTap = { onReact(reactionLike()) },
                     )
                 }
             }

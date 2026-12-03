@@ -3,22 +3,25 @@ package com.construct.messenger.util
 import shared.proto.messaging.v1.Content.MessageContent
 import shared.proto.messaging.v1.Content.ReactionAction
 import shared.proto.messaging.v1.Content.ReactionMessage
+import uniffi.construct_core.ReactionIncoming
+import uniffi.construct_core.ReactionSendPlan
 
 /**
  * `MessageContent.reaction` inside a KNST frame. **Canon:** iOS `ReactionWire.encode`.
  *
- * The target is the reacted-to row's id — the UUID from that message's KNST header, lower-cased —
- * never an envelope id. `timestamp_ms` is the last-write-wins clock; 0 stays off the wire, which a
- * reader takes as "a peer from before the field".
+ * What is sent is the core's [ReactionSendPlan] (`reaction_send_plan`): the target is the
+ * reacted-to row's id — the UUID from that message's KNST header, lower-cased — never an envelope
+ * id, and `timestamp_ms` is the last-write-wins clock. This only writes it down.
  */
 object ReactionWire {
-    fun encode(targetMessageId: String, incoming: ReactionRules.Incoming, timestampMs: Long): ByteArray {
-        val reaction = ReactionMessage.newBuilder().setTargetMessageId(targetMessageId.lowercase())
-        when (incoming) {
-            is ReactionRules.Incoming.Add -> reaction.setEmoji(incoming.emoji).setAction(ReactionAction.REACTION_ACTION_ADD)
-            ReactionRules.Incoming.Remove -> reaction.setEmoji("").setAction(ReactionAction.REACTION_ACTION_REMOVE)
+    fun encode(plan: ReactionSendPlan): ByteArray {
+        val reaction = ReactionMessage.newBuilder()
+            .setTargetMessageId(plan.targetMessageId)
+            .setTimestampMs(plan.timestampMs)
+        when (val incoming = plan.incoming) {
+            is ReactionIncoming.Add -> reaction.setEmoji(incoming.emoji).setAction(ReactionAction.REACTION_ACTION_ADD)
+            ReactionIncoming.Remove -> reaction.setEmoji("").setAction(ReactionAction.REACTION_ACTION_REMOVE)
         }
-        if (timestampMs > 0) reaction.setTimestampMs(timestampMs)
         return MessageContent.newBuilder().setReaction(reaction).build().toByteArray()
     }
 }

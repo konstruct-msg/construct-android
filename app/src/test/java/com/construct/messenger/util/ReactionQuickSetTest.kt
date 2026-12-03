@@ -10,6 +10,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import uniffi.construct_core.reactionLike
 
 /**
  * The menu's reaction row becomes the user's own gradually, and without reshuffling.
@@ -22,7 +23,7 @@ class ReactionQuickSetTest {
 
     @Test
     fun `a fresh row is the popular set`() {
-        assertEquals(ReactionRules.QUICK_SET, ReactionQuickSet.INITIAL.slots)
+        assertEquals(ReactionQuickSet.DEFAULTS, ReactionQuickSet.INITIAL.slots)
         assertTrue(ReactionQuickSet.INITIAL.isWellFormed)
     }
 
@@ -49,7 +50,7 @@ class ReactionQuickSetTest {
     fun `the least popular default gives way first and the like stays first`() {
         val after = recording(listOf("👍", "👍", "👍")).slots
         assertEquals("👍", after.last())
-        assertEquals(ReactionRules.LIKE, after.first())
+        assertEquals(reactionLike(), after.first())
     }
 
     @Test
@@ -77,8 +78,8 @@ class ReactionQuickSetTest {
         assertEquals(learned.slots, ReactionQuickSetRepository(prefsHolding(stored)).slots.value)
 
         val malformed = """{"slots":["👍","👍"],"scores":{}}"""
-        assertEquals(ReactionRules.QUICK_SET, ReactionQuickSetRepository(prefsHolding(malformed)).slots.value)
-        assertEquals(ReactionRules.QUICK_SET, ReactionQuickSetRepository(prefsHolding("not json")).slots.value)
+        assertEquals(ReactionQuickSet.DEFAULTS, ReactionQuickSetRepository(prefsHolding(malformed)).slots.value)
+        assertEquals(ReactionQuickSet.DEFAULTS, ReactionQuickSetRepository(prefsHolding("not json")).slots.value)
     }
 
     private fun prefsHolding(raw: String): SharedPreferences =
