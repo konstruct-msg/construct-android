@@ -706,7 +706,17 @@ internal object IntegrityCheckingUniffiLib {
         uniffiCheckContractApiVersion(this)
         uniffiCheckApiChecksums(this)
     }
-    external fun uniffi_construct_core_checksum_func_after_send_failure(
+    external fun uniffi_construct_core_checksum_func_access_after_call_failure(
+): Short
+external fun uniffi_construct_core_checksum_func_access_next_renewal_in_secs(
+): Short
+external fun uniffi_construct_core_checksum_func_access_renew_in_secs(
+): Short
+external fun uniffi_construct_core_checksum_func_access_retry_secs(
+): Short
+external fun uniffi_construct_core_checksum_func_access_timer_is_for_held_token(
+): Short
+external fun uniffi_construct_core_checksum_func_after_send_failure(
 ): Short
 external fun uniffi_construct_core_checksum_func_call_admits(
 ): Short
@@ -979,6 +989,12 @@ external fun uniffi_construct_core_checksum_func_verify_recovery_signature(
 external fun uniffi_construct_core_checksum_func_wire_payload_unpack(
 ): Short
 external fun uniffi_construct_core_checksum_func_wire_summary(
+): Short
+external fun uniffi_construct_core_checksum_method_accessrenewal_ask(
+): Short
+external fun uniffi_construct_core_checksum_method_accessrenewal_is_running(
+): Short
+external fun uniffi_construct_core_checksum_method_accessrenewal_landed(
 ): Short
 external fun uniffi_construct_core_checksum_method_callmachine_accept(
 ): Short
@@ -1570,6 +1586,8 @@ external fun uniffi_construct_core_checksum_method_streamcursorstate_track(
 ): Short
 external fun uniffi_construct_core_checksum_method_streamcursorstate_track_resolved(
 ): Short
+external fun uniffi_construct_core_checksum_constructor_accessrenewal_new(
+): Short
 external fun uniffi_construct_core_checksum_constructor_callmachine_new(
 ): Short
 external fun uniffi_construct_core_checksum_constructor_devicejoinwait_new(
@@ -1625,7 +1643,19 @@ internal object UniffiLib {
         uniffiCallbackInterfacePowProgressCallback.register(this)
         
     }
-    external fun uniffi_construct_core_fn_clone_callmachine(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_construct_core_fn_clone_accessrenewal(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_free_accessrenewal(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_constructor_accessrenewal_new(uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_method_accessrenewal_ask(`ptr`: Long,`heldIsTheRefused`: Byte,`nowMs`: Long,`route`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_accessrenewal_is_running(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+external fun uniffi_construct_core_fn_method_accessrenewal_landed(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_clone_callmachine(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_free_callmachine(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -2305,6 +2335,16 @@ external fun uniffi_construct_core_fn_init_callback_vtable_peeksessionsource(`vt
 ): Unit
 external fun uniffi_construct_core_fn_init_callback_vtable_powprogresscallback(`vtable`: UniffiVTableCallbackInterfacePowProgressCallback,
 ): Unit
+external fun uniffi_construct_core_fn_func_access_after_call_failure(`failure`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_access_next_renewal_in_secs(`outcome`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_access_renew_in_secs(`expiresAt`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_func_access_retry_secs(uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_func_access_timer_is_for_held_token(`timerExpiresAt`: Long,`heldExpiresAt`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 external fun uniffi_construct_core_fn_func_after_send_failure(`failure`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_call_admits(`device`: RustBuffer.ByValue,`chosen`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2698,6 +2738,21 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_construct_core_checksum_func_access_after_call_failure() != 37337.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_access_next_renewal_in_secs() != 25693.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_access_renew_in_secs() != 62944.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_access_retry_secs() != 46188.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_access_timer_is_for_held_token() != 18475.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_after_send_failure() != 17777.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3107,6 +3162,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_wire_summary() != 13986.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_accessrenewal_ask() != 5808.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_accessrenewal_is_running() != 60613.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_accessrenewal_landed() != 58794.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_callmachine_accept() != 60439.toShort()) {
@@ -3994,6 +4058,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_streamcursorstate_track_resolved() != 7693.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_constructor_accessrenewal_new() != 36094.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_constructor_callmachine_new() != 57398.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4513,6 +4580,314 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
     override fun write(value: ByteArray, buf: ByteBuffer) {
         buf.putInt(value.size)
         buf.put(value)
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+//
+/**
+ * One device-key sign-in at a time, at most one a minute on a route. In memory only.
+ */
+public interface AccessRenewalInterface {
+    
+    /**
+     * A renewal is wanted. `held_is_the_refused`: the token held now is the one refused (or the
+     * one the timer was set for). `route`: the platform's route generation.
+     */
+    fun `ask`(`heldIsTheRefused`: kotlin.Boolean, `nowMs`: kotlin.Long, `route`: kotlin.ULong): AccessRenewalAsk
+    
+    fun `isRunning`(): kotlin.Boolean
+    
+    /**
+     * The sign-in `Start` began has landed, whatever its outcome.
+     */
+    fun `landed`()
+    
+    companion object
+}
+
+/**
+ * One device-key sign-in at a time, at most one a minute on a route. In memory only.
+ */
+open class AccessRenewal: Disposable, AutoCloseable, AccessRenewalInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+    constructor() :
+        this(UniffiWithHandle, 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_constructor_accessrenewal_new(
+    
+        _status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_construct_core_fn_free_accessrenewal(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_construct_core_fn_clone_accessrenewal(handle, status)
+        }
+    }
+
+    
+    /**
+     * A renewal is wanted. `held_is_the_refused`: the token held now is the one refused (or the
+     * one the timer was set for). `route`: the platform's route generation.
+     */override fun `ask`(`heldIsTheRefused`: kotlin.Boolean, `nowMs`: kotlin.Long, `route`: kotlin.ULong): AccessRenewalAsk {
+            return FfiConverterTypeAccessRenewalAsk.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_accessrenewal_ask(
+        it,
+        FfiConverterBoolean.lower(`heldIsTheRefused`),FfiConverterLong.lower(`nowMs`),FfiConverterULong.lower(`route`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isRunning`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_accessrenewal_is_running(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The sign-in `Start` began has landed, whatever its outcome.
+     */override fun `landed`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_accessrenewal_landed(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccessRenewal: FfiConverter<AccessRenewal, Long> {
+    override fun lower(value: AccessRenewal): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): AccessRenewal {
+        return AccessRenewal(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): AccessRenewal {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: AccessRenewal) = 8UL
+
+    override fun write(value: AccessRenewal, buf: ByteBuffer) {
+        buf.putLong(lower(value))
     }
 }
 
@@ -13876,6 +14251,67 @@ public object FfiConverterTypeStreamCursorState: FfiConverter<StreamCursorState,
 
 
 /**
+ * A failed call, as a platform reports it to `access_after_call_failure`.
+ */
+data class AccessCallFailure (
+    /**
+     * The gRPC status answered; null when no answer came.
+     */
+    var `status`: kotlin.UInt?
+    , 
+    /**
+     * The call carried an access token.
+     */
+    var `carriedToken`: kotlin.Boolean
+    , 
+    /**
+     * The call is `AuthenticateDevice`, the sign-in itself.
+     */
+    var `isSignIn`: kotlin.Boolean
+    , 
+    /**
+     * The call already went once more after a sign-in.
+     */
+    var `retried`: kotlin.Boolean
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccessCallFailure: FfiConverterRustBuffer<AccessCallFailure> {
+    override fun read(buf: ByteBuffer): AccessCallFailure {
+        return AccessCallFailure(
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccessCallFailure) = (
+            FfiConverterOptionalUInt.allocationSize(value.`status`) +
+            FfiConverterBoolean.allocationSize(value.`carriedToken`) +
+            FfiConverterBoolean.allocationSize(value.`isSignIn`) +
+            FfiConverterBoolean.allocationSize(value.`retried`)
+    )
+
+    override fun write(value: AccessCallFailure, buf: ByteBuffer) {
+            FfiConverterOptionalUInt.write(value.`status`, buf)
+            FfiConverterBoolean.write(value.`carriedToken`, buf)
+            FfiConverterBoolean.write(value.`isSignIn`, buf)
+            FfiConverterBoolean.write(value.`retried`, buf)
+    }
+}
+
+
+
+/**
  * Binary key bundle passed across the FFI boundary — no JSON encoding.
  * Replaces the former bytes JSON payload for init_session / init_receiving_session.
  */
@@ -18301,6 +18737,186 @@ public object FfiConverterTypeWireSummary: FfiConverterRustBuffer<WireSummary> {
             FfiConverterTypeReceivingInitKind.write(value.`initKind`, buf)
     }
 }
+
+
+
+/**
+ * What a failed call does about its token.
+ */
+
+enum class AccessAfterCallFailure {
+    
+    /**
+     * The failure is the caller's, as it came.
+     */
+    RETURN,
+    /**
+     * Renew the token (`AccessRenewal.ask`), then call once more.
+     */
+    RENEW_THEN_RETRY;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccessAfterCallFailure: FfiConverterRustBuffer<AccessAfterCallFailure> {
+    override fun read(buf: ByteBuffer) = try {
+        AccessAfterCallFailure.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: AccessAfterCallFailure) = 4UL
+
+    override fun write(value: AccessAfterCallFailure, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * What asking for a renewal comes to.
+ */
+
+enum class AccessRenewalAsk {
+    
+    /**
+     * A sign-in replaced the refused token meanwhile: call again with the one held now.
+     */
+    ALREADY_REPLACED,
+    /**
+     * Start the sign-in; report it with `landed`.
+     */
+    START,
+    /**
+     * A sign-in is running: wait for it.
+     */
+    JOIN,
+    /**
+     * One was made on this route less than `access_retry_secs` ago: the failure stands.
+     */
+    HOLD;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccessRenewalAsk: FfiConverterRustBuffer<AccessRenewalAsk> {
+    override fun read(buf: ByteBuffer) = try {
+        AccessRenewalAsk.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: AccessRenewalAsk) = 4UL
+
+    override fun write(value: AccessRenewalAsk, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * How a device-key sign-in ended.
+ */
+sealed class AccessSignInOutcome {
+    
+    /**
+     * A new token, expiring at this Unix second.
+     */
+    data class Renewed(
+        val `expiresAt`: kotlin.Long) : AccessSignInOutcome()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * The server removed this device (`refusal_erases_device`).
+     */
+    object Erased : AccessSignInOutcome()
+    
+    
+    /**
+     * No answer, or a refusal that does not erase: the tokens held stay.
+     */
+    object Failed : AccessSignInOutcome()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccessSignInOutcome : FfiConverterRustBuffer<AccessSignInOutcome>{
+    override fun read(buf: ByteBuffer): AccessSignInOutcome {
+        return when(buf.getInt()) {
+            1 -> AccessSignInOutcome.Renewed(
+                FfiConverterLong.read(buf),
+                )
+            2 -> AccessSignInOutcome.Erased
+            3 -> AccessSignInOutcome.Failed
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: AccessSignInOutcome) = when(value) {
+        is AccessSignInOutcome.Renewed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterLong.allocationSize(value.`expiresAt`)
+            )
+        }
+        is AccessSignInOutcome.Erased -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AccessSignInOutcome.Failed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: AccessSignInOutcome, buf: ByteBuffer) {
+        when(value) {
+            is AccessSignInOutcome.Renewed -> {
+                buf.putInt(1)
+                FfiConverterLong.write(value.`expiresAt`, buf)
+                Unit
+            }
+            is AccessSignInOutcome.Erased -> {
+                buf.putInt(2)
+                Unit
+            }
+            is AccessSignInOutcome.Failed -> {
+                buf.putInt(3)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
 
 
 
@@ -27563,6 +28179,73 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
         }
     }
 }
+        /**
+         * What a failed call does about its token: renew and call once more only when the server
+         * refused the token it carried, once, and never for the sign-in itself.
+         */ fun `accessAfterCallFailure`(`failure`: AccessCallFailure): AccessAfterCallFailure {
+            return FfiConverterTypeAccessAfterCallFailure.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_access_after_call_failure(
+    
+        FfiConverterTypeAccessCallFailure.lower(`failure`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Seconds until the next renewal after a sign-in; null when the device was erased.
+         */ fun `accessNextRenewalInSecs`(`outcome`: AccessSignInOutcome, `now`: kotlin.Long): kotlin.ULong? {
+            return FfiConverterOptionalULong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_access_next_renewal_in_secs(
+    
+        FfiConverterTypeAccessSignInOutcome.lower(`outcome`),FfiConverterLong.lower(`now`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Access renewal (construct-rules `access_renewal`): seconds until the held token is renewed,
+         * five minutes before it expires, now when that is past or the expiry is unknown.
+         */ fun `accessRenewInSecs`(`expiresAt`: kotlin.Long?, `now`: kotlin.Long): kotlin.ULong {
+            return FfiConverterULong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_access_renew_in_secs(
+    
+        FfiConverterOptionalLong.lower(`expiresAt`),FfiConverterLong.lower(`now`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The least time between two sign-ins on one route, and the wait after a failed one.
+         */ fun `accessRetrySecs`(): kotlin.Long {
+            return FfiConverterLong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_access_retry_secs(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Whether a renewal timer set for `timer_expires_at` is for the token held now.
+         */ fun `accessTimerIsForHeldToken`(`timerExpiresAt`: kotlin.Long, `heldExpiresAt`: kotlin.Long?): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_access_timer_is_for_held_token(
+    
+        FfiConverterLong.lower(`timerExpiresAt`),FfiConverterOptionalLong.lower(`heldExpiresAt`),_status)
+}
+    )
+    }
+    
+
         /**
          * What an outgoing message is after its send failed: queued when no answer came or the
          * status says the path failed (CANCELLED, DEADLINE_EXCEEDED, UNAVAILABLE), failed otherwise.

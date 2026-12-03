@@ -7,7 +7,6 @@ import dagger.hilt.android.EntryPointAccessors
 import io.grpc.Status
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -16,6 +15,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import shared.proto.services.v1.AuthServiceOuterClass.GetSenderCertificateRequest
+import uniffi.construct_core.accessRenewInSecs
 import uniffi.construct_core.sessionTokenClaims
 
 /**
@@ -56,14 +56,14 @@ class RefusedAccessTokenStandTest {
         keystore.saveTokens(authenticateDevice(access.crypto(), access.grpc(), deviceId), deviceId)
         val held = requireNotNull(keystore.getAccessToken())
         val now = System.currentTimeMillis() / 1000
-        assertFalse("the held token is current", AuthSessionManager.needsRefresh(keystore.getAccessTokenExpiresAt(), now))
+        assertTrue("the held token is current", accessRenewInSecs(keystore.getAccessTokenExpiresAt(), now) > 0UL)
         senderCertificateWithoutRenewal(access) // the held token works
 
         val refused = requireNotNull(withFlippedSignatureByte(held)) { "the held token is not v4.public" }
         keystore.saveAccessToken(refused)
         // The outage's condition: to the client, nothing is wrong with this token.
         assertNotNull(sessionTokenClaims(refused))
-        assertFalse(AuthSessionManager.needsRefresh(keystore.getAccessTokenExpiresAt(), now))
+        assertTrue(accessRenewInSecs(keystore.getAccessTokenExpiresAt(), now) > 0UL)
         // And the server refuses it — without this the rest proves nothing.
         try {
             senderCertificateWithoutRenewal(access)
