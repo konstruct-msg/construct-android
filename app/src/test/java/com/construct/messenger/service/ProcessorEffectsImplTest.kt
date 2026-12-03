@@ -36,6 +36,8 @@ import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import org.junit.Test
 import java.util.UUID
 import shared.proto.messaging.v1.Content.MessageContent
+import shared.proto.messaging.v1.Content.ReactionAction
+import shared.proto.messaging.v1.Content.ReactionMessage
 import shared.proto.messaging.v1.Content.TextMessage
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -735,15 +737,14 @@ class ProcessorEffectsImplTest {
     /**
      * A reaction is metadata on its target: applied under the peer's account, never a row. From a
      * sibling device it is ours. Mutation: drop either reaction branch — its message turns into
-     * nothing at all and the reaction stays. A removal, because adding one checks the emoji with
-     * `android.icu`, a stub on the JVM.
+     * nothing at all and the reaction stays.
      */
     @Test
     fun `a reaction is applied under its reactor and adds no bubble`() = runTest {
         val inbox = Inbox(alerts, myId)
         val target = "22222222-2222-4222-8222-222222222222"
         val reaction = com.construct.messenger.util.ReactionWire.encode(
-            target, com.construct.messenger.util.ReactionRules.Incoming.Remove, 77,
+            uniffi.construct_core.reactionSendPlan(target, "😂", "😂", 77)!!,
         )
         for (reactor in listOf(peer, myId)) {
             inbox.reactions.rows[target to reactor] = com.construct.messenger.data.local.ReactionRecord(target, reactor, "😂", 10, System.currentTimeMillis())
@@ -760,6 +761,30 @@ class ProcessorEffectsImplTest {
             KnstFrame.pack(SenderSyncRouting.encode(peer, reaction), KnstFrame.TYPE_SENDER_SYNC, id), 42L,
         )
         assertNull(inbox.reactions.rows[target to myId])
+        assertTrue(inbox.messages.rows.isEmpty())
+    }
+
+    /**
+     * An add lands with its emoji and its clock; one the rule refuses — a letter — lands nothing,
+     * and is still done with. Mutations: pass another action, or the receive time as the clock —
+     * this reddens.
+     */
+    @Test
+    fun `a peer's added reaction is kept with its clock, a letter is dropped`() = runTest {
+        val inbox = Inbox(alerts, myId)
+        val target = "33333333-3333-4333-8333-333333333333"
+        fun added(emoji: String, at: Long) = MessageContent.newBuilder().setReaction(
+            ReactionMessage.newBuilder().setTargetMessageId(target).setEmoji(emoji)
+                .setAction(ReactionAction.REACTION_ACTION_ADD).setTimestampMs(at),
+        ).build().toByteArray()
+
+        inbox.effects.onDecrypted(peer, "env-a", KnstFrame.pack(added("🔥", 55), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
+        assertEquals("🔥", inbox.reactions.rows[target to peer]?.emoji)
+        assertEquals(55L, inbox.reactions.rows[target to peer]?.timestampMs)
+
+        inbox.effects.onDecrypted(peer, "env-h", KnstFrame.pack(added("H", 60), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
+        assertEquals("🔥", inbox.reactions.rows[target to peer]?.emoji)
+        assertTrue(inbox.acks.isProcessed("env-h"))
         assertTrue(inbox.messages.rows.isEmpty())
     }
 

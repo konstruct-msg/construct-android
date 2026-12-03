@@ -31,7 +31,7 @@ object IncomingPlaintext {
     /** Delete-for-everyone. Delete-for-self is not applied: it never leaves the sender's phone. */
     data class Delete(val targetMessageId: String)
 
-    /** `MessageContent.reaction` as sent — validated by `ReactionRules` where it is applied. */
+    /** `MessageContent.reaction` as sent — validated by the core's rule where it is applied (`applyIncoming`). */
     data class Reaction(val targetMessageId: String, val actionRawValue: Int, val emoji: String, val timestampMs: Long)
 
     data class Decoded(

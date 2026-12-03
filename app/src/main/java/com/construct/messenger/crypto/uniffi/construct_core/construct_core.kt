@@ -924,6 +924,24 @@ external fun uniffi_construct_core_checksum_func_pp_verify_client(
 ): Short
 external fun uniffi_construct_core_checksum_func_pp_verify_dleq(
 ): Short
+external fun uniffi_construct_core_checksum_func_reaction_apply(
+): Short
+external fun uniffi_construct_core_checksum_func_reaction_evicts_orphan(
+): Short
+external fun uniffi_construct_core_checksum_func_reaction_incoming(
+): Short
+external fun uniffi_construct_core_checksum_func_reaction_is_valid_emoji(
+): Short
+external fun uniffi_construct_core_checksum_func_reaction_like(
+): Short
+external fun uniffi_construct_core_checksum_func_reaction_local_toggle(
+): Short
+external fun uniffi_construct_core_checksum_func_reaction_normalize_timestamp(
+): Short
+external fun uniffi_construct_core_checksum_func_reaction_send_plan(
+): Short
+external fun uniffi_construct_core_checksum_func_reaction_target_id(
+): Short
 external fun uniffi_construct_core_checksum_func_read_boundary_covers(
 ): Short
 external fun uniffi_construct_core_checksum_func_read_boundary_is_later(
@@ -2553,6 +2571,24 @@ external fun uniffi_construct_core_fn_func_pp_verify_client(`evaluatedBytes`: Ru
 ): Byte
 external fun uniffi_construct_core_fn_func_pp_verify_dleq(`blinded`: RustBuffer.ByValue,`evaluated`: RustBuffer.ByValue,`proof`: RustBuffer.ByValue,`issuerPublic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+external fun uniffi_construct_core_fn_func_reaction_apply(`existing`: RustBuffer.ByValue,`incoming`: RustBuffer.ByValue,`timestampMs`: Long,`target`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_reaction_evicts_orphan(`targetExists`: Byte,`receivedAtMs`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+external fun uniffi_construct_core_fn_func_reaction_incoming(`action`: Int,`emoji`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_reaction_is_valid_emoji(`emoji`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+external fun uniffi_construct_core_fn_func_reaction_like(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_reaction_local_toggle(`current`: RustBuffer.ByValue,`tapped`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_reaction_normalize_timestamp(`payloadMs`: Long,`fallbackMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_func_reaction_send_plan(`target`: RustBuffer.ByValue,`current`: RustBuffer.ByValue,`tapped`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_reaction_target_id(`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_read_boundary_covers(`boundary`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_func_read_boundary_is_later(`a`: RustBuffer.ByValue,`b`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3063,6 +3099,33 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_pp_verify_dleq() != 53114.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_reaction_apply() != 2177.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_reaction_evicts_orphan() != 11827.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_reaction_incoming() != 40172.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_reaction_is_valid_emoji() != 24631.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_reaction_like() != 26697.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_reaction_local_toggle() != 39745.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_reaction_normalize_timestamp() != 16961.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_reaction_send_plan() != 12142.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_reaction_target_id() != 13885.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_read_boundary_covers() != 17113.toShort()) {
@@ -17587,6 +17650,95 @@ public object FfiConverterTypePowSolution: FfiConverterRustBuffer<PowSolution> {
 
 
 /**
+ * The reaction a reactor holds on a message.
+ */
+data class ReactionRow (
+    var `emoji`: kotlin.String
+    , 
+    var `timestampMs`: kotlin.Long
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReactionRow: FfiConverterRustBuffer<ReactionRow> {
+    override fun read(buf: ByteBuffer): ReactionRow {
+        return ReactionRow(
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ReactionRow) = (
+            FfiConverterString.allocationSize(value.`emoji`) +
+            FfiConverterLong.allocationSize(value.`timestampMs`)
+    )
+
+    override fun write(value: ReactionRow, buf: ByteBuffer) {
+            FfiConverterString.write(value.`emoji`, buf)
+            FfiConverterLong.write(value.`timestampMs`, buf)
+    }
+}
+
+
+
+/**
+ * What a tap sends.
+ */
+data class ReactionSendPlan (
+    /**
+     * Lower case (`reaction_target_id`).
+     */
+    var `targetMessageId`: kotlin.String
+    , 
+    var `incoming`: ReactionIncoming
+    , 
+    /**
+     * Stamped into `ReactionMessage.timestamp_ms` and the reaction held here.
+     */
+    var `timestampMs`: kotlin.Long
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReactionSendPlan: FfiConverterRustBuffer<ReactionSendPlan> {
+    override fun read(buf: ByteBuffer): ReactionSendPlan {
+        return ReactionSendPlan(
+            FfiConverterString.read(buf),
+            FfiConverterTypeReactionIncoming.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ReactionSendPlan) = (
+            FfiConverterString.allocationSize(value.`targetMessageId`) +
+            FfiConverterTypeReactionIncoming.allocationSize(value.`incoming`) +
+            FfiConverterLong.allocationSize(value.`timestampMs`)
+    )
+
+    override fun write(value: ReactionSendPlan, buf: ByteBuffer) {
+            FfiConverterString.write(value.`targetMessageId`, buf)
+            FfiConverterTypeReactionIncoming.write(value.`incoming`, buf)
+            FfiConverterLong.write(value.`timestampMs`, buf)
+    }
+}
+
+
+
+/**
  * A point in a chat (construct-rules `read_sync`): the sender's time, then the message id.
  */
 data class ReadBoundary (
@@ -24298,6 +24450,192 @@ public object FfiConverterTypePqxdhRefusal: FfiConverterRustBuffer<PqxdhRefusal>
 
 
 /**
+ * What a reaction does to the one held.
+ */
+sealed class ReactionDecision {
+    
+    /**
+     * Set the reactor's reaction on the target.
+     */
+    data class Set(
+        val `emoji`: kotlin.String, 
+        val `timestampMs`: kotlin.Long) : ReactionDecision()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Delete the reactor's reaction on the target.
+     */
+    object Clear : ReactionDecision()
+    
+    
+    /**
+     * Older, a tie, or a remove of nothing.
+     */
+    object KeepExisting : ReactionDecision()
+    
+    
+    /**
+     * Malformed: still acknowledge the envelope.
+     */
+    object DropInvalid : ReactionDecision()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReactionDecision : FfiConverterRustBuffer<ReactionDecision>{
+    override fun read(buf: ByteBuffer): ReactionDecision {
+        return when(buf.getInt()) {
+            1 -> ReactionDecision.Set(
+                FfiConverterString.read(buf),
+                FfiConverterLong.read(buf),
+                )
+            2 -> ReactionDecision.Clear
+            3 -> ReactionDecision.KeepExisting
+            4 -> ReactionDecision.DropInvalid
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: ReactionDecision) = when(value) {
+        is ReactionDecision.Set -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`emoji`)
+                + FfiConverterLong.allocationSize(value.`timestampMs`)
+            )
+        }
+        is ReactionDecision.Clear -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ReactionDecision.KeepExisting -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ReactionDecision.DropInvalid -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: ReactionDecision, buf: ByteBuffer) {
+        when(value) {
+            is ReactionDecision.Set -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`emoji`, buf)
+                FfiConverterLong.write(value.`timestampMs`, buf)
+                Unit
+            }
+            is ReactionDecision.Clear -> {
+                buf.putInt(2)
+                Unit
+            }
+            is ReactionDecision.KeepExisting -> {
+                buf.putInt(3)
+                Unit
+            }
+            is ReactionDecision.DropInvalid -> {
+                buf.putInt(4)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * A reaction, as it arrives or is sent.
+ */
+sealed class ReactionIncoming {
+    
+    data class Add(
+        val `emoji`: kotlin.String) : ReactionIncoming()
+        
+    {
+        
+
+        companion object
+    }
+    
+    object Remove : ReactionIncoming()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReactionIncoming : FfiConverterRustBuffer<ReactionIncoming>{
+    override fun read(buf: ByteBuffer): ReactionIncoming {
+        return when(buf.getInt()) {
+            1 -> ReactionIncoming.Add(
+                FfiConverterString.read(buf),
+                )
+            2 -> ReactionIncoming.Remove
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: ReactionIncoming) = when(value) {
+        is ReactionIncoming.Add -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`emoji`)
+            )
+        }
+        is ReactionIncoming.Remove -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: ReactionIncoming, buf: ByteBuffer) {
+        when(value) {
+            is ReactionIncoming.Add -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`emoji`, buf)
+                Unit
+            }
+            is ReactionIncoming.Remove -> {
+                buf.putInt(2)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
  * What a received read marker did.
  */
 
@@ -26550,6 +26888,70 @@ public object FfiConverterOptionalTypeOwedCopy: FfiConverterRustBuffer<OwedCopy?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeReactionRow: FfiConverterRustBuffer<ReactionRow?> {
+    override fun read(buf: ByteBuffer): ReactionRow? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeReactionRow.read(buf)
+    }
+
+    override fun allocationSize(value: ReactionRow?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeReactionRow.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ReactionRow?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeReactionRow.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeReactionSendPlan: FfiConverterRustBuffer<ReactionSendPlan?> {
+    override fun read(buf: ByteBuffer): ReactionSendPlan? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeReactionSendPlan.read(buf)
+    }
+
+    override fun allocationSize(value: ReactionSendPlan?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeReactionSendPlan.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ReactionSendPlan?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeReactionSendPlan.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeReadBoundary: FfiConverterRustBuffer<ReadBoundary?> {
     override fun read(buf: ByteBuffer): ReadBoundary? {
         if (buf.get().toInt() == 0) {
@@ -26956,6 +27358,38 @@ public object FfiConverterOptionalTypeLocalArchiveOutcome: FfiConverterRustBuffe
         } else {
             buf.put(1)
             FfiConverterTypeLocalArchiveOutcome.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeReactionIncoming: FfiConverterRustBuffer<ReactionIncoming?> {
+    override fun read(buf: ByteBuffer): ReactionIncoming? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeReactionIncoming.read(buf)
+    }
+
+    override fun allocationSize(value: ReactionIncoming?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeReactionIncoming.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ReactionIncoming?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeReactionIncoming.write(value, buf)
         }
     }
 }
@@ -29584,6 +30018,127 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_pp_verify_dleq(
     
         FfiConverterSequenceByteArray.lower(`blinded`),FfiConverterSequenceByteArray.lower(`evaluated`),FfiConverterByteArray.lower(`proof`),FfiConverterByteArray.lower(`issuerPublic`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What a reaction with clock `timestamp_ms` (normalized) does to the one held: the later
+         * clock wins, a tie keeps what is there.
+         */ fun `reactionApply`(`existing`: ReactionRow?, `incoming`: ReactionIncoming?, `timestampMs`: kotlin.Long, `target`: kotlin.String): ReactionDecision {
+            return FfiConverterTypeReactionDecision.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_reaction_apply(
+    
+        FfiConverterOptionalTypeReactionRow.lower(`existing`),FfiConverterOptionalTypeReactionIncoming.lower(`incoming`),FfiConverterLong.lower(`timestampMs`),FfiConverterString.lower(`target`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Whether a reaction on a message not held, received at `received_at_ms`, is dropped now.
+         */ fun `reactionEvictsOrphan`(`targetExists`: kotlin.Boolean, `receivedAtMs`: kotlin.Long, `nowMs`: kotlin.Long): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_reaction_evicts_orphan(
+    
+        FfiConverterBoolean.lower(`targetExists`),FfiConverterLong.lower(`receivedAtMs`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * `ReactionMessage.action` and `emoji`, read: 1 adds, 2 removes, 0 with a valid emoji adds;
+         * null when malformed.
+         */ fun `reactionIncoming`(`action`: kotlin.Int, `emoji`: kotlin.String): ReactionIncoming? {
+            return FfiConverterOptionalTypeReactionIncoming.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_reaction_incoming(
+    
+        FfiConverterInt.lower(`action`),FfiConverterString.lower(`emoji`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Reactions (construct-rules `reactions`; decisions/reactions-instagram-model.md): one
+         * grapheme that Unicode calls emoji, at most 32 bytes. A bare digit, a letter, two emoji fail.
+         */ fun `reactionIsValidEmoji`(`emoji`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_reaction_is_valid_emoji(
+    
+        FfiConverterString.lower(`emoji`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The double-tap reaction.
+         */ fun `reactionLike`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_reaction_like(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * A tap: the emoji held takes it off, another replaces it; null when not an emoji.
+         */ fun `reactionLocalToggle`(`current`: kotlin.String?, `tapped`: kotlin.String): ReactionIncoming? {
+            return FfiConverterOptionalTypeReactionIncoming.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_reaction_local_toggle(
+    
+        FfiConverterOptionalString.lower(`current`),FfiConverterString.lower(`tapped`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * A reaction's clock: its `timestamp_ms`, or the time received when that is 0.
+         */ fun `reactionNormalizeTimestamp`(`payloadMs`: kotlin.Long, `fallbackMs`: kotlin.Long): kotlin.Long {
+            return FfiConverterLong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_reaction_normalize_timestamp(
+    
+        FfiConverterLong.lower(`payloadMs`),FfiConverterLong.lower(`fallbackMs`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What a tap sends, with the target lower case; null when target, clock or emoji is not one.
+         */ fun `reactionSendPlan`(`target`: kotlin.String, `current`: kotlin.String?, `tapped`: kotlin.String, `nowMs`: kotlin.Long): ReactionSendPlan? {
+            return FfiConverterOptionalTypeReactionSendPlan.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_reaction_send_plan(
+    
+        FfiConverterString.lower(`target`),FfiConverterOptionalString.lower(`current`),FfiConverterString.lower(`tapped`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The message id a reaction points at, as ids are compared: trimmed, lower case; null when
+         * empty or longer than 64 characters.
+         */ fun `reactionTargetId`(`id`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_reaction_target_id(
+    
+        FfiConverterString.lower(`id`),_status)
 }
     )
     }

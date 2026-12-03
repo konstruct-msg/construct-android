@@ -471,6 +471,28 @@ class ChatViewModelTest {
         assertNull(viewModel.uiState.value.editingOriginal)
         assertEquals("", viewModel.uiState.value.draft)
     }
+
+    /**
+     * The menu row learns from reactions put on, not taken off: whether a tap does which is the
+     * core's (`reaction_local_toggle`). Mutation: record every tap — this reddens.
+     */
+    @Test
+    fun `taking a reaction off is not a use the menu row learns from`() = runTest {
+        val messages = FakeMessagesRepository()
+        val quick: com.construct.messenger.data.repository.ReactionQuickSetRepository = org.mockito.kotlin.mock()
+        val handle = SavedStateHandle()
+        handle["contactId"] = "peer-1"
+        val viewModel = ChatViewModel(handle, messages, FakeContactsRepository(), org.mockito.kotlin.mock(), org.mockito.kotlin.mock(), player, org.mockito.kotlin.mock(), quick, drafts, org.mockito.kotlin.mock(), qualities, voiceSettings, com.construct.messenger.media.ChatOnScreen(), incoming, org.mockito.kotlin.mock())
+        val bare = Message(id = "theirs", chatId = "peer-1", body = "hi", isOutgoing = false)
+        val fired = bare.copy(reactions = listOf(com.construct.messenger.data.model.MessageReaction("🔥", isMine = true)))
+
+        viewModel.react(bare, "🔥")
+        viewModel.react(fired, "🔥")
+        advanceUntilIdle()
+
+        org.mockito.kotlin.verify(quick, org.mockito.kotlin.times(1)).record("🔥")
+        assertEquals(listOf("theirs" to "🔥", "theirs" to "🔥"), messages.reacted)
+    }
     /** Picked photos go with the typed text as their caption, and the composer is free at once. */
     @Test
     fun `picked photos are sent with the draft as caption`() = runTest {

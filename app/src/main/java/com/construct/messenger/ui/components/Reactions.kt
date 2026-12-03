@@ -43,7 +43,7 @@ import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
 import com.construct.messenger.ui.theme.CTLayout
 import com.construct.messenger.ui.theme.CTSpace
-import com.construct.messenger.util.ReactionRules
+import uniffi.construct_core.reactionIsValidEmoji
 
 /**
  * The quick set and a plus. **Canon:** iOS `MessageReactionCapsule` — six emoji ([row]: the
@@ -180,15 +180,15 @@ object EmojiCatalogue {
     )
 
     fun groups(
-        props: ReactionRules.EmojiProperties = ReactionRules.EmojiProperties.Icu,
+        isReaction: (String) -> Boolean = ::reactionIsValidEmoji,
         drawable: (String) -> Boolean = { android.graphics.Paint().hasGlyph(it) },
     ): List<Group> = RANGES.mapNotNull { (title, ranges) ->
         val emoji = ranges.flatMap { it.toList() }.mapNotNull { codePoint ->
             val bare = String(Character.toChars(codePoint))
             // Older emoji are text by default and need U+FE0F to draw as emoji — ❤ above all,
-            // the first of the quick set. Offer the form the validator accepts.
-            val candidate = if (props.isEmojiPresentation(codePoint)) bare else bare + "️"
-            candidate.takeIf { ReactionRules.isValidEmoji(it, props) && drawable(it) }
+            // the first of the quick set. Offer the form the core's rule accepts.
+            val candidate = if (isReaction(bare)) bare else bare + "\uFE0F"
+            candidate.takeIf { isReaction(it) && drawable(it) }
         }
         if (emoji.isEmpty()) null else Group(title, emoji)
     }

@@ -21,7 +21,6 @@ import com.construct.messenger.data.repository.ReactionQuickSetRepository
 import com.construct.messenger.domain.usecase.SendOutcome
 import com.construct.messenger.security.SecurityNotices
 import com.construct.messenger.util.DisplayNameGenerator
-import com.construct.messenger.util.ReactionRules
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +32,8 @@ import kotlinx.coroutines.flow.stateIn
 import com.construct.messenger.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import uniffi.construct_core.ReactionIncoming
+import uniffi.construct_core.reactionLocalToggle
 
 data class ChatUiState(
     val contactId: String,
@@ -418,7 +419,7 @@ class ChatViewModel @Inject constructor(
      */
     fun react(message: Message, emoji: String) {
         // What the menu row learns from. Taking a reaction off is not a use of it.
-        if (ReactionRules.localToggle(message.myReaction, emoji) is ReactionRules.Incoming.Add) {
+        if (reactionLocalToggle(message.myReaction, emoji) is ReactionIncoming.Add) {
             quickReactions.record(emoji)
         }
         viewModelScope.launch {
