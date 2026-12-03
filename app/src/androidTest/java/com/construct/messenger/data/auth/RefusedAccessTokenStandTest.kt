@@ -45,15 +45,19 @@ class RefusedAccessTokenStandTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val access = EntryPointAccessors.fromApplication(context.applicationContext, AuthStandAccess::class.java)
         val keystore = access.keystore()
-        val held = requireNotNull(keystore.getAccessToken()) { "the stand's app has no account" }
-        val expiresAt = keystore.getAccessTokenExpiresAt()
-        val now = System.currentTimeMillis() / 1000
-        assertFalse("the held token is current", AuthSessionManager.needsRefresh(expiresAt, now))
-        senderCertificateWithoutRenewal(access) // the held token works
+        val deviceId = requireNotNull(keystore.getDeviceId()) { "the stand's app has no account" }
         // The core the sign-in signs with, loaded from the stored keys as `restoreSession` does.
         // Not by starting the app: its start renews the token with the device key, and a second
         // sign-in within the minute after is held back on purpose (`DeviceReauth`).
         access.crypto().loadOrCreate(requireNotNull(keystore.getPrivateKeys()))
+        // Start from a token the server accepts, whatever an earlier run left: tokens are saved
+        // with `apply()`, and a red run's process can end before what it put back reaches disk.
+        // The bare call, so `DeviceReauth` has made no attempt yet when the refusal comes.
+        keystore.saveTokens(authenticateDevice(access.crypto(), access.grpc(), deviceId), deviceId)
+        val held = requireNotNull(keystore.getAccessToken())
+        val now = System.currentTimeMillis() / 1000
+        assertFalse("the held token is current", AuthSessionManager.needsRefresh(keystore.getAccessTokenExpiresAt(), now))
+        senderCertificateWithoutRenewal(access) // the held token works
 
         val refused = requireNotNull(withFlippedSignatureByte(held)) { "the held token is not v4.public" }
         keystore.saveAccessToken(refused)
