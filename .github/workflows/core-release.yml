@@ -1,0 +1,28 @@
+# Daily: has construct-core published an API this app is not on yet? One issue, kept current.
+#
+# Every merge to construct-core's main publishes a build, several a day while the core is being
+# refactored; most change nothing outside the core. One whose exported API differs from the build
+# construct-core.lock names is work: the app moves to it in one PR (`scripts/fetch_core.sh <stamp>`).
+# The issue says so once, to everyone, and closes when the lock catches up. verify.sh prints it too.
+# The twin of construct-apple's core-release.yml.
+
+name: core-release
+
+on:
+  schedule:
+    - cron: "41 5 * * *"   # daily, 05:41 UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare construct-core.lock with construct-core's newest build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -I scripts/check_core_release.py issue

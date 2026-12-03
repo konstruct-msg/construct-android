@@ -63,6 +63,11 @@ for lib in app/src/test/host/*/libconstruct_core.*; do
 done
 [ "$host" -gt 0 ] || bad="$bad no host library in app/src/test/host (scripts/fetch_core.sh)"
 [ -z "$bad" ] && pass "core pairing ($want)" || fail "core pairing" "lock says $want;$bad"
+# Whether a newer core changes the API — work for this repo, not a failure of this change.
+# Silent on the network's absence (scripts/check_core_release.py).
+if python3 -I scripts/check_core_release.py self-test > "$OUT/core-release.txt" 2>&1; then
+  info "$(python3 -I scripts/check_core_release.py latest | sed 's/^core-release: //')"
+else fail "core release check" "self-test failed, see $OUT/core-release.txt"; fi
 
 # ── 2. Nothing requires Google Play Services ───────────────────────────────────
 step "no Play Services"
