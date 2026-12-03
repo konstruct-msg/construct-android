@@ -926,8 +926,6 @@ external fun uniffi_construct_core_checksum_func_pp_verify_dleq(
 ): Short
 external fun uniffi_construct_core_checksum_func_reaction_apply(
 ): Short
-external fun uniffi_construct_core_checksum_func_reaction_evicts_orphan(
-): Short
 external fun uniffi_construct_core_checksum_func_reaction_incoming(
 ): Short
 external fun uniffi_construct_core_checksum_func_reaction_is_valid_emoji(
@@ -937,6 +935,8 @@ external fun uniffi_construct_core_checksum_func_reaction_like(
 external fun uniffi_construct_core_checksum_func_reaction_local_toggle(
 ): Short
 external fun uniffi_construct_core_checksum_func_reaction_normalize_timestamp(
+): Short
+external fun uniffi_construct_core_checksum_func_reaction_orphan_cutoff(
 ): Short
 external fun uniffi_construct_core_checksum_func_reaction_send_plan(
 ): Short
@@ -2573,8 +2573,6 @@ external fun uniffi_construct_core_fn_func_pp_verify_dleq(`blinded`: RustBuffer.
 ): Byte
 external fun uniffi_construct_core_fn_func_reaction_apply(`existing`: RustBuffer.ByValue,`incoming`: RustBuffer.ByValue,`timestampMs`: Long,`target`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_reaction_evicts_orphan(`targetExists`: Byte,`receivedAtMs`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
 external fun uniffi_construct_core_fn_func_reaction_incoming(`action`: Int,`emoji`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_reaction_is_valid_emoji(`emoji`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2584,6 +2582,8 @@ external fun uniffi_construct_core_fn_func_reaction_like(uniffi_out_err: UniffiR
 external fun uniffi_construct_core_fn_func_reaction_local_toggle(`current`: RustBuffer.ByValue,`tapped`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_reaction_normalize_timestamp(`payloadMs`: Long,`fallbackMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_func_reaction_orphan_cutoff(`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_func_reaction_send_plan(`target`: RustBuffer.ByValue,`current`: RustBuffer.ByValue,`tapped`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3104,9 +3104,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_reaction_apply() != 2177.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_reaction_evicts_orphan() != 11827.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_reaction_incoming() != 40172.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3120,6 +3117,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_reaction_normalize_timestamp() != 16961.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_reaction_orphan_cutoff() != 32813.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_reaction_send_plan() != 12142.toShort()) {
@@ -30038,19 +30038,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * Whether a reaction on a message not held, received at `received_at_ms`, is dropped now.
-         */ fun `reactionEvictsOrphan`(`targetExists`: kotlin.Boolean, `receivedAtMs`: kotlin.Long, `nowMs`: kotlin.Long): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_reaction_evicts_orphan(
-    
-        FfiConverterBoolean.lower(`targetExists`),FfiConverterLong.lower(`receivedAtMs`),FfiConverterLong.lower(`nowMs`),_status)
-}
-    )
-    }
-    
-
-        /**
          * `ReactionMessage.action` and `emoji`, read: 1 adds, 2 removes, 0 with a valid emoji adds;
          * null when malformed.
          */ fun `reactionIncoming`(`action`: kotlin.Int, `emoji`: kotlin.String): ReactionIncoming? {
@@ -30112,6 +30099,20 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_reaction_normalize_timestamp(
     
         FfiConverterLong.lower(`payloadMs`),FfiConverterLong.lower(`fallbackMs`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The orphan sweep's cutoff: a reaction on a message not held, received at or before it, is
+         * dropped (`LocalStore.expire_reactions`).
+         */ fun `reactionOrphanCutoff`(`nowMs`: kotlin.Long): kotlin.Long {
+            return FfiConverterLong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_reaction_orphan_cutoff(
+    
+        FfiConverterLong.lower(`nowMs`),_status)
 }
     )
     }

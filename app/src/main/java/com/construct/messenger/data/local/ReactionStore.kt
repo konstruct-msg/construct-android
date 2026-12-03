@@ -7,13 +7,14 @@ import uniffi.construct_core.ReactionRow
 import uniffi.construct_core.reactionApply
 import uniffi.construct_core.reactionIncoming
 import uniffi.construct_core.reactionNormalizeTimestamp
+import uniffi.construct_core.reactionOrphanCutoff
 import uniffi.construct_core.reactionTargetId
 
 /**
  * One reactor's emoji on one message. **Canon:** iOS Core Data `Reaction`.
  *
  * Keyed by the target id, never joined to it: a reaction may land before its message (an orphan)
- * and waits up to [ORPHAN_TTL_MS]. Both ids are lowercase — message ids are
+ * and waits a week (`reaction_orphan_cutoff`). Both ids are lowercase — message ids are
  * compared the way iOS compares them (`==[c]`), and the core compares exactly.
  */
 data class ReactionRecord(
@@ -73,7 +74,8 @@ suspend fun ReactionStore.applyIncoming(
 /**
  * Applies the core's reaction rule (`reaction_apply`) to the store: the later clock wins, a tie
  * keeps what is there. **Canon:** construct-core `construct-rules::reactions`. Every write sweeps
- * orphans — reactions whose message never arrived — once they are older than [ORPHAN_TTL_MS].
+ * orphans — reactions whose message never arrived — received at or before the core's cutoff
+ * (`reaction_orphan_cutoff`, a week back).
  */
 suspend fun ReactionStore.applyDecided(
     targetMessageId: String,
@@ -91,16 +93,9 @@ suspend fun ReactionStore.applyDecided(
         ReactionDecision.Clear -> delete(target, reactor)
         ReactionDecision.KeepExisting, ReactionDecision.DropInvalid -> Unit
     }
-    deleteOrphansBefore(nowMs - ORPHAN_TTL_MS)
+    deleteOrphansBefore(reactionOrphanCutoff(nowMs))
     return decision
 }
-
-/**
- * The core's `ORPHAN_TTL_MS`, a week. Still a copy: the core answers per reaction
- * (`reaction_evicts_orphan`) while the store sweeps by a cutoff (`expire_reactions`), so the
- * cutoff is computed here until the core gives it.
- */
-internal const val ORPHAN_TTL_MS = 7L * 24 * 60 * 60 * 1000
 
 /**
  * Put back what a tap replaced when the wire refused it. Not last-write-wins: the tap being
