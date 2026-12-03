@@ -11,6 +11,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
+import uniffi.construct_core.AccessAfterCallFailure
+import uniffi.construct_core.AccessCallFailure
+import uniffi.construct_core.accessAfterCallFailure
+import uniffi.construct_core.accessRenewInSecs
+import uniffi.construct_core.accessRetrySecs
 import uniffi.construct_core.sessionTokenClaims
 
 /**
@@ -26,10 +31,13 @@ import uniffi.construct_core.sessionTokenClaims
  *   re-derive it from the token's `sub` claim (the only permitted client-side
  *   token parsing).
  * - **Single retry on UNAUTHENTICATED** ([withAuthRetry]) — any RPC wrapper may
- *   opt in: on 401 the token is forced fresh ([ensureFresh], single-flight via
- *   [DeviceReauth], a sign-in with the device key) and the call is retried exactly
- *   once on success. A failed sign-in rethrows the original error so the caller's
- *   own retry/backoff applies.
+ *   opt in: on 401 the token is forced fresh ([DeviceReauth], a sign-in with the
+ *   device key) and the call is retried exactly once on success. A failed sign-in
+ *   rethrows the original error so the caller's own retry/backoff applies.
+ *
+ * When to renew and what a refused call does are the core's `access_renewal` rule
+ * (`accessRenewInSecs`, `accessAfterCallFailure`, `accessRetrySecs`), the same on iOS and
+ * construct-client; this class does what it says.
  */
 @Singleton
 class AuthSessionManager @Inject constructor(
@@ -114,24 +122,34 @@ class AuthSessionManager @Inject constructor(
      * retry/backoff applies; non-401 gRPC errors are rethrown untouched.
      */
     suspend fun <T> withAuthRetry(block: suspend () -> T): T {
+        // The token this call carries (`AuthInterceptor` reads the same store): the one a refusal
+        // names. Read after the refusal it may already be a newer one a parallel call's sign-in
+        // saved, and that one would be held as refused — a second sign-in within the minute, held.
+        val carried = keystoreManager.getAccessToken()
         try {
             return block()
         } catch (e: Exception) {
             // grpc-kotlin's stubs throw `StatusException`, plain calls `StatusRuntimeException`.
             if (e !is io.grpc.StatusException && e !is StatusRuntimeException) throw e
-            if (Status.fromThrowable(e).code != Status.Code.UNAUTHENTICATED) throw e
+            val failure = AccessCallFailure(
+                status = Status.fromThrowable(e).code.value().toUInt(),
+                carriedToken = carried != null,
+                // The sign-in goes through `authenticateDevice`, never through here.
+                isSignIn = false,
+                retried = false,
+            )
+            if (accessAfterCallFailure(failure) != AccessAfterCallFailure.RENEW_THEN_RETRY) throw e
 
-            Log.w(TAG, "UNAUTHENTICATED — forcing a token refresh")
-            val recovered = ensureFresh(force = true)
-            if (!recovered) throw e
+            Log.w(TAG, "UNAUTHENTICATED — signing in with the device key")
+            if (!renew(carried)) throw e
             Log.i(TAG, "token made fresh — retrying call once")
             return block()
         }
     }
 
     /**
-     * Renew the access token if it expires within [REFRESH_MARGIN_SECONDS], or if its expiry
-     * is unknown. Returns whether the token in store is usable afterwards, as far as this device
+     * Renew the access token when the core says it is due (five minutes before its expiry, or
+     * at once when the expiry is unknown). Returns whether the token in store is usable afterwards, as far as this device
      * can tell. **Canon:** iOS `AuthViewModel.scheduleTokenRefresh` (5 minutes early).
      *
      * A renewal is a sign-in with the device key ([DeviceReauth]): refresh tokens are gone (vault
@@ -152,7 +170,13 @@ class AuthSessionManager @Inject constructor(
      */
     suspend fun ensureFresh(nowSeconds: Long = System.currentTimeMillis() / 1000, force: Boolean = false): Boolean {
         val token = keystoreManager.getAccessToken() ?: return false
-        if (!force && !needsRefresh(keystoreManager.getAccessTokenExpiresAt(), nowSeconds)) return true
+        val due = accessRenewInSecs(keystoreManager.getAccessTokenExpiresAt(), nowSeconds) == 0UL
+        if (!force && !due) return true
+        return renew(token)
+    }
+
+    /** Sign in with the device key unless [token] was replaced meanwhile ([DeviceReauth]). */
+    private suspend fun renew(token: String?): Boolean {
         if (!deviceReauth.recover(token)) {
             Log.w(TAG, "access token renewal failed — tokens kept")
             return false
@@ -163,8 +187,8 @@ class AuthSessionManager @Inject constructor(
     }
 
     /**
-     * Keep the token fresh for as long as [scope] lives: wake [REFRESH_MARGIN_SECONDS] before
-     * expiry and refresh. A failed refresh is tried again after [RETRY_SECONDS], or as soon as the
+     * Keep the token fresh for as long as the caller's scope lives: wake when the core says it is
+     * due and renew. A failed renewal is tried again after `accessRetrySecs()`, or as soon as the
      * channels change: with VEIL on, the first refresh at start-up goes before the tunnel is up,
      * and until 2026-10-19 the expired token stayed a whole minute after it was (TODO 173).
      *
@@ -180,9 +204,12 @@ class AuthSessionManager @Inject constructor(
             if (ok) {
                 force = false
                 val now = System.currentTimeMillis() / 1000
-                kotlinx.coroutines.delay(secondsUntilRefresh(keystoreManager.getAccessTokenExpiresAt(), now) * 1000)
+                // Zero for a token that is due already: the next pass asks the rule, which holds a
+                // second sign-in within the minute, so this does not spin.
+                val inSecs = accessRenewInSecs(keystoreManager.getAccessTokenExpiresAt(), now)
+                kotlinx.coroutines.delay(inSecs.toLong() * 1000)
             } else {
-                kotlinx.coroutines.withTimeoutOrNull(RETRY_SECONDS * 1000) {
+                kotlinx.coroutines.withTimeoutOrNull(accessRetrySecs() * 1000) {
                     grpcClient.generations.first { it != generation }
                 }
             }
@@ -198,16 +225,6 @@ class AuthSessionManager @Inject constructor(
 
     companion object {
         private const val TAG = "AuthSessionManager"
-        const val REFRESH_MARGIN_SECONDS = 5 * 60L
-        const val RETRY_SECONDS = 60L
-
-        /** Unknown expiry renews: the answer carries the expiry, and one RPC settles it. */
-        fun needsRefresh(expiresAt: Long?, nowSeconds: Long): Boolean =
-            expiresAt == null || nowSeconds >= expiresAt - REFRESH_MARGIN_SECONDS
-
-        fun secondsUntilRefresh(expiresAt: Long?, nowSeconds: Long): Long =
-            if (expiresAt == null) RETRY_SECONDS
-            else (expiresAt - REFRESH_MARGIN_SECONDS - nowSeconds).coerceAtLeast(RETRY_SECONDS)
     }
 }
 

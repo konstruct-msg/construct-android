@@ -13,6 +13,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import shared.proto.services.v1.AuthServiceOuterClass.AuthTokensResponse
 import shared.proto.services.v1.AuthServiceOuterClass.AuthenticateDeviceRequest
+import uniffi.construct_core.AccessRenewal
+import uniffi.construct_core.AccessRenewalAsk
 import uniffi.construct_core.DeviceRefusalKind
 import uniffi.construct_core.deviceSignInMessage
 
@@ -25,7 +27,9 @@ import uniffi.construct_core.deviceSignInMessage
  *
  * Signs with the core already loaded: `LoginUseCase` would build a new bootstrap core beside the
  * running orchestrator. The stored tokens stay until a new pair arrives, so a refusal a VEIL relay
- * forged costs one sign-in, not the session. One attempt at a time, at most one a minute.
+ * forged costs one sign-in, not the session. Whether a refusal starts a sign-in — one at a time, at
+ * most one a minute on the same channels — is the core's `access_renewal` rule ([AccessRenewal]),
+ * the same on iOS and construct-client.
  *
  * **Canon:** iOS `DeviceAuthCoordinator`.
  */
@@ -41,24 +45,33 @@ class DeviceReauth internal constructor(
     constructor(cryptoManager: CryptoManager, grpcClient: GrpcClient, keystoreManager: KeystoreManager, removal: DeviceRemoval) :
         this(cryptoManager, grpcClient, keystoreManager, removal, System::currentTimeMillis)
 
+    /** The sign-in itself, one at a time: a caller that finds one running waits here for it. */
     private val lock = Mutex()
-    private var lastAttemptMs: Long? = null
-    private var lastAttemptGeneration: Long? = null
+    private val renewal = AccessRenewal()
 
     /**
-     * Signs in again unless [refusedToken] — the access token in store when the refresh was
-     * refused — has been replaced meanwhile. True when the store now holds a token from a sign-in.
+     * Signs in again unless [refusedToken] — the access token the refused call carried — has been
+     * replaced meanwhile. True when the store now holds a token from a sign-in.
      */
     suspend fun recover(refusedToken: String?): Boolean = lock.withLock {
-        if (keystoreManager.getAccessToken() != refusedToken) return true
-        val now = nowMs()
-        // At most one a minute on the same channels. New channels (VEIL up at start-up) may try
-        // at once: a renewal is this sign-in now, and the first one goes before the tunnel is up
-        // (TODO 173 — the refresh it replaced was tried again on the change, not a minute later).
-        val generation = grpcClient.generation
-        lastAttemptMs?.let { if (now - it < MIN_INTERVAL_MS && generation == lastAttemptGeneration) return false }
-        lastAttemptMs = now
-        lastAttemptGeneration = generation
+        val heldIsTheRefused = keystoreManager.getAccessToken() == refusedToken
+        // New channels (VEIL up at start-up) may try at once: the first sign-in goes before the
+        // tunnel is up (TODO 173). The route generation is how the rule tells them apart.
+        when (renewal.ask(heldIsTheRefused, nowMs(), grpcClient.generation.toULong())) {
+            AccessRenewalAsk.ALREADY_REPLACED -> return true
+            AccessRenewalAsk.HOLD -> return false
+            // The lock is the join: a sign-in has landed before the next caller gets here.
+            AccessRenewalAsk.JOIN -> return false
+            AccessRenewalAsk.START -> Unit
+        }
+        try {
+            signIn()
+        } finally {
+            renewal.landed()
+        }
+    }
+
+    private suspend fun signIn(): Boolean {
         val deviceId = keystoreManager.getDeviceId() ?: return false
 
         val tokens = try {
@@ -80,12 +93,11 @@ class DeviceReauth internal constructor(
         }
         keystoreManager.saveTokens(tokens, deviceId)
         Log.i(TAG, "device re-auth: new tokens from a sign-in with the device key")
-        true
+        return true
     }
 
     private companion object {
         const val TAG = "DeviceReauth"
-        const val MIN_INTERVAL_MS = 60_000L
     }
 }
 

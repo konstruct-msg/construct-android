@@ -22,6 +22,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import uniffi.construct_core.accessRetrySecs
 
 class AuthSessionManagerTest {
 
@@ -86,14 +87,14 @@ class AuthSessionManagerTest {
         verify(deviceReauth, times(2)).recover("v4.public.current")
     }
 
-    /** With nothing changing, the retry still comes after [AuthSessionManager.RETRY_SECONDS]. */
+    /** With nothing changing, the retry still comes after the core's `accessRetrySecs()`. */
     @Test
     fun `a failed renewal with no change of channels waits the minute`() = runTest {
         whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.old")
         whenever(keystoreManager.getAccessTokenExpiresAt()).thenReturn(0L)
         whenever(deviceReauth.recover("v4.public.old")).thenReturn(false)
         backgroundScope.launch { manager.keepFresh() }
-        advanceTimeBy(AuthSessionManager.RETRY_SECONDS * 1000 - 1)
+        advanceTimeBy(accessRetrySecs() * 1000 - 1)
         verify(deviceReauth, times(1)).recover("v4.public.old")
 
         advanceTimeBy(2)
@@ -181,6 +182,33 @@ class AuthSessionManagerTest {
         assertEquals(AuthSessionManager.AuthSessionState.AUTHENTICATED, manager.state.value)
     }
 
+    /**
+     * Two calls refused together: the first one's sign-in lands before the second one's refusal is
+     * read. The second names the token it carried, so it finds it replaced and goes again with the
+     * new one, instead of holding the new token as refused (rule 5). Mutation: read the token after
+     * the refusal — `recover("v4.public.new")`, a second sign-in, held within the minute.
+     */
+    @Test
+    fun `withAuthRetry names the token the call carried, not the one held after the refusal`() = runTest {
+        var held = "v4.public.old"
+        whenever(keystoreManager.getAccessToken()).thenAnswer { held }
+        whenever(deviceReauth.recover("v4.public.old")).thenReturn(true)
+
+        var calls = 0
+        val result = manager.withAuthRetry {
+            calls++
+            if (calls == 1) {
+                held = "v4.public.new" // a parallel call's sign-in landed meanwhile
+                throw StatusRuntimeException(Status.UNAUTHENTICATED)
+            }
+            "ok"
+        }
+
+        assertEquals("ok", result)
+        verify(deviceReauth).recover("v4.public.old")
+        verify(deviceReauth, never()).recover("v4.public.new")
+    }
+
     @Test
     fun `withAuthRetry rethrows the original error when the sign-in fails`() = runTest {
         whenever(keystoreManager.getAccessToken()).thenReturn("v4.public.x")
@@ -234,15 +262,6 @@ class AuthSessionManagerTest {
 
     // ── ensureFresh (nothing refreshed a token before 2026-09-29) ───────────
 
-    @Test
-    fun `the refresh rule - five minutes early, and whenever the expiry is unknown`() {
-        val now = 1_000_000L
-        assertFalse(AuthSessionManager.needsRefresh(now + 3600, now))
-        assertTrue(AuthSessionManager.needsRefresh(now + 299, now))
-        assertTrue(AuthSessionManager.needsRefresh(now - 10, now))
-        assertTrue(AuthSessionManager.needsRefresh(null, now))
-    }
-
     /** The device-log case: a token that expired overnight. Mutation: return true early. */
     @Test
     fun `an expired token is renewed before anything uses it`() = runTest {
@@ -286,12 +305,6 @@ class AuthSessionManagerTest {
 
         assertFalse(manager.ensureFresh(nowSeconds = 1_000L))
         verify(keystoreManager, never()).clearTokens()
-    }
-
-    @Test
-    fun `the wait is until five minutes before expiry, never shorter than the retry`() {
-        assertEquals(3600L - 300L, AuthSessionManager.secondsUntilRefresh(10_000L + 3600L, 10_000L))
-        assertEquals(AuthSessionManager.RETRY_SECONDS, AuthSessionManager.secondsUntilRefresh(10_010L, 10_000L))
     }
 
     private companion object {
