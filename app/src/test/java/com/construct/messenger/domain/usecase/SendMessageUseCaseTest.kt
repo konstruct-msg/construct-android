@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import io.grpc.Status
@@ -1092,10 +1093,28 @@ class SendMessageUseCaseTest {
     private suspend fun sealedHarness(named: List<String>): Harness {
         val h = harness(devices = listOf(pinnedDevice))
         whenever(h.policy.shouldUseSealedSender()).thenReturn(true)
-        whenever(h.sealedSend.send(any(), any(), any(), any(), anyOrNull())).thenReturn(
+        whenever(h.sealedSend.send(any(), any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(
             MessagingService.SendResult("ok", true, "", false, 0, "a", recipientActiveDevices = named),
         )
         return h
+    }
+
+    /**
+     * The frames of one message to an account are one spend unit (construct-docs todo 378, B2):
+     * every one names the message, so the server takes one token for all. Mutations that redden
+     * it: no unit; a unit per frame (the wire id).
+     */
+    @Test
+    fun `the frames of a message to an account are one spend unit`() = runTest {
+        val h = sealedHarness(named = listOf(pinnedDevice))
+
+        assertTrue(h.useCase()(peer, "x".repeat(5000)) is SendOutcome.Sent)
+
+        val units = argumentCaptor<String>()
+        verify(h.sealedSend, times(2)).send(eq(peer), any(), any(), any(), anyOrNull(), units.capture())
+        assertEquals(1, units.allValues.toSet().size)
+        assertTrue(units.firstValue.isNotEmpty())
+        assertFalse("not a frame's wire id", units.firstValue.contains("-fd-"))
     }
 
     /**

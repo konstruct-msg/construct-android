@@ -22,15 +22,6 @@ import shared.proto.services.v1.MessagingServiceOuterClass.IntakeVerdict
 class SealedSendTest {
 
     @Test
-    fun `a credential pays, unless the server just refused one, and then a token does`() {
-        assertEquals(EnvelopePayment.CREDENTIAL, EnvelopePayment.choose(credential = true, afterCredentialRejection = false, policyWantsToken = true))
-        assertEquals(EnvelopePayment.TOKEN, EnvelopePayment.choose(credential = false, afterCredentialRejection = false, policyWantsToken = true))
-        assertEquals(EnvelopePayment.NOTHING, EnvelopePayment.choose(credential = false, afterCredentialRejection = false, policyWantsToken = false))
-        // Mutation: offer the credential again after a refusal — the loop iOS measured 2026-09-14.
-        assertEquals(EnvelopePayment.TOKEN, EnvelopePayment.choose(credential = true, afterCredentialRejection = true, policyWantsToken = false))
-    }
-
-    @Test
     fun `only the server's privacy pass refusal is recognised`() {
         assertEquals("missing_token", SealedSend.rejectionLabel(refusal("privacy_pass:missing_token")))
         assertNull(SealedSend.rejectionLabel(StatusException(Status.FAILED_PRECONDITION.withDescription("other"))))
@@ -44,11 +35,11 @@ class SealedSendTest {
     private val send = SealedSend(stealth, messaging, tokens, intake)
     private val ok = MessagingService.SendResult("id", true, "", false, 0, "a")
 
-    /** Mutation: retry without afterCredentialRejection — the same credential is refused again. */
+    /** Mutation: retry without afterPaymentRefusal — the same credential is refused again. */
     @Test
     fun `a refusal tops up, rebuilds paying, and sends once more — sealed`() = runTest {
-        whenever(stealth.buildSealedInner(any(), any(), any(), any(), eq(false), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
-        whenever(stealth.buildSealedInner(any(), any(), any(), any(), eq(true), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(2))
+        whenever(stealth.buildSealedInner(any(), any(), any(), any(), eq(false), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
+        whenever(stealth.buildSealedInner(any(), any(), any(), any(), eq(true), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(2))
         whenever(messaging.sendSealedMessage(any())).thenAnswer {
             if ((it.arguments[0] as ByteArray)[0] == 1.toByte()) throw refusal("privacy_pass:missing_token") else ok
         }
@@ -58,14 +49,29 @@ class SealedSendTest {
         assertTrue(result.success)
         inOrder(tokens, stealth) {
             verify(tokens).forceReplenish()
-            verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(true), anyOrNull(), anyOrNull())
+            verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(true), anyOrNull(), anyOrNull(), anyOrNull())
         }
         verify(messaging, never()).sendMessage(any(), any(), any(), any(), any(), any(), anyOrNull())
     }
 
+    /** Both builds name the message's spend unit. Mutation that reddens it: drop it from `build`. */
+    @Test
+    fun `the spend unit goes with the first build and the paid one`() = runTest {
+        whenever(stealth.buildSealedInner(any(), any(), any(), any(), eq(false), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
+        whenever(stealth.buildSealedInner(any(), any(), any(), any(), eq(true), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(2))
+        whenever(messaging.sendSealedMessage(any())).thenAnswer {
+            if ((it.arguments[0] as ByteArray)[0] == 1.toByte()) throw refusal("privacy_pass:double_spent") else ok
+        }
+
+        send.send("peer", ByteArray(32), byteArrayOf(9), SealedEnvelopeType.GENERIC, spendUnit = "m1")
+
+        verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(false), anyOrNull(), anyOrNull(), eq("m1"))
+        verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(true), anyOrNull(), anyOrNull(), eq("m1"))
+    }
+
     @Test
     fun `any other error is the caller's`() = runTest {
-        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
+        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
         whenever(messaging.sendSealedMessage(any())).thenAnswer { throw StatusException(Status.UNAVAILABLE) }
 
         val thrown = runCatching { send.send("peer", ByteArray(32), byteArrayOf(9), SealedEnvelopeType.GENERIC) }.exceptionOrNull()
@@ -80,29 +86,29 @@ class SealedSendTest {
     fun `a ratchet message goes as the core's envelope, sealed once`() = runTest {
         val envelope = byteArrayOf(0x45)
         whenever(stealth.sessionEnvelope(any(), any())).thenReturn(envelope)
-        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
+        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
         whenever(messaging.sendSealedMessage(any())).thenAnswer { throw refusal("privacy_pass:missing_token") }.thenReturn(ok)
 
         send.send("peer", ByteArray(32), byteArrayOf(9), SealedEnvelopeType.GENERIC)
 
         verify(stealth, times(1)).sessionEnvelope(any(), any())
-        verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(false), eq(envelope), anyOrNull())
-        verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(true), eq(envelope), anyOrNull())
+        verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(false), eq(envelope), anyOrNull(), anyOrNull())
+        verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(true), eq(envelope), anyOrNull(), anyOrNull())
     }
 
     /** A DECRYPTION_ERROR the core boxed to the identity key is not a ratchet message: it is never
      * offered for sealing, and one it already enveloped is sent as it is. */
     @Test
     fun `only a ratchet message is offered to the core for sealing`() = runTest {
-        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
+        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
         whenever(messaging.sendSealedMessage(any())).thenReturn(ok)
 
         send.send("peer", ByteArray(32), byteArrayOf(9), SealedEnvelopeType.DECRYPTION_ERROR)
         send.send("peer", ByteArray(32), ByteArray(0), SealedEnvelopeType.GENERIC, envelope = byteArrayOf(0x28))
 
         verify(stealth, never()).sessionEnvelope(any(), any())
-        verify(stealth).buildSealedInner(any(), any(), any(), eq(SealedEnvelopeType.DECRYPTION_ERROR), any(), eq(null), anyOrNull())
-        verify(stealth).buildSealedInner(any(), any(), any(), eq(SealedEnvelopeType.GENERIC), any(), eq(byteArrayOf(0x28)), anyOrNull())
+        verify(stealth).buildSealedInner(any(), any(), any(), eq(SealedEnvelopeType.DECRYPTION_ERROR), any(), eq(null), anyOrNull(), anyOrNull())
+        verify(stealth).buildSealedInner(any(), any(), any(), eq(SealedEnvelopeType.GENERIC), any(), eq(byteArrayOf(0x28)), anyOrNull(), anyOrNull())
     }
 
     /** Before the peer answers, a first flight goes sealed whole, sealed once for a rebuild too.
@@ -111,14 +117,14 @@ class SealedSendTest {
     fun `a first flight goes sealed whole, sealed once`() = runTest {
         val sealed = byteArrayOf(0x22)
         whenever(stealth.firstFlight(any(), any())).thenReturn(sealed)
-        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
+        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
         whenever(messaging.sendSealedMessage(any())).thenAnswer { throw refusal("privacy_pass:missing_token") }.thenReturn(ok)
 
         send.send("peer", ByteArray(32), byteArrayOf(9), SealedEnvelopeType.GENERIC)
 
         verify(stealth, times(1)).firstFlight(any(), any())
-        verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(false), eq(null), eq(sealed))
-        verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(true), eq(null), eq(sealed))
+        verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(false), eq(null), eq(sealed), anyOrNull())
+        verify(stealth).buildSealedInner(any(), any(), any(), any(), eq(true), eq(null), eq(sealed), anyOrNull())
     }
 
     /** A first flight the core cannot seal is not sent at all: its header names the sender.
@@ -137,7 +143,7 @@ class SealedSendTest {
     @Test
     fun `an envelope is not offered as a first flight`() = runTest {
         whenever(stealth.sessionEnvelope(any(), any())).thenReturn(byteArrayOf(0x45))
-        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
+        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
         whenever(messaging.sendSealedMessage(any())).thenReturn(ok)
 
         send.send("peer", ByteArray(32), byteArrayOf(9), SealedEnvelopeType.GENERIC)
@@ -162,7 +168,7 @@ class SealedSendTest {
     /** Mutation: ignore the verdict — under warn a stale key is presented forever, the defect. */
     @Test
     fun `the server's verdict reaches the key of the recipient it was for`() = runTest {
-        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
+        whenever(stealth.buildSealedInner(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull())).thenReturn(byteArrayOf(1))
         whenever(messaging.sendSealedMessage(any())).thenReturn(ok.copy(intakeVerdict = IntakeVerdict.INTAKE_VERDICT_NOT_ACCEPTED))
 
         send.send("peer", ByteArray(32), byteArrayOf(9), SealedEnvelopeType.GENERIC)

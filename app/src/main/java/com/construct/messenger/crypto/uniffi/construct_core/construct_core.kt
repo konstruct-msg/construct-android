@@ -968,6 +968,22 @@ external fun uniffi_construct_core_checksum_func_pp_verify_client(
 ): Short
 external fun uniffi_construct_core_checksum_func_pp_verify_dleq(
 ): Short
+external fun uniffi_construct_core_checksum_func_privacy_pass_bank(
+): Short
+external fun uniffi_construct_core_checksum_func_privacy_pass_batch_size(
+): Short
+external fun uniffi_construct_core_checksum_func_privacy_pass_cold_fill_continues(
+): Short
+external fun uniffi_construct_core_checksum_func_privacy_pass_outcome_of_status(
+): Short
+external fun uniffi_construct_core_checksum_func_privacy_pass_payment(
+): Short
+external fun uniffi_construct_core_checksum_func_privacy_pass_refusal_label(
+): Short
+external fun uniffi_construct_core_checksum_func_privacy_pass_token_wait_ms(
+): Short
+external fun uniffi_construct_core_checksum_func_privacy_pass_unit_covers(
+): Short
 external fun uniffi_construct_core_checksum_func_reaction_apply(
 ): Short
 external fun uniffi_construct_core_checksum_func_reaction_incoming(
@@ -1656,6 +1672,34 @@ external fun uniffi_construct_core_checksum_method_streamcursorstate_track(
 ): Short
 external fun uniffi_construct_core_checksum_method_streamcursorstate_track_resolved(
 ): Short
+external fun uniffi_construct_core_checksum_method_tokenbatch_blinded_points(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenissuance_bootstrap(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenissuance_claim(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenissuance_cold_batch(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenissuance_ended(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenissuance_force(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenissuance_gate(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenissuance_is_in_flight(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenwallet_balance(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenwallet_deposit_batch(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenwallet_forget(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenwallet_import_earlier(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenwallet_spend(
+): Short
+external fun uniffi_construct_core_checksum_method_tokenwallet_to_bytes(
+): Short
 external fun uniffi_construct_core_checksum_constructor_accessrenewal_new(
 ): Short
 external fun uniffi_construct_core_checksum_constructor_callmachine_new(
@@ -1685,6 +1729,14 @@ external fun uniffi_construct_core_checksum_constructor_readmarkerstate_new(
 external fun uniffi_construct_core_checksum_constructor_rustackstore_new(
 ): Short
 external fun uniffi_construct_core_checksum_constructor_streamcursorstate_new(
+): Short
+external fun uniffi_construct_core_checksum_constructor_tokenbatch_new(
+): Short
+external fun uniffi_construct_core_checksum_constructor_tokenissuance_new(
+): Short
+external fun uniffi_construct_core_checksum_constructor_tokenwallet_from_bytes(
+): Short
+external fun uniffi_construct_core_checksum_constructor_tokenwallet_new(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstoreobserver_on_change(
 ): Short
@@ -2399,6 +2451,54 @@ external fun uniffi_construct_core_fn_method_streamcursorstate_track(`ptr`: Long
 ): Unit
 external fun uniffi_construct_core_fn_method_streamcursorstate_track_resolved(`ptr`: Long,`cursor`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_clone_tokenbatch(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_free_tokenbatch(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_constructor_tokenbatch_new(`count`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_method_tokenbatch_blinded_points(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_clone_tokenissuance(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_free_tokenissuance(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_constructor_tokenissuance_new(uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_method_tokenissuance_bootstrap(`ptr`: Long,`balance`: Int,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_tokenissuance_claim(`ptr`: Long,`balance`: Int,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_tokenissuance_cold_batch(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_method_tokenissuance_ended(`ptr`: Long,`outcome`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_method_tokenissuance_force(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_method_tokenissuance_gate(`ptr`: Long,`balance`: Int,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_tokenissuance_is_in_flight(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+external fun uniffi_construct_core_fn_clone_tokenwallet(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_free_tokenwallet(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_constructor_tokenwallet_from_bytes(`kept`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_constructor_tokenwallet_new(uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_method_tokenwallet_balance(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+external fun uniffi_construct_core_fn_method_tokenwallet_deposit_batch(`ptr`: Long,`batch`: Long,`evaluated`: RustBuffer.ByValue,`serverPubkey`: RustBuffer.ByValue,`dleqProof`: RustBuffer.ByValue,`keyVersion`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+external fun uniffi_construct_core_fn_method_tokenwallet_forget(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_method_tokenwallet_import_earlier(`ptr`: Long,`packed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+external fun uniffi_construct_core_fn_method_tokenwallet_spend(`ptr`: Long,`serverTokenKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_tokenwallet_to_bytes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_init_callback_vtable_localstoreobserver(`vtable`: UniffiVTableCallbackInterfaceLocalStoreObserver,
 ): Unit
 external fun uniffi_construct_core_fn_init_callback_vtable_peeksessionsource(`vtable`: UniffiVTableCallbackInterfacePeekSessionSource,
@@ -2666,6 +2766,22 @@ external fun uniffi_construct_core_fn_func_pp_seal_token_bytes(`token`: RustBuff
 external fun uniffi_construct_core_fn_func_pp_verify_client(`evaluatedBytes`: RustBuffer.ByValue,`nonce`: RustBuffer.ByValue,`serverPubkeyBytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_func_pp_verify_dleq(`blinded`: RustBuffer.ByValue,`evaluated`: RustBuffer.ByValue,`proof`: RustBuffer.ByValue,`issuerPublic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+external fun uniffi_construct_core_fn_func_privacy_pass_bank(uniffi_out_err: UniffiRustCallStatus, 
+): Int
+external fun uniffi_construct_core_fn_func_privacy_pass_batch_size(`balance`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+external fun uniffi_construct_core_fn_func_privacy_pass_cold_fill_continues(`before`: Int,`after`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+external fun uniffi_construct_core_fn_func_privacy_pass_outcome_of_status(`status`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_privacy_pass_payment(`hasCredential`: Byte,`unitPaid`: Byte,`afterRefusal`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_privacy_pass_refusal_label(`status`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_privacy_pass_token_wait_ms(uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_func_privacy_pass_unit_covers(`paidAtMs`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_func_reaction_apply(`existing`: RustBuffer.ByValue,`incoming`: RustBuffer.ByValue,`timestampMs`: Long,`target`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3269,6 +3385,30 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_pp_verify_dleq() != 53114.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_privacy_pass_bank() != 12910.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_privacy_pass_batch_size() != 14594.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_privacy_pass_cold_fill_continues() != 28958.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_privacy_pass_outcome_of_status() != 28067.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_privacy_pass_payment() != 49129.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_privacy_pass_refusal_label() != 27193.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_privacy_pass_token_wait_ms() != 1228.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_privacy_pass_unit_covers() != 48970.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_reaction_apply() != 2177.toShort()) {
@@ -4303,6 +4443,48 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_streamcursorstate_track_resolved() != 7693.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_tokenbatch_blinded_points() != 18221.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenissuance_bootstrap() != 31041.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenissuance_claim() != 24585.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenissuance_cold_batch() != 30985.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenissuance_ended() != 63922.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenissuance_force() != 51542.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenissuance_gate() != 42765.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenissuance_is_in_flight() != 53335.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenwallet_balance() != 17241.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenwallet_deposit_batch() != 59076.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenwallet_forget() != 3859.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenwallet_import_earlier() != 57674.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenwallet_spend() != 14546.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_tokenwallet_to_bytes() != 27602.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_constructor_accessrenewal_new() != 36094.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4346,6 +4528,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_constructor_streamcursorstate_new() != 13541.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_constructor_tokenbatch_new() != 14155.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_constructor_tokenissuance_new() != 13990.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_constructor_tokenwallet_from_bytes() != 52699.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_constructor_tokenwallet_new() != 47746.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstoreobserver_on_change() != 28445.toShort()) {
@@ -14494,6 +14688,1042 @@ public object FfiConverterTypeStreamCursorState: FfiConverter<StreamCursorState,
 }
 
 
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+//
+/**
+ * The blinded half of one `IssueTokens` call. Single use: `deposit_batch` takes it.
+ */
+public interface TokenBatchInterface {
+    
+    /**
+     * The points `IssueTokensRequest.blinded_points` carries.
+     */
+    fun `blindedPoints`(): List<kotlin.ByteArray>
+    
+    companion object
+}
+
+/**
+ * The blinded half of one `IssueTokens` call. Single use: `deposit_batch` takes it.
+ */
+open class TokenBatch: Disposable, AutoCloseable, TokenBatchInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+    /**
+     * `count` fresh nonces, blinded; at least 1, at most 20.
+     */
+    constructor(`count`: kotlin.UInt) :
+        this(UniffiWithHandle, 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_constructor_tokenbatch_new(
+    
+        FfiConverterUInt.lower(`count`),_status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_construct_core_fn_free_tokenbatch(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_construct_core_fn_clone_tokenbatch(handle, status)
+        }
+    }
+
+    
+    /**
+     * The points `IssueTokensRequest.blinded_points` carries.
+     */override fun `blindedPoints`(): List<kotlin.ByteArray> {
+            return FfiConverterSequenceByteArray.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenbatch_blinded_points(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTokenBatch: FfiConverter<TokenBatch, Long> {
+    override fun lower(value: TokenBatch): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): TokenBatch {
+        return TokenBatch(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): TokenBatch {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: TokenBatch) = 8UL
+
+    override fun write(value: TokenBatch, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+//
+/**
+ * The issuer as this device last heard from it (construct-rules `privacy_pass::Issuance`). In
+ * memory only.
+ */
+public interface TokenIssuanceInterface {
+    
+    fun `bootstrap`(`balance`: kotlin.UInt, `nowMs`: kotlin.Long): PrivacyPassBootstrap
+    
+    /**
+     * `gate`, and on `Start` the batch is marked started in the same step.
+     */
+    fun `claim`(`balance`: kotlin.UInt, `nowMs`: kotlin.Long): PrivacyPassGate
+    
+    /**
+     * A batch of a cold fill starts: our pacing is skipped, the batch is on its way.
+     */
+    fun `coldBatch`()
+    
+    /**
+     * The batch that `claim` or `cold_batch` started ended so.
+     */
+    fun `ended`(`outcome`: PrivacyPassOutcome, `nowMs`: kotlin.Long)
+    
+    /**
+     * The server refused an envelope's payment: pacing and back-off are stale.
+     */
+    fun `force`()
+    
+    fun `gate`(`balance`: kotlin.UInt, `nowMs`: kotlin.Long): PrivacyPassGate
+    
+    fun `isInFlight`(): kotlin.Boolean
+    
+    companion object
+}
+
+/**
+ * The issuer as this device last heard from it (construct-rules `privacy_pass::Issuance`). In
+ * memory only.
+ */
+open class TokenIssuance: Disposable, AutoCloseable, TokenIssuanceInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+    constructor() :
+        this(UniffiWithHandle, 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_constructor_tokenissuance_new(
+    
+        _status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_construct_core_fn_free_tokenissuance(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_construct_core_fn_clone_tokenissuance(handle, status)
+        }
+    }
+
+    override fun `bootstrap`(`balance`: kotlin.UInt, `nowMs`: kotlin.Long): PrivacyPassBootstrap {
+            return FfiConverterTypePrivacyPassBootstrap.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenissuance_bootstrap(
+        it,
+        FfiConverterUInt.lower(`balance`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * `gate`, and on `Start` the batch is marked started in the same step.
+     */override fun `claim`(`balance`: kotlin.UInt, `nowMs`: kotlin.Long): PrivacyPassGate {
+            return FfiConverterTypePrivacyPassGate.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenissuance_claim(
+        it,
+        FfiConverterUInt.lower(`balance`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A batch of a cold fill starts: our pacing is skipped, the batch is on its way.
+     */override fun `coldBatch`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenissuance_cold_batch(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The batch that `claim` or `cold_batch` started ended so.
+     */override fun `ended`(`outcome`: PrivacyPassOutcome, `nowMs`: kotlin.Long)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenissuance_ended(
+        it,
+        FfiConverterTypePrivacyPassOutcome.lower(`outcome`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The server refused an envelope's payment: pacing and back-off are stale.
+     */override fun `force`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenissuance_force(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    override fun `gate`(`balance`: kotlin.UInt, `nowMs`: kotlin.Long): PrivacyPassGate {
+            return FfiConverterTypePrivacyPassGate.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenissuance_gate(
+        it,
+        FfiConverterUInt.lower(`balance`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isInFlight`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenissuance_is_in_flight(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTokenIssuance: FfiConverter<TokenIssuance, Long> {
+    override fun lower(value: TokenIssuance): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): TokenIssuance {
+        return TokenIssuance(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): TokenIssuance {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: TokenIssuance) = 8UL
+
+    override fun write(value: TokenIssuance, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+//
+/**
+ * The Privacy Pass tokens held. The token never leaves the core: a client sends the blinded
+ * points, and a spend hands out the nonce and the token sealed to the server.
+ */
+public interface TokenWalletInterface {
+    
+    fun `balance`(): kotlin.UInt
+    
+    /**
+     * Finalize `batch` from `IssueTokensResponse` — checked against the issuer key pinned in the
+     * core — and keep the tokens. Returns how many were finalized.
+     */
+    fun `depositBatch`(`batch`: TokenBatch, `evaluated`: List<kotlin.ByteArray>, `serverPubkey`: kotlin.ByteArray, `dleqProof`: kotlin.ByteArray, `keyVersion`: kotlin.UInt): kotlin.UInt
+    
+    /**
+     * Drop every token: the account is gone from this device.
+     */
+    fun `forget`()
+    
+    /**
+     * An earlier build's tokens, 64 bytes each, nonce then token. Read until 2027-03-01.
+     */
+    fun `importEarlier`(`packed`: kotlin.ByteArray): kotlin.UInt
+    
+    /**
+     * The oldest token sealed to `server_token_key`; null when empty. A failed seal keeps the
+     * token and throws: an unsealed token is never handed out.
+     */
+    fun `spend`(`serverTokenKey`: kotlin.ByteArray): SpentToken?
+    
+    fun `toBytes`(): kotlin.ByteArray
+    
+    companion object
+}
+
+/**
+ * The Privacy Pass tokens held. The token never leaves the core: a client sends the blinded
+ * points, and a spend hands out the nonce and the token sealed to the server.
+ */
+open class TokenWallet: Disposable, AutoCloseable, TokenWalletInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+    constructor() :
+        this(UniffiWithHandle, 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_constructor_tokenwallet_new(
+    
+        _status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_construct_core_fn_free_tokenwallet(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_construct_core_fn_clone_tokenwallet(handle, status)
+        }
+    }
+
+    override fun `balance`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenwallet_balance(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Finalize `batch` from `IssueTokensResponse` — checked against the issuer key pinned in the
+     * core — and keep the tokens. Returns how many were finalized.
+     */
+    @Throws(TokenBatchException::class)override fun `depositBatch`(`batch`: TokenBatch, `evaluated`: List<kotlin.ByteArray>, `serverPubkey`: kotlin.ByteArray, `dleqProof`: kotlin.ByteArray, `keyVersion`: kotlin.UInt): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(TokenBatchException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenwallet_deposit_batch(
+        it,
+        FfiConverterTypeTokenBatch.lower(`batch`),FfiConverterSequenceByteArray.lower(`evaluated`),FfiConverterByteArray.lower(`serverPubkey`),FfiConverterByteArray.lower(`dleqProof`),FfiConverterUInt.lower(`keyVersion`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Drop every token: the account is gone from this device.
+     */override fun `forget`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenwallet_forget(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * An earlier build's tokens, 64 bytes each, nonce then token. Read until 2027-03-01.
+     */override fun `importEarlier`(`packed`: kotlin.ByteArray): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenwallet_import_earlier(
+        it,
+        FfiConverterByteArray.lower(`packed`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The oldest token sealed to `server_token_key`; null when empty. A failed seal keeps the
+     * token and throws: an unsealed token is never handed out.
+     */
+    @Throws(CryptoException::class)override fun `spend`(`serverTokenKey`: kotlin.ByteArray): SpentToken? {
+            return FfiConverterOptionalTypeSpentToken.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenwallet_spend(
+        it,
+        FfiConverterByteArray.lower(`serverTokenKey`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CryptoException::class)override fun `toBytes`(): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_tokenwallet_to_bytes(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    companion object {
+        
+    /**
+     * The wallet kept as `to_bytes` (CFE `PrivacyPassWallet`); empty when the bytes are not one.
+     */ fun `fromBytes`(`kept`: kotlin.ByteArray): TokenWallet {
+            return FfiConverterTypeTokenWallet.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_constructor_tokenwallet_from_bytes(
+    
+        FfiConverterByteArray.lower(`kept`),_status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTokenWallet: FfiConverter<TokenWallet, Long> {
+    override fun lower(value: TokenWallet): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): TokenWallet {
+        return TokenWallet(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): TokenWallet {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: TokenWallet) = 8UL
+
+    override fun write(value: TokenWallet, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
 
 /**
  * A failed call, as a platform reports it to `access_after_call_failure`.
@@ -19079,6 +20309,45 @@ public object FfiConverterTypeSharedProfile: FfiConverterRustBuffer<SharedProfil
             FfiConverterString.write(value.`displayName`, buf)
             FfiConverterULong.write(value.`editedAtMs`, buf)
             FfiConverterTypeProfileAvatar.write(value.`avatar`, buf)
+    }
+}
+
+
+
+/**
+ * A token spent: the nonce as it is, the token sealed to the server's key.
+ */
+data class SpentToken (
+    var `nonce`: kotlin.ByteArray
+    , 
+    var `sealedToken`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpentToken: FfiConverterRustBuffer<SpentToken> {
+    override fun read(buf: ByteBuffer): SpentToken {
+        return SpentToken(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SpentToken) = (
+            FfiConverterByteArray.allocationSize(value.`nonce`) +
+            FfiConverterByteArray.allocationSize(value.`sealedToken`)
+    )
+
+    override fun write(value: SpentToken, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`nonce`, buf)
+            FfiConverterByteArray.write(value.`sealedToken`, buf)
     }
 }
 
@@ -25150,6 +26419,328 @@ public object FfiConverterTypePqxdhRefusal: FfiConverterRustBuffer<PqxdhRefusal>
 
 
 
+/**
+ * What an app trigger does about the wallet.
+ */
+sealed class PrivacyPassBootstrap {
+    
+    object Skip : PrivacyPassBootstrap()
+    
+    
+    /**
+     * Fill now, up to `batches`, each after `TokenIssuance.cold_batch`; stop when
+     * `privacy_pass_cold_fill_continues` says so.
+     */
+    data class ColdStart(
+        val `batches`: kotlin.UInt) : PrivacyPassBootstrap()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * One batch at the usual pace (`TokenIssuance.claim`).
+     */
+    object Bank : PrivacyPassBootstrap()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrivacyPassBootstrap : FfiConverterRustBuffer<PrivacyPassBootstrap>{
+    override fun read(buf: ByteBuffer): PrivacyPassBootstrap {
+        return when(buf.getInt()) {
+            1 -> PrivacyPassBootstrap.Skip
+            2 -> PrivacyPassBootstrap.ColdStart(
+                FfiConverterUInt.read(buf),
+                )
+            3 -> PrivacyPassBootstrap.Bank
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: PrivacyPassBootstrap) = when(value) {
+        is PrivacyPassBootstrap.Skip -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PrivacyPassBootstrap.ColdStart -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUInt.allocationSize(value.`batches`)
+            )
+        }
+        is PrivacyPassBootstrap.Bank -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: PrivacyPassBootstrap, buf: ByteBuffer) {
+        when(value) {
+            is PrivacyPassBootstrap.Skip -> {
+                buf.putInt(1)
+                Unit
+            }
+            is PrivacyPassBootstrap.ColdStart -> {
+                buf.putInt(2)
+                FfiConverterUInt.write(value.`batches`, buf)
+                Unit
+            }
+            is PrivacyPassBootstrap.Bank -> {
+                buf.putInt(3)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * What a client may do about the wallet right now.
+ */
+
+enum class PrivacyPassGate {
+    
+    /**
+     * Start a batch of `privacy_pass_batch_size`.
+     */
+    START,
+    /**
+     * One is on its way: a send that needs a token waits for it, up to `privacy_pass_token_wait_ms`.
+     */
+    WAIT_FOR_IN_FLIGHT,
+    /**
+     * The issuer refused: asking cannot succeed, waiting only adds delay.
+     */
+    BLOCKED_BY_BACKOFF,
+    /**
+     * Low, not empty, and pacing successful batches.
+     */
+    BLOCKED_BY_PACING,
+    /**
+     * The wallet holds the bank or more.
+     */
+    BANKED;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrivacyPassGate: FfiConverterRustBuffer<PrivacyPassGate> {
+    override fun read(buf: ByteBuffer) = try {
+        PrivacyPassGate.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: PrivacyPassGate) = 4UL
+
+    override fun write(value: PrivacyPassGate, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * How an issuance ended.
+ */
+sealed class PrivacyPassOutcome {
+    
+    data class Issued(
+        val `count`: kotlin.UInt) : PrivacyPassOutcome()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * The hourly cap: the next UTC hour.
+     */
+    object RateLimited : PrivacyPassOutcome()
+    
+    
+    /**
+     * Issuance not configured on the server.
+     */
+    object Disabled : PrivacyPassOutcome()
+    
+    
+    object Unauthenticated : PrivacyPassOutcome()
+    
+    
+    /**
+     * The batch did not verify, or cannot be finalized (`TokenBatchError`).
+     */
+    object Rejected : PrivacyPassOutcome()
+    
+    
+    object Transport : PrivacyPassOutcome()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrivacyPassOutcome : FfiConverterRustBuffer<PrivacyPassOutcome>{
+    override fun read(buf: ByteBuffer): PrivacyPassOutcome {
+        return when(buf.getInt()) {
+            1 -> PrivacyPassOutcome.Issued(
+                FfiConverterUInt.read(buf),
+                )
+            2 -> PrivacyPassOutcome.RateLimited
+            3 -> PrivacyPassOutcome.Disabled
+            4 -> PrivacyPassOutcome.Unauthenticated
+            5 -> PrivacyPassOutcome.Rejected
+            6 -> PrivacyPassOutcome.Transport
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: PrivacyPassOutcome) = when(value) {
+        is PrivacyPassOutcome.Issued -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUInt.allocationSize(value.`count`)
+            )
+        }
+        is PrivacyPassOutcome.RateLimited -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PrivacyPassOutcome.Disabled -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PrivacyPassOutcome.Unauthenticated -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PrivacyPassOutcome.Rejected -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PrivacyPassOutcome.Transport -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: PrivacyPassOutcome, buf: ByteBuffer) {
+        when(value) {
+            is PrivacyPassOutcome.Issued -> {
+                buf.putInt(1)
+                FfiConverterUInt.write(value.`count`, buf)
+                Unit
+            }
+            is PrivacyPassOutcome.RateLimited -> {
+                buf.putInt(2)
+                Unit
+            }
+            is PrivacyPassOutcome.Disabled -> {
+                buf.putInt(3)
+                Unit
+            }
+            is PrivacyPassOutcome.Unauthenticated -> {
+                buf.putInt(4)
+                Unit
+            }
+            is PrivacyPassOutcome.Rejected -> {
+                buf.putInt(5)
+                Unit
+            }
+            is PrivacyPassOutcome.Transport -> {
+                buf.putInt(6)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * What a sealed envelope pays with.
+ */
+
+enum class PrivacyPassPayment {
+    
+    /**
+     * The recipient's intake credential: no token.
+     */
+    CREDENTIAL,
+    /**
+     * A token, with the message's spend id; without one it goes without.
+     */
+    TOKEN,
+    /**
+     * Another envelope of the message to that account paid: the spend id alone.
+     */
+    COVERED;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrivacyPassPayment: FfiConverterRustBuffer<PrivacyPassPayment> {
+    override fun read(buf: ByteBuffer) = try {
+        PrivacyPassPayment.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: PrivacyPassPayment) = 4UL
+
+    override fun write(value: PrivacyPassPayment, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 sealed class ProfileAvatar {
     
     /**
@@ -26563,6 +28154,68 @@ public object FfiConverterTypeStreamCursorOutcome: FfiConverterRustBuffer<Stream
 
 
 /**
+ * A batch `TokenWallet.deposit_batch` does not finalize; the rule reads it as `Rejected`.
+ */
+sealed class TokenBatchException: kotlin.Exception() {
+    
+    class Refused(
+        
+        val `reason`: kotlin.String
+        ) : TokenBatchException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<TokenBatchException> {
+        override fun lift(error_buf: RustBuffer.ByValue): TokenBatchException = FfiConverterTypeTokenBatchError.lift(error_buf)
+    }
+
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTokenBatchError : FfiConverterRustBuffer<TokenBatchException> {
+    override fun read(buf: ByteBuffer): TokenBatchException {
+        
+
+        return when(buf.getInt()) {
+            1 -> TokenBatchException.Refused(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: TokenBatchException): ULong {
+        return when(value) {
+            is TokenBatchException.Refused -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+        }
+    }
+
+    override fun write(value: TokenBatchException, buf: ByteBuffer) {
+        when(value) {
+            is TokenBatchException.Refused -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
+
+
+
+
+
+/**
  * Told after every committed write, on the writing thread, never under the store's lock.
  */
 public interface LocalStoreObserver {
@@ -27958,6 +29611,38 @@ public object FfiConverterOptionalTypeSharedProfile: FfiConverterRustBuffer<Shar
         } else {
             buf.put(1)
             FfiConverterTypeSharedProfile.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeSpentToken: FfiConverterRustBuffer<SpentToken?> {
+    override fun read(buf: ByteBuffer): SpentToken? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSpentToken.read(buf)
+    }
+
+    override fun allocationSize(value: SpentToken?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSpentToken.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SpentToken?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSpentToken.write(value, buf)
         }
     }
 }
@@ -31228,6 +32913,113 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_pp_verify_dleq(
     
         FfiConverterSequenceByteArray.lower(`blinded`),FfiConverterSequenceByteArray.lower(`evaluated`),FfiConverterByteArray.lower(`proof`),FfiConverterByteArray.lower(`issuerPublic`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The depth the wallet is filled toward.
+         */ fun `privacyPassBank`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_privacy_pass_bank(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Points to ask for, holding `balance`: a batch, or the room below the bank; never zero.
+         */ fun `privacyPassBatchSize`(`balance`: kotlin.UInt): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_privacy_pass_batch_size(
+    
+        FfiConverterUInt.lower(`balance`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Whether a cold fill goes on after a batch took the wallet from `before` to `after`.
+         */ fun `privacyPassColdFillContinues`(`before`: kotlin.UInt, `after`: kotlin.UInt): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_privacy_pass_cold_fill_continues(
+    
+        FfiConverterUInt.lower(`before`),FfiConverterUInt.lower(`after`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Privacy Pass issuance and payment (construct-rules `privacy_pass`; todo 378 B2). What a
+         * failed `IssueTokens` was, from its gRPC status (null: no answer) and message.
+         */ fun `privacyPassOutcomeOfStatus`(`status`: kotlin.UInt?, `message`: kotlin.String): PrivacyPassOutcome {
+            return FfiConverterTypePrivacyPassOutcome.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_privacy_pass_outcome_of_status(
+    
+        FfiConverterOptionalUInt.lower(`status`),FfiConverterString.lower(`message`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What a sealed envelope pays with: a refusal always pays; then the recipient's credential;
+         * then a unit another envelope of the message already paid; else a token.
+         */ fun `privacyPassPayment`(`hasCredential`: kotlin.Boolean, `unitPaid`: kotlin.Boolean, `afterRefusal`: kotlin.Boolean): PrivacyPassPayment {
+            return FfiConverterTypePrivacyPassPayment.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_privacy_pass_payment(
+    
+        FfiConverterBoolean.lower(`hasCredential`),FfiConverterBoolean.lower(`unitPaid`),FfiConverterBoolean.lower(`afterRefusal`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The label of the server's refusal of an envelope's payment (`privacy_pass:<label>` under
+         * FAILED_PRECONDITION), or null for any other failure. Answered by paying, once.
+         */ fun `privacyPassRefusalLabel`(`status`: kotlin.UInt?, `message`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_privacy_pass_refusal_label(
+    
+        FfiConverterOptionalUInt.lower(`status`),FfiConverterString.lower(`message`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * How long a send with an empty wallet waits for a batch on its way.
+         */ fun `privacyPassTokenWaitMs`(): kotlin.Long {
+            return FfiConverterLong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_privacy_pass_token_wait_ms(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Whether a unit paid at `paid_at_ms` still covers an envelope sent at `now_ms` (90 minutes).
+         */ fun `privacyPassUnitCovers`(`paidAtMs`: kotlin.Long, `nowMs`: kotlin.Long): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_privacy_pass_unit_covers(
+    
+        FfiConverterLong.lower(`paidAtMs`),FfiConverterLong.lower(`nowMs`),_status)
 }
     )
     }
