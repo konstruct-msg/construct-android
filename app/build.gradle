@@ -376,6 +376,35 @@ tasks.withType(Test).configureEach {
     systemProperty 'jna.library.path', file("src/test/host/${jnaHostPrefix()}").absolutePath
 }
 
+// ── Robolectric's Android images, resolved by Gradle ─────────────────────────
+//
+// Robolectric fetched the Android image of each SDK a test names from Maven Central at test time,
+// with no cache in CI: on 2026-12-04 Maven Central answered 429 and all 106 Robolectric tests failed
+// on a commit whose PR run had passed. Gradle resolves them now (cached like every dependency), and
+// Robolectric runs offline from the copy. A test naming another SDK fails with "unable to find"
+// until its image is added here — `@Config(sdk = [...])` values in use: 35, and 29 (CallAudioTest).
+// One configuration per image: in one, Gradle keeps a single version of the module.
+def robolectricImages = files([
+        '15-robolectric-13954326-i7', // SDK 35
+        '10-robolectric-5803371-i7',  // SDK 29
+].collect { version ->
+    def image = configurations.detachedConfiguration(
+            dependencies.create("org.robolectric:android-all-instrumented:${version}"))
+    image.transitive = false
+    image
+})
+def robolectricDir = layout.buildDirectory.dir('robolectric-images')
+def robolectricSync = tasks.register('syncRobolectricImages', Sync) {
+    from robolectricImages
+    into robolectricDir
+}
+tasks.withType(Test).configureEach {
+    dependsOn robolectricSync
+    inputs.files(robolectricImages).withPropertyName('robolectricImages')
+    systemProperty 'robolectric.offline', 'true'
+    systemProperty 'robolectric.dependency.dir', robolectricDir.get().asFile.absolutePath
+}
+
 // ── The WebRTC the app links ─────────────────────────────────────────────────
 //
 // The field trial that turns on post-quantum DTLS is a string WebRTC reads at start-up; a build
