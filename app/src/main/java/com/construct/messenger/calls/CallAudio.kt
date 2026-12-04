@@ -13,30 +13,70 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The phone's audio for the length of a call. **Canon:** iOS `CallAudioController` — one owner,
- * the system choosing the route.
+ * The phone's audio for the length of a call, when nobody else holds it. **Canon:** iOS
+ * `CallAudioController` — one owner, the system choosing the route.
  *
- * `MODE_IN_COMMUNICATION` is what turns on the voice path (echo cancelling, the earpiece by
- * default, a headset or Bluetooth when one is connected — the system decides, we do not force a
- * route). Focus is held so music pauses and a notification sound ducks instead of playing over
- * the call. Both go back when the call does; nothing else in the app touches either.
+ * **One owner.** A call Telecom holds (a self-managed connection, [CallTelecom]) has its audio
+ * mode and focus set by Telecom: AOSP `CallAudioModeStateMachine` puts it in `MODE_RINGTONE` while it
+ * rings, `MODE_IN_COMMUNICATION` with call focus while it is dialing or active, and back to
+ * `MODE_NORMAL` when the last call goes. This class then touches neither. It takes them — the voice
+ * path (echo cancelling, the earpiece by default) and focus so music pauses — only while call media
+ * runs and Telecom holds no connection for it: Telecom refused the call, the account is not
+ * registered, or the connection is not there yet. When a connection appears mid-call it hands over.
  *
- * "Back" is [AudioManager.MODE_NORMAL], never the mode found at [acquire]. Telecom sets the mode of
- * a self-managed call too (`CallAudioModeStateMachine`: `MODE_IN_COMMUNICATION` while it is active
- * or dialing, `MODE_NORMAL` when the last call goes), often before the media exists. Restoring the
- * mode found then put `MODE_IN_COMMUNICATION` back after the call, set by this process: the audio
- * service keeps a mode per requesting process, Telecom's `MODE_NORMAL` cleared only its own, and the
- * phone stayed in call mode — no sound — for as long as this process lived (testers on Huawei,
- * 2026-12-04: only a reboot helped).
+ * Two owners is what silenced Huawei phones after calls (2026-12-04, construct-docs todo 379): this
+ * class set the mode Telecom had set, its request outlived Telecom's reset (the audio service keeps
+ * one per process), and the phone stayed in ringtone mode until a reboot. Its focus request was
+ * refused on every call there anyway: Telecom held call focus.
+ *
+ * Whatever this class set goes back when it lets go: `MODE_NORMAL` (never a mode it found), focus,
+ * and a loudspeaker it chose.
  */
 @Singleton
 class CallAudio @Inject constructor(@ApplicationContext context: Context) {
     private val manager = context.getSystemService(AudioManager::class.java)
-    private var focus: AudioFocusRequest? = null
 
+    /** Call media is running ([acquire] … [release]). */
+    private var mediaUp = false
+    /** Telecom holds a connection for the call ([telecomOwnsCall]). */
+    private var telecomOwns = false
+    /** Set while this class holds the mode and focus. */
+    private var focus: AudioFocusRequest? = null
+    /** A loudspeaker this class turned on, to turn off when it lets go. */
+    private var speakerSet = false
+
+    /** Call media starts: the call needs its audio. */
     @Synchronized
     fun acquire() {
-        if (focus != null) return
+        mediaUp = true
+        reconcile("media up")
+    }
+
+    /** Call media stopped. */
+    @Synchronized
+    fun release() {
+        mediaUp = false
+        reconcile("media down")
+    }
+
+    /** Telecom holds a connection for the call ([CallTelecom]), or no longer does. */
+    @Synchronized
+    fun telecomOwnsCall(owns: Boolean) {
+        if (telecomOwns == owns) return
+        telecomOwns = owns
+        reconcile(if (owns) "Telecom took the call" else "Telecom let go of the call")
+    }
+
+    private fun reconcile(why: String) {
+        val ours = ownsAudio(mediaUp, telecomOwns)
+        when {
+            ours && focus == null -> take(why)
+            !ours && focus != null -> giveBack(why)
+            mediaUp && telecomOwns -> Log.i(TAG, "$why — Telecom holds the call audio: mode=${manager.mode}")
+        }
+    }
+
+    private fun take(why: String) {
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -49,24 +89,22 @@ class CallAudio @Inject constructor(@ApplicationContext context: Context) {
         focus = request
         val found = manager.mode
         manager.mode = AudioManager.MODE_IN_COMMUNICATION
-        Log.i(TAG, "call audio on: focus=${if (granted) "granted" else "refused"} mode $found → ${manager.mode}")
+        Log.i(TAG, "$why — call audio on: focus=${if (granted) "granted" else "refused"} mode $found → ${manager.mode}")
     }
 
-    @Synchronized
-    fun release() {
+    private fun giveBack(why: String) {
         val request = focus ?: return
         focus = null
-        // A loudspeaker chosen without Telecom ([setSpeaker]) is this process's too: it goes with the call.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) manager.clearCommunicationDevice()
+        dropSpeaker()
         manager.mode = AudioManager.MODE_NORMAL
         manager.abandonAudioFocusRequest(request)
-        Log.i(TAG, "call audio off: mode=${manager.mode}")
+        Log.i(TAG, "$why — call audio off: mode=${manager.mode}")
     }
 
     /**
-     * Loudspeaker, when Telecom has no connection for this call to route through (it refused the
-     * call, or the account could not be registered). With a connection, [CallTelecom] asks
-     * Telecom, which owns the route of a self-managed call.
+     * Loudspeaker, when Telecom has no connection for this call to route through. With a
+     * connection, [CallTelecom] asks Telecom, which owns the route of a self-managed call — and
+     * `setCommunicationDevice` must not be used beside it (Android Core-Telecom guide).
      */
     @Synchronized
     fun setSpeaker(on: Boolean) {
@@ -81,6 +119,19 @@ class CallAudio @Inject constructor(@ApplicationContext context: Context) {
         } else {
             @Suppress("DEPRECATION")
             manager.isSpeakerphoneOn = on
+        }
+        speakerSet = on
+    }
+
+    /** Before Android 12 the loudspeaker is a global switch: left on, every later call uses it. */
+    private fun dropSpeaker() {
+        if (!speakerSet) return
+        speakerSet = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            manager.clearCommunicationDevice()
+        } else {
+            @Suppress("DEPRECATION")
+            manager.isSpeakerphoneOn = false
         }
     }
 
@@ -119,8 +170,11 @@ class CallAudio @Inject constructor(@ApplicationContext context: Context) {
         ringback = null
     }
 
-    private companion object {
-        const val TAG = "CallAudio"
-        const val RINGBACK_VOLUME = 60
+    internal companion object {
+        private const val TAG = "CallAudio"
+        private const val RINGBACK_VOLUME = 60
+
+        /** This class holds the call's audio mode and focus only while media runs and Telecom does not hold the call. */
+        fun ownsAudio(mediaUp: Boolean, telecomOwns: Boolean): Boolean = mediaUp && !telecomOwns
     }
 }
