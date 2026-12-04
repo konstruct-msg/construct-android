@@ -31,7 +31,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import com.construct.messenger.util.ProfileShare
+import uniffi.construct_core.AvatarRef
+import uniffi.construct_core.ProfileAvatar
+import uniffi.construct_core.SharedProfile
+import uniffi.construct_core.avatarRefEncode
+import uniffi.construct_core.avatarRefRead
+import uniffi.construct_core.sharedProfileEncode
+import uniffi.construct_core.sharedProfileRead
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import org.junit.Test
 import java.util.UUID
@@ -205,7 +211,7 @@ class ProcessorEffectsImplTest {
             callSignals = com.construct.messenger.calls.CallSignalInbox(),
         )
         val address = ByteArray(32) { 0x5A }
-        val card = com.construct.messenger.invite.ContactCardPayload(accountAddress = address).encoded()
+        val card = uniffi.construct_core.contactCardEncode(uniffi.construct_core.ContactCard(intakeKey = null, accountAddress = address, intakeGeneration = 0u))
         effects.onControlFrame(peer, "card-1", shared.proto.core.v1.EnvelopeOuterClass.ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE, card)
         org.junit.Assert.assertArrayEquals(address, users.rows[peer]?.accountAddress)
         org.junit.Assert.assertTrue("a card is not a bubble", messages.rows.isEmpty())
@@ -247,7 +253,7 @@ class ProcessorEffectsImplTest {
             callSignals = com.construct.messenger.calls.CallSignalInbox(),
         )
         val address = ByteArray(32) { 0x5A }
-        val card = com.construct.messenger.invite.ContactCardPayload(intakeKey = ByteArray(32) { 7 }, accountAddress = address).encoded()
+        val card = uniffi.construct_core.contactCardEncode(uniffi.construct_core.ContactCard(intakeKey = ByteArray(32) { 7 }, accountAddress = address, intakeGeneration = 0u))
         effects.onControlFrame(peer, "card-1", shared.proto.core.v1.EnvelopeOuterClass.ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE, card)
         org.mockito.kotlin.verify(intake).recordPeerKey(org.mockito.kotlin.eq(peer), org.mockito.kotlin.argThat { key.size == 32 && key.all { it == 7.toByte() } && generation == 0u })
     }
@@ -454,35 +460,11 @@ class ProcessorEffectsImplTest {
         assertTrue(at in before..System.currentTimeMillis())
     }
 
-    /**
-     * B8: a contact sharing their profile renames them here and marks them sharing; no bubble,
-     * and a local name the user gave still wins where names are shown. Mutation: drop the profile
-     * branch — this reddens (the frame falls through as non-visible and nothing changes).
-     */
-    @Test
-    fun `a shared profile renames the contact and adds no bubble`() = runTest {
-        val inbox = Inbox(alerts, myId)
-        inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "quick hotfix", isContact = true, localAlias = "Kostya")
-        val frame = KnstFrame.pack(
-            com.construct.messenger.util.LegacyProfileShare("Konstantin", timestampSec = 1).encode(),
-            KnstFrame.TYPE_E2EE_SIGNAL,
-            UUID.randomUUID(),
-        )
-
-        inbox.effects.onDecrypted(peer, "p1", frame)
-
-        val row = inbox.users.rows[peer]!!
-        assertEquals("Konstantin", row.displayName)
-        assertTrue(row.isSharingWithMe)
-        assertEquals("Kostya", row.localAlias)
-        assertTrue(inbox.messages.rows.isEmpty())
-    }
-
     /** A profile as the core names it (core 0.30): `ControlFrameDecrypted`, body without the header. */
-    private suspend fun Inbox.profile(messageId: String, name: String, editedAtMs: Long, avatar: ProfileShare.Avatar) =
-        effects.onControlFrame(peer, messageId, ContentType.CONTENT_TYPE_PROFILE_VALUE, ProfileShare(name, editedAtMs, avatar).encoded())
+    private suspend fun Inbox.profile(messageId: String, name: String, editedAtMs: Long, avatar: ProfileAvatar) =
+        effects.onControlFrame(peer, messageId, ContentType.CONTENT_TYPE_PROFILE_VALUE, sharedProfileEncode(SharedProfile(name, editedAtMs.toULong(), avatar)))
 
-    private val avatarRef = ProfileShare.AvatarRef("m-1", "https://media.example/m-1", ByteArray(32) { 3 }, "image/jpeg")
+    private val avatarRef = AvatarRef("m-1", "https://media.example/m-1", ByteArray(32) { 3 }, "image/jpeg")
 
     /**
      * Type 29: applied by version, the avatar by its state, no bubble. Mutation: compare `>=` —
@@ -493,17 +475,17 @@ class ProcessorEffectsImplTest {
         val inbox = Inbox(alerts, myId)
         inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "quick hotfix", isContact = true)
 
-        inbox.profile("p1", "Konstantin", 20, ProfileShare.Avatar.Set(avatarRef))
+        inbox.profile("p1", "Konstantin", 20, ProfileAvatar.Set(avatarRef))
         var row = inbox.users.rows[peer]!!
         assertEquals("Konstantin", row.displayName)
         assertTrue(row.isSharingWithMe)
         assertEquals(20L, row.profileEditedAtMs)
-        assertEquals(avatarRef, ProfileShare.AvatarRef.fromStored(row.pendingAvatarRef!!))
+        org.junit.Assert.assertArrayEquals(avatarRefEncode(avatarRef), row.pendingAvatarRef)
         assertEquals(listOf(peer), inbox.avatars.fetched)
 
         // The same version again, then an older one: neither changes anything.
-        inbox.profile("p2", "Old Name", 20, ProfileShare.Avatar.Removed)
-        inbox.profile("p3", "Older Name", 19, ProfileShare.Avatar.Removed)
+        inbox.profile("p2", "Old Name", 20, ProfileAvatar.Removed)
+        inbox.profile("p3", "Older Name", 19, ProfileAvatar.Removed)
         row = inbox.users.rows[peer]!!
         assertEquals("Konstantin", row.displayName)
         assertTrue(row.pendingAvatarRef != null)
@@ -518,9 +500,9 @@ class ProcessorEffectsImplTest {
         val inbox = Inbox(alerts, myId)
         inbox.users.rows[peer] = ContactRecord(
             id = peer, isContact = true, avatarData = byteArrayOf(1), profileEditedAtMs = 5,
-            pendingAvatarRef = avatarRef.stored(), pendingAvatarSinceMs = 1,
+            pendingAvatarRef = avatarRefEncode(avatarRef), pendingAvatarSinceMs = 1,
         )
-        inbox.profile("p1", "K", 6, ProfileShare.Avatar.Removed)
+        inbox.profile("p1", "K", 6, ProfileAvatar.Removed)
         val row = inbox.users.rows[peer]!!
         assertNull(row.avatarData)
         assertNull(row.pendingAvatarRef)
@@ -530,24 +512,9 @@ class ProcessorEffectsImplTest {
     @Test
     fun `a typed profile from someone with no row adds no one`() = runTest {
         val inbox = Inbox(alerts, myId)
-        inbox.profile("p1", "Stranger", 1, ProfileShare.Avatar.Unchanged)
+        inbox.profile("p1", "Stranger", 1, ProfileAvatar.Unchanged)
         assertTrue(inbox.users.rows.isEmpty())
         assertTrue(inbox.acks.isProcessed("p1"))
-    }
-
-    /** The v1 layout carries no version: once a typed profile is held it could put an older name back. */
-    @Test
-    fun `an untyped profile is ignored once a typed one is held`() = runTest {
-        val inbox = Inbox(alerts, myId)
-        inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "Konstantin", isContact = true, profileEditedAtMs = 20)
-        val frame = KnstFrame.pack(
-            com.construct.messenger.util.LegacyProfileShare("quick hotfix", timestampSec = 99).encode(),
-            KnstFrame.TYPE_E2EE_SIGNAL,
-            UUID.randomUUID(),
-        )
-        inbox.effects.onDecrypted(peer, "p1", frame)
-        assertEquals("Konstantin", inbox.users.rows[peer]!!.displayName)
-        assertTrue(inbox.messages.rows.isEmpty())
     }
 
     @Test
@@ -628,7 +595,7 @@ class ProcessorEffectsImplTest {
             UUID.fromString("22222222-2222-4222-8222-222222222222"),
         )
         val profile = KnstFrame.pack(
-            ProfileShare("after", 9, ProfileShare.Avatar.Removed).encoded(), ContentType.CONTENT_TYPE_PROFILE_VALUE, UUID.randomUUID(),
+            sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)), ContentType.CONTENT_TYPE_PROFILE_VALUE, UUID.randomUUID(),
         )
 
         inbox.effects.onDecrypted(peer, "env-1", signal)
@@ -655,7 +622,7 @@ class ProcessorEffectsImplTest {
         val device = "dddddddd-dddd-dddd-dddd-dddddddddddd"
         org.mockito.kotlin.wheneverBlocking { inbox.sessionManager.accountIdForDevice(device) }.thenReturn(peer)
 
-        inbox.effects.onControlFrame(device, "p1", ContentType.CONTENT_TYPE_PROFILE_VALUE, ProfileShare("after", 9, ProfileShare.Avatar.Removed).encoded())
+        inbox.effects.onControlFrame(device, "p1", ContentType.CONTENT_TYPE_PROFILE_VALUE, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)))
 
         assertEquals("after", inbox.users.rows[peer]?.displayName)
         assertTrue(inbox.acks.isProcessed("p1"))
@@ -671,7 +638,7 @@ class ProcessorEffectsImplTest {
         val inbox = Inbox(alerts, myId)
         inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "before", isContact = true, isBlocked = true)
 
-        inbox.effects.onControlFrame(peer, "p1", ContentType.CONTENT_TYPE_PROFILE_VALUE, ProfileShare("after", 9, ProfileShare.Avatar.Removed).encoded())
+        inbox.effects.onControlFrame(peer, "p1", ContentType.CONTENT_TYPE_PROFILE_VALUE, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)))
         inbox.effects.onDecrypted(peer, "m1", "hi".toByteArray())
 
         assertEquals("before", inbox.users.rows[peer]?.displayName)

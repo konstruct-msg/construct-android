@@ -6,7 +6,13 @@ import com.construct.messenger.data.model.MediaItem
 import com.construct.messenger.data.repository.MediaRepository
 import com.construct.messenger.data.repository.MediaUnavailable
 import com.construct.messenger.data.api.MediaService
-import com.construct.messenger.util.ProfileShare
+import uniffi.construct_core.AvatarRef
+import uniffi.construct_core.ProfileAvatar
+import uniffi.construct_core.SharedProfile
+import uniffi.construct_core.avatarRefEncode
+import uniffi.construct_core.avatarRefRead
+import uniffi.construct_core.sharedProfileEncode
+import uniffi.construct_core.sharedProfileRead
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -24,11 +30,11 @@ class ContactAvatarsTest {
         override suspend fun saveToGallery(item: MediaItem) = error("not here")
     }
 
-    private val ref = ProfileShare.AvatarRef("m-1", "https://media.example/m-1", ByteArray(32) { 7 }, "image/jpeg")
+    private val ref = AvatarRef("m-1", "https://media.example/m-1", ByteArray(32) { 7 }, "image/jpeg")
     private val now = 10_000_000_000L
     private val users = FakeContactStore()
 
-    private fun pending(stored: ByteArray = ref.stored(), sinceMs: Long = now - 1_000) {
+    private fun pending(stored: ByteArray = avatarRefEncode(ref), sinceMs: Long = now - 1_000) {
         users.rows["peer"] = ContactRecord(id = "peer", isContact = true, avatarData = byteArrayOf(1), pendingAvatarRef = stored, pendingAvatarSinceMs = sinceMs)
     }
 
@@ -50,7 +56,7 @@ class ContactAvatarsTest {
         pending()
         val outcome = avatars(Media { throw java.io.IOException("offline") }).fetchNow("peer")
         assertEquals(MediaContactAvatars.Outcome.LEFT_PENDING, outcome)
-        assertArrayEquals(ref.stored(), users.rows["peer"]!!.pendingAvatarRef)
+        assertArrayEquals(avatarRefEncode(ref), users.rows["peer"]!!.pendingAvatarRef)
         assertArrayEquals("the avatar held stays", byteArrayOf(1), users.rows["peer"]!!.avatarData)
     }
 
@@ -80,7 +86,7 @@ class ContactAvatarsTest {
     @Test
     fun `a newer reference named meanwhile is not overwritten by the older download`() = runBlocking {
         pending()
-        val newer = ProfileShare.AvatarRef("m-2", "u", ByteArray(32) { 8 }, "image/jpeg").stored()
+        val newer = avatarRefEncode(AvatarRef("m-2", "u", ByteArray(32) { 8 }, "image/jpeg"))
         val media = Media { users.rows["peer"] = users.rows["peer"]!!.copy(pendingAvatarRef = newer); byteArrayOf(9) }
         assertEquals(MediaContactAvatars.Outcome.NOTHING_PENDING, avatars(media).fetchNow("peer"))
         assertArrayEquals(newer, users.rows["peer"]!!.pendingAvatarRef)

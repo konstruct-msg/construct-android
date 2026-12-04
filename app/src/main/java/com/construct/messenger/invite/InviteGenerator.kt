@@ -2,7 +2,12 @@ package com.construct.messenger.invite
 
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.local.KeystoreManager
-import java.util.UUID
+import uniffi.construct_core.Invite
+import uniffi.construct_core.inviteCanonical
+import uniffi.construct_core.inviteDraft
+import uniffi.construct_core.inviteLink
+import uniffi.construct_core.inviteSigned
+import uniffi.construct_core.inviteText
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,8 +36,8 @@ class InviteGenerator @Inject constructor(
         ttlSeconds: Int = InviteConfig.TTL_SECONDS.toInt(),
     ): MintedInvite {
         val invite = generate(userId, deviceId, linkUsername(username, useHttps = true), server, ttlSeconds)
-        val payload = invite.toBase64Url()
-        return MintedInvite(invite.jti, invite.ts, invite.ttl, payload, InviteConfig.shareLink(payload, server))
+        // `inviteLink` names the invite's own (normalised) server: https://<server>/add?invite=…
+        return MintedInvite(invite.jti, invite.ts, invite.ttl.toInt(), fromCore { inviteText(invite) }, fromCore { inviteLink(invite) })
     }
 
     /**
@@ -48,8 +53,8 @@ class InviteGenerator @Inject constructor(
         ttlSeconds: Int = InviteConfig.QR_TTL_SECONDS,
     ): MintedInvite {
         val invite = generate(userId, deviceId, linkUsername(username, useHttps = false), server, ttlSeconds)
-        val payload = invite.toBase64Url()
-        return MintedInvite(invite.jti, invite.ts, invite.ttl, payload, "${InviteConfig.DEEP_LINK_SCHEME}?invite=$payload")
+        val payload = fromCore { inviteText(invite) }
+        return MintedInvite(invite.jti, invite.ts, invite.ttl.toInt(), payload, "${InviteConfig.DEEP_LINK_SCHEME}?invite=$payload")
     }
 
     /**
@@ -57,45 +62,33 @@ class InviteGenerator @Inject constructor(
      * naming none would leave the redeemer writing to the server-assigned id. The UI gates on the
      * recovery phrase before it gets here.
      */
+    /**
+     * A new signed invite. The core drafts it (`inviteDraft`: a fresh jti, the normalised server,
+     * the trimmed username, every field checked), this device's key signs the core's canonical
+     * string, and the core checks that signature before it is handed out (`inviteSigned`).
+     */
     fun generate(
         userId: String,
         deviceId: String,
         username: String?,
         server: String,
         ttlSeconds: Int,
-    ): InviteObject {
-        if (runCatching { UUID.fromString(userId) }.isFailure) throw InviteException.InvalidUserId
-        val device = deviceId.lowercase()
-        if (device.length != InviteConfig.DEVICE_ID_LENGTH ||
-            !InviteConfig.DEVICE_ID_REGEX.matches(device)
-        ) {
-            throw InviteException.InvalidDeviceId
-        }
+    ): Invite {
         val addr = keystoreManager.getOwnAccountAddress() ?: throw InviteException.NoAccountAddress
-        val un = username?.trim()?.takeIf { it.isNotEmpty() }
-        val unsigned = InviteObject(
-            v = InviteConfig.VERSION,
-            jti = UUID.randomUUID().toString().lowercase(),
-            uuid = userId.lowercase(),
-            deviceId = device,
-            server = InviteConfig.normalizeServer(server),
-            ts = System.currentTimeMillis() / 1000,
-            sig = "",
-            un = un,
-            ttl = ttlSeconds,
-            addr = addr,
-        )
-        val canonical = unsigned.canonicalString()
+        val draft = fromCore {
+            inviteDraft(userId, deviceId, server, username, ttlSeconds.toUInt(), addr, System.currentTimeMillis() / 1000)
+        }
+        val canonical = fromCore { inviteCanonical(draft) }
         val signature = try {
             cryptoManager.signInvite(canonical)
         } catch (_: Exception) {
             throw InviteException.MissingIdentityKey
         }
-        val verifying = cryptoManager.verifyingKey()
-        if (!cryptoManager.verifyInvite(canonical, signature, verifying)) {
+        return try {
+            inviteSigned(draft, signature, cryptoManager.verifyingKey())
+        } catch (_: uniffi.construct_core.InviteException) {
             throw InviteException.SigningFailed
         }
-        return unsigned.copy(sig = b64encode(signature)).also { it.validate() }
     }
 
     companion object {

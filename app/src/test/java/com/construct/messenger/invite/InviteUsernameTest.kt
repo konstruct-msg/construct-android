@@ -8,6 +8,9 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import uniffi.construct_core.inviteParse
+import java.security.KeyPairGenerator
+import java.security.Signature
 
 /**
  * Which invites carry our username (construct-docs TODO 95, 98): the QR and a `konstruct://` link
@@ -16,10 +19,18 @@ import org.mockito.kotlin.whenever
  * `InviteUsernameTests`.
  */
 class InviteUsernameTest {
+    // A real Ed25519 key: the core checks the signature before it hands the invite out.
+    private val keys = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
     private val crypto = mock<CryptoManager>().also {
-        whenever(it.signInvite(any())).thenReturn(ByteArray(InviteConfig.SIGNATURE_LENGTH) { 1 })
-        whenever(it.verifyingKey()).thenReturn(ByteArray(32) { 2 })
-        whenever(it.verifyInvite(any(), any(), any())).thenReturn(true)
+        whenever(it.signInvite(any())).thenAnswer { call ->
+            Signature.getInstance("Ed25519").run {
+                initSign(keys.private)
+                update((call.arguments[0] as String).toByteArray(Charsets.UTF_8))
+                sign()
+            }
+        }
+        // The raw key is the last 32 bytes of its X.509 encoding.
+        whenever(it.verifyingKey()).thenReturn(keys.public.encoded.takeLast(32).toByteArray())
     }
     private val keystore = mock<KeystoreManager>().also {
         whenever(it.getOwnAccountAddress()).thenReturn(ByteArray(AccountAddress.LENGTH) { 3 })
@@ -39,14 +50,14 @@ class InviteUsernameTest {
     fun `the shared HTTPS link signs no username even when one is given`() {
         val minted = generator.mintLink(user, device, username = "alice")
         assertEquals(true, minted.deepLink.startsWith("https://"))
-        assertNull(InviteObject.fromRaw(minted.deepLink).un)
+        assertNull(inviteParse(minted.deepLink).un)
     }
 
     @Test
     fun `the QR carries it, and so does its konstruct link`() {
         val minted = generator.mintQr(user, device, username = "alice")
-        assertEquals("alice", InviteObject.fromRaw(minted.payload).un)
+        assertEquals("alice", inviteParse(minted.payload).un)
         assertEquals(true, minted.deepLink.startsWith(InviteConfig.DEEP_LINK_SCHEME))
-        assertEquals("alice", InviteObject.fromRaw(minted.deepLink).un)
+        assertEquals("alice", inviteParse(minted.deepLink).un)
     }
 }

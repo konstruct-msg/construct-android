@@ -20,9 +20,4 @@ class InviteLinkTest {
         assertFalse(InviteConfig.isInviteLink("https://konstruct.cc/faq"))
     }
 
-    @Test fun `the payload comes out of every form`() {
-        assertEquals("Q0l2", InviteObject.extractInviteParam("https://konstruct.cc/add?invite=Q0l2"))
-        assertEquals("Q0l2", InviteObject.extractInviteParam("konstruct://add?invite=Q0l2&x=1"))
-        assertEquals("Q0l2", InviteObject.extractInviteParam("https://konstruct.cc/add/Q0l2"))
-    }
 }

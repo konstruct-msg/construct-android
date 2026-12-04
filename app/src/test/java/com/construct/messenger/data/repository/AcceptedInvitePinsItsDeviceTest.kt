@@ -4,7 +4,7 @@ import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.local.FakeContactStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.PeerDeviceRegistry
-import com.construct.messenger.invite.InviteObject
+import uniffi.construct_core.Invite
 import com.construct.messenger.invite.InviteVerifier
 import com.construct.messenger.invite.VerifiedInvite
 import kotlinx.coroutines.test.runTest
@@ -27,9 +27,9 @@ class AcceptedInvitePinsItsDeviceTest {
     @Test
     fun anAcceptedInvitePinsItsDevice() = runTest {
         val identity = ByteArray(32) { 7 }
-        val invite = InviteObject(
-            v = 5, jti = "jti", uuid = ACCOUNT, deviceId = "a".repeat(32), server = "s", ts = 1,
-            sig = "sig", un = null, ttl = 300, addr = ByteArray(32),
+        val invite = Invite(
+            v = 5u, jti = "jti", uuid = ACCOUNT, deviceId = "a".repeat(32), server = "s", ts = 1,
+            sig = ByteArray(64), un = null, ttl = 300u, addr = ByteArray(32),
         )
         val verifier = mock<InviteVerifier>()
         whenever(verifier.decode(any())).thenReturn(invite)
