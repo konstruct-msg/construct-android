@@ -110,11 +110,6 @@ class ProcessorEffectsImpl @Inject constructor(
             ackStore.markProcessed(messageId, accountId)
             return
         }
-        decoded.legacyProfile?.let { profile ->
-            applyProfile(accountId) { row, now -> ContactProfiles.legacy(row, profile, now) }
-            ackStore.markProcessed(messageId, accountId)
-            return
-        }
         decoded.edit?.let { edit ->
             applyEdit(edit, sentByMe = false)
             ackStore.markProcessed(messageId, accountId)

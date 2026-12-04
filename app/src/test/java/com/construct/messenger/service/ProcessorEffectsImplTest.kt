@@ -454,30 +454,6 @@ class ProcessorEffectsImplTest {
         assertTrue(at in before..System.currentTimeMillis())
     }
 
-    /**
-     * B8: a contact sharing their profile renames them here and marks them sharing; no bubble,
-     * and a local name the user gave still wins where names are shown. Mutation: drop the profile
-     * branch — this reddens (the frame falls through as non-visible and nothing changes).
-     */
-    @Test
-    fun `a shared profile renames the contact and adds no bubble`() = runTest {
-        val inbox = Inbox(alerts, myId)
-        inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "quick hotfix", isContact = true, localAlias = "Kostya")
-        val frame = KnstFrame.pack(
-            com.construct.messenger.util.LegacyProfileShare("Konstantin", timestampSec = 1).encode(),
-            KnstFrame.TYPE_E2EE_SIGNAL,
-            UUID.randomUUID(),
-        )
-
-        inbox.effects.onDecrypted(peer, "p1", frame)
-
-        val row = inbox.users.rows[peer]!!
-        assertEquals("Konstantin", row.displayName)
-        assertTrue(row.isSharingWithMe)
-        assertEquals("Kostya", row.localAlias)
-        assertTrue(inbox.messages.rows.isEmpty())
-    }
-
     /** A profile as the core names it (core 0.30): `ControlFrameDecrypted`, body without the header. */
     private suspend fun Inbox.profile(messageId: String, name: String, editedAtMs: Long, avatar: ProfileShare.Avatar) =
         effects.onControlFrame(peer, messageId, ContentType.CONTENT_TYPE_PROFILE_VALUE, ProfileShare(name, editedAtMs, avatar).encoded())
@@ -533,21 +509,6 @@ class ProcessorEffectsImplTest {
         inbox.profile("p1", "Stranger", 1, ProfileShare.Avatar.Unchanged)
         assertTrue(inbox.users.rows.isEmpty())
         assertTrue(inbox.acks.isProcessed("p1"))
-    }
-
-    /** The v1 layout carries no version: once a typed profile is held it could put an older name back. */
-    @Test
-    fun `an untyped profile is ignored once a typed one is held`() = runTest {
-        val inbox = Inbox(alerts, myId)
-        inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "Konstantin", isContact = true, profileEditedAtMs = 20)
-        val frame = KnstFrame.pack(
-            com.construct.messenger.util.LegacyProfileShare("quick hotfix", timestampSec = 99).encode(),
-            KnstFrame.TYPE_E2EE_SIGNAL,
-            UUID.randomUUID(),
-        )
-        inbox.effects.onDecrypted(peer, "p1", frame)
-        assertEquals("Konstantin", inbox.users.rows[peer]!!.displayName)
-        assertTrue(inbox.messages.rows.isEmpty())
     }
 
     @Test

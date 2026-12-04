@@ -3,7 +3,6 @@ package com.construct.messenger.service
 import com.construct.messenger.data.local.ContactRecord
 import com.construct.messenger.data.local.resolvedName
 import com.construct.messenger.util.DisplayNameGenerator
-import com.construct.messenger.util.LegacyProfileShare
 import com.construct.messenger.util.ProfileShare
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -39,13 +38,6 @@ class ProfileNameTest {
         val named = typed(alice, "Alice One", 100)
         assertEquals("Alice One", named.resolvedName(id))
         assertEquals("alice", typed(named, "", 101).resolvedName(id))
-    }
-
-    @Test
-    fun `an untyped generated name does not replace the username`() {
-        val held = alice.copy(displayName = "Alice One")
-        val row = ContactProfiles.legacy(held, LegacyProfileShare(generated, timestampSec = 1), nowMs = 0)!!.row
-        assertEquals("Alice One", row.resolvedName(id))
     }
 
     /**
