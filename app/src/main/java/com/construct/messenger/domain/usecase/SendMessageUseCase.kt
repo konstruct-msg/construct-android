@@ -803,6 +803,8 @@ class SendMessageUseCase @Inject constructor(
         encrypted: ByteArray,
         identityPublic: ByteArray,
         ownCopyCertificate: EnvelopeOuterClass.SenderCertificate? = null,
+        /** The logical message the copy is a frame of: its frames to the account pay once. */
+        spendUnit: String? = null,
     ): MessagingService.SendResult? {
         // A copy to a sibling carries our certificate beside the wire payload: it goes unsealed,
         // and a sibling's first copy opens its session from nothing else.
@@ -828,6 +830,7 @@ class SendMessageUseCase @Inject constructor(
                         timestampMs = timestampMs,
                         encryptedPayload = encrypted,
                         identityPublic = identityPublic,
+                        spendUnit = spendUnit,
                     )
                 }
             } catch (e: CancellationException) {
@@ -906,6 +909,7 @@ class SendMessageUseCase @Inject constructor(
         timestampMs: Long,
         encryptedPayload: ByteArray,
         identityPublic: ByteArray,
+        spendUnit: String?,
     ): MessagingService.SendResult {
         return if (stealthPolicy.shouldUseSealedSender()) {
             sealedSend.send(
@@ -913,6 +917,7 @@ class SendMessageUseCase @Inject constructor(
                 recipientIdentityKey = identityPublic,
                 encryptedPayload = encryptedPayload,
                 contentType = SealedEnvelopeType.GENERIC,
+                spendUnit = spendUnit,
             )
         } else {
             messagingService.sendMessage(
@@ -957,7 +962,8 @@ class SendMessageUseCase @Inject constructor(
      * `DeviceDeliveryPlan.wireId`). Stops at the first frame not taken — a partial set never
      * reassembles, and the frames after it would advance the ratchet for nothing — and returns
      * that answer; otherwise the last one. A sealed frame gets its own id from the server, and a
-     * decryption error names that id, so each is recorded against [localId].
+     * decryption error names that id, so each is recorded against [localId]; the frames of
+     * [localId] to the account are one spend unit, paid by one token.
      */
     private suspend fun sendFrames(
         frames: List<ByteArray>,
@@ -983,6 +989,7 @@ class SendMessageUseCase @Inject constructor(
                 encrypted = encrypted,
                 identityPublic = identityPublic,
                 ownCopyCertificate = ownCopyCertificate,
+                spendUnit = localId,
             )
             if (result?.success != true) return result
             if (localId != null) serverMessageIds.record(result.messageId, localId)

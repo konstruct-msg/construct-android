@@ -3,6 +3,7 @@ package com.construct.messenger.stealth
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.data.api.MessagingService
 import io.grpc.Status
+import uniffi.construct_core.privacyPassRefusalLabel
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,7 +14,7 @@ import javax.inject.Singleton
  * Under `MSG_STEALTH_TOKEN_POLICY=enforce` the server refuses an envelope whose token (or intake
  * credential) did not redeem with FAILED_PRECONDITION `privacy_pass:<label>`. The answer is to top
  * up the wallet, rebuild — fresh token, fresh delivery tag, same ratchet payload — and send once
- * more, paying: an envelope that presented a credential carried no token by choice, and presenting
+ * more, paying with a token: an envelope that presented a credential carried no token by choice, and presenting
  * the same credential again buys the same refusal (iOS measured that loop on 2026-09-14).
  *
  * On an established session a ratchet message goes as a session envelope; before the peer has
@@ -38,6 +39,8 @@ class SealedSend @Inject constructor(
         contentType: SealedEnvelopeType,
         /** A session envelope the core already sealed: a DECRYPTION_ERROR answered along a pair. */
         envelope: ByteArray? = null,
+        /** The logical message this is a frame of: its envelopes to the account pay once ([SpendUnits]). */
+        spendUnit: String? = null,
     ): MessagingService.SendResult {
         // Only a wire payload is offered to the core: a DECRYPTION_ERROR it sealed arrives as
         // [envelope], and one it boxed to the identity key goes with a certificate.
@@ -46,37 +49,38 @@ class SealedSend @Inject constructor(
         // Anything else may be a first flight — the core says which (any content type: it reads
         // the payload); `null` is the certificate path.
         val firstFlight = if (sessionEnvelope == null) stealthSender.firstFlight(recipientIdentityKey, encryptedPayload) else null
-        suspend fun build(afterRejection: Boolean) = stealthSender.buildSealedInner(
+        suspend fun build(afterRefusal: Boolean) = stealthSender.buildSealedInner(
             recipientUserId = recipientUserId,
             recipientIdentityKey = recipientIdentityKey,
             encryptedPayload = encryptedPayload,
             contentType = contentType,
-            afterCredentialRejection = afterRejection,
+            afterPaymentRefusal = afterRefusal,
             sessionEnvelope = sessionEnvelope,
             firstFlight = firstFlight,
+            spendUnit = spendUnit,
         )
         return try {
-            messagingService.sendSealedMessage(build(afterRejection = false))
+            messagingService.sendSealedMessage(build(afterRefusal = false))
                 // Under warn too: the one way this device learns its copy of their key is stale.
                 .also { intake.onVerdict(recipientUserId, it.intakeVerdict) }
         } catch (e: Exception) {
             val label = rejectionLabel(e) ?: throw e
             Log.i(TAG, "sealed send refused by enforce ($label) — paying and retrying once")
             blindTokens.forceReplenish()
-            messagingService.sendSealedMessage(build(afterRejection = true))
+            messagingService.sendSealedMessage(build(afterRefusal = true))
         }
     }
 
     companion object {
         private const val TAG = "SealedSend"
-        private const val PREFIX = "privacy_pass:"
 
-        /** The server's refusal reason ("missing_token", "double_spent", …), or null for any other error. */
+        /**
+         * The server's refusal reason ("missing_token", "double_spent", …), or null for any other
+         * error. How it is read is the core's (`privacyPassRefusalLabel`).
+         */
         internal fun rejectionLabel(error: Throwable): String? {
             val status = Status.fromThrowable(error)
-            val description = status.description ?: return null
-            if (status.code != Status.Code.FAILED_PRECONDITION || !description.startsWith(PREFIX)) return null
-            return description.removePrefix(PREFIX)
+            return privacyPassRefusalLabel(status.code.value().toUInt(), status.description.orEmpty())
         }
     }
 }
