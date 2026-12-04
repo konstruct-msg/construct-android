@@ -65,6 +65,15 @@ class TokenWalletServiceTest {
         assertEquals(1u, TokenWalletService(store) { null }.balance())
     }
 
+    /** A key the core cannot seal to keeps the token and fails nothing. Mutation: let the throw out. */
+    @Test
+    fun `a token that cannot be sealed is kept`() = runTest {
+        val store = FakeSessionBlobStore()
+        val wallet = TokenWalletService(store) { "[${record(1)}]" }
+        assertNull(wallet.spend(ByteArray(5)))
+        assertEquals(1u, wallet.balance())
+    }
+
     @Test
     fun `an empty wallet spends nothing`() = runTest {
         val wallet = TokenWalletService(FakeSessionBlobStore()) { null }

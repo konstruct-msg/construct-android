@@ -59,10 +59,16 @@ class TokenWalletService internal constructor(
         wallet.depositBatch(batch, evaluated, serverPubkey, dleqProof, keyVersion).also { save(wallet) }
     }
 
-    /** One token sealed to [serverTokenKey]; `null` when the wallet is empty or the seal failed. */
+    /**
+     * One token sealed to [serverTokenKey]; `null` when the wallet is empty or the seal failed,
+     * and then the token stays in the wallet.
+     */
     suspend fun spend(serverTokenKey: ByteArray): SpentToken? = lock.withLock {
         val wallet = wallet()
-        wallet.spend(serverTokenKey)?.also { save(wallet) }
+        runCatching { wallet.spend(serverTokenKey) }
+            .onFailure { Log.e(TAG, "token not sealed — kept", it) }
+            .getOrNull()
+            ?.also { save(wallet) }
     }
 
     private suspend fun wallet(): TokenWallet {
