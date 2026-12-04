@@ -91,14 +91,14 @@ class UserErrorTest {
     fun inviteExceptionsCarryTheirKind() {
         assertEquals(InviteProblem.EXPIRED, InviteException.Expired.problem)
         assertEquals(InviteProblem.ALREADY_USED, InviteException.AlreadyUsed.problem)
-        assertEquals(InviteProblem.DAMAGED, InviteException.BadMagic.problem)
-        assertEquals(InviteProblem.DAMAGED, InviteException.InvalidEncoding.problem)
-        assertEquals(InviteProblem.DAMAGED, InviteException.TtlBelowFloor(1).problem)
+        assertEquals(InviteProblem.DAMAGED, InviteException.Malformed("cut short").problem)
+        assertEquals(InviteProblem.DAMAGED, InviteException.InvalidSignature.problem)
         assertEquals(InviteProblem.NO_RECOVERY_PHRASE, InviteException.NoAccountAddress.problem)
         assertEquals(InviteProblem.UNREACHABLE, InviteException.PublicKeyFetchFailed.problem)
         // A newer app's invite asks for an update; an older one is just unreadable.
-        assertEquals(InviteProblem.NEWER_VERSION, InviteException.UnsupportedVersion(InviteConfig.VERSION + 1).problem)
-        assertEquals(InviteProblem.DAMAGED, InviteException.UnsupportedVersion(InviteConfig.VERSION - 1).problem)
+        assertEquals(InviteProblem.NEWER_VERSION, InviteException.of(uniffi.construct_core.InviteException.NewerVersion("v6")).problem)
+        assertEquals(InviteProblem.DAMAGED, InviteException.of(uniffi.construct_core.InviteException.Malformed("v4")).problem)
+        assertEquals(InviteProblem.EXPIRED, InviteException.of(uniffi.construct_core.InviteException.Expired("")).problem)
     }
 
     /** Every text the closed sets can show exists, and is translated. */

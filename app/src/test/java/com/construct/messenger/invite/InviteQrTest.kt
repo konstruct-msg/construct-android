@@ -10,22 +10,25 @@ import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import uniffi.construct_core.Invite
+import uniffi.construct_core.inviteEncode
+import uniffi.construct_core.inviteText
 
 class InviteQrTest {
 
-    private val invite = InviteObject(
-        v = 5,
+    private val invite = Invite(
+        v = 5u,
         jti = UUID.randomUUID().toString(),
         uuid = UUID.randomUUID().toString(),
         deviceId = "0123456789abcdef0123456789abcdef",
         server = "konstruct.cc",
         ts = System.currentTimeMillis() / 1000,
-        sig = b64encode(ByteArray(64) { it.toByte() }),
+        sig = ByteArray(64) { it.toByte() },
         un = null,
-        ttl = InviteConfig.QR_TTL_SECONDS,
+        ttl = InviteConfig.QR_TTL_SECONDS.toUInt(),
         addr = ByteArray(AccountAddress.LENGTH) { 0x5A },
     )
-    private val payload = invite.toBase64Url()
+    private val payload = inviteText(invite)
     private val link = "konstruct://add?invite=$payload"
 
     @Test
@@ -33,7 +36,7 @@ class InviteQrTest {
         // Many invites, not one: the jti is random, and a payload-dependent failure would
         // otherwise pass or fail by luck.
         repeat(50) {
-            val payload = invite.copy(jti = UUID.randomUUID().toString()).toBase64Url()
+            val payload = inviteText(invite.copy(jti = UUID.randomUUID().toString()))
             val matrix = InviteQr.matrix(payload, 0)
             val pixels = IntArray(matrix.width * matrix.height) { i ->
                 if (matrix[i % matrix.width, i / matrix.width]) 0xFF000000.toInt() else -1
@@ -68,12 +71,12 @@ class InviteQrTest {
 
     @Test
     fun `byte-mode CIv1 is read from the raw segment`() {
-        assertEquals(link, InviteQr.linkFromScan(text = "garbled", byteSegments = listOf(invite.encodeBinary())))
+        assertEquals(link, InviteQr.linkFromScan(text = "garbled", byteSegments = listOf(inviteEncode(invite))))
     }
 
     @Test
     fun `byte-mode CIv1 surfaced as a Latin-1 string is recovered`() {
-        val latin1 = String(invite.encodeBinary(), Charsets.ISO_8859_1)
+        val latin1 = String(inviteEncode(invite), Charsets.ISO_8859_1)
         assertEquals(link, InviteQr.linkFromScan(latin1))
     }
 

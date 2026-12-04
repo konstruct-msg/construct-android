@@ -1,7 +1,11 @@
 package com.construct.messenger.service
 
 import com.construct.messenger.data.local.ContactRecord
-import com.construct.messenger.util.ProfileShare
+import uniffi.construct_core.AvatarAction
+import uniffi.construct_core.SharedProfile
+import uniffi.construct_core.avatarRefEncode
+import uniffi.construct_core.sharedProfileChosenName
+import uniffi.construct_core.sharedProfileDecision
 
 /**
  * What a contact's profile does to their row. Pure: the caller reads the row, writes the answer
@@ -14,23 +18,23 @@ import com.construct.messenger.util.ProfileShare
 internal object ContactProfiles {
     class Applied(val row: ContactRecord, val fetchAvatar: Boolean)
 
-    /** Content type 29. Null: not newer than the profile held — ignored whole. */
-    fun typed(row: ContactRecord, profile: ProfileShare, nowMs: Long): Applied? {
-        val action = profile.decision(row.profileEditedAtMs) ?: return null
+    /** Content type 29, by the core's rule (`shared_profile_decision`). Null: not newer than the profile held — ignored whole. */
+    fun typed(row: ContactRecord, profile: SharedProfile, nowMs: Long): Applied? {
+        val action = sharedProfileDecision(profile, row.profileEditedAtMs) ?: return null
         val named = row.copy(
             // A profile is the sender's whole state at its version: no chosen name means none, so a
             // name shared earlier goes and the username shows — never the generated name, which
             // until 2026-10-02 replaced the username a QR invite had given.
-            displayName = profile.chosenName(row.id).orEmpty(),
+            displayName = sharedProfileChosenName(profile, row.id).orEmpty(),
             isSharingWithMe = true,
-            profileEditedAtMs = profile.editedAtMs,
+            profileEditedAtMs = profile.editedAtMs.toLong(),
         )
         return when (action) {
-            is ProfileShare.AvatarAction.Download ->
-                Applied(named.copy(pendingAvatarRef = action.ref.stored(), pendingAvatarSinceMs = nowMs), fetchAvatar = true)
-            ProfileShare.AvatarAction.Clear ->
+            is AvatarAction.Download ->
+                Applied(named.copy(pendingAvatarRef = avatarRefEncode(action.avatar), pendingAvatarSinceMs = nowMs), fetchAvatar = true)
+            AvatarAction.Clear ->
                 Applied(named.copy(avatarData = null, pendingAvatarRef = null, pendingAvatarSinceMs = null), fetchAvatar = false)
-            ProfileShare.AvatarAction.Keep -> Applied(named, fetchAvatar = false)
+            AvatarAction.Keep -> Applied(named, fetchAvatar = false)
         }
     }
 }

@@ -3,7 +3,13 @@ package com.construct.messenger.service
 import com.construct.messenger.data.local.ContactRecord
 import com.construct.messenger.data.local.resolvedName
 import com.construct.messenger.util.DisplayNameGenerator
-import com.construct.messenger.util.ProfileShare
+import uniffi.construct_core.AvatarRef
+import uniffi.construct_core.ProfileAvatar
+import uniffi.construct_core.SharedProfile
+import uniffi.construct_core.avatarRefEncode
+import uniffi.construct_core.avatarRefRead
+import uniffi.construct_core.sharedProfileEncode
+import uniffi.construct_core.sharedProfileRead
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -17,7 +23,7 @@ class ProfileNameTest {
     private val alice = ContactRecord(id = id, username = "alice", isContact = true)
 
     private fun typed(row: ContactRecord, name: String, at: Long) =
-        ContactProfiles.typed(row, ProfileShare(name, at, ProfileShare.Avatar.Unchanged), nowMs = 0)!!.row
+        ContactProfiles.typed(row, SharedProfile(name, at.toULong(), ProfileAvatar.Unchanged), nowMs = 0)!!.row
 
     /**
      * The defect of 2026-10-02: Android sent its generated name when its user had set none, and it

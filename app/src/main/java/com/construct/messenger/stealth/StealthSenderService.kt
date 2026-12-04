@@ -23,6 +23,7 @@ import uniffi.construct_core.EnvelopeKind
 import uniffi.construct_core.OpenedSealed
 import uniffi.construct_core.ppSealTokenBytes
 import uniffi.construct_core.sealedSealSenderCert
+import uniffi.construct_core.accountAddressRecipient
 
 /**
  * ConstructSEALED — sealed sender (hides sender identity from the server).
@@ -136,7 +137,7 @@ class StealthSenderService @Inject constructor(
             // field: the token below stays keyed by the account id, because the server resolves
             // the address to that id before it checks anything else.
             .setRecipientUserId(
-                AccountAddress.recipientField(recipientUserId, addressBook.of(recipientUserId)),
+                accountAddressRecipient(recipientUserId, addressBook.of(recipientUserId)),
             )
             .setContentType(contentType.proto)
             .setDeliveryTag(ByteString.copyFrom(deliveryTag))

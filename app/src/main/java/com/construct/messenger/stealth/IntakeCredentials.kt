@@ -5,7 +5,6 @@ import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.domain.usecase.SendMessageUseCase
-import com.construct.messenger.invite.ContactCardPayload
 import com.google.protobuf.ByteString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.grpc.Status
@@ -40,6 +39,8 @@ import uniffi.construct_core.intakeTag
 import uniffi.construct_core.intakeVerdictSuspendsKey
 import uniffi.construct_core.intakeWindow
 import uniffi.construct_core.ppSealTokenBytes
+import uniffi.construct_core.ContactCard
+import uniffi.construct_core.contactCardEncode
 
 /**
  * The credential a sealed envelope carries instead of a Privacy Pass token: a contact's intake
@@ -359,7 +360,7 @@ class IntakeCredentials @Inject constructor(
      * whose tags the server does not hold.
      */
     private suspend fun offerOwnKeyToOwnDevices(own: IntakeKeyState) {
-        val card = ContactCardPayload(intakeKey = own.key, intakeGeneration = own.generation).encoded()
+        val card = contactCardEncode(ContactCard(intakeKey = own.key, accountAddress = null, intakeGeneration = own.generation))
         val reached = runCatching { sendMessage.get().sendOwnContactCard(card, keystoreManager.contactCardSentTo()) }
             .onFailure { Log.i(TAG, "own devices not handed the key — the next publish tries again", it) }
             .getOrNull().orEmpty()

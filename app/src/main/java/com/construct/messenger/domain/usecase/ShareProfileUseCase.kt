@@ -8,7 +8,6 @@ import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.media.MediaCrypto
 import com.construct.messenger.util.DisplayNameGenerator
 import com.construct.messenger.util.MediaWire
-import com.construct.messenger.util.ProfileShare
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,12 +16,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import uniffi.construct_core.AvatarRef
+import uniffi.construct_core.ProfileAvatar
+import uniffi.construct_core.SharedProfile
+import uniffi.construct_core.sharedProfileEncode
 
 /**
  * "Share my profile" / "Stop sharing profile" on a contact's card. **Canon:** iOS
  * `UserProfileView.handleShareToggle` and `ProfileShareViewModel`.
  *
- * Sharing sends a typed profile (content type 29, [ProfileShare]) to every device of theirs; it is
+ * Sharing sends a typed profile (content type 29, [SharedProfile], the core's `profile_share`) to every device of theirs; it is
  * marked shared only once a device took it. It carries the version our name or avatar last
  * changed ([AccountRepository.profileVersion]), so a contact applies it only if newer, and the
  * avatar in one of three states: uploaded → set; we have none → removed, so a contact holding an old
@@ -43,7 +46,7 @@ class ShareProfileUseCase @Inject constructor(
 
     suspend fun share(contactId: String): Boolean {
         val profile = profile() ?: return false
-        val sent = sendMessage.shareProfile(contactId, profile.encoded())
+        val sent = sendMessage.shareProfile(contactId, sharedProfileEncode(profile))
         if (sent) contacts.setSharingWith(contactId, true)
         return sent
     }
@@ -71,14 +74,14 @@ class ShareProfileUseCase @Inject constructor(
     internal suspend fun rebroadcastNow() {
         val contacts = contacts.sharingWith(exceptAccount = keystoreManager.getUserId())
         if (contacts.isEmpty()) return
-        val payload = profile()?.encoded() ?: return
+        val payload = profile()?.let(::sharedProfileEncode) ?: return
         for (contactId in contacts) {
             val sent = sendMessage.shareProfile(contactId, payload)
             Log.i(TAG, "profile rebroadcast to ${contactId.take(8)}… ${if (sent) "taken" else "not taken"}")
         }
     }
 
-    internal suspend fun profile(): ProfileShare? {
+    internal suspend fun profile(): SharedProfile? {
         val myId = keystoreManager.getUserId() ?: return null
         val own = account.account.value
         // Only a name we chose, or our username — never the generated one, which a contact computes
@@ -87,21 +90,21 @@ class ShareProfileUseCase @Inject constructor(
             ?: own?.username?.takeIf { it.isNotBlank() }
             ?: ""
         val avatar = when (val jpeg = own?.avatar) {
-            null -> ProfileShare.Avatar.Removed
-            else -> uploadAvatar(jpeg)?.let(ProfileShare.Avatar::Set) ?: run {
+            null -> ProfileAvatar.Removed
+            else -> uploadAvatar(jpeg)?.let(ProfileAvatar::Set) ?: run {
                 account.profileRebroadcastOwed = true
-                ProfileShare.Avatar.Unchanged
+                ProfileAvatar.Unchanged
             }
         }
-        return ProfileShare(displayName = name, editedAtMs = account.profileVersion(), avatar = avatar)
+        return SharedProfile(displayName = name, editedAtMs = account.profileVersion().toULong(), avatar = avatar)
     }
 
-    private suspend fun uploadAvatar(jpeg: ByteArray): ProfileShare.AvatarRef? = try {
+    private suspend fun uploadAvatar(jpeg: ByteArray): AvatarRef? = try {
         val sealed = MediaCrypto.seal(jpeg)
         val localId = MediaWire.LOCAL_PREFIX + UUID.randomUUID()
         media.stage(localId, sealed.blob)
         val uploaded = media.upload(localId, sealed.sha256)
-        ProfileShare.AvatarRef(uploaded.mediaId, uploaded.downloadUrl, sealed.key, AVATAR_TYPE)
+        AvatarRef(uploaded.mediaId, uploaded.downloadUrl, sealed.key, AVATAR_TYPE)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

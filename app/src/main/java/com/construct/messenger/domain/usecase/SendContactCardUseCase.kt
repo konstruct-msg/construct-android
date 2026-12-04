@@ -6,7 +6,6 @@ import com.construct.messenger.data.api.MessagingService
 import com.construct.messenger.data.local.ContactStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
-import com.construct.messenger.invite.ContactCardPayload
 import com.construct.messenger.invite.OwnAccountAddress
 import com.construct.messenger.service.OrchestratorGateway
 import com.construct.messenger.service.SessionManager
@@ -21,6 +20,8 @@ import javax.inject.Singleton
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
+import uniffi.construct_core.ContactCard
+import uniffi.construct_core.contactCardEncode
 
 /**
  * Our contact card (KNST type 27) to a contact's device that does not have it yet: this account's
@@ -66,7 +67,7 @@ class SendContactCardUseCase @Inject constructor(
         val address = ownAddress.forCard()
         val cardId = UUID.randomUUID()
         val plaintext = KnstFrame.pack(
-            ContactCardPayload(intakeKey = ownKey.key, accountAddress = address, intakeGeneration = ownKey.generation).encoded(),
+            contactCardEncode(ContactCard(intakeKey = ownKey.key, accountAddress = address, intakeGeneration = ownKey.generation)),
             ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE,
             cardId,
         )

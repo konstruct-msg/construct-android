@@ -19,7 +19,13 @@ import com.construct.messenger.util.IncomingPlaintext
 import com.construct.messenger.util.KnstFrame
 import com.construct.messenger.util.SenderSyncRouting
 import com.construct.messenger.util.TextWire
-import com.construct.messenger.util.ProfileShare
+import uniffi.construct_core.AvatarRef
+import uniffi.construct_core.ProfileAvatar
+import uniffi.construct_core.SharedProfile
+import uniffi.construct_core.avatarRefEncode
+import uniffi.construct_core.avatarRefRead
+import uniffi.construct_core.sharedProfileEncode
+import uniffi.construct_core.sharedProfileRead
 import com.construct.messenger.service.SessionManager
 import com.construct.messenger.service.DeviceSetAnswers
 import com.construct.messenger.stealth.SealedSend
@@ -974,8 +980,8 @@ class SendMessageUseCaseTest {
         val h = harness()
         val events = argumentCaptor<uniffi.construct_core.CfeIncomingEvent>()
 
-        val profile = ProfileShare("jolly mammoth", 5, ProfileShare.Avatar.Removed)
-        val ok = h.useCase().shareProfile(peer, profile.encoded())
+        val profile = SharedProfile("jolly mammoth", 5u, ProfileAvatar.Removed)
+        val ok = h.useCase().shareProfile(peer, sharedProfileEncode(profile))
 
         assertTrue(ok)
         assertEquals(2, sentMessageIds(h).size)
@@ -983,7 +989,7 @@ class SendMessageUseCaseTest {
         events.allValues.forEach { event ->
             val plaintext = (event as uniffi.construct_core.CfeIncomingEvent.OutgoingMessage).plaintext
             assertEquals(29, plaintext[5].toInt())
-            assertEquals(profile, KnstFrame.parse(plaintext)?.body()?.let(ProfileShare::read))
+            assertEquals(profile, KnstFrame.parse(plaintext)?.body()?.let(::sharedProfileRead))
         }
         verify(h.sessionManager, times(0)).discoverOwnDeviceBundles(any())
         assertTrue(h.messages.rows.isEmpty())

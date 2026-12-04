@@ -1,31 +1,40 @@
 package com.construct.messenger.invite
 
 import com.construct.messenger.diagnostics.Log
-import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.GrpcClient
 import java.util.Collections
 import javax.inject.Inject
 import javax.inject.Singleton
 import shared.proto.services.v1.KeyServiceOuterClass.GetPreKeyBundleRequest
+import uniffi.construct_core.Invite
+import uniffi.construct_core.inviteCheckTime
+import uniffi.construct_core.inviteParse
+import uniffi.construct_core.inviteVerify
 
 data class VerifiedInvite(
-    val invite: InviteObject,
+    val invite: Invite,
     val identityPublic: ByteArray,
     val verifyingKey: ByteArray,
 )
 
+/**
+ * Reads and verifies a contact invite. The format and every check — its life, that the device the
+ * server names for the inviter is the one that signed, the signature over the address — are the
+ * core's (`inviteParse`, `inviteVerify`, construct-core 0.88); this fetches the inviter's keys and
+ * keeps a per-process replay guard.
+ */
 @Singleton
 class InviteVerifier @Inject constructor(
     private val grpcClient: GrpcClient,
-    private val cryptoManager: CryptoManager,
 ) {
     private val usedJtis = Collections.synchronizedSet(mutableSetOf<String>())
 
-    fun decode(raw: String): InviteObject = InviteObject.fromRaw(raw).also { it.validate() }
+    fun decode(raw: String): Invite = fromCore { inviteParse(raw) }
 
-    suspend fun verify(invite: InviteObject): VerifiedInvite {
-        invite.validate()
-        if (invite.isExpired()) throw InviteException.Expired
+    suspend fun verify(invite: Invite): VerifiedInvite {
+        val nowEpochSec = System.currentTimeMillis() / 1000
+        // Before the bundle fetch: an expired invite costs no round-trip.
+        fromCore { inviteCheckTime(invite, nowEpochSec) }
         if (!usedJtis.add(invite.jti)) throw InviteException.AlreadyUsed
 
         val response = try {
@@ -46,19 +55,11 @@ class InviteVerifier @Inject constructor(
             usedJtis.remove(invite.jti)
             throw InviteException.PublicKeyFetchFailed
         }
-
-        val expected = cryptoManager.deriveDeviceIdFromIdentity(identityPublic)
-        if (invite.deviceId.lowercase() != expected.lowercase()) {
+        try {
+            fromCore { inviteVerify(invite, verifyingKey, identityPublic, nowEpochSec) }
+        } catch (e: InviteException) {
             usedJtis.remove(invite.jti)
-            throw InviteException.DeviceIdMismatch
-        }
-
-        // The canonical string covers `addr`: an address changed in transit fails here.
-        val sig = b64decode(invite.sig)
-        val ok = cryptoManager.verifyInvite(invite.canonicalString(), sig, verifyingKey)
-        if (!ok) {
-            usedJtis.remove(invite.jti)
-            throw InviteException.InvalidSignature
+            throw e
         }
         return VerifiedInvite(invite, identityPublic, verifyingKey)
     }
