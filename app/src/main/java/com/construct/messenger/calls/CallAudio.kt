@@ -20,12 +20,19 @@ import javax.inject.Singleton
  * default, a headset or Bluetooth when one is connected — the system decides, we do not force a
  * route). Focus is held so music pauses and a notification sound ducks instead of playing over
  * the call. Both go back when the call does; nothing else in the app touches either.
+ *
+ * "Back" is [AudioManager.MODE_NORMAL], never the mode found at [acquire]. Telecom sets the mode of
+ * a self-managed call too (`CallAudioModeStateMachine`: `MODE_IN_COMMUNICATION` while it is active
+ * or dialing, `MODE_NORMAL` when the last call goes), often before the media exists. Restoring the
+ * mode found then put `MODE_IN_COMMUNICATION` back after the call, set by this process: the audio
+ * service keeps a mode per requesting process, Telecom's `MODE_NORMAL` cleared only its own, and the
+ * phone stayed in call mode — no sound — for as long as this process lived (testers on Huawei,
+ * 2026-12-04: only a reboot helped).
  */
 @Singleton
 class CallAudio @Inject constructor(@ApplicationContext context: Context) {
     private val manager = context.getSystemService(AudioManager::class.java)
     private var focus: AudioFocusRequest? = null
-    private var previousMode = AudioManager.MODE_NORMAL
 
     @Synchronized
     fun acquire() {
@@ -40,16 +47,18 @@ class CallAudio @Inject constructor(@ApplicationContext context: Context) {
             .build()
         val granted = manager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         focus = request
-        previousMode = manager.mode
+        val found = manager.mode
         manager.mode = AudioManager.MODE_IN_COMMUNICATION
-        Log.i(TAG, "call audio on: focus=${if (granted) "granted" else "refused"} mode=${manager.mode}")
+        Log.i(TAG, "call audio on: focus=${if (granted) "granted" else "refused"} mode $found → ${manager.mode}")
     }
 
     @Synchronized
     fun release() {
         val request = focus ?: return
         focus = null
-        manager.mode = previousMode
+        // A loudspeaker chosen without Telecom ([setSpeaker]) is this process's too: it goes with the call.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) manager.clearCommunicationDevice()
+        manager.mode = AudioManager.MODE_NORMAL
         manager.abandonAudioFocusRequest(request)
         Log.i(TAG, "call audio off: mode=${manager.mode}")
     }
