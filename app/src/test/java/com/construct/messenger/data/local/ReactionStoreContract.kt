@@ -119,6 +119,20 @@ abstract class ReactionStoreContract {
         assertEquals("👍", store.get(missing, other)!!.emoji)
     }
 
+    /**
+     * Every write sweeps orphans received a week or more before it (the core's
+     * `reaction_orphan_cutoff`). Mutation: a cutoff one millisecond later or earlier.
+     */
+    @Test
+    fun aWriteSweepsOrphansAWeekOld() = runTest {
+        val week = 7L * 24 * 60 * 60 * 1000
+        store.put(reaction(missing, received = 1_000))
+        store.applyIncoming(m1, peer, 1, "👍", 10, 10, nowMs = 1_000 + week - 1)
+        assertEquals("👍", store.get(missing, peer)!!.emoji)
+        store.applyIncoming(m1, peer, 1, "😂", 20, 20, nowMs = 1_000 + week)
+        assertNull(store.get(missing, peer))
+    }
+
     /** The rules over the store: an older clock does not replace a newer reaction; a removal clears. */
     @Test
     fun theRulesApplyOverIt() = runTest {
