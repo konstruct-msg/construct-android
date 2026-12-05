@@ -265,6 +265,8 @@ class BlockSyncTest {
 
     @Test
     fun `a newer wish survives a refusal while the old wish is in flight`() = runTest {
+        serverList = listOf("a") // the server still holds the old block
+        contacts.ensure("a")
         onBlock = { request ->
             assertEquals("me", request.blockerUserId)
             assertEquals("spam", request.reason)
@@ -274,6 +276,7 @@ class BlockSyncTest {
         queue.record("a", true, "spam")
         sync.pass()
         assertEquals(listOf(unblock), queue.pending())
+        assertFalse("read-back must not override the newer unblock", contacts.get("a")!!.isBlocked)
         assertEquals(listOf("block a", "list"), calls)
         refuse = false
         sync.pass()
