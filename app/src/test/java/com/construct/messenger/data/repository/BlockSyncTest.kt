@@ -27,6 +27,7 @@ import java.util.Collections
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +38,8 @@ import org.junit.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.never
 import shared.proto.services.v1.UserServiceGrpcKt.UserServiceCoroutineImplBase
 import shared.proto.services.v1.UserServiceGrpcKt.UserServiceCoroutineStub
 import shared.proto.services.v1.UserServiceOuterClass.BlockUserRequest
@@ -306,7 +309,10 @@ class BlockSyncTest {
     @Test
     fun `a request whose wish was not saved starts no RPC`() = runTest {
         blobs.writeFailure = IOException("cannot record")
-        sync.request("a", true)
+        val service = BlockSyncService(queue, grpc, keystore, contacts, this) { pauses += it }
+        service.request("a", true)
+        runCurrent()
+        verify(grpc, never()).user
         assertTrue(calls.isEmpty())
     }
 
