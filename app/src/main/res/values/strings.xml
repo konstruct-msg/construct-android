@@ -208,6 +208,14 @@
     <string name="attachment_too_large">Too large to send: the limit is 100 MB.</string>
     <string name="attachment_unreadable">Could not read what you picked.</string>
     <string name="open_file">Open</string>
+    <string name="chat_camera_title">Camera</string>
+    <string name="chat_camera_permission_needed">Allow camera access to take photos or record video in chat.</string>
+    <string name="chat_camera_microphone_needed">Allow microphone access to record video with sound.</string>
+    <string name="chat_camera_take_photo">Take photo</string>
+    <string name="chat_camera_record_video">Record video</string>
+    <string name="chat_camera_unavailable">Camera unavailable. Close it and try again.</string>
+    <string name="chat_camera_capture_failed">Couldn’t capture. Try again.</string>
+    <string name="chat_camera_attach_failed">Couldn’t add the capture to this draft.</string>
     <string name="attach_photo_video">Photo or video</string>
     <string name="attach_file">File</string>
     <string name="no_app_to_open">No app on this phone opens this file.</string>

@@ -4,6 +4,7 @@ import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.construct.messenger.data.repository.MediaRepository
+import com.construct.messenger.media.CapturedChatMedia
 import com.construct.messenger.media.MediaImages
 import javax.inject.Inject
 import com.construct.messenger.diagnostics.Diagnostics
@@ -54,6 +55,7 @@ class KonstructApp : Application(), ImageLoaderFactory {
         // Before super: Hilt builds the graph there, and its first log lines belong in the file.
         Diagnostics.install(this)
         super.onCreate()
+        CapturedChatMedia.pruneAbandoned(cacheDir)
         // The packs in the APK, into the sticker store — once each, off the main thread (iOS
         // seeds on every launch too; a pack already there costs one file check).
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { stickers.seedBundled() }
