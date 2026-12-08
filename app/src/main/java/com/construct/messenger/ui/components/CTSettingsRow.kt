@@ -17,10 +17,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.construct.messenger.ui.theme.CTIcon
 import com.construct.messenger.ui.theme.CTSpace
 
 /**
@@ -56,7 +58,9 @@ fun CTSettingsRow(
         isDestructive -> scheme.error
         else -> labelColor ?: scheme.onSurface
     }
-    val leading = if (isDestructive || labelColor != null) headline else scheme.onSurfaceVariant
+    // The icon is drawn as the label is (iOS `CTSettingsRow`); in `onSurfaceVariant` it read at a
+    // third of the label's contrast and the row looked washed out. The chevron stays quiet.
+    val leading = headline
     val trailing = when {
         isDestructive -> scheme.error
         isAction -> scheme.primary
@@ -64,9 +68,10 @@ fun CTSettingsRow(
     }
 
     ListItem(
-        headlineContent = { Text(label) },
+        // CTFont.body, 13 — iOS `CTSettingsRow`'s size; `ListItem` would set bodyLarge (14).
+        headlineContent = { Text(label, style = MaterialTheme.typography.bodyMedium) },
         modifier = modifier,
-        leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
+        leadingContent = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(CTIcon.nav)) } },
         trailingContent = if (value.isEmpty() && status == null && !disclosure) null else {
             {
                 Row(
@@ -83,7 +88,11 @@ fun CTSettingsRow(
                     }
                     if (status != null) CTStatusBadge(status = status)
                     if (disclosure) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(CTIcon.nav),
+                        )
                     }
                 }
             }

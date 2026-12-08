@@ -11,7 +11,9 @@ import com.construct.messenger.data.repository.IncomingContactRequest
 import com.construct.messenger.data.repository.MessagesRepository
 import com.construct.messenger.domain.usecase.SendOutcome
 import com.construct.messenger.invite.MintedInvite
+import com.construct.messenger.media.CapturedChatMedia
 import com.construct.messenger.test.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,10 +23,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModelTest {
@@ -46,6 +50,9 @@ class ChatViewModelTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
+
+    @get:Rule
+    val tempFiles = TemporaryFolder()
 
     private val drafts = com.construct.messenger.data.repository.ForwardDrafts()
     private val incomingState = MutableStateFlow(com.construct.messenger.data.repository.IncomingShareRepository.State())
@@ -393,6 +400,47 @@ class ChatViewModelTest {
         assertEquals(ReplyRef.of("abc", "original"), messages.voices.single())
     }
 
+    @Test
+    fun cameraCaptureStaysInTheComposerUntilTheUserSendsOrRemovesIt() = runTest {
+        val messages = FakeMessagesRepository()
+        val vm = chat("peer-1", messages)
+        val file = tempFiles.newFile("photo.jpg")
+        val capture = CapturedChatMedia(org.mockito.kotlin.mock(), file)
+
+        assertTrue(vm.attachCapture(capture))
+        advanceUntilIdle()
+        assertEquals(listOf(capture.uri), vm.uiState.value.attachments)
+        assertTrue(messages.photos.isEmpty())
+        assertTrue(file.exists())
+
+        vm.removeAttachment(capture.uri)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.attachments.isEmpty())
+        assertFalse(file.exists())
+        assertTrue(messages.photos.isEmpty())
+    }
+
+    @Test
+    fun cameraCaptureSurvivesUntilNormalMediaSendCompletes() = runTest {
+        val mediaGate = CompletableDeferred<Unit>()
+        val messages = FakeMessagesRepository().also { it.mediaGate = mediaGate }
+        val vm = chat("peer-1", messages)
+        val file = tempFiles.newFile("movie.mp4")
+        val capture = CapturedChatMedia(org.mockito.kotlin.mock(), file)
+
+        assertTrue(vm.attachCapture(capture))
+        vm.onDraftChange("a caption")
+        vm.send()
+        runCurrent()
+        assertEquals(listOf(capture.uri) to "a caption", messages.photos.single())
+        assertTrue(file.exists())
+
+        mediaGate.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(file.exists())
+        assertTrue(vm.uiState.value.attachments.isEmpty())
+    }
+
     /** Files alone take the reply; beside photos, the photos do — the text and the quote go with the first message. */
     @Test
     fun filesCarryTheReplyOnlyWhenTheyGoFirst() = runTest {
@@ -471,6 +519,28 @@ class ChatViewModelTest {
         assertNull(viewModel.uiState.value.editingOriginal)
         assertEquals("", viewModel.uiState.value.draft)
     }
+
+    /**
+     * The menu row learns from reactions put on, not taken off: whether a tap does which is the
+     * core's (`reaction_local_toggle`). Mutation: record every tap — this reddens.
+     */
+    @Test
+    fun `taking a reaction off is not a use the menu row learns from`() = runTest {
+        val messages = FakeMessagesRepository()
+        val quick: com.construct.messenger.data.repository.ReactionQuickSetRepository = org.mockito.kotlin.mock()
+        val handle = SavedStateHandle()
+        handle["contactId"] = "peer-1"
+        val viewModel = ChatViewModel(handle, messages, FakeContactsRepository(), org.mockito.kotlin.mock(), org.mockito.kotlin.mock(), player, org.mockito.kotlin.mock(), quick, drafts, org.mockito.kotlin.mock(), qualities, voiceSettings, com.construct.messenger.media.ChatOnScreen(), incoming, org.mockito.kotlin.mock())
+        val bare = Message(id = "theirs", chatId = "peer-1", body = "hi", isOutgoing = false)
+        val fired = bare.copy(reactions = listOf(com.construct.messenger.data.model.MessageReaction("🔥", isMine = true)))
+
+        viewModel.react(bare, "🔥")
+        viewModel.react(fired, "🔥")
+        advanceUntilIdle()
+
+        org.mockito.kotlin.verify(quick, org.mockito.kotlin.times(1)).record("🔥")
+        assertEquals(listOf("theirs" to "🔥", "theirs" to "🔥"), messages.reacted)
+    }
     /** Picked photos go with the typed text as their caption, and the composer is free at once. */
     @Test
     fun `picked photos are sent with the draft as caption`() = runTest {
@@ -532,6 +602,7 @@ private class FakeMessagesRepository : MessagesRepository {
 
     data class Sent(val contactId: String, val text: String, val reply: ReplyRef?)
     val photos = mutableListOf<Pair<List<android.net.Uri>, String>>()
+    var mediaGate: CompletableDeferred<Unit>? = null
     val qualities = mutableListOf<com.construct.messenger.media.VideoQuality>()
     val files = mutableListOf<ReplyRef?>()
     override suspend fun sendFiles(contactId: String, uris: List<android.net.Uri>, caption: String, reply: ReplyRef?): SendOutcome {
@@ -565,6 +636,7 @@ private class FakeMessagesRepository : MessagesRepository {
     ): SendOutcome {
         photos += uris to caption
         qualities += quality
+        mediaGate?.await()
         return SendOutcome.Sent("p-${photos.size}")
     }
     val edits = mutableListOf<Edit>()

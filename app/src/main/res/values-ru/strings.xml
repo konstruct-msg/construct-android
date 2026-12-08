@@ -94,12 +94,21 @@
     <!-- Tabs -->
     <string name="nav_chats">Чаты</string>
     <string name="nav_synaps">Синапсы</string>
-    <string name="nav_calls">Звонки</string>
+    <string name="profile_calls">Звонки</string>
+    <!-- A call in the conversation (CallTranscript) -->
+    <string name="call_row_missed">Пропущенный звонок</string>
+    <string name="call_row_unanswered">Без ответа</string>
+    <string name="call_row_declined">Отклонённый звонок</string>
+    <string name="call_row_failed">Звонок не состоялся</string>
+    <string name="call_row_incoming">Входящий звонок</string>
+    <string name="call_row_outgoing">Исходящий звонок</string>
     <string name="nav_settings">Настройки</string>
 
     <!-- Synaps -->
     <string name="synaps_title">Синапсы</string>
     <string name="paste_invite_link">Вставить ссылку-приглашение</string>
+    <string name="qr_from_photo">Из фото</string>
+    <string name="qr_no_code_in_image">На картинке нет QR-кода.</string>
     <string name="clipboard_no_valid_invite">В буфере обмена не найдено действительной ссылки-приглашения.</string>
     <string name="synaps_empty_title">Пока нет контактов</string>
     <string name="synaps_share_copied">Инвайт скопирован</string>
@@ -202,6 +211,14 @@
     <string name="attachment_too_large">Слишком большой файл: можно до 100 МБ.</string>
     <string name="attachment_unreadable">Не удалось прочитать выбранное.</string>
     <string name="open_file">Открыть</string>
+    <string name="chat_camera_title">Камера</string>
+    <string name="chat_camera_permission_needed">Разрешите доступ к камере, чтобы снимать фото и видео в чате.</string>
+    <string name="chat_camera_microphone_needed">Разрешите доступ к микрофону, чтобы записать видео со звуком.</string>
+    <string name="chat_camera_take_photo">Снять фото</string>
+    <string name="chat_camera_record_video">Записать видео</string>
+    <string name="chat_camera_unavailable">Камера недоступна. Закройте её и попробуйте ещё раз.</string>
+    <string name="chat_camera_capture_failed">Не удалось снять. Попробуйте ещё раз.</string>
+    <string name="chat_camera_attach_failed">Не удалось добавить снимок или видео в черновик.</string>
     <string name="attach_photo_video">Фото или видео</string>
     <string name="attach_file">Файл</string>
     <string name="no_app_to_open">На телефоне нет приложения, которое откроет этот файл.</string>
@@ -240,8 +257,8 @@
     <string name="camera_permission_settings">Открыть настройки</string>
 
     <!-- Settings: account / security — canon: iOS AccountSettingsView, SecurityView -->
-    <string name="settings_row_invite">пригласить</string>
-    <string name="settings_row_notifications">уведомления</string>
+    <string name="settings_row_invite">Пригласить</string>
+    <string name="settings_row_notifications">Уведомления</string>
     <string name="notifications_title">Уведомления</string>
     <string name="notifications_enable">Включить уведомления</string>
     <string name="notifications_enable_footer">Если выключить, сообщения по-прежнему приходят и считаются непрочитанными, но в шторке ничего не появляется.</string>
@@ -263,12 +280,8 @@
     <string name="notifications_connection_footer">Пока соединение работает, Android требует постоянное уведомление. Здесь его можно скрыть — доставка продолжит работать.</string>
     <string name="account_manage">управлять</string>
     <string name="account_danger_zone">Опасная зона</string>
-    <string name="account_sign_out_all">выйти на всех устройствах</string>
     <string name="account_delete">удалить аккаунт</string>
     <string name="account_delete_action">удалить</string>
-    <string name="logout_all_confirm_title">Выйти на всех устройствах?</string>
-    <string name="logout_all_confirm_message">Все сессии на всех ваших устройствах будут немедленно аннулированы. Для повторного входа на каждом устройстве потребуется сид-фраза.</string>
-    <string name="logout_all_confirm_action">Выйти везде</string>
     <string name="logout_no_backup_title">Сид-фраза не сохранена</string>
     <string name="logout_no_backup_message">Вы ещё не сохранили сид-фразу. Если выйти без неё, вы навсегда потеряете доступ к аккаунту и сообщениям.</string>
     <string name="logout_no_backup_setup">Сначала сохранить фразу</string>
@@ -276,7 +289,7 @@
     <string name="delete_account_title">Удалить идентичность</string>
     <string name="delete_account_message">Финальное подтверждение: Ваша идентичность будет удалена с сервера, и все локальные ключи шифрования будут очищены после подтверждения сервера. Это действие необратимо.</string>
     <string name="delete_account_button">Удалить идентичность</string>
-    <string name="delete_account_abort_hint">нажмите, чтобы отменить · %1$d с</string>
+    <string name="undo_abort_hint">нажмите, чтобы отменить · %1$d с</string>
     <string name="delete_account_local_only">Удалить только локально</string>
     <string name="delete_account_local_title">Удалить только локально?</string>
     <string name="delete_account_local_warning">Аккаунт может остаться на сервере. Все ключи шифрования и данные приложения будут навсегда удалены с этого устройства. Вы больше не сможете использовать этот аккаунт здесь.</string>
@@ -328,7 +341,6 @@
     <string name="issued_invite_expires">ещё %1$s</string>
     <string name="duration_hours_minutes">%1$d ч %2$d мин</string>
     <string name="duration_minutes">%1$d мин</string>
-    <string name="settings_row_notes">заметки</string>
     <string name="notes_title">Заметки</string>
     <string name="notes_new">Новая заметка</string>
     <string name="notes_note">Заметка</string>
@@ -349,7 +361,7 @@
     <string name="notes_not_saved">Заметка не сохранена</string>
     <string name="storage_notes">Файлы в заметках</string>
     <string name="storage_notes_footer">Лимит и срок хранения выше на них не действуют. Чтобы освободить место, удалите заметку.</string>
-    <string name="settings_row_devices">связанные устройства</string>
+    <string name="settings_row_devices">Связанные устройства</string>
     <string name="linked_devices">Связанные устройства</string>
     <string name="this_device">Это устройство</string>
     <string name="other_devices">Другие устройства</string>
@@ -357,11 +369,10 @@
     <string name="session_management">Управление сессиями</string>
     <string name="sign_out_this_device">Выйти с этого устройства</string>
     <string name="sign_out_this_device_message">Всё, что есть на этом устройстве, — чаты, медиа, контакты — будет стёрто, и приложение закроется. Другие привязанные устройства останутся активными.</string>
-    <string name="sign_out_other_devices">Выйти с других устройств</string>
+    <string name="sign_out_other_devices">Выйти со всех устройств, кроме этого</string>
+    <string name="sign_out_others_primary_only">Выйти с других устройств можно только с основного — того, на котором создана идентичность.</string>
+    <string name="sign_out_others_failed">С этих устройств выйти не удалось: %1$s. Попробуйте ещё раз.</string>
     <string name="sign_out_other_devices_message">Все другие привязанные устройства будут отключены. Это устройство останется активным.</string>
-    <string name="sign_out_all_devices">Выйти со всех устройств</string>
-    <string name="sign_out_all_devices_message">Вы выйдете ОДНОВРЕМЕННО со всех устройств. Используйте, если устройство было утеряно или скомпрометировано.</string>
-    <string name="sign_out_all_hint">Выход со всех устройств немедленно аннулирует все сессии. Потребуется повторная аутентификация на каждом устройстве.</string>
     <string name="device_revoke">Удалить устройство</string>
     <string name="device_revoke_confirm_title">Удалить устройство</string>
     <string name="device_revoke_confirm_message">Удалить «%1$s»? Устройство выйдет и сотрёт всё, что на нём есть, как только подключится.</string>
@@ -372,7 +383,7 @@
     <string name="device_unnamed">Устройство</string>
     <string name="error">Ошибка</string>
     <string name="ok">OK</string>
-    <string name="settings_row_appearance">внешний вид</string>
+    <string name="settings_row_appearance">Внешний вид</string>
     <string name="appearance_title">Внешний вид</string>
     <string name="appearance_theme">Тема</string>
     <string name="appearance_theme_footer">Выберите оформление. Автоматически — подстраивается под системные настройки.</string>
@@ -382,13 +393,14 @@
     <string name="appearance_chat_font">Шрифт сообщений</string>
     <string name="appearance_chat_font_footer">Действует на текст сообщений и поле ввода. Остальной интерфейс остаётся моноширинным.</string>
     <string name="appearance_chat_font_system">Системный</string>
-    <string name="appearance_chat_font_mono">JetBrains Mono</string>
+    <string name="appearance_chat_font_mono">OpenMono</string>
     <string name="appearance_text_size">Размер текста</string>
+    <string name="appearance_message_sample">Так будут выглядеть ваши сообщения.</string>
     <string name="appearance_text_size_footer">Действует на текст сообщений и поле ввода. Остальной интерфейс не меняет размер.</string>
     <string name="appearance_text_size_compact">Компактный</string>
     <string name="appearance_text_size_standard">Обычный</string>
     <string name="appearance_text_size_large">Крупный</string>
-    <string name="settings_row_account_fallback">аккаунт</string>
+    <string name="settings_row_account_fallback">Аккаунт</string>
     <string name="username_not_set">username не задан</string>
     <string name="searchable_indicator">в поиске</string>
     <string name="searchable_indicator_off">не в поиске</string>
@@ -406,8 +418,6 @@
     <string name="account_user_id">id пользователя</string>
     <string name="account_user_id_copied">скопировано</string>
     <string name="account_sign_out">выйти</string>
-    <string name="logout_confirm_title">Выйти?</string>
-    <string name="logout_confirm_message">Вы выйдете с этого устройства, и всё, что на нём есть, — чаты, медиа, контакты — будет стёрто; приложение закроется. Войти снова можно по сид-фразе; историю пришлёт другое ваше устройство.</string>
     <string name="logout_confirm_action">Выйти</string>
     <string name="changes_encrypted_footer">&gt; изменения защищены сквозным шифрованием</string>
     <string name="username_length_error">username должен быть от 3 до 20 символов</string>
@@ -796,6 +806,8 @@
     <string name="device_join_waiting">Ждём подтверждения на другом устройстве…</string>
     <string name="device_link_rejected">Другое устройство отклонило привязку.</string>
     <string name="device_link_expired">Срок кода привязки истёк. Начните заново.</string>
+    <string name="device_link_sign_in_refused">Другое устройство впустило это, но войти не удалось. Проверьте дату и время на этом устройстве и начните заново.</string>
+    <string name="device_link_let_in_unreachable">Другое устройство впустило это, но сервер недоступен. Проверьте подключение и начните заново.</string>
     <!-- Входящие данные Android Sharesheet: отправка только явной кнопкой composer. -->
     <string name="incoming_share_title">Поделиться в Konstruct</string>
     <string name="incoming_share_summary">Фото и видео: %1$d · Файлы: %2$d</string>

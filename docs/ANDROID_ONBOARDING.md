@@ -74,13 +74,13 @@ Construct Messenger — privacy-first E2EE-мессенджер с термин�
 
 **Ключевые концепции:**
 - **Тёмная тема** как основная (`#090909` фон), светлая — как альтернатива
-- Все строки — через `NSLocalizedString` (нет хардкода)
+- Все строки — через ресурсы (`stringResource`, `strings.xml`), не хардкодом
 - **Material Icons** (`ImageVector`) для интерактивных контролов (назад, закрыть, отправить,
   таб-бар) — прямой аналог iOS SF Symbols
 - **ASCII** — только декоративный хром: префикс `>`. Разделители — `HorizontalDivider`.
   Глифы состояния `[ok] [err] [✓] …` **не используются** — см. §3.3
-- **JetBrains Mono** — моноширинный шрифт для всего интерфейса
-- **Hexagon-аватары** (круглая форма с гексагональным акцентом цвета)
+- **OpenMono** — моноширинный шрифт интерфейса; шрифт сообщений выбирает читатель
+- **Аватары** круглые, с фото или идентиконом
 
 ---
 
@@ -106,7 +106,7 @@ Construct Messenger — privacy-first E2EE-мессенджер с термин�
 > **Android — Material 3 (решение 2026-10-08,** `construct-docs/decisions/android-is-material-3.md`**).**
 > Цвета — роли `ColorScheme`, шрифты — `Typography`, формы — `Shapes`, элементы управления —
 > компоненты Material. Источник вида — Figma-файл дизайнера; iOS больше не канон внешнего вида
-> (поведение, тексты и протокол по-прежнему общие). Наше: JetBrains Mono, тёмная тема по умолчанию,
+> (поведение, тексты и протокол по-прежнему общие). Наше: OpenMono, тёмная тема по умолчанию,
 > волосяные линии, идентиконы, префикс `>`. Как шёл переход — `docs/MATERIAL3_MIGRATION.md`.
 
 ### 3.1 Цвет — роли Material
@@ -139,8 +139,10 @@ Construct Messenger — privacy-first E2EE-мессенджер с термин�
 
 ### 3.2 Типографика
 
-JetBrains Mono вложен (`res/font/jetbrains_mono_*.ttf`, OFL 1.1) и задан в `Typography`
-(`ui/theme/Type.kt`) — компоненты Material набирают им сами:
+OpenMono 1.001 вложен (`app/src/main/res/font/open_mono_*.ttf`, четыре прямых начертания:
+Regular, Medium, SemiBold, Bold). Лицензия OFL 1.1 — `app/src/main/assets/licenses/OpenMono-OFL.txt`.
+Семейство задано в `ui/theme/Type.kt` и используется в `Typography` — компоненты Material
+набирают им сами:
 
 | Роль `Typography` | Где её берёт Material | Значение |
 |---|---|---|
@@ -154,7 +156,7 @@ JetBrains Mono вложен (`res/font/jetbrains_mono_*.ttf`, OFL 1.1) и зад
 Свой текст вне компонентов — роль `CTFont` (`title`, `headline`, `body`, `bodyEmphasis`,
 `secondary`, `caption`, `micro`, `badge`), кегль вне шкалы — `CTFont.ui(size, weight)`, технический
 текст — `CTFont.mono`. Текст сообщений — `CTFont.message(size)`: выбор читателя (системный /
-JetBrains Mono) × размер. Корень вкладки — наш заголовок: капс, `CTFont.headline`,
+OpenMono) × размер. Корень вкладки — наш заголовок: капс, `CTFont.headline`,
 `letterSpacing = 4.sp`.
 
 ### 3.3 Иконки и статус
@@ -562,6 +564,13 @@ Tab bar скрывается когда `isInChat || isInSettings == true`.
 - `RoundedRectangle(cornerRadius = 10)`
 - Reply preview, context menu, long-press actions
 
+**Камера из чата:** «+» → «Камера» открывает экран CameraX с режимами «Фото» и «Видео».
+Доступ к камере нужен при входе на экран; микрофон спрашивается только при начале записи видео.
+Снимок или остановленное обычное видео добавляется в обычный черновик: миниатюра, подпись, выбор
+качества видео, удаление вложения. Галерея телефона не пополняется; камера ничего не загружает до «Отправить».
+Черновик держит временный файл только в приватном кэше. Отмена съёмки, удаление из черновика и
+завершение отправки удаляют исходник; остатки убитого процесса очищаются при следующем запуске.
+
 #### 5.4.1 Входящее «Поделиться»
 
 **Контракт реализации, 2026-11-12.** Владелец одобрил пользовательский путь:
@@ -667,8 +676,8 @@ PDF с фото в одном grid ради слова «альбом»: нал�
 
 **Дизайн-система:** новые экраны/диалоги/кнопки — Material 3 (`TopAppBar`, `SearchBar` либо
 существующий `FilterSearchBar`, `ChatRow`, `AlertDialog`, индикатор, `IconButton`), роли
-`MaterialTheme`, размеры из токенов, доступные подписи кнопок и удалений. Chrome — JetBrains
-Mono, текст/подпись — шрифт читателя. Это структура, не повод придумывать новые цвета/пиксели
+`MaterialTheme`, размеры из токенов, доступные подписи кнопок и удалений. Интерфейс — OpenMono,
+текст/подпись — шрифт читателя. Это структура, не повод придумывать новые цвета/пиксели
 в обход Figma или целиком перерисовывать существующий composer.
 
 **Интеграция и хранение:** `MainActivity` принимает SEND / SEND_MULTIPLE, `EXTRA_STREAM`
@@ -695,10 +704,10 @@ exported service и Direct Share с именами контактов в ОС н
 
 ### 5.5 SettingsView — экран настроек
 
-- `CTNavBar` + `ScrollView` + `LazyColumn`
-- **Секции**: Profile, Share, Settings, About, Developer
-- Каждая секция: `CTSectionGroup { ... }`
-- Строки: `CTSettingsRow` + `HorizontalDivider()` между ними
+- SettingsBar: заголовок по центру, кнопка назад только на вложенных экранах.
+- Фон настроек в тёмной теме — чёрный; в светлой берётся из темы.
+- Под профилем — отдельная кнопка приглашения и плоский список переходов.
+- На вложенных экранах SettingsHeading и SettingsRows отделяют группы отступами, без карточек.
 - Profile row: `CTHexAvatar` + VStack(name + username + discoverable) + шеврон `Icons.AutoMirrored.Filled.KeyboardArrowRight`
 - Recovery banner (если recovery не настроен): красная карточка с предупреждением
 
@@ -715,10 +724,8 @@ exported service и Direct Share с именами контактов в ОС н
 ### 5.7 AppearanceSettingsView — темы
 
 - `AppTheme` enum: `automatic`, `light`, `dark`
-- `CTSectionGroup` с Radio-like строками
-- Только dark theme реализована
-- `[✓]` для выбранной темы
-- "soon" badge для недоступных
+- Тема и шрифт сообщений выбираются радиокнопками; размер — ползунком с тремя положениями.
+- Под ползунком — образец текста с тем же стилем, что у сообщений. Выбор применяется сразу.
 
 ### 5.8 NetworkSettingsView — сеть
 
@@ -971,7 +978,6 @@ app/src/main/java/com/construct/messenger/
 
 ├── security/                       // Crypto, Keychain, auth tokens
 │   ├── KeyStoreManager.kt         // KeychainManager (secure storage for keys + tokens)
-│   ├── TokenUtils.kt              // PASETO v4.public claims extraction (see §13)
 │   ├── AuthSessionManager.kt      // Session token state (see §13)
 │   ├── TokenRefreshCoordinator.kt // Single-flight refresh actor (see §13)
 │   └── DisplayNameGenerator.kt    // iOS DisplayNameGenerator -> Kotlin
@@ -1409,26 +1415,7 @@ x-device-id:   <deviceId>      // из Keystore
 device reset), клиент может восстановить его из `sub` claim токена. Это **единственная**
 операция клиент-side parsing на hot path.
 
-```kotlin
-object TokenUtils {
-    fun extractUserId(token: String): String? {
-        if (!token.startsWith("v4.public.")) return null
-        val payloadB64 = token.removePrefix("v4.public.").substringBefore('.')  // footer optional
-        val payload = base64UrlDecode(payloadB64) ?: return null
-        // nonce(32) + message(variable) + signature(64)
-        if (payload.size <= 32 + 64) return null
-        val message = payload.copyOfRange(32, payload.size - 64)
-        val claims = runCatching { JSONObject(String(message, Charsets.UTF_8)) }.getOrNull() ?: return null
-        return claims.optString("sub").takeIf { it.isNotEmpty() }
-    }
-
-    private fun base64UrlDecode(input: String): ByteArray? {
-        val padded = input.replace('-', '+').replace('_', '/')
-            .let { it + "=".repeat((4 - it.length % 4) % 4) }
-        return runCatching { Base64.decode(padded, Base64.NO_WRAP) }.getOrNull()
-    }
-}
-```
+Claims читает ядро (`sessionTokenClaims`, construct-core `session_token`); копии на Kotlin нет.
 
 > Client-side signature verification не требуется — см. threat model в `TOKEN_AUTH.md` §3.4.
 
@@ -1501,7 +1488,6 @@ server-side TTL changes.
 
 ## 13.8 Реализация (checklist)
 
-- [ ] `TokenUtils.kt` — `extractUserId`, формат-детектор — см. §13.4
 - [ ] `KeyStoreManager.kt` — secure storage для access/refresh tokens + userId + deviceId
 - [ ] `AuthInterceptor.kt` — gRPC metadata injection (Bearer + x-user-id + x-device-id)
 - [ ] `TokenRefreshCoordinator.kt` — single-flight refresh actor
@@ -1509,8 +1495,7 @@ server-side TTL changes.
 - [ ] `AuthService.kt` — gRPC client wrapper для RegisterDevice / AuthenticateDevice /
       RefreshToken
 - [ ] Device re-auth fallback на permanent refresh failure
-- [ ] Unit tests: `TokenUtilsTest` (extract sub; reject non-PASETO; malformed/too-short
-      payload; bad JSON; token with footer), `AuthSessionManagerTest` (format guard),
+- [ ] Unit tests: `AuthSessionManagerTest` (format guard),
       `TokenRefreshCoordinatorTest` (single-flight, permanent-invalid classification)
 
 > Полный технический документ: [`docs/TOKEN_AUTH.md`](TOKEN_AUTH.md).

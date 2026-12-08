@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,8 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.R
 import com.construct.messenger.data.repository.InviteRevocation
 import com.construct.messenger.ui.components.CTConfirmDialog
-import com.construct.messenger.ui.components.CTNavBar
-import com.construct.messenger.ui.components.CTSectionGroup
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
@@ -99,16 +96,15 @@ private fun IssuedInvitesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(
+        SettingsBar(
             title = stringResource(R.string.issued_invites_title),
-            showBack = true,
             onBack = onNavigateBack,
         )
-        Box(Modifier.fillMaxWidth().height(1.dp).background(CTColor.noise))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(CTColor.settingsLine))
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -131,9 +127,9 @@ private fun IssuedInvitesScreen(
                     modifier = Modifier.padding(vertical = CTLayout.sectionGap),
                 )
             } else {
-                CTSectionGroup {
+                SettingsRows {
                     ui.acts.forEachIndexed { index, act ->
-                        if (index > 0) HorizontalDivider()
+                        if (index > 0) SettingsDivider()
                         InviteRow(
                             act = act,
                             nowEpochSec = ui.nowEpochSec,

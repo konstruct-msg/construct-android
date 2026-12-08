@@ -25,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -51,10 +50,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.R
 import com.construct.messenger.data.repository.NotificationSettingsRepository
-import com.construct.messenger.ui.components.CTNavBar
-import com.construct.messenger.ui.components.CTSectionGroup
 import com.construct.messenger.ui.components.CTSettingsRow
-import com.construct.messenger.ui.components.CTSettingsSectionHeader
 import com.construct.messenger.ui.components.CTStatus
 import com.construct.messenger.ui.components.CTStatusBadge
 import com.construct.messenger.ui.theme.CTColor
@@ -131,13 +127,12 @@ private fun NotificationsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(
+        SettingsBar(
             title = stringResource(R.string.notifications_title),
-            showBack = true,
             onBack = onNavigateBack,
         )
         Column(
@@ -147,8 +142,8 @@ private fun NotificationsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = CTLayout.edgePad),
         ) {
-            CTSettingsSectionHeader(title = stringResource(R.string.notifications_title))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.notifications_title))
+            SettingsRows {
                 ToggleRow(
                     label = stringResource(R.string.notifications_enable),
                     checked = enabled,
@@ -157,8 +152,8 @@ private fun NotificationsScreen(
             }
             Footer(stringResource(R.string.notifications_enable_footer))
 
-            CTSettingsSectionHeader(title = stringResource(R.string.notifications_system_section))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.notifications_system_section))
+            SettingsRows {
                 CTSettingsRow(
                     label = stringResource(R.string.notifications_status),
                     value = stringResource(permission.label),
@@ -168,7 +163,7 @@ private fun NotificationsScreen(
                 when (permission) {
                     SystemPermission.ALLOWED -> Unit
                     SystemPermission.NOT_ASKED -> {
-                        HorizontalDivider()
+                        SettingsDivider()
                         CTSettingsRow(
                             label = stringResource(R.string.notifications_grant),
                             labelColor = CTColor.accent,
@@ -177,7 +172,7 @@ private fun NotificationsScreen(
                         )
                     }
                     SystemPermission.DENIED -> {
-                        HorizontalDivider()
+                        SettingsDivider()
                         CTSettingsRow(
                             label = stringResource(R.string.notifications_open_system_settings),
                             disclosure = true,
@@ -193,8 +188,8 @@ private fun NotificationsScreen(
             }
 
             if (enabled) {
-                CTSettingsSectionHeader(title = stringResource(R.string.notifications_messages_section))
-                CTSectionGroup {
+                SettingsHeading(title = stringResource(R.string.notifications_messages_section))
+                SettingsRows {
                     CTSettingsRow(
                         label = stringResource(R.string.notifications_sound_vibration),
                         icon = Icons.Default.Tune,
@@ -207,8 +202,8 @@ private fun NotificationsScreen(
                 Footer(stringResource(R.string.notifications_messages_footer))
             }
 
-            CTSettingsSectionHeader(title = stringResource(R.string.notifications_delivery_section))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.notifications_delivery_section))
+            SettingsRows {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -228,7 +223,7 @@ private fun NotificationsScreen(
                         color = CTColor.textDim,
                     )
                 }
-                HorizontalDivider()
+                SettingsDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.notifications_connection_notification),
                     icon = Icons.Default.NotificationsActive,
@@ -261,7 +256,7 @@ private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean
                 checkedTrackColor = CTColor.accent,
                 uncheckedThumbColor = CTColor.textDim,
                 uncheckedTrackColor = CTColor.outMsgBg,
-                uncheckedBorderColor = CTColor.noise,
+                uncheckedBorderColor = CTColor.textDim, // `outline`: a control's edge owes 3:1
             ),
         )
     }

@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.VpnLock
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -38,10 +37,7 @@ import com.construct.messenger.BuildConfig
 import com.construct.messenger.R
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.transport.TransportRoute
-import com.construct.messenger.ui.components.CTNavBar
-import com.construct.messenger.ui.components.CTSectionGroup
 import com.construct.messenger.ui.components.CTSettingsRow
-import com.construct.messenger.ui.components.CTSettingsSectionHeader
 import com.construct.messenger.ui.components.CTStatus
 import com.construct.messenger.ui.components.CTStatusBadge
 import com.construct.messenger.ui.components.ConnectionStatus
@@ -88,11 +84,11 @@ private fun NetworkContent(ui: NetworkUiState, onNavigateBack: () -> Unit, onMod
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(title = stringResource(R.string.settings_row_network), showBack = true, onBack = onNavigateBack)
+        SettingsBar(title = stringResource(R.string.settings_row_network), onBack = onNavigateBack)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -100,8 +96,8 @@ private fun NetworkContent(ui: NetworkUiState, onNavigateBack: () -> Unit, onMod
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = CTSpace.l),
         ) {
-            CTSettingsSectionHeader(title = stringResource(R.string.network_status))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.network_status))
+            SettingsRows {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -132,7 +128,7 @@ private fun NetworkContent(ui: NetworkUiState, onNavigateBack: () -> Unit, onMod
                     }
                 }
                 ui.lastHeartbeatAt?.let { at ->
-                    HorizontalDivider()
+                    SettingsDivider()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -150,8 +146,8 @@ private fun NetworkContent(ui: NetworkUiState, onNavigateBack: () -> Unit, onMod
                 }
             }
 
-            CTSettingsSectionHeader(title = stringResource(R.string.censorship_protection))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.censorship_protection))
+            SettingsRows {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -213,15 +209,15 @@ private fun NetworkContent(ui: NetworkUiState, onNavigateBack: () -> Unit, onMod
 private fun TransportDetail(ui: NetworkUiState) {
     val route = ui.route
     val onVeil = route is TransportRoute.State.VeilActive
-    CTSettingsSectionHeader(title = "TRAFFIC PROTECTION (INTERNAL)", color = CTColor.warning)
-    CTSectionGroup {
+    SettingsHeading(title = "TRAFFIC PROTECTION (INTERNAL)", color = CTColor.warning)
+    SettingsRows {
         CTSettingsRow(
             label = stringResource(R.string.network_server).uppercase(),
             value = "${GrpcClient.HOST}:${GrpcClient.PORT}",
             valueColor = CTColor.textDim,
             icon = Icons.Default.Dns,
         )
-        HorizontalDivider()
+        SettingsDivider()
         CTSettingsRow(
             label = stringResource(R.string.veil_path).uppercase(),
             value = stringResource(if (onVeil) R.string.veil_path_veil else R.string.veil_path_direct),
@@ -230,7 +226,7 @@ private fun TransportDetail(ui: NetworkUiState) {
             status = if (onVeil) CTStatus.OK else null,
         )
         if (route is TransportRoute.State.VeilActive) {
-            HorizontalDivider()
+            SettingsDivider()
             CTSettingsRow(
                 label = stringResource(R.string.veil_front).uppercase(),
                 value = route.relay,
@@ -238,7 +234,7 @@ private fun TransportDetail(ui: NetworkUiState) {
                 icon = Icons.Default.Shield,
             )
             ui.info.latencyMs?.let { ms ->
-                HorizontalDivider()
+                SettingsDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.veil_latency).uppercase(),
                     value = "$ms ms",

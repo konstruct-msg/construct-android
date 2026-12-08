@@ -1,22 +1,21 @@
 package com.construct.messenger.invite
 
+import uniffi.construct_core.inviteLinkTtlSeconds
+import uniffi.construct_core.inviteQrTtlSeconds
+
 /**
- * Invite protocol constants.
+ * Invite settings this app owns. The protocol — version, clock skew, ttl floor, id formats, the
+ * clamp — is the core's since 0.88 (`invite_*`).
  *
  * **Canon:** iOS `InviteConfig` in `Constants.swift` + `INVITE_LIST_REVOKE_SERVER_SPEC`.
  * v5 is the only version minted and accepted, by both clients and the server, since 2026-09-28
  * (`decisions/invite-carries-the-account-address.md`).
  */
 object InviteConfig {
-    const val VERSION = 5
-
-    const val TTL_SECONDS = 43_200L
-    const val QR_TTL_SECONDS = 300
-    const val MIN_TTL_SECONDS = 60
-    const val MAX_FUTURE_SKEW_SECONDS = 300L
-    const val DEVICE_ID_LENGTH = 32
-    val DEVICE_ID_REGEX = Regex("^[a-f0-9]{32}$")
-    const val SIGNATURE_LENGTH = 64
+    /** A link's life, and the most any invite is worth (the server's maximum): the core's. */
+    val TTL_SECONDS: Long get() = inviteLinkTtlSeconds().toLong()
+    /** A QR's life: the core's. */
+    val QR_TTL_SECONDS: Int get() = inviteQrTtlSeconds().toInt()
     const val DEFAULT_SERVER = "konstruct.cc"
     const val DEEP_LINK_SCHEME = "konstruct://add"
 
@@ -43,9 +42,6 @@ object InviteConfig {
             uri.host?.lowercase() in LINK_HOSTS &&
             (uri.path == "/add" || uri.path.startsWith("/add/"))
     }
-
-    /** The server takes `min(INVITE_TTL_SECONDS, ttl)`; the client clamps identically. */
-    fun effectiveTtl(stated: Int): Long = minOf(TTL_SECONDS, stated.toLong())
 
     fun normalizeServer(server: String): String {
         var value = server.trim()

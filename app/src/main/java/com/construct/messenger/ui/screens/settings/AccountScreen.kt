@@ -34,6 +34,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,8 +62,6 @@ import com.construct.messenger.R
 import com.construct.messenger.ui.components.AvatarCropDialog
 import com.construct.messenger.ui.components.AvatarViewerDialog
 import com.construct.messenger.ui.components.CTAvatar
-import com.construct.messenger.ui.components.CTConfirmDialog
-import com.construct.messenger.ui.components.CTNavBar
 import com.construct.messenger.ui.components.CTStatus
 import com.construct.messenger.ui.components.CTStatusBadge
 import com.construct.messenger.ui.components.DialogButton
@@ -137,31 +136,24 @@ fun AccountScreen(
             onDismiss = { viewModel.abortDeletion(); showDelete = false },
         )
     }
-    // Which sign-out was asked for; the no-backup warning comes first when the phrase is missing.
-    var confirmSignOut by remember { mutableStateOf<Boolean?>(null) }
-    var noBackupFor by remember { mutableStateOf<Boolean?>(null) }
-    val askSignOut = { allDevices: Boolean ->
-        if (ui.recoveryMissing) noBackupFor = allDevices else confirmSignOut = allDevices
-    }
-    noBackupFor?.let { allDevices ->
+    // Signing out erases this device, so the undo window of deleting; the no-backup warning comes
+    // first when the phrase is missing. Other devices are signed out from Linked devices, on the
+    // primary device only.
+    var showSignOut by remember { mutableStateOf(false) }
+    var noBackup by remember { mutableStateOf(false) }
+    val askSignOut = { if (ui.recoveryMissing) noBackup = true else showSignOut = true }
+    if (noBackup) {
         NoBackupDialog(
-            onSetUp = { noBackupFor = null; onRecoverySetup() },
-            onProceed = { noBackupFor = null; confirmSignOut = allDevices },
-            onDismiss = { noBackupFor = null },
+            onSetUp = { noBackup = false; onRecoverySetup() },
+            onProceed = { noBackup = false; showSignOut = true },
+            onDismiss = { noBackup = false },
         )
     }
-    confirmSignOut?.let { allDevices ->
-        CTConfirmDialog(
-            title = stringResource(if (allDevices) R.string.logout_all_confirm_title else R.string.logout_confirm_title),
-            message = stringResource(if (allDevices) R.string.logout_all_confirm_message else R.string.logout_confirm_message),
-            confirmLabel = stringResource(if (allDevices) R.string.logout_all_confirm_action else R.string.logout_confirm_action),
-            dismissLabel = stringResource(R.string.action_cancel),
-            isDestructive = true,
-            onConfirm = {
-                confirmSignOut = null
-                viewModel.signOut(allDevices)
-            },
-            onDismiss = { confirmSignOut = null },
+    if (showSignOut) {
+        SignOutSheet(
+            signingOut = ui.signingOut,
+            onSignOut = viewModel::signOut,
+            onDismiss = { showSignOut = false },
         )
     }
 
@@ -172,8 +164,7 @@ fun AccountScreen(
         onSave = viewModel::save,
         onDraftChange = viewModel::onDraftChange,
         onDisplayNameDraftChange = viewModel::onDisplayNameDraftChange,
-        onSignOut = { askSignOut(false) },
-        onSignOutAll = { askSignOut(true) },
+        onSignOut = askSignOut,
         onDevices = onDevices,
         onDeleteAccount = { showDelete = true },
         onAvatar = { if (avatar != null) viewingAvatar = true else changeAvatar() },
@@ -191,7 +182,6 @@ private fun AccountContent(
     onDraftChange: (String) -> Unit,
     onDisplayNameDraftChange: (String) -> Unit = {},
     onSignOut: () -> Unit,
-    onSignOutAll: () -> Unit,
     onDevices: () -> Unit,
     onDeleteAccount: () -> Unit,
     onAvatar: () -> Unit = {},
@@ -202,20 +192,23 @@ private fun AccountContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
     ) {
-        CTNavBar(
+        SettingsBar(
             title = stringResource(if (ui.editing) R.string.account_editing_title else R.string.account_title),
-            showBack = true,
             onBack = onBack,
-            trailingIcon = if (ui.editing) Icons.Default.Check else Icons.Outlined.Edit,
-            trailingColor = if (ui.saving) CTColor.textDim else CTColor.accent,
-            onTrailingAction = { if (ui.editing) onSave() else onEdit() },
-        )
-        Divider(thick = true)
+        ) {
+            IconButton(onClick = { if (ui.editing) onSave() else onEdit() }, enabled = !ui.saving) {
+                Icon(
+                    if (ui.editing) Icons.Default.Check else Icons.Outlined.Edit,
+                    contentDescription = stringResource(if (ui.editing) R.string.action_save else R.string.action_edit),
+                    tint = if (ui.saving) CTColor.textDim else CTColor.accent,
+                )
+            }
+        }
 
         Column(
             modifier = Modifier
@@ -274,7 +267,7 @@ private fun AccountContent(
             }
             Divider(thick = true)
 
-            SectionHeader(stringResource(R.string.account_section_identity))
+            SettingsHeading(stringResource(R.string.account_section_identity))
             RowDivider()
             UsernameRow(ui = ui, onDraftChange = onDraftChange, onEdit = onEdit)
             RowDivider()
@@ -293,7 +286,7 @@ private fun AccountContent(
 
             // Out of reach while editing, as on iOS: one change at a time.
             Column(modifier = Modifier.alpha(if (ui.editing) 0.4f else 1f)) {
-                SectionHeader(stringResource(R.string.account_section_account))
+                SettingsHeading(stringResource(R.string.account_section_account))
                 RowDivider()
                 CopyRow(
                     label = stringResource(R.string.account_user_id),
@@ -323,13 +316,7 @@ private fun AccountContent(
 
             // iOS "Danger zone": the two things that cannot be taken back.
             Column(modifier = Modifier.alpha(if (ui.editing) 0.4f else 1f)) {
-                SectionHeader(stringResource(R.string.account_danger_zone), color = CTColor.danger)
-                RowDivider()
-                InfoRow(
-                    label = stringResource(R.string.account_sign_out_all),
-                    labelColor = CTColor.danger.copy(alpha = 0.85f),
-                    onClick = onSignOutAll.takeUnless { ui.editing || ui.signingOut },
-                ) { Chevron(CTColor.danger.copy(alpha = 0.6f)) }
+                SettingsHeading(stringResource(R.string.account_danger_zone), color = CTColor.danger)
                 RowDivider()
                 InfoRow(
                     label = stringResource(R.string.account_delete),
@@ -557,21 +544,12 @@ private fun Chevron(tint: Color = CTColor.accent) {
 }
 
 @Composable
-private fun SectionHeader(title: String, color: Color = CTColor.accent) {
-    Row(modifier = Modifier.padding(horizontal = ROW_H_PAD, vertical = 10.dp)) {
-        Text(">", style = CTFont.ui(12, FontWeight.Bold), color = color)
-        Spacer(Modifier.width(6.dp))
-        Text(title.uppercase(), style = CTFont.ui(12, FontWeight.Bold), color = color, letterSpacing = 2.sp)
-    }
-}
-
-@Composable
 private fun Divider(thick: Boolean = false) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (thick) 1.dp else 0.5.dp)
-            .background(CTColor.noise),
+            .background(CTColor.settingsLine),
     )
 }
 
@@ -582,7 +560,7 @@ private fun RowDivider() {
             .padding(horizontal = ROW_H_PAD)
             .fillMaxWidth()
             .height(0.5.dp)
-            .background(CTColor.noise.copy(alpha = 0.5f)),
+            .background(CTColor.settingsLine),
     )
 }
 

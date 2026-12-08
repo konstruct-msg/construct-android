@@ -1,0 +1,176 @@
+[
+  {
+    "name": "read-failure-becomes-empty",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "load().use { wishes ->\n                wishes.record",
+    "replace": "runCatching { load() }.getOrElse { BlockWishes() }.use { wishes ->\n                wishes.record"
+  },
+  {
+    "name": "write-failure-hidden",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "store.put(KEY, wishes.toBytes())",
+    "replace": "try { store.put(KEY, wishes.toBytes()) } catch (e: Exception) { /* lost */ }"
+  },
+  {
+    "name": "record-opposite-wish",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "wishes.record(userId, blocked, reason)",
+    "replace": "wishes.record(userId, !blocked, reason)"
+  },
+  {
+    "name": "record-loses-reason",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "wishes.record(userId, blocked, reason)",
+    "replace": "wishes.record(userId, blocked, null)"
+  },
+  {
+    "name": "settle-newer-wish",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "wishes.settled(sent)",
+    "replace": "wishes.pending().firstOrNull { it.accountId == sent.accountId }?.let { wishes.settled(it) }"
+  },
+  {
+    "name": "ignore-kept-cfe",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "return BlockWishes.fromBytes(kept)",
+    "replace": "return BlockWishes()"
+  },
+  {
+    "name": "read-cfe-as-json",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "return BlockWishes.fromBytes(kept)",
+    "replace": "return LegacyBlockWishes.read(kept)"
+  },
+  {
+    "name": "adopt-over-pending-unblock",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "lock.withLock { load().use { it.toAdopt(serverBlocked, blockedHere) } }",
+    "replace": "lock.withLock { BlockWishes().use { it.toAdopt(serverBlocked, blockedHere) } }"
+  },
+  {
+    "name": "adopt-blocks-already-shown",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "it.toAdopt(serverBlocked, blockedHere)",
+    "replace": "it.toAdopt(serverBlocked, emptyList())"
+  },
+  {
+    "name": "drop-every-rpc-failure",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "return blockSyncDisposition(status?.let { SendFailureKind.Status(it.code.value().toUInt()) } ?: SendFailureKind.NoAnswer)",
+    "replace": "return BlockSyncDisposition.DROP"
+  },
+  {
+    "name": "retry-every-rpc-failure",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "return blockSyncDisposition(status?.let { SendFailureKind.Status(it.code.value().toUInt()) } ?: SendFailureKind.NoAnswer)",
+    "replace": "return BlockSyncDisposition.RETRY"
+  },
+  {
+    "name": "unclassified-failure-is-refusal",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "?: SendFailureKind.NoAnswer)",
+    "replace": "?: SendFailureKind.Status(13u))"
+  },
+  {
+    "name": "skip-first-backoff",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "var attempt = 0u",
+    "replace": "var attempt = 1u"
+  },
+  {
+    "name": "readback-with-waiting-queue",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "val failure = flush(myId) ?: return readBack()",
+    "replace": "val failure = flush(myId)?.also { readBack() } ?: return readBack()"
+  },
+  {
+    "name": "ignore-failed-settlement-after-rpc",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "            queue.confirm(intent)",
+    "replace": "            runCatching { queue.confirm(intent) }"
+  },
+  {
+    "name": "request-syncs-after-record-failure",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "Log.e(TAG, \"block wish not recorded — sync not started\", e)\n            return",
+    "replace": "Log.e(TAG, \"block wish not recorded — sync not started\", e)"
+  },
+  {
+    "name": "request-swallows-cancellation",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "queue.record(userId, blocked, reason)\n        } catch (e: CancellationException) {\n            throw e",
+    "replace": "queue.record(userId, blocked, reason)\n        } catch (e: CancellationException) {\n            return"
+  },
+  {
+    "name": "rpc-loses-reason",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": ".apply { intent.reason?.let { setReason(it) } }.build()",
+    "replace": ".build()"
+  },
+  {
+    "name": "newer-unblock-overridden-by-server-list",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "queue.toAdopt(serverBlocked, local.filterValues { it?.isBlocked == true }.keys.toList())",
+    "replace": "serverBlocked.distinct()"
+  },
+  {
+    "name": "server-adoption-not-persisted",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "contacts.setBlocked(userId, true)",
+    "replace": "contacts.setBlocked(userId, false)"
+  },
+  {
+    "name": "migration-deletes-json-before-cfe-save",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "save(wishes)\n            store.remove(LegacyBlockWishes.KEY)",
+    "replace": "store.remove(LegacyBlockWishes.KEY)\n            save(wishes)"
+  },
+  {
+    "name": "stale-json-wins-over-cfe",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "if (kept != null) {",
+    "replace": "if (kept != null && store.get(LegacyBlockWishes.KEY) == null) {"
+  },
+  {
+    "name": "skip-migration-json-cleanup",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "save(wishes)\n            store.remove(LegacyBlockWishes.KEY)",
+    "replace": "save(wishes)\n            // cleanup lost"
+  },
+  {
+    "name": "skip-interrupted-migration-cleanup",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "if (store.get(LegacyBlockWishes.KEY) != null) store.remove(LegacyBlockWishes.KEY)",
+    "replace": "// interrupted cleanup lost"
+  },
+  {
+    "name": "delete-empty-cfe-resurrects-json",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "store.put(KEY, wishes.toBytes())",
+    "replace": "if (wishes.isEmpty()) store.remove(KEY) else store.put(KEY, wishes.toBytes())"
+  },
+  {
+    "name": "wrong-new-storage-key",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "const val KEY = \"block-sync:pending\"",
+    "replace": "const val KEY = \"block-sync:wrong\""
+  },
+  {
+    "name": "malformed-json-becomes-empty",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "val wishes = LegacyBlockWishes.read(earlier)",
+    "replace": "val wishes = runCatching { LegacyBlockWishes.read(earlier) }.getOrElse { BlockWishes() }"
+  },
+  {
+    "name": "migration-loses-reason",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "entry.optString(\"reason\").ifEmpty { null }",
+    "replace": "null"
+  },
+  {
+    "name": "expired-json-reader",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/BlockSync.kt",
+    "find": "const val LAST_DAY = \"2027-03-01\"",
+    "replace": "const val LAST_DAY = \"2000-01-01\""
+  }
+]

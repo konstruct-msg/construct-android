@@ -3,8 +3,6 @@ package com.construct.messenger.data.local
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.construct.messenger.data.model.DeliveryStatus
-import com.construct.messenger.util.JdkEmoji
-import com.construct.messenger.util.ReactionRules
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -17,6 +15,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import uniffi.construct_core.LocalStore
+import uniffi.construct_core.ReactionDecision
+import uniffi.construct_core.ReactionRow
 
 /**
  * What every [ReactionStore] does — on the core's `LocalStore` and the fake (TODO 136).
@@ -119,19 +119,33 @@ abstract class ReactionStoreContract {
         assertEquals("👍", store.get(missing, other)!!.emoji)
     }
 
+    /**
+     * Every write sweeps orphans received a week or more before it (the core's
+     * `reaction_orphan_cutoff`). Mutation: a cutoff one millisecond later or earlier.
+     */
+    @Test
+    fun aWriteSweepsOrphansAWeekOld() = runTest {
+        val week = 7L * 24 * 60 * 60 * 1000
+        store.put(reaction(missing, received = 1_000))
+        store.applyIncoming(m1, peer, 1, "👍", 10, 10, nowMs = 1_000 + week - 1)
+        assertEquals("👍", store.get(missing, peer)!!.emoji)
+        store.applyIncoming(m1, peer, 1, "😂", 20, 20, nowMs = 1_000 + week)
+        assertNull(store.get(missing, peer))
+    }
+
     /** The rules over the store: an older clock does not replace a newer reaction; a removal clears. */
     @Test
     fun theRulesApplyOverIt() = runTest {
-        store.applyIncoming(m1.uppercase(), peer.uppercase(), 1, "😂", 20, 20, nowMs = 1000, props = JdkEmoji)
-        val kept = store.applyIncoming(m1, peer, 1, "👍", 10, 10, nowMs = 1000, props = JdkEmoji)
-        assertEquals(ReactionRules.Decision.KeepExisting, kept)
+        store.applyIncoming(m1.uppercase(), peer.uppercase(), 1, "😂", 20, 20, nowMs = 1000)
+        val kept = store.applyIncoming(m1, peer, 1, "👍", 10, 10, nowMs = 1000)
+        assertEquals(ReactionDecision.KeepExisting, kept)
         assertEquals("😂", store.get(m1, peer)!!.emoji)
 
         store.applyIncoming(m1, peer, 2, "", 30, 30, nowMs = 1000)
         assertNull(store.get(m1, peer))
 
-        store.restoreLocal(m1, peer, ReactionRules.Row("🔥", 5), nowMs = 1000)
-        assertEquals(ReactionRules.Row("🔥", 5), store.current(m1, peer))
+        store.restoreLocal(m1, peer, ReactionRow("🔥", 5), nowMs = 1000)
+        assertEquals(ReactionRow("🔥", 5), store.current(m1, peer))
     }
 }
 

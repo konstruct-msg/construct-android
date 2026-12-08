@@ -1,7 +1,6 @@
 package com.construct.messenger.ui.theme
 
 import androidx.compose.material3.Typography
-import com.construct.messenger.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.text.TextStyle
@@ -9,17 +8,14 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.construct.messenger.R
 
-/**
- * JetBrains Mono, bundled — the chrome's face on both platforms (the same four files as iOS
- * `Fonts/`, OFL 1.1, licence in `assets/licenses/`). `FontFamily.Monospace` this replaced was
- * whatever the phone ships (Droid Sans Mono on most).
- */
+/** Bundled OpenMono 1.001 for chrome, technical text, and the optional monospace chat mode. */
 val CTFontFamily = FontFamily(
-    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
-    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
-    Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
-    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
+    Font(R.font.open_mono_regular, FontWeight.Normal),
+    Font(R.font.open_mono_medium, FontWeight.Medium),
+    Font(R.font.open_mono_semibold, FontWeight.SemiBold),
+    Font(R.font.open_mono_bold, FontWeight.Bold),
 )
 
 /**
@@ -93,7 +89,7 @@ object CTFont {
 data class ChatText(val monospace: Boolean = false, val multiplier: Float = 1f)
 
 /**
- * Material's type roles, all in JetBrains Mono. Step 1 of the Material 3 move: the roles a screen
+ * Material's type roles, all in OpenMono. Step 1 of the Material 3 move: the roles a screen
  * already reads keep today's values (a `Text` without a style is `bodyLarge`), and the ones nothing
  * set — display and headline — take Material's sizes in our face instead of Roboto. A role is
  * matched to its CT counterpart when the component that reads it is swapped (step 2), where the

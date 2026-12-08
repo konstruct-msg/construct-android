@@ -3,6 +3,7 @@
 package com.construct.messenger.ui.components
 
 import com.construct.messenger.ui.theme.forScriptOf
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -51,7 +54,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -66,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
 import com.construct.messenger.R
 import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.model.Message
@@ -74,10 +80,11 @@ import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
 import com.construct.messenger.ui.theme.CTSpace
-import com.construct.messenger.util.ReactionRules
+import com.construct.messenger.util.ReactionQuickSet
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.roundToInt
+import uniffi.construct_core.reactionLike
 
 /**
  * Simple E2EE message bubble.
@@ -89,7 +96,8 @@ import kotlin.math.roundToInt
  *
  * Long-press opens the iOS menu in its order: the reaction quick set, Reply, Quote & Reply,
  * Edit (our text or photo caption), Copy, Select Messages, Delete (this phone only), Retry (ours
- * that failed). A double tap is ❤️, a leftward swipe replies. [replyLabel] is the quoted message's one or two lines; null
+ * that failed). A double tap is ❤️; swipe left to reply or right to edit your own editable message.
+ * [replyLabel] is the quoted message's one or two lines; null
  * means this message is not a reply. The quote strip jumps to the original.
  *
  * @param message Message to display.
@@ -111,7 +119,7 @@ fun MessageBubble(
     onJumpToReply: () -> Unit = {},
     onReact: (String) -> Unit = {},
     /** The emoji heading the menu, in display order; the user's own once learned. */
-    reactionRow: List<String> = ReactionRules.QUICK_SET,
+    reactionRow: List<String> = ReactionQuickSet.DEFAULTS,
     onPickMoreReactions: () -> Unit = {},
     onQuoteReply: () -> Unit = {},
     onSelectMessages: () -> Unit = {},
@@ -147,6 +155,7 @@ fun MessageBubble(
     videoNoteActions: VideoNoteActions = VideoNoteActions(),
 ) {
     val isOutgoing = message.isOutgoing
+    val editMessage = onEdit.takeIf { message.isEditable }
     val shape = RoundedCornerShape(10.dp)
     // iOS `CTMessageBubbleTheme`: outgoing is the dark-grey `outMsgBg` (light 0xE9E9E9) with
     // `outMsgText`, no stroke; only the text colour differs from incoming.
@@ -164,6 +173,7 @@ fun MessageBubble(
         selected = selected,
         onToggleSelected = onToggleSelected,
         onSwipeReply = onReply,
+        onSwipeEdit = editMessage,
     ) { swipe ->
     BoxWithConstraints(
         modifier = swipe
@@ -194,7 +204,7 @@ fun MessageBubble(
                     file = stickerFile(sticker.ref),
                     onMissing = { onStickerMissing(sticker.ref) },
                     onLongPress = onLongPress,
-                    onDoubleTap = { onReact(ReactionRules.LIKE) },
+                    onDoubleTap = { onReact(reactionLike()) },
                 )
             } else if (files != null) {
                 if (replyLabel != null) {
@@ -208,7 +218,7 @@ fun MessageBubble(
                         indication = null,
                         onClick = {},
                         onLongClick = onLongPress,
-                        onDoubleClick = { onReact(ReactionRules.LIKE) },
+                        onDoubleClick = { onReact(reactionLike()) },
                     ),
                 ) {
                     FilesBubble(files, message.body, isOutgoing, maxBubble, fileLoading, fileUnavailable, onOpenFile, onLongPress, tracks, onToggleTrack, onSeekTrack)
@@ -228,7 +238,7 @@ fun MessageBubble(
                     onSeek = onSeekVoice,
                     onCycleRate = onCycleVoiceRate,
                     onLongPress = onLongPress,
-                    onDoubleTap = { onReact(ReactionRules.LIKE) },
+                    onDoubleTap = { onReact(reactionLike()) },
                     transcript = message.transcript,
                     transcribing = transcribing,
                     onTranscribe = onTranscribe,
@@ -251,7 +261,7 @@ fun MessageBubble(
                         expandedWidth = noteWidth,
                         onOpenFullScreen = { viewing = 0 },
                         onLongPress = onLongPress,
-                        onDoubleTap = { onReact(ReactionRules.LIKE) },
+                        onDoubleTap = { onReact(reactionLike()) },
                     )
                     // iOS `VideoNoteBubbleView`: the captions button, the text below the card.
                     if (onTranscribe != null && !note.mediaId.startsWith(com.construct.messenger.util.MediaWire.LOCAL_PREFIX)) {
@@ -273,7 +283,7 @@ fun MessageBubble(
                         album = album,
                         onOpen = { viewing = it },
                         onLongPress = onLongPress,
-                        onDoubleTap = { onReact(ReactionRules.LIKE) },
+                        onDoubleTap = { onReact(reactionLike()) },
                     )
                 }
                 if (message.body.isNotBlank()) {
@@ -283,7 +293,7 @@ fun MessageBubble(
                         color = CTColor.text,
                         linkColor = CTColor.accent,
                         onLongPress = onLongPress,
-                        onDoubleTap = { onReact(ReactionRules.LIKE) },
+                        onDoubleTap = { onReact(reactionLike()) },
                         modifier = Modifier.widthIn(max = 260.dp).padding(top = 2.dp),
                     )
                 }
@@ -315,7 +325,7 @@ fun MessageBubble(
                         onClick = {},
                         onLongClick = onLongPress,
                         // iOS: a double tap is the like — the first of the quick set.
-                        onDoubleClick = { onReact(ReactionRules.LIKE) },
+                        onDoubleClick = { onReact(reactionLike()) },
                     )
                     .padding(horizontal = CTSpace.m, vertical = CTSpace.s),
             ) {
@@ -336,7 +346,7 @@ fun MessageBubble(
                         // iOS: links in the accent on an incoming bubble, in the text colour on ours.
                         linkColor = if (isOutgoing) contentColor else CTColor.accent,
                         onLongPress = onLongPress,
-                        onDoubleTap = { onReact(ReactionRules.LIKE) },
+                        onDoubleTap = { onReact(reactionLike()) },
                     )
                 }
             }
@@ -365,9 +375,12 @@ fun MessageBubble(
                 }
             }
         }
+            // Keep the composer's window (and its open keyboard) focused during long-press.
+            BackHandler(enabled = menuExpanded, onBack = onDismissMenu)
             DropdownMenu(
                 expanded = menuExpanded,
                 onDismissRequest = onDismissMenu,
+                properties = PopupProperties(focusable = false),
             ) {
                 ReactionQuickRow(row = reactionRow, current = message.myReaction, onPick = onReact, onPickMore = onPickMoreReactions)
                 HorizontalDivider(color = CTColor.noise, thickness = 0.5.dp)
@@ -385,13 +398,13 @@ fun MessageBubble(
                         onClick = onQuoteReply,
                     )
                 }
-                if (message.isEditable) {
+                if (editMessage != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.edit_message), style = CTFont.ui(14), color = CTColor.text) },
                         leadingIcon = {
                             Icon(Icons.Filled.Edit, contentDescription = null, tint = CTColor.text)
                         },
-                        onClick = onEdit,
+                        onClick = editMessage,
                     )
                 }
                 if (message.body.isNotBlank()) {
@@ -446,9 +459,8 @@ fun MessageBubble(
 
 /**
  * What surrounds a bubble: in selection mode a check at the leading edge and the whole row one
- * target that toggles it (iOS: a tap selects, the menu is off); otherwise the swipe that replies —
- * iOS `swipeToReplyGesture`, leftwards, the bubble following at half speed up to 60 and a release
- * past 40 committing, with the reply arrow fading in behind it.
+ * target that toggles it; otherwise a leftward swipe replies and a rightward swipe edits if
+ * offered by the menu. The bubble trails behind the finger, revealing the action before release.
  */
 @Composable
 private fun BubbleFrame(
@@ -456,6 +468,7 @@ private fun BubbleFrame(
     selected: Boolean?,
     onToggleSelected: () -> Unit,
     onSwipeReply: () -> Unit,
+    onSwipeEdit: (() -> Unit)?,
     content: @Composable (Modifier) -> Unit,
 ) {
     if (selected != null) {
@@ -482,38 +495,49 @@ private fun BubbleFrame(
     }
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
+    val reply by rememberUpdatedState(onSwipeReply)
+    val edit by rememberUpdatedState(onSwipeEdit)
     var travel by remember { mutableFloatStateOf(0f) }
-    val offset = with(density) { minOf(travel * 0.5f, SWIPE_MAX.toPx()) }
+    val maxOffset = with(density) { SWIPE_MAX.toPx() }
     val commit = with(density) { SWIPE_COMMIT.toPx() }
+    fun swipeOffset() = (travel * 0.5f).coerceIn(-maxOffset, if (edit != null) maxOffset else 0f)
     Box(
-        modifier = modifier.pointerInput(Unit) {
+        modifier = modifier.pointerInput(maxOffset, commit, haptics) {
             detectHorizontalDragGestures(
                 onDragEnd = {
-                    if (minOf(travel * 0.5f, SWIPE_MAX.toPx()) >= commit) {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onSwipeReply()
+                    val action = when (swipeOffset()) {
+                        in commit..maxOffset -> edit
+                        in -maxOffset..-commit -> reply
+                        else -> null
                     }
                     travel = 0f
+                    if (action != null) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        action()
+                    }
                 },
                 onDragCancel = { travel = 0f },
                 onHorizontalDrag = { change, amount ->
-                    travel = (travel - amount).coerceAtLeast(0f)
+                    travel += amount
                     change.consume()
                 },
             )
         },
     ) {
-        content(Modifier.offset { IntOffset(-offset.roundToInt(), 0) })
-        if (offset > with(density) { SWIPE_INDICATOR.toPx() }) {
+        content(Modifier.absoluteOffset { IntOffset(swipeOffset().roundToInt(), 0) })
+        val offset = swipeOffset()
+        val distance = kotlin.math.abs(offset)
+        if (distance > with(density) { SWIPE_INDICATOR.toPx() }) {
+            val editing = offset > 0f
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.Reply,
+                imageVector = if (editing) Icons.Filled.Edit else Icons.AutoMirrored.Filled.Reply,
                 contentDescription = null,
                 tint = CTColor.accent,
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = CTSpace.s)
+                    .align(if (editing) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
+                    .absolutePadding(left = if (editing) CTSpace.s else 0.dp, right = if (editing) 0.dp else CTSpace.s)
                     .size(CTIcon.row)
-                    .alpha((offset / commit).coerceIn(0f, 1f)),
+                    .alpha((distance / commit).coerceIn(0f, 1f)),
             )
         }
     }

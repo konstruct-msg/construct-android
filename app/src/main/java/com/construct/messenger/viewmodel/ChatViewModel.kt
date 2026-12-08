@@ -8,6 +8,7 @@ import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.model.Message
 import com.construct.messenger.data.model.MessageMedia
 import com.construct.messenger.data.repository.MediaUnavailable
+import com.construct.messenger.media.CapturedChatMedia
 import com.construct.messenger.media.VideoNotePlayback
 import com.construct.messenger.media.VoicePlayer
 import com.construct.messenger.media.VoiceRecorder
@@ -21,7 +22,6 @@ import com.construct.messenger.data.repository.ReactionQuickSetRepository
 import com.construct.messenger.domain.usecase.SendOutcome
 import com.construct.messenger.security.SecurityNotices
 import com.construct.messenger.util.DisplayNameGenerator
-import com.construct.messenger.util.ReactionRules
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +33,8 @@ import kotlinx.coroutines.flow.stateIn
 import com.construct.messenger.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import uniffi.construct_core.ReactionIncoming
+import uniffi.construct_core.reactionLocalToggle
 
 data class ChatUiState(
     val contactId: String,
@@ -125,6 +127,7 @@ class ChatViewModel @Inject constructor(
     private val replying = MutableStateFlow<ReplyRef?>(null)
     private val editing = MutableStateFlow<EditTarget?>(null)
     private val attachments = MutableStateFlow<List<Uri>>(emptyList())
+    private val capturedAttachments = mutableMapOf<Uri, CapturedChatMedia>()
     private val files = MutableStateFlow<List<PickedFile>>(emptyList())
     private val _incomingShareId = MutableStateFlow<String?>(null)
     val incomingShareId = _incomingShareId.asStateFlow()
@@ -132,9 +135,9 @@ class ChatViewModel @Inject constructor(
     val incomingConflict = _incomingConflict.asStateFlow()
     private val _submittingShare = MutableStateFlow(false)
     val submittingShare = _submittingShare.asStateFlow()
-    private var recordingVideo = false
+    private var cameraActive = false
 
-    fun setVideoRecording(active: Boolean) { recordingVideo = active }
+    fun setCameraActive(active: Boolean) { cameraActive = active }
 
     fun acceptIncomingShare() {
         val share = incomingShares.state.value.draft ?: return
@@ -143,6 +146,7 @@ class ChatViewModel @Inject constructor(
         replying.value = null
         editing.value = null
         draft.value = share.text
+        discardDraftCaptures()
         attachments.value = share.items.filter { it.isVisual }.map { incomingShares.uri(share.id, it.id) }
         files.value = share.items.filterNot { it.isVisual }.map { PickedFile(incomingShares.uri(share.id, it.id), it.name, it.size) }
         _incomingShareId.value = share.id
@@ -236,6 +240,7 @@ class ChatViewModel @Inject constructor(
         // A track playing outlives its chat; the now-playing banner controls it (iOS `ed0b6266`).
         videoNotes.collapse()
         if (recorder.state.value !is VoiceRecorder.State.Idle) recorder.cancel()
+        discardDraftCaptures()
     }
 
     /** The user checked the event (or chose to carry on): the banner goes. */
@@ -391,7 +396,7 @@ class ChatViewModel @Inject constructor(
                     }
                 } else if (_incomingShareId.value != share!!.id) {
                     val occupied = draft.value.isNotEmpty() || attachments.value.isNotEmpty() || files.value.isNotEmpty() ||
-                        replying.value != null || editing.value != null || recordingVideo || recorder.state.value !is VoiceRecorder.State.Idle
+                        replying.value != null || editing.value != null || cameraActive || recorder.state.value !is VoiceRecorder.State.Idle
                     if (occupied) _incomingConflict.value = share.id else acceptIncomingShare()
                 }
             }
@@ -418,7 +423,7 @@ class ChatViewModel @Inject constructor(
      */
     fun react(message: Message, emoji: String) {
         // What the menu row learns from. Taking a reaction off is not a use of it.
-        if (ReactionRules.localToggle(message.myReaction, emoji) is ReactionRules.Incoming.Add) {
+        if (reactionLocalToggle(message.myReaction, emoji) is ReactionIncoming.Add) {
             quickReactions.record(emoji)
         }
         viewModelScope.launch {
@@ -449,8 +454,25 @@ class ChatViewModel @Inject constructor(
         attachments.value = (attachments.value + uris).distinct().take(com.construct.messenger.data.model.ComposerCapacity.ATTACHMENTS)
     }
 
+    /** A capture joins the draft, not the send queue. Take ownership even when the draft rejects it. */
+    fun attachCapture(capture: CapturedChatMedia): Boolean {
+        attach(listOf(capture.uri))
+        if (capture.uri !in attachments.value) {
+            capture.discard()
+            return false
+        }
+        capturedAttachments[capture.uri] = capture
+        return true
+    }
+
+    private fun discardDraftCaptures() {
+        capturedAttachments.values.forEach(CapturedChatMedia::discard)
+        capturedAttachments.clear()
+    }
+
     fun removeAttachment(uri: Uri) {
         attachments.value = attachments.value - uri
+        capturedAttachments.remove(uri)?.discard()
         files.value = files.value.filterNot { it.uri == uri }
         _incomingShareId.value?.let { id -> viewModelScope.launch { incomingShares.remove(id, uri) } }
     }
@@ -697,7 +719,11 @@ class ChatViewModel @Inject constructor(
             files.value = emptyList()
             if (photos.isNotEmpty()) {
                 val quality = videoQualities.state.value
+                // Give files to this job before removing the draft. Cleanup even if the scope was
+                // canceled before the job started; the sender owns its sealed retry blobs.
+                val captures = photos.mapNotNull(capturedAttachments::remove)
                 viewModelScope.launch { report(messagesRepository.sendPhotos(contactId, photos, text, reply, quality)) }
+                    .invokeOnCompletion { captures.forEach(CapturedChatMedia::discard) }
             }
             if (picked.isNotEmpty()) {
                 val first = photos.isEmpty()

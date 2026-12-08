@@ -6,10 +6,12 @@ import com.construct.messenger.recovery.RecoveryRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import uniffi.construct_core.OwnAddressVerdict
+import uniffi.construct_core.accountAddressOwnVerdict
 
 /**
  * Our address as it may leave the device, judged by `GetRecoveryStatus`' fingerprint
- * ([AccountAddress.verdict]).
+ * (the core's `account_address_own_verdict`).
  *
  * A device can hold the address of an account it used to be. Handed to a contact in a card, that
  * key is pinned there (the first card wins), and every later message to us is addressed to the old
@@ -31,7 +33,7 @@ class OwnAccountAddress @Inject constructor(
      * For a contact card: only a confirmed address. An unreachable server or one with no key sends
      * none, and the contact keeps writing to our account id, which is never wrong.
      */
-    suspend fun forCard(): ByteArray? = judge().takeIf { it.second == AccountAddress.OwnVerdict.CONFIRMED }?.first
+    suspend fun forCard(): ByteArray? = judge().takeIf { it.second == OwnAddressVerdict.CONFIRMED }?.first
 
     /**
      * Before an invite: a foreign address is deleted, so [InviteGenerator] refuses. An unconfirmed
@@ -42,25 +44,25 @@ class OwnAccountAddress @Inject constructor(
         judge()
     }
 
-    private suspend fun judge(): Pair<ByteArray?, AccountAddress.OwnVerdict> {
-        val stored = keystoreManager.getOwnAccountAddress() ?: return null to AccountAddress.OwnVerdict.ABSENT
-        confirmed?.let { if (it.contentEquals(stored)) return stored to AccountAddress.OwnVerdict.CONFIRMED }
+    private suspend fun judge(): Pair<ByteArray?, OwnAddressVerdict> {
+        val stored = keystoreManager.getOwnAccountAddress() ?: return null to OwnAddressVerdict.ABSENT
+        confirmed?.let { if (it.contentEquals(stored)) return stored to OwnAddressVerdict.CONFIRMED }
         val fingerprint = try {
             recovery.status().fingerprint
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.i(TAG, "own address not confirmed (${e.javaClass.simpleName}) — left out")
-            return stored to AccountAddress.OwnVerdict.UNCONFIRMED
+            return stored to OwnAddressVerdict.UNCONFIRMED
         }
-        val verdict = AccountAddress.verdict(stored, fingerprint)
+        val verdict = accountAddressOwnVerdict(stored, fingerprint)
         when (verdict) {
-            AccountAddress.OwnVerdict.CONFIRMED -> confirmed = stored
-            AccountAddress.OwnVerdict.FOREIGN -> {
+            OwnAddressVerdict.CONFIRMED -> confirmed = stored
+            OwnAddressVerdict.FOREIGN -> {
                 Log.e(TAG, "ADDRESS: the stored own address is not this account's — deleted")
                 keystoreManager.deleteOwnAccountAddress()
             }
-            AccountAddress.OwnVerdict.ABSENT, AccountAddress.OwnVerdict.UNCONFIRMED -> Unit
+            OwnAddressVerdict.ABSENT, OwnAddressVerdict.UNCONFIRMED -> Unit
         }
         return stored to verdict
     }

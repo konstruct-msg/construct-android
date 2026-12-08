@@ -348,6 +348,7 @@ private fun MutedLoop(data: ByteArray, key: String, onFirstFrame: () -> Unit, mo
             addListener(object : Player.Listener {
                 override fun onRenderedFirstFrame() = onFirstFrame()
             })
+            com.construct.messenger.media.VideoPlaybackLog.attach(this, "note loop", key)
             prepare()
             playWhenReady = true
         }

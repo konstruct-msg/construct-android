@@ -135,7 +135,8 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/log_export_paths" />
         </provider>
-        <!-- A received file, handed to the app the user opens it with (MediaRepository.openable). Only cache/open. -->
+        <!-- Received files may be handed to the app the user opens them with. Chat captures use
+             the same provider for MIME/seekable reads, but never receive external URI grants. -->
         <provider
             android:name=".media.MediaFileProvider"
             android:authorities="${applicationId}.media"

@@ -13,17 +13,23 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import shared.proto.services.v1.AuthServiceOuterClass.AuthTokensResponse
 import shared.proto.services.v1.AuthServiceOuterClass.AuthenticateDeviceRequest
+import uniffi.construct_core.AccessRenewal
+import uniffi.construct_core.AccessRenewalAsk
 import uniffi.construct_core.DeviceRefusalKind
+import uniffi.construct_core.deviceSignInMessage
 
 /**
- * A running device whose refresh token the server no longer takes signs in again with its device
- * key. Until 2026-10-19 nothing did: [AuthSessionManager.ensureFresh] logged `TokenRevoked` and
+ * A running device signs in again with its device key: every renewal of the access token since
+ * 2026-12-02 (there are no refresh tokens), and before that a refresh token the server refused.
+ * Until 2026-10-19 nothing did: [AuthSessionManager.ensureFresh] logged `TokenRevoked` and
  * went on, every send was refused with an expired token, and a restart changed nothing — a stored
  * token counts as a session (tester log `construct-logs-1792403647`: ten days, TODO 171).
  *
  * Signs with the core already loaded: `LoginUseCase` would build a new bootstrap core beside the
  * running orchestrator. The stored tokens stay until a new pair arrives, so a refusal a VEIL relay
- * forged costs one sign-in, not the session. One attempt at a time, at most one a minute.
+ * forged costs one sign-in, not the session. Whether a refusal starts a sign-in — one at a time, at
+ * most one a minute on the same channels — is the core's `access_renewal` rule ([AccessRenewal]),
+ * the same on iOS and construct-client.
  *
  * **Canon:** iOS `DeviceAuthCoordinator`.
  */
@@ -39,18 +45,33 @@ class DeviceReauth internal constructor(
     constructor(cryptoManager: CryptoManager, grpcClient: GrpcClient, keystoreManager: KeystoreManager, removal: DeviceRemoval) :
         this(cryptoManager, grpcClient, keystoreManager, removal, System::currentTimeMillis)
 
+    /** The sign-in itself, one at a time: a caller that finds one running waits here for it. */
     private val lock = Mutex()
-    private var lastAttemptMs: Long? = null
+    private val renewal = AccessRenewal()
 
     /**
-     * Signs in again unless [refusedToken] — the access token in store when the refresh was
-     * refused — has been replaced meanwhile. True when the store now holds a token from a sign-in.
+     * Signs in again unless [refusedToken] — the access token the refused call carried — has been
+     * replaced meanwhile. True when the store now holds a token from a sign-in.
      */
     suspend fun recover(refusedToken: String?): Boolean = lock.withLock {
-        if (keystoreManager.getAccessToken() != refusedToken) return true
-        val now = nowMs()
-        lastAttemptMs?.let { if (now - it < MIN_INTERVAL_MS) return false }
-        lastAttemptMs = now
+        val heldIsTheRefused = keystoreManager.getAccessToken() == refusedToken
+        // New channels (VEIL up at start-up) may try at once: the first sign-in goes before the
+        // tunnel is up (TODO 173). The route generation is how the rule tells them apart.
+        when (renewal.ask(heldIsTheRefused, nowMs(), grpcClient.generation.toULong())) {
+            AccessRenewalAsk.ALREADY_REPLACED -> return true
+            AccessRenewalAsk.HOLD -> return false
+            // The lock is the join: a sign-in has landed before the next caller gets here.
+            AccessRenewalAsk.JOIN -> return false
+            AccessRenewalAsk.START -> Unit
+        }
+        try {
+            signIn()
+        } finally {
+            renewal.landed()
+        }
+    }
+
+    private suspend fun signIn(): Boolean {
         val deviceId = keystoreManager.getDeviceId() ?: return false
 
         val tokens = try {
@@ -71,13 +92,12 @@ class DeviceReauth internal constructor(
             return false
         }
         keystoreManager.saveTokens(tokens, deviceId)
-        Log.i(TAG, "device re-auth: new tokens after a refused refresh")
-        true
+        Log.i(TAG, "device re-auth: new tokens from a sign-in with the device key")
+        return true
     }
 
     private companion object {
         const val TAG = "DeviceReauth"
-        const val MIN_INTERVAL_MS = 60_000L
     }
 }
 
@@ -93,7 +113,7 @@ internal suspend fun authenticateDevice(
     deviceId: String,
 ): AuthTokensResponse {
     val timestamp = System.currentTimeMillis() / 1000
-    val signature = cryptoManager.signWithDeviceKey("$deviceId$timestamp")
+    val signature = cryptoManager.signWithDeviceKey(deviceSignInMessage(deviceId, timestamp))
 
     val request = AuthenticateDeviceRequest.newBuilder()
         .setDeviceId(deviceId)

@@ -5,9 +5,12 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -20,6 +23,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -44,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -72,6 +80,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.construct.messenger.R
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.invite.InviteQr
+import com.construct.messenger.invite.QrImage
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
@@ -86,6 +95,9 @@ import com.google.zxing.ResultMetadataType
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -95,6 +107,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * and scanning goes on (iOS closes the sheet instead — keeping the camera up spares a second
  * tap for the right code). CameraX + ZXing, no Google Play Services.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QrScannerScreen(
     onNavigateBack: () -> Unit,
@@ -117,6 +130,25 @@ fun QrScannerScreen(
     var notAnInvite by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     var emptyClipboard by remember { mutableStateOf(false) }
+    // A picture the person picked (vault todo 376): its codes go through the camera's own
+    // recogniser, and a recognised one through the same deliver. The system photo picker needs no
+    // storage permission.
+    var noCodeInImage by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val codes = withContext(Dispatchers.Default) { context.qrCodesIn(uri) }
+            val code = QrImage.pick(codes) { inviteOrVeilLink(it.text, it.byteSegments) != null }
+            val link = code?.let { inviteOrVeilLink(it.text, it.byteSegments) }
+            noCodeInImage = code == null
+            notAnInvite = code != null && link == null
+            if (link != null) {
+                viewModel.deliver(link)?.let { context.toast(it) }
+                onScanned()
+            }
+        }
+    }
     Box(modifier = Modifier.fillMaxSize().background(CTColor.mediaGround)) {
         if (granted) {
             ScannerViewport(
@@ -173,25 +205,30 @@ fun QrScannerScreen(
                 color = if (notAnInvite) CTColor.danger else CTColor.onMediaDim,
                 textAlign = TextAlign.Center,
             )
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(CTColor.mediaControl)
-                    .clickable {
-                        val text = clipboard.getText()?.text?.trim().orEmpty()
-                        if (text.isEmpty()) {
-                            emptyClipboard = true
-                        } else {
-                            viewModel.deliver(text)?.let { context.toast(it) }
-                            onScanned()
-                        }
-                    }
-                    .padding(horizontal = CTSpace.l, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(CTSpace.s, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(CTSpace.s),
             ) {
-                Icon(Icons.Default.ContentPaste, contentDescription = null, tint = CTColor.onMedia, modifier = Modifier.size(CTIcon.row))
-                Spacer(Modifier.width(CTSpace.s))
-                Text(stringResource(R.string.paste_invite_link), style = CTFont.ui(15), color = CTColor.onMedia)
+                ScannerChip(Icons.Default.ContentPaste, stringResource(R.string.paste_invite_link)) {
+                    val text = clipboard.getText()?.text?.trim().orEmpty()
+                    if (text.isEmpty()) {
+                        emptyClipboard = true
+                    } else {
+                        viewModel.deliver(text)?.let { context.toast(it) }
+                        onScanned()
+                    }
+                }
+                ScannerChip(Icons.Default.Image, stringResource(R.string.qr_from_photo)) {
+                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+            }
+            if (noCodeInImage) {
+                Text(
+                    text = stringResource(R.string.qr_no_code_in_image),
+                    style = CTFont.body,
+                    color = CTColor.danger,
+                    textAlign = TextAlign.Center,
+                )
             }
             if (emptyClipboard) {
                 Text(
@@ -204,6 +241,43 @@ fun QrScannerScreen(
         }
     }
 }
+
+/** The scanner's secondary actions over the camera: paste, from photo (iOS `scannerCapsule`). */
+@Composable
+private fun ScannerChip(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(CTColor.mediaControl)
+            .clickable(onClick = onClick)
+            .padding(horizontal = CTSpace.l, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = CTColor.onMedia, modifier = Modifier.size(CTIcon.row))
+        Spacer(Modifier.width(CTSpace.s))
+        Text(label, style = CTFont.ui(15), color = CTColor.onMedia, maxLines = 1)
+    }
+}
+
+/**
+ * The QR codes in a picked image, decoded at most [QrImage.MAX_SIDE] on its longer side. Empty for
+ * an image that cannot be read — a revoked grant, an unknown format, too little memory.
+ */
+private fun Context.qrCodesIn(uri: Uri): List<QrImage.Code> = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching emptyList()
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > QrImage.MAX_SIDE) sample *= 2
+    val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+    val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        ?: return@runCatching emptyList()
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    val (width, height) = bitmap.width to bitmap.height
+    bitmap.recycle()
+    QrImage.codes(pixels, width, height)
+}.getOrDefault(emptyList())
 
 /** What the invite scanner accepts: a VEIL config link, or an invite in any of its encodings. */
 private fun inviteOrVeilLink(text: String, byteSegments: List<ByteArray>?): String? =

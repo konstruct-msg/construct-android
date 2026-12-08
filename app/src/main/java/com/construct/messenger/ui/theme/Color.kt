@@ -35,6 +35,15 @@ object CTColor {
     private val roles: ColorScheme get() = if (isDark) DarkColorScheme else LightColorScheme
 
     val bg: Color get() = roles.background
+    /** Settings use pure black in dark mode, without recolouring other tabs. */
+    val settingsGround: Color get() = if (isDark) Color.Black else bg
+    /**
+     * Hairlines in settings: the dividers between the rows of a card, the rule under a bar.
+     * [noise] (0x1E1E1E) reads 1.26:1 on black and vanishes there; [settingsLineDark] reads 2.16,
+     * the prototype's line 1.96 (0x434551 on 0x141218). Light keeps [noiseLight]. Decorative —
+     * a control's boundary owes 3:1 and uses `outline` instead. `CTColorContrastTest` measures it.
+     */
+    val settingsLine: Color get() = if (isDark) settingsLineDark else noiseLight
     val bgMsg: Color get() = roles.surfaceContainerHighest
     val accent: Color get() = roles.primary
     val accentDim: Color get() = roles.primaryContainer
@@ -100,6 +109,7 @@ object CTColor {
     // Structure (separators, ASCII noise)
     val noiseDark = Color(0xFF1E1E1E)       // dark 0x1E1E1E / light 0xC8C8C8
     val noiseLight = Color(0xFFC8C8C8)
+    val settingsLineDark = Color(0xFF444444) // see [settingsLine]
 
 
     // Danger — one value in both themes; the [danger] token reads it through the `error` role.

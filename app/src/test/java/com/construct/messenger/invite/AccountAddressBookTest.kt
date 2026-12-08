@@ -1,5 +1,6 @@
 package com.construct.messenger.invite
 
+import uniffi.construct_core.AddressSource
 import com.construct.messenger.data.local.ChatPresence
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.FakeContactStore
@@ -34,7 +35,7 @@ class AccountAddressBookTest {
     /** Mutation: drop the raise in `pin` — Android logged conflicts only until 2026-09-28. */
     @Test
     fun `a card naming another address keeps the pin and raises the notice`() = runTest {
-        book.pin(peer, other, AccountAddressSource.CARD)
+        book.pin(peer, other, AddressSource.CARD)
 
         assertArrayEquals(pinned, users.rows.getValue(peer).accountAddress)
         assertEquals(SecurityNotice.ADDRESS_CHANGED, notice())
@@ -43,7 +44,7 @@ class AccountAddressBookTest {
     /** The invite replaces the pin, and the raise must land after that write, not under it. */
     @Test
     fun `an invite naming another address replaces the pin and still raises the notice`() = runTest {
-        book.pin(peer, other, AccountAddressSource.INVITE)
+        book.pin(peer, other, AddressSource.INVITE)
 
         assertArrayEquals(other, users.rows.getValue(peer).accountAddress)
         assertEquals(SecurityNotice.ADDRESS_CHANGED, notice())
@@ -51,7 +52,7 @@ class AccountAddressBookTest {
 
     @Test
     fun `the same address raises nothing`() = runTest {
-        book.pin(peer, pinned, AccountAddressSource.CARD)
+        book.pin(peer, pinned, AddressSource.CARD)
 
         assertEquals(SecurityNotice.NONE, notice())
     }
@@ -59,7 +60,7 @@ class AccountAddressBookTest {
     @Test
     fun `acknowledging clears the notice`() = runTest {
         val notices = SecurityNotices(users, presence)
-        AccountAddressBook(users, mock(), notices).pin(peer, other, AccountAddressSource.CARD)
+        AccountAddressBook(users, mock(), notices).pin(peer, other, AddressSource.CARD)
 
         notices.acknowledge(peer)
 

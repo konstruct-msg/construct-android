@@ -31,7 +31,7 @@ object IncomingPlaintext {
     /** Delete-for-everyone. Delete-for-self is not applied: it never leaves the sender's phone. */
     data class Delete(val targetMessageId: String)
 
-    /** `MessageContent.reaction` as sent — validated by `ReactionRules` where it is applied. */
+    /** `MessageContent.reaction` as sent — validated by the core's rule where it is applied (`applyIncoming`). */
     data class Reaction(val targetMessageId: String, val actionRawValue: Int, val emoji: String, val timestampMs: Long)
 
     data class Decoded(
@@ -46,11 +46,6 @@ object IncomingPlaintext {
         val delete: Delete? = null,
         /** Metadata on another message, never a bubble. */
         val reaction: Reaction? = null,
-        /**
-         * A contact's profile in the untyped v1 layout — applied to their row, never a bubble.
-         * Read for one release after type 29 (`ProfileShare`); nothing sends it any more.
-         */
-        val legacyProfile: LegacyProfileShare? = null,
         /** Photos, videos, files or a voice note; [text] is then the caption, possibly empty. */
         val media: MediaWire.Stored? = null,
     )
@@ -67,15 +62,13 @@ object IncomingPlaintext {
                 return hidden(type, e2e)
             }
             val payload = frame.body() ?: return hidden(type, e2e)
-            // iOS `decodeAssembled`: MessageContent, then a binary profile, then text. A profile
-            // read as text was hidden only while its timestamp bytes happened not to be UTF-8.
+            // iOS `decodeAssembled`: MessageContent, then text. (The untyped profile layout that
+            // came between them is not read since 2026-12-04: profiles are content type 29.)
             return decodePayload(payload, type, e2e)
-                ?: LegacyProfileShare.decode(payload)?.let { hidden(type, e2e).copy(legacyProfile = it) }
                 ?: framedText(payload, type, e2e)
                 ?: hidden(type, e2e)
         }
         decodePayload(plaintext, knstContentType = 0, e2eMessageId = null)?.let { return it }
-        LegacyProfileShare.decode(plaintext)?.let { return hidden(0, null).copy(legacyProfile = it) }
         val utf8 = plaintext.toString(Charsets.UTF_8)
         return Decoded(utf8, knstContentType = 0, isUserVisible = utf8.isNotEmpty())
     }

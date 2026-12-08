@@ -14,7 +14,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -41,10 +40,7 @@ import com.construct.messenger.R
 import com.construct.messenger.data.repository.StorageSettings
 import com.construct.messenger.media.MediaAutoDownload
 import com.construct.messenger.ui.components.CTConfirmDialog
-import com.construct.messenger.ui.components.CTNavBar
-import com.construct.messenger.ui.components.CTSectionGroup
 import com.construct.messenger.ui.components.CTSettingsRow
-import com.construct.messenger.ui.components.CTSettingsSectionHeader
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTLayout
@@ -102,11 +98,11 @@ private fun DataStorageScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(title = stringResource(R.string.data_and_storage), showBack = true, onBack = onNavigateBack)
+        SettingsBar(title = stringResource(R.string.data_and_storage), onBack = onNavigateBack)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -114,8 +110,8 @@ private fun DataStorageScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = CTLayout.edgePad),
         ) {
-            CTSettingsSectionHeader(title = stringResource(R.string.storage_media_cache))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.storage_media_cache))
+            SettingsRows {
                 CTSettingsRow(
                     label = stringResource(R.string.storage_media_cache),
                     value = state.cachedBytes?.let(::size).orEmpty(),
@@ -137,7 +133,7 @@ private fun DataStorageScreen(
                         )
                     }
                 }
-                HorizontalDivider()
+                SettingsDivider()
                 CTSettingsRow(
                     label = stringResource(R.string.storage_clear_media_cache),
                     icon = Icons.Outlined.Delete,
@@ -147,16 +143,16 @@ private fun DataStorageScreen(
             }
             Footer(stringResource(R.string.storage_media_cache_footer))
 
-            CTSettingsSectionHeader(title = stringResource(R.string.storage_limit))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.storage_limit))
+            SettingsRows {
                 LimitSlider(limit = limit, onLimit = onLimit)
             }
             Footer(stringResource(if (limit == 0L) R.string.storage_no_limit_footer else R.string.storage_limit_footer))
 
-            CTSettingsSectionHeader(title = stringResource(R.string.media_autodownload))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.media_autodownload))
+            SettingsRows {
                 MediaAutoDownload.entries.forEachIndexed { i, setting ->
-                    if (i > 0) HorizontalDivider()
+                    if (i > 0) SettingsDivider()
                     ChoiceRow(
                         label = stringResource(
                             when (setting) {
@@ -172,10 +168,10 @@ private fun DataStorageScreen(
             }
             Footer(stringResource(R.string.media_autodownload_footer))
 
-            CTSettingsSectionHeader(title = stringResource(R.string.storage_auto_clear))
-            CTSectionGroup {
+            SettingsHeading(title = stringResource(R.string.storage_auto_clear))
+            SettingsRows {
                 KEEP_DAYS.forEachIndexed { i, days ->
-                    if (i > 0) HorizontalDivider()
+                    if (i > 0) SettingsDivider()
                     ChoiceRow(
                         label = stringResource(
                             when (days) {
@@ -193,8 +189,8 @@ private fun DataStorageScreen(
             Footer(stringResource(R.string.storage_auto_clear_footer))
 
             if (state.notesBytes > 0) {
-                CTSettingsSectionHeader(title = stringResource(R.string.notes_title))
-                CTSectionGroup {
+                SettingsHeading(title = stringResource(R.string.notes_title))
+                SettingsRows {
                     CTSettingsRow(label = stringResource(R.string.storage_notes), value = size(state.notesBytes))
                 }
                 Footer(stringResource(R.string.storage_notes_footer))

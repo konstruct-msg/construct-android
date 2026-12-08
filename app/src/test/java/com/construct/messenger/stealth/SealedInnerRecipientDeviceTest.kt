@@ -31,12 +31,13 @@ class SealedInnerRecipientDeviceTest {
         grpcClient = mock(),
         cryptoManager = crypto,
         serverKeys = mock(),
-        policy = mock(),
         wallet = mock(),
         blindTokens = mock(),
+        units = SpendUnits(),
         addressBook = mock(),
         intake = mock(),
         peerDevices = mock(),
+        authSession = mock(),
     )
 
     /** Mutation: drop `setRecipientDevice`, or derive it from another key — this reddens. */

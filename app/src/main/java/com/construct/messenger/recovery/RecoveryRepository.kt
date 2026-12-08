@@ -13,6 +13,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import shared.proto.services.v1.AuthServiceOuterClass.GetRecoveryStatusRequest
 import shared.proto.services.v1.AuthServiceOuterClass.SetRecoveryKeyRequest
+import uniffi.construct_core.OwnAddressVerdict
+import uniffi.construct_core.accountAddressOwnVerdict
 
 /**
  * What the server says about this account's recovery key. [isHybrid]: the key is Ed25519 +
@@ -51,7 +53,7 @@ enum class SetUpOutcome {
 internal fun afterFailedSetUp(status: RecoveryStatus?, publicKey: ByteArray): SetUpOutcome {
     val fingerprint = status?.fingerprint
     if (status == null || !status.isSetup || fingerprint == null) return SetUpOutcome.FAILED
-    return if (AccountAddress.matchesServerFingerprint(publicKey, fingerprint)) SetUpOutcome.DONE else SetUpOutcome.OTHER_PHRASE_SET
+    return if ((accountAddressOwnVerdict(publicKey, fingerprint) == OwnAddressVerdict.CONFIRMED)) SetUpOutcome.DONE else SetUpOutcome.OTHER_PHRASE_SET
 }
 
 /**
@@ -153,7 +155,7 @@ class RecoveryRepository @Inject constructor(
         val status = known ?: runCatching { status() }.getOrNull() ?: return
         val fingerprint = status.fingerprint
         if (!status.isSetup || status.isHybrid || fingerprint == null) return
-        if (!AccountAddress.matchesServerFingerprint(publicKeyOf(phrase), fingerprint)) return
+        if (!(accountAddressOwnVerdict(publicKeyOf(phrase), fingerprint) == OwnAddressVerdict.CONFIRMED)) return
         val (outcome, _) = send(phrase, userId)
         Log.i(TAG, "recovery key upgrade to hybrid: $outcome")
     }
@@ -172,7 +174,7 @@ class RecoveryRepository @Inject constructor(
         val fingerprint = status.fingerprint
         if (!status.isSetup || fingerprint == null) return ConfirmFailure.NOT_SET_UP
         val publicKey = publicKeyOf(normalized)
-        if (!AccountAddress.matchesServerFingerprint(publicKey, fingerprint)) {
+        if (!(accountAddressOwnVerdict(publicKey, fingerprint) == OwnAddressVerdict.CONFIRMED)) {
             return ConfirmFailure.OTHER_ACCOUNT
         }
         keystoreManager.saveOwnAccountAddress(publicKey)

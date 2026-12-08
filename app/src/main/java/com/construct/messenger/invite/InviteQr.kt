@@ -5,6 +5,10 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import uniffi.construct_core.Invite
+import uniffi.construct_core.inviteDecode
+import uniffi.construct_core.inviteParse
+import uniffi.construct_core.inviteText
 
 /**
  * What goes into an invite QR and how a scan is read back.
@@ -32,8 +36,8 @@ object InviteQr {
 
     /**
      * Turns one decoded QR into the `konstruct://add?invite=…` link the deep-link path redeems,
-     * or `null` if it is not an invite. Only the shape is checked here; signature, expiry and
-     * reuse are the verifier's.
+     * or `null` if it is not an invite. Only the format is checked here (the core's
+     * `inviteDecode`/`inviteParse`); signature, expiry and reuse are the verifier's.
      *
      * @param text the decoded string (read as ISO-8859-1, so byte-mode data survives it).
      * @param byteSegments raw byte-mode segments, when the decoder kept them.
@@ -41,8 +45,8 @@ object InviteQr {
     fun linkFromScan(text: String?, byteSegments: List<ByteArray>? = null): String? {
         byteSegments
             ?.fold(ByteArray(0)) { acc, seg -> acc + seg }
-            ?.takeIf { it.isCompactBinary() }
-            ?.let { return linkFor(base64UrlEncode(it)) }
+            ?.let(::decoded)
+            ?.let { return linkFor(it) }
 
         var value = text?.trim().orEmpty()
         if (value.isEmpty()) return null
@@ -51,18 +55,14 @@ object InviteQr {
             .replaceFirst("http://https://", "https://")
 
         // Byte-mode CIv1 whose bytes reached us as an ISO-8859-1 string.
-        val latin1 = value.toByteArray(Charsets.ISO_8859_1)
-        if (latin1.isCompactBinary()) return linkFor(base64UrlEncode(latin1))
+        decoded(value.toByteArray(Charsets.ISO_8859_1))?.let { return linkFor(it) }
 
-        if (runCatching { InviteObject.fromRaw(value) }.isFailure) return null
-        val param = InviteObject.extractInviteParam(value)
-        return linkFor(param ?: value)
+        // A link or the code alone, read by the core (`inviteParse`).
+        val invite = runCatching { inviteParse(value) }.getOrNull() ?: return null
+        return linkFor(invite)
     }
 
-    private fun linkFor(payload: String) = "${InviteConfig.DEEP_LINK_SCHEME}?invite=$payload"
+    private fun decoded(bytes: ByteArray): Invite? = runCatching { inviteDecode(bytes) }.getOrNull()
 
-    private fun ByteArray.isCompactBinary(): Boolean =
-        size > InviteObject.BINARY_MAGIC.size &&
-            copyOfRange(0, InviteObject.BINARY_MAGIC.size).contentEquals(InviteObject.BINARY_MAGIC) &&
-            runCatching { InviteObject.decodeBinary(this) }.isSuccess
+    private fun linkFor(invite: Invite) = "${InviteConfig.DEEP_LINK_SCHEME}?invite=${inviteText(invite)}"
 }
