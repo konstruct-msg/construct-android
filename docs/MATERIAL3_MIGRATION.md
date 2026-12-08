@@ -75,7 +75,7 @@
    Без роли остаются своими токенами: пузыри (`outMsgBg`, `outMsgText`), статусы
    (`online`, `delivered`, `answer`), всё поверх медиа, QR, `scrim` приложения.
 2. **`Typography`**: роли, которые экраны уже читают, не тронуты (`Text` без стиля — это
-   `bodyLarge`); display и headline — размеры Material в JetBrains Mono. Подгонка `labelLarge`
+   `bodyLarge`); display и headline — размеры Material в моноширинном шрифте интерфейса. Подгонка `labelLarge`
    (кнопки), `titleLarge` (верхняя панель) и остальных к ролям CT — часть замены каждого
    компонента на шаге 2, где её покажет дифф скриншотов.
 3. **`Shapes`** из `CornerRadius`: меню 6, чипы 8, карточки 12, крупные 16, диалоги и шторки 20.

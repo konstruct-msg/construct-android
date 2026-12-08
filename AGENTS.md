@@ -216,7 +216,7 @@ GrapheneOS client.
 
 ### Design System
 
-**Material 3, themed from the designer's Figma file. Controls are Material's; JetBrains Mono
+**Material 3, themed from the designer's Figma file. Controls are Material's; OpenMono
 chrome and dark by default are ours; message text is the reader's.** Read `docs/UI_RULES.md`
 before touching UI.
 

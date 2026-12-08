@@ -74,13 +74,13 @@ Construct Messenger — privacy-first E2EE-мессенджер с термин�
 
 **Ключевые концепции:**
 - **Тёмная тема** как основная (`#090909` фон), светлая — как альтернатива
-- Все строки — через `NSLocalizedString` (нет хардкода)
+- Все строки — через ресурсы (`stringResource`, `strings.xml`), не хардкодом
 - **Material Icons** (`ImageVector`) для интерактивных контролов (назад, закрыть, отправить,
   таб-бар) — прямой аналог iOS SF Symbols
 - **ASCII** — только декоративный хром: префикс `>`. Разделители — `HorizontalDivider`.
   Глифы состояния `[ok] [err] [✓] …` **не используются** — см. §3.3
-- **JetBrains Mono** — моноширинный шрифт для всего интерфейса
-- **Hexagon-аватары** (круглая форма с гексагональным акцентом цвета)
+- **OpenMono** — моноширинный шрифт интерфейса; шрифт сообщений выбирает читатель
+- **Аватары** круглые, с фото или идентиконом
 
 ---
 
@@ -106,7 +106,7 @@ Construct Messenger — privacy-first E2EE-мессенджер с термин�
 > **Android — Material 3 (решение 2026-10-08,** `construct-docs/decisions/android-is-material-3.md`**).**
 > Цвета — роли `ColorScheme`, шрифты — `Typography`, формы — `Shapes`, элементы управления —
 > компоненты Material. Источник вида — Figma-файл дизайнера; iOS больше не канон внешнего вида
-> (поведение, тексты и протокол по-прежнему общие). Наше: JetBrains Mono, тёмная тема по умолчанию,
+> (поведение, тексты и протокол по-прежнему общие). Наше: OpenMono, тёмная тема по умолчанию,
 > волосяные линии, идентиконы, префикс `>`. Как шёл переход — `docs/MATERIAL3_MIGRATION.md`.
 
 ### 3.1 Цвет — роли Material
@@ -139,8 +139,10 @@ Construct Messenger — privacy-first E2EE-мессенджер с термин�
 
 ### 3.2 Типографика
 
-JetBrains Mono вложен (`res/font/jetbrains_mono_*.ttf`, OFL 1.1) и задан в `Typography`
-(`ui/theme/Type.kt`) — компоненты Material набирают им сами:
+OpenMono 1.001 вложен (`app/src/main/res/font/open_mono_*.ttf`, четыре прямых начертания:
+Regular, Medium, SemiBold, Bold). Лицензия OFL 1.1 — `app/src/main/assets/licenses/OpenMono-OFL.txt`.
+Семейство задано в `ui/theme/Type.kt` и используется в `Typography` — компоненты Material
+набирают им сами:
 
 | Роль `Typography` | Где её берёт Material | Значение |
 |---|---|---|
@@ -154,7 +156,7 @@ JetBrains Mono вложен (`res/font/jetbrains_mono_*.ttf`, OFL 1.1) и зад
 Свой текст вне компонентов — роль `CTFont` (`title`, `headline`, `body`, `bodyEmphasis`,
 `secondary`, `caption`, `micro`, `badge`), кегль вне шкалы — `CTFont.ui(size, weight)`, технический
 текст — `CTFont.mono`. Текст сообщений — `CTFont.message(size)`: выбор читателя (системный /
-JetBrains Mono) × размер. Корень вкладки — наш заголовок: капс, `CTFont.headline`,
+OpenMono) × размер. Корень вкладки — наш заголовок: капс, `CTFont.headline`,
 `letterSpacing = 4.sp`.
 
 ### 3.3 Иконки и статус
@@ -667,8 +669,8 @@ PDF с фото в одном grid ради слова «альбом»: нал�
 
 **Дизайн-система:** новые экраны/диалоги/кнопки — Material 3 (`TopAppBar`, `SearchBar` либо
 существующий `FilterSearchBar`, `ChatRow`, `AlertDialog`, индикатор, `IconButton`), роли
-`MaterialTheme`, размеры из токенов, доступные подписи кнопок и удалений. Chrome — JetBrains
-Mono, текст/подпись — шрифт читателя. Это структура, не повод придумывать новые цвета/пиксели
+`MaterialTheme`, размеры из токенов, доступные подписи кнопок и удалений. Интерфейс — OpenMono,
+текст/подпись — шрифт читателя. Это структура, не повод придумывать новые цвета/пиксели
 в обход Figma или целиком перерисовывать существующий composer.
 
 **Интеграция и хранение:** `MainActivity` принимает SEND / SEND_MULTIPLE, `EXTRA_STREAM`
