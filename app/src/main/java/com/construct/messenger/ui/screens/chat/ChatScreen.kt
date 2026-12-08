@@ -47,6 +47,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -99,7 +102,7 @@ fun ChatScreen(
     callsViewModel: com.construct.messenger.viewmodel.CallsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val recording by viewModel.recording.collectAsStateWithLifecycle()
+    val recording = viewModel.recording.collectAsStateWithLifecycle()
     val incomingShareId by viewModel.incomingShareId.collectAsStateWithLifecycle()
     val incomingConflict by viewModel.incomingConflict.collectAsStateWithLifecycle()
     val submittingShare by viewModel.submittingShare.collectAsStateWithLifecycle()
@@ -345,6 +348,7 @@ fun ChatScreen(
     val actionPalette = rememberChatActionPaletteHost()
     Column(
         modifier = Modifier
+            .keepScreenOnForVoiceRecording(recording)
             .fillMaxSize()
             .background(CTColor.bg)
             // Edge-to-edge (MainActivity): without these the title sits under the status bar and
@@ -631,7 +635,7 @@ fun ChatScreen(
                 null
             },
             onVideoNote = if (uiState.editingOriginal == null && incomingShareId == null) ({ startVideoNote() }) else null,
-            voiceBar = when (val r = recording) {
+            voiceBar = when (val r = recording.value) {
                 is VoiceRecorder.State.Recording -> {
                     { VoiceComposerBar(true, r.durationMs, r.recent, viewModel::cancelRecording, viewModel::stopRecording) }
                 }
@@ -708,6 +712,13 @@ fun ChatScreen(
         )
     }
     ChatActionPaletteOverlay(actionPalette)
+}
+
+/** Only live capture keeps the visible window on; meter updates need not recompose the chat. */
+@Composable
+internal fun Modifier.keepScreenOnForVoiceRecording(recording: State<VoiceRecorder.State>): Modifier {
+    val capturing by remember(recording) { derivedStateOf { recording.value is VoiceRecorder.State.Recording } }
+    return if (capturing) keepScreenOn() else this
 }
 
 /**
