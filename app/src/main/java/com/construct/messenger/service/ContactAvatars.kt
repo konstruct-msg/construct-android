@@ -6,7 +6,6 @@ import com.construct.messenger.data.repository.MediaRepository
 import com.construct.messenger.data.repository.MediaUnavailable
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.media.AvatarPreparer
-import com.construct.messenger.util.ProfileShare
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -14,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import uniffi.construct_core.avatarRefRead
 
 /**
  * The avatar a contact's profile named, fetched onto their row. **Canon:** iOS
@@ -73,7 +73,7 @@ class MediaContactAvatars internal constructor(
             contacts.clearPendingAvatar(accountId, stored)
             return Outcome.DROPPED
         }
-        val ref = ProfileShare.AvatarRef.fromStored(stored)
+        val ref = avatarRefRead(stored)
         if (ref == null || !ref.mimeType.startsWith("image/")) {
             contacts.clearPendingAvatar(accountId, stored)
             return Outcome.DROPPED

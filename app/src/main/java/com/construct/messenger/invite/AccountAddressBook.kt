@@ -7,11 +7,15 @@ import com.construct.messenger.data.local.ContactStore
 import com.construct.messenger.security.SecurityNotices
 import javax.inject.Inject
 import javax.inject.Singleton
+import uniffi.construct_core.AddressPin
+import uniffi.construct_core.AddressSource
+import uniffi.construct_core.accountAddressPin
+import uniffi.construct_core.addressPinIsSecurityEvent
 
 /**
  * The address this device holds for an account: ours from [KeystoreManager], a contact's from
  * their row ([com.construct.messenger.data.local.ContactRecord.accountAddress]). `null` when
- * none is known, and the account id is used instead ([AccountAddress.recipientField]).
+ * none is known, and the account id is used instead (the core's `account_address_recipient`).
  */
 @Singleton
 class AccountAddressBook @Inject constructor(
@@ -25,20 +29,20 @@ class AccountAddressBook @Inject constructor(
     }
 
     /**
-     * Applies a contact's address by [AccountAddressPin.decide], onto a row that already exists: a
+     * Applies a contact's address by the core's pin rule (`account_address_pin`), onto a row that already exists: a
      * sender must not be able to put a contact in our store by sending to us.
      *
      * A conflict is a security event ([SecurityNotices]): a banner in their chat until the user
      * acknowledges it, and a notice app-wide.
      */
-    suspend fun pin(accountId: String, address: ByteArray, source: AccountAddressSource): AccountAddressPin {
-        if (address.size != AccountAddress.LENGTH) return AccountAddressPin.UNCHANGED
-        val row = contacts.get(accountId) ?: return AccountAddressPin.UNCHANGED
-        val outcome = AccountAddressPin.decide(row.accountAddress, address, source)
-        if (outcome == AccountAddressPin.PINNED || outcome == AccountAddressPin.CONFLICT_REPLACED) {
+    suspend fun pin(accountId: String, address: ByteArray, source: AddressSource): AddressPin {
+        if (address.size != AccountAddress.LENGTH) return AddressPin.UNCHANGED
+        val row = contacts.get(accountId) ?: return AddressPin.UNCHANGED
+        val outcome = accountAddressPin(row.accountAddress, address, source)
+        if (outcome == AddressPin.PINNED || outcome == AddressPin.CONFLICT_REPLACED) {
             contacts.setAccountAddress(accountId, address)
         }
-        if (outcome.isSecurityEvent) {
+        if (addressPinIsSecurityEvent(outcome)) {
             Log.w(TAG, "ADDRESS: ${accountId.take(8)}… named a different account address ($source) — $outcome")
             securityNotices.raise(accountId, SecurityNotice.ADDRESS_CHANGED)
         }

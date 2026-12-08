@@ -19,7 +19,13 @@ import com.construct.messenger.util.IncomingPlaintext
 import com.construct.messenger.util.KnstFrame
 import com.construct.messenger.util.SenderSyncRouting
 import com.construct.messenger.util.TextWire
-import com.construct.messenger.util.ProfileShare
+import uniffi.construct_core.AvatarRef
+import uniffi.construct_core.ProfileAvatar
+import uniffi.construct_core.SharedProfile
+import uniffi.construct_core.avatarRefEncode
+import uniffi.construct_core.avatarRefRead
+import uniffi.construct_core.sharedProfileEncode
+import uniffi.construct_core.sharedProfileRead
 import com.construct.messenger.service.SessionManager
 import com.construct.messenger.service.DeviceSetAnswers
 import com.construct.messenger.stealth.SealedSend
@@ -30,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import io.grpc.Status
@@ -974,8 +981,8 @@ class SendMessageUseCaseTest {
         val h = harness()
         val events = argumentCaptor<uniffi.construct_core.CfeIncomingEvent>()
 
-        val profile = ProfileShare("jolly mammoth", 5, ProfileShare.Avatar.Removed)
-        val ok = h.useCase().shareProfile(peer, profile.encoded())
+        val profile = SharedProfile("jolly mammoth", 5u, ProfileAvatar.Removed)
+        val ok = h.useCase().shareProfile(peer, sharedProfileEncode(profile))
 
         assertTrue(ok)
         assertEquals(2, sentMessageIds(h).size)
@@ -983,7 +990,7 @@ class SendMessageUseCaseTest {
         events.allValues.forEach { event ->
             val plaintext = (event as uniffi.construct_core.CfeIncomingEvent.OutgoingMessage).plaintext
             assertEquals(29, plaintext[5].toInt())
-            assertEquals(profile, KnstFrame.parse(plaintext)?.body()?.let(ProfileShare::read))
+            assertEquals(profile, KnstFrame.parse(plaintext)?.body()?.let(::sharedProfileRead))
         }
         verify(h.sessionManager, times(0)).discoverOwnDeviceBundles(any())
         assertTrue(h.messages.rows.isEmpty())
@@ -1086,10 +1093,28 @@ class SendMessageUseCaseTest {
     private suspend fun sealedHarness(named: List<String>): Harness {
         val h = harness(devices = listOf(pinnedDevice))
         whenever(h.policy.shouldUseSealedSender()).thenReturn(true)
-        whenever(h.sealedSend.send(any(), any(), any(), any(), anyOrNull())).thenReturn(
+        whenever(h.sealedSend.send(any(), any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(
             MessagingService.SendResult("ok", true, "", false, 0, "a", recipientActiveDevices = named),
         )
         return h
+    }
+
+    /**
+     * The frames of one message to an account are one spend unit (construct-docs todo 378, B2):
+     * every one names the message, so the server takes one token for all. Mutations that redden
+     * it: no unit; a unit per frame (the wire id).
+     */
+    @Test
+    fun `the frames of a message to an account are one spend unit`() = runTest {
+        val h = sealedHarness(named = listOf(pinnedDevice))
+
+        assertTrue(h.useCase()(peer, "x".repeat(5000)) is SendOutcome.Sent)
+
+        val units = argumentCaptor<String>()
+        verify(h.sealedSend, times(2)).send(eq(peer), any(), any(), any(), anyOrNull(), units.capture())
+        assertEquals(1, units.allValues.toSet().size)
+        assertTrue(units.firstValue.isNotEmpty())
+        assertFalse("not a frame's wire id", units.firstValue.contains("-fd-"))
     }
 
     /**

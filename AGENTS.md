@@ -201,9 +201,10 @@ GrapheneOS client.
 - **The permission list is fixed, and adding one is the owner's decision.** Declared: network,
   foreground-service and notification permissions; `POST_NOTIFICATIONS` (13+); the
   `remoteMessaging` FGS type (14+; 11–13 use two-argument `startForeground`); others below.
-  - `CAMERA`, asked for only when the invite scanner opens, a video note is first recorded, or a
-    video call turns its camera on. Scanning uses CameraX + ZXing; frames go nowhere but the call.
-  - `RECORD_AUDIO`, asked for only on the first voice note, video note or call.
+  - `CAMERA`, asked for only on opening the invite scanner or chat camera, recording a video
+    note, or turning the camera on in a video call. The chat camera writes to private cache;
+    a finished photo or video goes to the composer and waits for Send.
+  - `RECORD_AUDIO`, asked for only on recording a voice note, video note or chat video, or starting a call.
   - `MODIFY_AUDIO_SETTINGS`, granted at install.
   - For calls: `MANAGE_OWN_CALLS` (self-managed; nothing goes to the call log),
     `FOREGROUND_SERVICE_PHONE_CALL` / `_MICROPHONE` and `USE_FULL_SCREEN_INTENT`.
@@ -216,7 +217,7 @@ GrapheneOS client.
 
 ### Design System
 
-**Material 3, themed from the designer's Figma file. Controls are Material's; JetBrains Mono
+**Material 3, themed from the designer's Figma file. Controls are Material's; OpenMono
 chrome and dark by default are ours; message text is the reader's.** Read `docs/UI_RULES.md`
 before touching UI.
 

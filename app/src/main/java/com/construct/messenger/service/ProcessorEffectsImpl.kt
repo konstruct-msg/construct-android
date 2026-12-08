@@ -23,14 +23,11 @@ import com.construct.messenger.domain.usecase.SendContactCardUseCase
 import com.construct.messenger.domain.usecase.SendReceiptUseCase
 import com.construct.messenger.invite.AccountAddressBook
 import com.construct.messenger.stealth.IntakeCredentials
-import com.construct.messenger.invite.AccountAddressSource
-import com.construct.messenger.invite.ContactCardPayload
 import com.construct.messenger.domain.usecase.SessionControlUseCase
 import com.construct.messenger.util.ConversationId
 import com.construct.messenger.util.IncomingPlaintext
 import com.construct.messenger.util.KnstFrame
 import com.construct.messenger.util.MediaWire
-import com.construct.messenger.util.ProfileShare
 import com.construct.messenger.util.IncomingReceipt
 import com.construct.messenger.util.SenderSyncRouting
 import javax.inject.Inject
@@ -38,6 +35,9 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import uniffi.construct_core.CfeSecureStoreSlot
+import uniffi.construct_core.sharedProfileRead
+import uniffi.construct_core.AddressSource
+import uniffi.construct_core.contactCardRead
 
 /**
  * Store / Keystore / session-store implementation of [ProcessorEffects].
@@ -107,11 +107,6 @@ class ProcessorEffectsImpl @Inject constructor(
             // carrying one. If one does, the core and this app disagree about the frame: say so and
             // drop it — a control payload is never a bubble. iOS `MessageRouter`, the body path.
             Log.e(TAG, "control frame type=${decoded.knstContentType} ${messageId.take(8)}… reached the message path — the core should have named it")
-            ackStore.markProcessed(messageId, accountId)
-            return
-        }
-        decoded.legacyProfile?.let { profile ->
-            applyProfile(accountId) { row, now -> ContactProfiles.legacy(row, profile, now) }
             ackStore.markProcessed(messageId, accountId)
             return
         }
@@ -297,7 +292,7 @@ class ProcessorEffectsImpl @Inject constructor(
             ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE -> {
                 // A contact's card: the key our envelopes to them present instead of a token, and
                 // the address they are named by. One from our own device: the account's key.
-                val card = ContactCardPayload.read(body)
+                val card = contactCardRead(body)
                 val myId = keystoreManager.getUserId()
                 val route = CardRoute.of(myId, sessionManager.accountIdForDevice(contactId), accountId)
                 when {
@@ -308,13 +303,13 @@ class ProcessorEffectsImpl @Inject constructor(
                         Log.w(TAG, "contact card ${messageId.take(8)}… under our own id, not from our device — dropped")
                     else -> {
                         card.intakeKey?.let { intake.recordPeerKey(accountId, IntakeKeyState(card.intakeGeneration, it)) }
-                        card.accountAddress?.let { addressBook.pin(accountId, it, AccountAddressSource.CARD) }
+                        card.accountAddress?.let { addressBook.pin(accountId, it, AddressSource.CARD) }
                     }
                 }
             }
             ContentType.CONTENT_TYPE_PROFILE_VALUE -> {
                 // Applied only if newer than the one held ([ContactProfiles]).
-                val profile = ProfileShare.read(body)
+                val profile = sharedProfileRead(body)
                 if (profile == null) {
                     Log.w(TAG, "profile ${messageId.take(8)}… does not parse — dropped")
                 } else {

@@ -5,9 +5,9 @@ import com.construct.messenger.data.local.ContactStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionBlobStore
 import com.construct.messenger.diagnostics.Log
-import io.grpc.Status
 import io.grpc.StatusException
 import io.grpc.StatusRuntimeException
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -22,104 +22,106 @@ import org.json.JSONObject
 import shared.proto.services.v1.UserServiceOuterClass.BlockUserRequest
 import shared.proto.services.v1.UserServiceOuterClass.GetBlockedUsersRequest
 import shared.proto.services.v1.UserServiceOuterClass.UnblockUserRequest
+import uniffi.construct_core.BlockWish
+import uniffi.construct_core.BlockSyncDisposition
+import uniffi.construct_core.BlockWishes
+import uniffi.construct_core.SendFailureKind
+import uniffi.construct_core.blockSyncBackoffMs
+import uniffi.construct_core.blockSyncDisposition
 
-/**
- * A block lives in two places: the local flag, which drops what arrives, and the server's
- * `user_blocks` row, which refuses a call. Each went to the server once, best-effort, and a lost
- * unblock left the row for good — the person shown as unblocked here could not be called ("Call
- * not allowed", TODO 170, 2026-10-18). Now the wanted state is queued per person and resent until
- * the server answers, and the server's list is read back once the queue is empty.
- *
- * **Canon:** iOS `BlockSync.swift`.
- */
+/** Reads the platform error; retry/refusal policy belongs to construct-rules `block_sync`. */
 internal object BlockSync {
-    data class Intent(val blocked: Boolean, val reason: String? = null)
-
-    enum class Disposition { Retry, Drop }
-
-    /**
-     * The path failing, or a session being renewed, is tried again; a server's refusal (an account
-     * that is gone, an id it rejects) would be refused every time. A failure with no gRPC status
-     * is the path's.
-     */
-    fun disposition(error: Throwable): Disposition = when (grpcCode(error)) {
-        null,
-        Status.Code.UNAVAILABLE,
-        Status.Code.DEADLINE_EXCEEDED,
-        Status.Code.CANCELLED,
-        Status.Code.UNKNOWN,
-        Status.Code.ABORTED,
-        Status.Code.RESOURCE_EXHAUSTED,
-        Status.Code.UNAUTHENTICATED,
-        -> Disposition.Retry
-        else -> Disposition.Drop
-    }
-
-    /**
-     * Server rows this device does not show: made visible here, so the person sees what the server
-     * enforces and can lift it. Never unblocked blindly — the row is also what carries a block
-     * across a reinstall. A person with a wish still queued is left to the queue.
-     */
-    fun toAdopt(serverBlocked: List<String>, pending: Set<String>, isBlockedHere: (String) -> Boolean): List<String> =
-        serverBlocked.distinct().filter { it.isNotEmpty() && it !in pending && !isBlockedHere(it) }
-
-    private fun grpcCode(e: Throwable): Status.Code? = when (e) {
-        is StatusException -> e.status.code
-        is StatusRuntimeException -> e.status.code
-        else -> null
+    fun disposition(error: Throwable): BlockSyncDisposition {
+        val status = when (error) {
+            is StatusException -> error.status
+            is StatusRuntimeException -> error.status
+            else -> null
+        }
+        return blockSyncDisposition(status?.let { SendFailureKind.Status(it.code.value().toUInt()) } ?: SendFailureKind.NoAnswer)
     }
 }
 
 /**
- * The wished block state per person, waiting for the server. Who one blocked says who one knows,
- * so it lives in the core's encrypted store, as [ContactRequestLedger] does.
+ * The core owns wishes, settlement and adoption (vault TODO 378 B4). Android serializes access
+ * and keeps the core's CFE bytes in the encrypted store. Reload each time: no in-memory state
+ * survives a failed write or a change of account.
  */
 @Singleton
 class BlockSyncQueue @Inject constructor(private val store: SessionBlobStore) {
     private val lock = Mutex()
 
-    /** The latest wish for [userId] replaces one still waiting. */
-    internal suspend fun record(userId: String, intent: BlockSync.Intent) {
-        if (userId.isEmpty()) return
-        lock.withLock { save(load() + (userId to intent)) }
-    }
-
-    internal suspend fun pending(): Map<String, BlockSync.Intent> = lock.withLock { load() }
-
-    /** Only the wish that was sent leaves: one recorded while it was in flight stays for the next pass. */
-    internal suspend fun confirm(userId: String, sent: BlockSync.Intent) {
+    internal suspend fun record(userId: String, blocked: Boolean, reason: String? = null) {
         lock.withLock {
-            val all = load()
-            if (all[userId] == sent) save(all - userId)
+            load().use { wishes ->
+                wishes.record(userId, blocked, reason)
+                save(wishes)
+            }
         }
     }
 
-    private suspend fun load(): Map<String, BlockSync.Intent> {
-        val bytes = runCatching { store.get(KEY) }.getOrNull() ?: return emptyMap()
-        return runCatching {
-            val o = JSONObject(String(bytes))
-            o.keys().asSequence().associateWith { id ->
-                val e = o.getJSONObject(id)
-                BlockSync.Intent(e.getBoolean("blocked"), e.optString("reason").ifEmpty { null })
+    internal suspend fun pending(): List<BlockWish> = lock.withLock { load().use { it.pending() } }
+
+    internal suspend fun confirm(sent: BlockWish) {
+        lock.withLock {
+            load().use { wishes ->
+                wishes.settled(sent)
+                save(wishes)
             }
-        }.onFailure { Log.w(TAG, "$KEY does not parse — dropped", it) }.getOrDefault(emptyMap())
+        }
     }
 
-    private suspend fun save(all: Map<String, BlockSync.Intent>) {
-        runCatching {
-            if (all.isEmpty()) {
-                store.remove(KEY)
-            } else {
-                val o = JSONObject()
-                all.forEach { (id, i) -> o.put(id, JSONObject().put("blocked", i.blocked).apply { i.reason?.let { put("reason", it) } }) }
-                store.put(KEY, o.toString().toByteArray())
-            }
-        }.onFailure { Log.e(TAG, "$KEY not saved", it) }
+    internal suspend fun toAdopt(serverBlocked: List<String>, blockedHere: List<String>): List<String> =
+        lock.withLock { load().use { it.toAdopt(serverBlocked, blockedHere) } }
+
+    private suspend fun load(): BlockWishes {
+        val kept = store.get(KEY)
+        if (kept != null) {
+            // A crash after writing CFE can leave the old JSON. CFE always wins, even when empty.
+            if (store.get(LegacyBlockWishes.KEY) != null) store.remove(LegacyBlockWishes.KEY)
+            // Malformed CFE starts empty, logged by the core; IO errors never do.
+            return BlockWishes.fromBytes(kept)
+        }
+        val earlier = store.get(LegacyBlockWishes.KEY) ?: return BlockWishes()
+        val wishes = LegacyBlockWishes.read(earlier)
+        try {
+            save(wishes)
+            store.remove(LegacyBlockWishes.KEY)
+            return wishes
+        } catch (e: Exception) {
+            wishes.close()
+            throw e
+        }
+    }
+
+    private suspend fun save(wishes: BlockWishes) {
+        // Keep the empty CFE too: an earlier JSON copy must never resurrect a settled wish.
+        store.put(KEY, wishes.toBytes())
     }
 
     private companion object {
-        const val TAG = "BlockSync"
-        const val KEY = "block-sync:pending.v1"
+        const val KEY = "block-sync:pending"
+    }
+}
+
+/** Read the former Android JSON once, until [LAST_DAY]; the deadline test forces its removal. */
+internal object LegacyBlockWishes {
+    const val KEY = "block-sync:pending.v1"
+    const val LAST_DAY = "2027-03-01"
+
+    fun read(bytes: ByteArray): BlockWishes {
+        check(LocalDate.now().isBefore(LocalDate.parse(LAST_DAY))) { "Remove the expired block-wish JSON reader" }
+        val old = JSONObject(bytes.toString(Charsets.UTF_8))
+        val wishes = BlockWishes()
+        try {
+            for (id in old.keys()) {
+                val entry = old.getJSONObject(id)
+                wishes.record(id, entry.getBoolean("blocked"), entry.optString("reason").ifEmpty { null })
+            }
+            return wishes
+        } catch (e: Exception) {
+            wishes.close()
+            throw e
+        }
     }
 }
 
@@ -148,7 +150,15 @@ class BlockSyncService internal constructor(
 
     /** Records the wish and sends it. The caller has already set the local flag. */
     suspend fun request(userId: String, blocked: Boolean, reason: String? = null) {
-        queue.record(userId, BlockSync.Intent(blocked, reason))
+        try {
+            queue.record(userId, blocked, reason)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The caller must still rotate its intake key after a local block.
+            Log.e(TAG, "block wish not recorded — sync not started", e)
+            return
+        }
         sync()
     }
 
@@ -185,18 +195,20 @@ class BlockSyncService internal constructor(
 
     internal suspend fun pass() {
         val myId = keystoreManager.getUserId() ?: return
-        for (attempt in 0..BACKOFF_MS.size) {
+        var attempt = 0u
+        while (true) {
             val failure = flush(myId) ?: return readBack()
-            if (attempt == BACKOFF_MS.size) break
-            Log.i(TAG, "block sync: path not ready (${failure.message}) — again in ${BACKOFF_MS[attempt] / 1000}s")
-            pause(BACKOFF_MS[attempt])
+            val waitMs = blockSyncBackoffMs(attempt++) ?: break
+            Log.i(TAG, "block sync: path not ready (${failure.message}) — again in ${waitMs / 1000}s")
+            pause(waitMs)
         }
         Log.i(TAG, "block sync: ${queue.pending().size} still queued — next foreground")
     }
 
     /** Null when the queue is empty; otherwise the failure that stopped it. */
     private suspend fun flush(myId: String): Throwable? {
-        for ((userId, intent) in queue.pending()) {
+        for (intent in queue.pending()) {
+            val userId = intent.accountId
             try {
                 if (intent.blocked) {
                     grpcClient.user.blockUser(
@@ -206,18 +218,18 @@ class BlockSyncService internal constructor(
                 } else {
                     grpcClient.user.unblockUser(UnblockUserRequest.newBuilder().setBlockerUserId(myId).setUserId(userId).build())
                 }
-                queue.confirm(userId, intent)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 when (BlockSync.disposition(e)) {
-                    BlockSync.Disposition.Retry -> return e
-                    BlockSync.Disposition.Drop -> {
+                    BlockSyncDisposition.RETRY -> return e
+                    BlockSyncDisposition.DROP -> {
                         Log.e(TAG, "block sync refused for ${userId.take(8)}… (blocked=${intent.blocked})", e)
-                        queue.confirm(userId, intent)
                     }
                 }
             }
+            // Storage failures stop the pass, rather than being classified as RPC failures.
+            queue.confirm(intent)
         }
         return null
     }
@@ -233,7 +245,7 @@ class BlockSyncService internal constructor(
             return
         }
         val local = serverBlocked.associateWith { contacts.get(it) }
-        val adopt = BlockSync.toAdopt(serverBlocked, queue.pending().keys) { local[it]?.isBlocked == true }
+        val adopt = queue.toAdopt(serverBlocked, local.filterValues { it?.isBlocked == true }.keys.toList())
         var shown = 0
         for (userId in adopt) {
             if (local[userId] == null) continue // nobody here to show it on
@@ -245,6 +257,5 @@ class BlockSyncService internal constructor(
 
     private companion object {
         const val TAG = "BlockSync"
-        val BACKOFF_MS = longArrayOf(2_000, 10_000, 30_000, 120_000)
     }
 }

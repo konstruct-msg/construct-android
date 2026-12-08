@@ -76,6 +76,35 @@ class DeviceReauthTest {
         verify(authStub, times(2)).authenticateDevice(any(), any())
     }
 
+    /**
+     * New channels may try at once: the renewal is this sign-in, and the first one at start-up
+     * goes before the VEIL tunnel is up (TODO 173). Mutation: throttle regardless of channels — reddens.
+     */
+    @Test
+    fun `new channels may try again within the minute`() = runTest {
+        whenever(authStub.authenticateDevice(any(), any())).thenThrow(io.grpc.Status.UNAVAILABLE.asRuntimeException())
+        whenever(grpcClient.generation).thenReturn(1L)
+        assertFalse(reauth.recover(OLD))
+        now += 5_000
+        whenever(grpcClient.generation).thenReturn(2L)
+        assertFalse(reauth.recover(OLD))
+        verify(authStub, times(2)).authenticateDevice(any(), any())
+    }
+
+    /**
+     * Nothing builds a `RefreshTokenRequest`: a renewal is this sign-in. Server #202 refuses every
+     * refresh token, and the step after it removes the RPC — a call left anywhere would then get
+     * UNIMPLEMENTED, which nothing reads as "sign in" (vault decisions/access-renews-by-device-signature,
+     * "Выкат 2026-12-02"). Mutation: build one in any main source — reddens.
+     */
+    @Test
+    fun `nothing calls the refresh RPC`() {
+        val sources = java.io.File("src/main/java").walkTopDown().filter { it.extension == "kt" }.toList()
+        assertTrue("the walk found the app's sources", sources.size > 100)
+        val callers = sources.filter { it.readText().contains("RefreshTokenRequest") }.map { it.name }
+        org.junit.Assert.assertEquals(emptyList<String>(), callers)
+    }
+
     /** Mutation: wipe before the call — a refusal a relay forged would cost the session. */
     @Test
     fun `a failed sign-in keeps the stored tokens`() = runTest {

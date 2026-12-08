@@ -217,7 +217,7 @@ private class GatedAuth : AuthRepository {
     override suspend fun recoverAccount(identifier: String, phrase: String) = Unit
     override suspend fun deleteAccount() = Unit
 
-    override suspend fun logout(allDevices: Boolean) {
+    override suspend fun logout() {
         logouts++
         release.await()
     }

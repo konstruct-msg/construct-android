@@ -31,6 +31,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
+import uniffi.construct_core.DeviceJoinEnd
+import uniffi.construct_core.DeviceLinkQr
 
 /**
  * Real [AuthRepository]: registers a new device via [RegisterUseCase], or restores an
@@ -108,7 +110,7 @@ class AuthRepositoryImpl @Inject constructor(
             startMessagingService()
         }
 
-    override suspend fun linkDevice(offer: com.construct.messenger.devicelink.DeviceLinkQr.Offer) =
+    override suspend fun linkDevice(offer: DeviceLinkQr.Offer) =
         withContext(NonCancellable + Dispatchers.Default) {
             signedIn(linkDeviceUseCase.confirm(offer))
         }
@@ -117,10 +119,9 @@ class AuthRepositoryImpl @Inject constructor(
         linkDeviceUseCase.submitJoinRequest()
     }
 
-    override suspend fun pollJoinRequest(deviceId: String): Boolean =
-        withContext(NonCancellable + Dispatchers.Default) {
-            linkDeviceUseCase.pollJoinRequest(deviceId).also { if (it) signedIn(deviceId) }
-        }
+    override suspend fun awaitJoin(deviceId: String): DeviceJoinEnd? = withContext(Dispatchers.Default) {
+        linkDeviceUseCase.awaitJoin(deviceId) { signedIn(deviceId) }
+    }
 
     /** A linked device is signed in as after recovery: session, state, the messaging service. */
     private suspend fun signedIn(deviceId: String) {
@@ -183,14 +184,14 @@ class AuthRepositoryImpl @Inject constructor(
         cryptoManager.setLocalUserId(userId, keystoreManager.getKyberPrekeys())
     }
 
-    override suspend fun logout(allDevices: Boolean) {
+    override suspend fun logout() {
         // Nothing is announced to contacts: the device leaves the account's directory. Until
         // 2026-09-27 an END_SESSION went to every contact here.
         val token = keystoreManager.getAccessToken()
         if (token != null) {
             runCatching {
                 grpcClient.auth.logout(
-                    LogoutRequest.newBuilder().setAccessToken(token).setAllDevices(allDevices).build(),
+                    LogoutRequest.newBuilder().setAccessToken(token).build(),
                 )
             }.onFailure { Log.w(TAG, "Logout RPC failed", it) }
         }
@@ -208,7 +209,7 @@ class AuthRepositoryImpl @Inject constructor(
         // Then everything else this device holds for the account: a device that still reads as
         // the account after signing out has not signed out (decisions/sign-out-wipes-the-device.md).
         // The steps above stay, so the keys and tokens are gone even if this does not run.
-        LocalDataWipe.run(context, if (allDevices) "sign-out-all" else "sign-out")
+        LocalDataWipe.run(context, "sign-out")
     }
 
     override suspend fun deleteAccount() {

@@ -21,8 +21,10 @@ import shared.proto.core.v1.EnvelopeOuterClass.SealedInner
 import shared.proto.services.v1.AuthServiceOuterClass.GetSenderCertificateRequest
 import uniffi.construct_core.EnvelopeKind
 import uniffi.construct_core.OpenedSealed
-import uniffi.construct_core.ppSealTokenBytes
+import uniffi.construct_core.PrivacyPassPayment
+import uniffi.construct_core.privacyPassPayment
 import uniffi.construct_core.sealedSealSenderCert
+import uniffi.construct_core.accountAddressRecipient
 
 /**
  * ConstructSEALED — sealed sender (hides sender identity from the server).
@@ -31,7 +33,7 @@ import uniffi.construct_core.sealedSealSenderCert
  *
  *  - send: [buildSealedInner] — on an established session, the core's session envelope
  *    ([sessionEnvelope]); a first flight sealed whole with our certificate ([firstFlight]);
- *    otherwise seal our SenderCertificate to the recipient's X25519 identity key. Then the real content type and (per policy) a Privacy Pass token sealed to
+ *    otherwise seal our SenderCertificate to the recipient's X25519 identity key. Then the real content type and its payment: the recipient's credential, or a Privacy Pass token the core sealed to
  *    the server key;
  *  - receive: [resolveSender] — a session envelope names its writer by the session pair its tag
  *    matches; otherwise unseal and hand the certificate on, unchecked. The core checks the server
@@ -48,9 +50,9 @@ class StealthSenderService @Inject constructor(
     private val authSession: AuthSessionManager,
     private val cryptoManager: CryptoManager,
     private val serverKeys: ServerKeysProvider,
-    private val policy: StealthPolicy,
     private val wallet: TokenWalletService,
     private val blindTokens: BlindTokenService,
+    private val units: SpendUnits,
     private val addressBook: AccountAddressBook,
     private val intake: IntakeCredentials,
     private val peerDevices: PeerDeviceRegistry,
@@ -123,12 +125,14 @@ class StealthSenderService @Inject constructor(
         recipientIdentityKey: ByteArray,
         encryptedPayload: ByteArray,
         contentType: SealedEnvelopeType,
-        /** The server refused this envelope's credential once: pay this time (see [SealedSend]). */
-        afterCredentialRejection: Boolean = false,
+        /** The server refused this envelope's payment once: pay with a token this time (see [SealedSend]). */
+        afterPaymentRefusal: Boolean = false,
         /** A session envelope the core sealed ([sessionEnvelope], or a DECRYPTION_ERROR it built). */
         sessionEnvelope: ByteArray? = null,
         /** A first flight the core sealed whole ([firstFlight]). */
         firstFlight: ByteArray? = null,
+        /** The logical message this envelope is a frame of ([SpendUnits]); `null` pays alone. */
+        spendUnit: String? = null,
     ): ByteArray {
         val deliveryTag = ByteArray(32).also(random::nextBytes)
         val builder = SealedInner.newBuilder()
@@ -136,7 +140,7 @@ class StealthSenderService @Inject constructor(
             // field: the token below stays keyed by the account id, because the server resolves
             // the address to that id before it checks anything else.
             .setRecipientUserId(
-                AccountAddress.recipientField(recipientUserId, addressBook.of(recipientUserId)),
+                accountAddressRecipient(recipientUserId, addressBook.of(recipientUserId)),
             )
             .setContentType(contentType.proto)
             .setDeliveryTag(ByteString.copyFrom(deliveryTag))
@@ -157,25 +161,32 @@ class StealthSenderService @Inject constructor(
 
         // A credential the recipient issued, instead of a token. Keyed by the account id, not
         // the address above: the server resolves the address to that id before it checks it.
-        if (afterCredentialRejection) intake.noteRejected(recipientUserId)
-        val intakeTag = if (afterCredentialRejection) null else intake.sealedTag(recipientUserId)
-        val payment = EnvelopePayment.choose(
-            credential = intakeTag != null,
-            afterCredentialRejection = afterCredentialRejection,
-            policyWantsToken = policy.shouldConsumeToken(),
-        )
-        if (payment == EnvelopePayment.CREDENTIAL && intakeTag != null) {
-            builder.setIntakeTagSealed(ByteString.copyFrom(intakeTag))
-        } else if (payment == EnvelopePayment.TOKEN) {
-            val token = if (blindTokens.ensureTokenAvailable()) wallet.consumeToken() else null
-            if (token != null) {
-                builder.setTokenNonce(ByteString.copyFrom(token.nonce))
-                builder.setTokenBytes(ByteString.copyFrom(sealTokenBytes(token.token)))
-            } else {
-                // Delivered under warn; refused under enforce, and then paid and retried once.
-                Log.w(TAG, "sealed envelope without a token — wallet empty [${blindTokens.lastOutcome}]")
+        val intakeTag = intake.sealedTag(recipientUserId)
+        // The refused envelope carried the credential only if there was one to carry — the tag is
+        // the same for the recipient all epoch. A refused token says nothing of their key.
+        if (afterPaymentRefusal && intakeTag != null) intake.noteRejected(recipientUserId)
+        val unit = spendUnit?.let { units.unit(recipientUserId, it) }
+        // What it pays with is the core's rule (construct-docs todo 378, B2).
+        when (privacyPassPayment(intakeTag != null, unit?.second == true, afterPaymentRefusal)) {
+            PrivacyPassPayment.CREDENTIAL -> builder.setIntakeTagSealed(ByteString.copyFrom(intakeTag!!))
+            PrivacyPassPayment.COVERED -> builder.setTokenSpendId(ByteString.copyFrom(unit!!.first))
+            PrivacyPassPayment.TOKEN -> {
+                unit?.let { builder.setTokenSpendId(ByteString.copyFrom(it.first)) }
+                // Sealed to the server or not at all: a token in the clear is anyone's to spend
+                // who reads the relay's traffic. Until core 0.89 Android sent it so.
+                val serverKey = serverKeys.tokenEncryptionKey()
+                val spent = if (serverKey != null && blindTokens.ensureTokenAvailable()) wallet.spend(serverKey) else null
+                if (spent != null) {
+                    builder.setTokenNonce(ByteString.copyFrom(spent.nonce))
+                    builder.setTokenBytes(ByteString.copyFrom(spent.sealedToken))
+                    if (spendUnit != null) units.paid(recipientUserId, spendUnit)
+                } else {
+                    // Delivered under warn; refused under enforce, and then paid and retried once.
+                    val why = if (serverKey == null) "no server token key" else "wallet empty [${blindTokens.lastOutcome}]"
+                    Log.w(TAG, "sealed envelope without a token — $why")
+                }
+                blindTokens.topUpSoon()
             }
-            blindTokens.topUpSoon()
         }
 
         return builder.build().toByteArray()
@@ -206,19 +217,6 @@ class StealthSenderService @Inject constructor(
         val device = cryptoManager.deriveDeviceIdFromIdentity(recipientIdentityKey)
         return cryptoManager.sealFirstFlight(device, recipientIdentityKey, wirePayload, getSenderCertificate())
             ?.also { Log.d(TAG, "first flight to ${device.take(8)}… sealed whole (${it.size}B)") }
-    }
-
-    /** Seals token bytes to the server key; plaintext fallback if the key isn't
-     * cached yet (graceful degradation, same as iOS — relay can see the token,
-     * which only weakens relay-privacy, not the anti-abuse property). */
-    private fun sealTokenBytes(token: ByteArray): ByteArray {
-        val serverKey = serverKeys.tokenEncryptionKey() ?: return token
-        return runCatching {
-            ppSealTokenBytes(token, serverKey)
-        }.getOrElse {
-            Log.w(TAG, "token seal failed — plaintext fallback", it)
-            token
-        }
     }
 
     // ── Receive path ────────────────────────────────────────────────────────

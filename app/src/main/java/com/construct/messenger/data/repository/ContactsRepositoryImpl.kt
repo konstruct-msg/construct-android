@@ -12,11 +12,9 @@ import com.construct.messenger.data.model.Contact
 import com.construct.messenger.data.model.SecurityNotice
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.invite.AccountAddressBook
-import com.construct.messenger.invite.AccountAddressSource
 import com.construct.messenger.invite.InviteConfig
 import com.construct.messenger.invite.InviteException
 import com.construct.messenger.invite.InviteGenerator
-import com.construct.messenger.invite.InviteObject
 import com.construct.messenger.invite.InviteVerifier
 import com.construct.messenger.invite.MintedInvite
 import com.construct.messenger.invite.OwnAccountAddress
@@ -46,6 +44,9 @@ import shared.proto.services.v1.UserServiceOuterClass.GetUserProfileRequest
 import shared.proto.services.v1.UserServiceOuterClass.RespondToContactRequestRequest
 import shared.proto.services.v1.UserServiceOuterClass.SendContactRequestRequest
 import shared.proto.services.v1.UserServiceOuterClass.SetDiscoverableRequest
+import uniffi.construct_core.AddressSource
+import com.construct.messenger.invite.b64encode
+import uniffi.construct_core.Invite
 
 @Singleton
 class ContactsRepositoryImpl @Inject constructor(
@@ -344,7 +345,7 @@ class ContactsRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun persistContact(userId: String, invite: InviteObject, identityPublic: ByteArray) {
+    private suspend fun persistContact(userId: String, invite: Invite, identityPublic: ByteArray) {
         val existing = store.get(userId)
         val display = ContactNames.offered(existing, invite.un)
             ?: existing?.displayName?.takeIf { it.isNotBlank() }
@@ -360,7 +361,7 @@ class ContactsRepositoryImpl @Inject constructor(
         peerDevices.pinInvited(userId, identityPublic)
         // From the signed invite, already checked by the server against the account's recovery
         // key: it outranks a card, and a different pinned one is a security event.
-        addressBook.pin(userId, invite.addr, AccountAddressSource.INVITE)
+        addressBook.pin(userId, invite.addr, AddressSource.INVITE)
     }
 
     private companion object {
@@ -373,16 +374,17 @@ class ContactsRepositoryImpl @Inject constructor(
  * canonical string from exactly these fields, so a field dropped here reads as a bad signature on
  * the server for an invite that verified here — `internal` so a test can reach the mapping.
  */
-internal fun InviteObject.toProto(): InviteToken {
+internal fun Invite.toProto(): InviteToken {
     val b = InviteToken.newBuilder()
-        .setV(v)
+        .setV(v.toInt())
         .setJti(jti)
         .setUuid(uuid)
         .setServer(server)
         .setTs(ts)
-        .setSig(sig)
+        // The proto carries the signature in base64.
+        .setSig(b64encode(sig))
         .setDeviceId(deviceId)
-        .setTtl(ttl)
+        .setTtl(ttl.toInt())
         // The last field of the canonical string, and the one the server checks against the
         // account's recovery key. `eph_pub` (v1–v3) stays empty: the server refuses a v5 with one.
         .setAddr(ByteString.copyFrom(addr))

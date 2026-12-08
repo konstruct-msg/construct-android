@@ -24,17 +24,16 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.outlined.Brush
-import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Laptop
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.ClosedCaption
-import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.QrCode
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -66,10 +65,7 @@ import com.construct.messenger.recovery.HeldPhrase
 import com.construct.messenger.recovery.RecoveryViewModel
 import com.construct.messenger.ui.components.CTAvatar
 import com.construct.messenger.ui.components.DialogButton
-import com.construct.messenger.ui.components.CTNavBar
-import com.construct.messenger.ui.components.CTSectionGroup
 import com.construct.messenger.ui.components.CTSettingsRow
-import com.construct.messenger.ui.components.CTSettingsSectionHeader
 import com.construct.messenger.ui.components.CTStatus
 import com.construct.messenger.ui.components.CTStatusBadge
 import com.construct.messenger.ui.components.ConnectionStatus
@@ -125,14 +121,7 @@ fun SettingsRoute(
     )
 }
 
-/**
- * Settings root: identity, invite, the settings that exist, about.
- *
- * **Canon:** iOS `SettingsView` (compact layout) — cards separated by space, no section headers,
- * uppercase row labels. Rows appear only for what Android actually has: a row that opens
- * nothing reads as broken. Transcription (TODO 116) is whisper.cpp on the device. Diagnostics is
- * the log half of iOS `DiagnosticsView`, in debug and tester (`INTERNAL_TOOLS`) builds only.
- */
+/** Settings prototype layout; only destinations supported on this device are exposed. */
 @Composable
 fun SettingsScreen(
     account: OwnAccount?,
@@ -154,13 +143,13 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             // Edge-to-edge: the screen keeps itself clear of the bars. Inside MainTabView the
             // Scaffold has already padded and consumed them, so these add nothing there.
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(title = stringResource(R.string.settings_title))
+        SettingsBar(title = stringResource(R.string.settings_title))
         if (pasteOpen && onImportConfig != null) {
             ConfigPasteDialog(onImport = onImportConfig, onDismiss = { pasteOpen = false })
         }
@@ -170,8 +159,8 @@ fun SettingsScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = LIST_SPACING / 2),
-            verticalArrangement = Arrangement.spacedBy(LIST_SPACING),
+                .padding(horizontal = CTSpace.l, vertical = CTSpace.xl),
+            verticalArrangement = Arrangement.spacedBy(CTSpace.l),
         ) {
             // iOS: the warning is first, above the identity.
             if (recoveryMissing && !bannerDismissed) {
@@ -185,90 +174,82 @@ fun SettingsScreen(
                 )
             }
 
-            CTSectionGroup {
-                ProfileRow(account = account, onClick = navigation.onAccount)
+            SettingsCard { ProfileRow(account = account, onClick = navigation.onAccount) }
+
+            SettingsOutlinedButton(
+                onClick = navigation.onInvite,
+                modifier = Modifier.fillMaxWidth(),
+                shape = OutlinedTextFieldDefaults.shape,
+            ) {
+                Icon(Icons.Outlined.QrCode, contentDescription = null)
+                Spacer(Modifier.width(CTSpace.s))
+                Text(stringResource(R.string.settings_row_invite))
             }
 
-            CTSectionGroup {
+            // iOS groups: what the app does, then about it. A hairline from the label between rows.
+            SettingsCard {
                 CTSettingsRow(
-                    label = stringResource(R.string.settings_row_invite).uppercase(),
-                    icon = Icons.Outlined.QrCode,
-                    disclosure = true,
-                    modifier = Modifier.clickable(onClick = navigation.onInvite),
-                )
-            }
-
-            CTSectionGroup {
-                CTSettingsRow(
-                    label = stringResource(R.string.settings_row_devices).uppercase(),
+                    label = stringResource(R.string.settings_row_devices),
                     icon = Icons.Outlined.Laptop,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onDevices),
                 )
-                HorizontalDivider()
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
-                    label = stringResource(R.string.settings_row_appearance).uppercase(),
-                    icon = Icons.Outlined.Brush,
+                    label = stringResource(R.string.settings_row_appearance),
+                    icon = Icons.Outlined.Palette,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onAppearance),
                 )
-                HorizontalDivider()
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
-                    label = stringResource(R.string.settings_row_security).uppercase(),
+                    label = stringResource(R.string.settings_row_security),
                     icon = Icons.Outlined.Lock,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onSecurity),
                 )
-                HorizontalDivider()
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
-                    label = stringResource(R.string.data_and_storage).uppercase(),
-                    icon = Icons.Outlined.Storage,
+                    label = stringResource(R.string.data_and_storage),
+                    icon = Icons.Outlined.Folder,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onDataStorage),
                 )
-                HorizontalDivider()
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
-                    label = stringResource(R.string.stt_section_title).uppercase(),
-                    icon = Icons.Outlined.ClosedCaption,
+                    label = stringResource(R.string.stt_section_title),
+                    icon = Icons.Outlined.Mic,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onTranscription),
                 )
-                HorizontalDivider()
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
-                    label = stringResource(R.string.settings_row_notifications).uppercase(),
+                    label = stringResource(R.string.settings_row_notifications),
                     icon = Icons.Outlined.Notifications,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onNotifications),
                 )
-                HorizontalDivider()
+                SettingsDivider(inset = SettingsIconRowInset)
                 CTSettingsRow(
-                    label = stringResource(R.string.settings_row_network).uppercase(),
-                    icon = Icons.Outlined.Public,
+                    label = stringResource(R.string.settings_row_network),
+                    icon = Icons.Outlined.Language,
                     status = connection.toStatus(),
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onNetwork),
                 )
-                HorizontalDivider()
-                CTSettingsRow(
-                    label = stringResource(R.string.settings_row_notes).uppercase(),
-                    icon = Icons.Outlined.Folder,
-                    disclosure = true,
-                    modifier = Modifier.clickable(onClick = navigation.onNotes),
-                )
             }
-
-            CTSectionGroup {
+            SettingsCard {
                 CTSettingsRow(
-                    label = stringResource(R.string.orientation_settings_replay).uppercase(),
+                    label = stringResource(R.string.orientation_settings_replay),
                     icon = Icons.AutoMirrored.Outlined.MenuBook,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onOrientation),
                 )
-                HorizontalDivider()
+                SettingsDivider(inset = SettingsIconRowInset)
                 // iOS `versionDisplayString`: `v0.2.0 (2)`, and ` BETA` in orange on a
                 // non-production build.
                 CTSettingsRow(
-                    label = stringResource(R.string.settings_row_version).uppercase(),
+                    label = stringResource(R.string.settings_row_version),
                     value = buildVersion +
                         if (isNotPublic) " " + stringResource(R.string.build_channel_beta).uppercase() else "",
                     valueColor = if (isNotPublic) CTColor.warning else CTColor.textDim,
@@ -292,16 +273,12 @@ fun SettingsScreen(
 
             // iOS shows this in DEBUG and internal builds; Android writes logs in debug only.
             if (Diagnostics.isEnabled) {
-                Column {
-                    CTSectionGroup {
-                        CTSettingsRow(
-                            label = stringResource(R.string.diagnostics_logs).uppercase(),
-                            labelColor = DEBUG_ORANGE,
-                            disclosure = true,
-                            modifier = Modifier.clickable(onClick = navigation.onDiagnostics),
-                        )
-                    }
-                }
+                CTSettingsRow(
+                    label = stringResource(R.string.diagnostics_logs),
+                    labelColor = DEBUG_ORANGE,
+                    disclosure = true,
+                    modifier = Modifier.clickable(onClick = navigation.onDiagnostics),
+                )
             }
         }
     }
@@ -326,7 +303,7 @@ private fun ProfileRow(account: OwnAccount?, onClick: () -> Unit) {
         Spacer(Modifier.width(CTLayout.edgePad))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = (account?.displayName ?: stringResource(R.string.settings_row_account_fallback)).uppercase(),
+                text = account?.displayName ?: stringResource(R.string.settings_row_account_fallback),
                 style = CTFont.ui(15, FontWeight.Bold),
                 color = CTColor.text,
             )
@@ -395,7 +372,7 @@ private fun RecoveryBanner(held: HeldPhrase, onSetUp: () -> Unit, onDismiss: () 
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CTSpace.xs)) {
             Text(
-                text = stringResource(title).uppercase(),
+                text = stringResource(title),
                 style = CTFont.badge,
                 color = CTColor.danger,
             )
@@ -433,9 +410,6 @@ private fun RecoveryBanner(held: HeldPhrase, onSetUp: () -> Unit, onDismiss: () 
 
 private const val SETTINGS_PREFS = "settings_prefs"
 private const val KEY_RECOVERY_BANNER_DISMISSED = "recovery_banner_dismissed"
-
-/** iOS `SettingsRootLayout.listSpacing`. */
-private val LIST_SPACING = 30.dp
 
 @Preview(backgroundColor = 0xFF090909, showBackground = true, heightDp = 800, widthDp = 360)
 @Composable

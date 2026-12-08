@@ -4,7 +4,13 @@ import com.construct.messenger.data.api.MediaService
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.model.MediaItem
 import com.construct.messenger.data.repository.MediaRepository
-import com.construct.messenger.util.ProfileShare
+import uniffi.construct_core.AvatarRef
+import uniffi.construct_core.ProfileAvatar
+import uniffi.construct_core.SharedProfile
+import uniffi.construct_core.avatarRefEncode
+import uniffi.construct_core.avatarRefRead
+import uniffi.construct_core.sharedProfileEncode
+import uniffi.construct_core.sharedProfileRead
 import com.construct.messenger.viewmodel.FakeAccountRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -34,7 +40,7 @@ class ShareProfileUseCaseTest {
     @Test
     fun `no avatar goes as removed`() = runBlocking {
         val profile = useCase(FakeAccountRepository()).profile()!!
-        assertEquals(ProfileShare.Avatar.Removed, profile.avatar)
+        assertEquals(ProfileAvatar.Removed, profile.avatar)
         assertEquals("soft lion", profile.displayName)
     }
 
@@ -55,9 +61,9 @@ class ShareProfileUseCaseTest {
     @Test
     fun `an uploaded avatar goes as set, under a whole key`() = runBlocking {
         val account = FakeAccountRepository().apply { state.value = state.value!!.copy(avatar = ByteArray(64) { 5 }) }
-        val avatar = useCase(account).profile()!!.avatar as ProfileShare.Avatar.Set
-        assertEquals("m-1", avatar.ref.mediaId)
-        assertEquals(32, avatar.ref.mediaKey.size)
+        val avatar = useCase(account).profile()!!.avatar as ProfileAvatar.Set
+        assertEquals("m-1", avatar.avatar.mediaId)
+        assertEquals(32, avatar.avatar.mediaKey.size)
         assertFalse(account.profileRebroadcastOwed)
     }
 
@@ -66,7 +72,7 @@ class ShareProfileUseCaseTest {
     fun `a failed upload goes as unchanged and owes the rebroadcast`() = runBlocking {
         val account = FakeAccountRepository().apply { state.value = state.value!!.copy(avatar = ByteArray(64) { 5 }) }
         val profile = useCase(account, uploads = false).profile()!!
-        assertEquals(ProfileShare.Avatar.Unchanged, profile.avatar)
+        assertEquals(ProfileAvatar.Unchanged, profile.avatar)
         assertTrue(account.profileRebroadcastOwed)
     }
 
@@ -76,6 +82,6 @@ class ShareProfileUseCaseTest {
         val first = useCase(account).profile()!!
         Thread.sleep(5)
         assertEquals(first.editedAtMs, useCase(account).profile()!!.editedAtMs)
-        assertEquals(account.profileVersion(), first.editedAtMs)
+        assertEquals(account.profileVersion(), first.editedAtMs.toLong())
     }
 }

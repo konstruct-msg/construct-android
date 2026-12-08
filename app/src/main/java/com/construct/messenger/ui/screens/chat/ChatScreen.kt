@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.GppMaybe
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Phone
@@ -47,6 +48,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -95,9 +99,11 @@ fun ChatScreen(
     /** Another chat, opened over this one — where a forward went. */
     onOpenChat: (String) -> Unit = {},
     viewModel: ChatViewModel = hiltViewModel(),
+    /** The call log, for the calls that stand in this conversation (`CallTranscript`). */
+    callsViewModel: com.construct.messenger.viewmodel.CallsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val recording by viewModel.recording.collectAsStateWithLifecycle()
+    val recording = viewModel.recording.collectAsStateWithLifecycle()
     val incomingShareId by viewModel.incomingShareId.collectAsStateWithLifecycle()
     val incomingConflict by viewModel.incomingConflict.collectAsStateWithLifecycle()
     val submittingShare by viewModel.submittingShare.collectAsStateWithLifecycle()
@@ -157,14 +163,33 @@ fun ChatScreen(
     }
     // A video note: the camera and the microphone, asked for the first time one is recorded.
     var recordingNote by remember { mutableStateOf(false) }
-    LaunchedEffect(recordingNote) { viewModel.setVideoRecording(recordingNote) }
+    var cameraOpen by remember { mutableStateOf(false) }
+    DisposableEffect(viewModel, recordingNote, cameraOpen) {
+        viewModel.setCameraActive(recordingNote || cameraOpen)
+        onDispose { viewModel.setCameraActive(false) }
+    }
+    val canOpenCamera = remember(context) {
+        context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)
+    }
+    val cameraDenied = stringResource(R.string.chat_camera_permission_needed)
+    val captureNotAttached = stringResource(R.string.chat_camera_attach_failed)
+    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && incomingShareId == null) cameraOpen = true
+        else if (!granted) android.widget.Toast.makeText(context, cameraDenied, android.widget.Toast.LENGTH_LONG).show()
+    }
+    fun openCamera() {
+        val permission = android.Manifest.permission.CAMERA
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, permission) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) cameraOpen = true else askCamera.launch(permission)
+    }
     if (incomingConflict != null) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = viewModel::cancelIncomingShare,
             title = { Text(stringResource(R.string.incoming_share_draft_conflict)) },
             text = { Text(stringResource(R.string.incoming_share_draft_conflict_body)) },
             confirmButton = {
-                TextButton(onClick = { recordingNote = false; viewModel.acceptIncomingShare() }) {
+                TextButton(onClick = { recordingNote = false; cameraOpen = false; viewModel.acceptIncomingShare() }) {
                     Text(stringResource(R.string.incoming_share_replace))
                 }
             },
@@ -343,6 +368,7 @@ fun ChatScreen(
     val actionPalette = rememberChatActionPaletteHost()
     Column(
         modifier = Modifier
+            .keepScreenOnForVoiceRecording(recording)
             .fillMaxSize()
             .background(CTColor.bg)
             // Edge-to-edge (MainActivity): without these the title sits under the status bar and
@@ -392,12 +418,19 @@ fun ChatScreen(
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
+        val callsById by callsViewModel.byId.collectAsStateWithLifecycle()
+        val callBack = com.construct.messenger.ui.screens.calls.rememberCallAction(uiState.contactId)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             verticalArrangement = TranscriptArrangement,
         ) {
             itemsIndexed(visible, key = { _, message -> message.id }) { index, message ->
+                // A call stands in its conversation (`CallTranscript`); the log says what it was.
+                if (message.callId != null) {
+                    CallTranscriptRow(message, entry = callsById[message.callId], onCallBack = callBack)
+                    return@itemsIndexed
+                }
                 val voice = message.media as? com.construct.messenger.data.model.MessageMedia.Voice
                 // Settings → Transcription → automatic: a voice note is read when it comes on screen.
                 if (voice != null && message.transcript == null) LaunchedEffect(message.id) { viewModel.autoTranscribe(message) }
@@ -584,8 +617,10 @@ fun ChatScreen(
         var attachMenuOpen by remember { mutableStateOf(false) }
         val videoQuality by viewModel.videoQuality.collectAsStateWithLifecycle()
         // The picker hands back content URIs; their type says which are videos.
-        val videoAttached = remember(uiState.attachments) {
-            uiState.attachments.any { context.contentResolver.getType(it)?.startsWith("video/") == true }
+        val videoAttachments = remember(uiState.attachments, context) {
+            uiState.attachments.filterTo(mutableSetOf()) { uri ->
+                runCatching { context.contentResolver.getType(uri)?.startsWith("video/") == true }.getOrDefault(false)
+            }
         }
         selectedIds?.let { chosen ->
             SelectionBar(
@@ -622,7 +657,7 @@ fun ChatScreen(
                 null
             },
             onVideoNote = if (uiState.editingOriginal == null && incomingShareId == null) ({ startVideoNote() }) else null,
-            voiceBar = when (val r = recording) {
+            voiceBar = when (val r = recording.value) {
                 is VoiceRecorder.State.Recording -> {
                     { VoiceComposerBar(true, r.durationMs, r.recent, viewModel::cancelRecording, viewModel::stopRecording) }
                 }
@@ -632,7 +667,8 @@ fun ChatScreen(
                 VoiceRecorder.State.Idle -> null
             },
             attachments = uiState.attachments,
-            videoQuality = videoQuality.takeIf { videoAttached },
+            videoAttachments = videoAttachments,
+            videoQuality = videoQuality.takeIf { videoAttachments.isNotEmpty() },
             onVideoQuality = viewModel::setVideoQuality,
             onAttach = if (uiState.editingOriginal == null && incomingShareId == null) {
                 { attachMenuOpen = true }
@@ -650,6 +686,16 @@ fun ChatScreen(
                     onDismissRequest = { attachMenuOpen = false },
                     properties = PopupProperties(focusable = false),
                 ) {
+                    if (canOpenCamera) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_camera_title), style = CTFont.ui(14), color = CTColor.text) },
+                            leadingIcon = { Icon(Icons.Filled.PhotoCamera, null, tint = CTColor.text) },
+                            onClick = {
+                                attachMenuOpen = false
+                                openCamera()
+                            },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.attach_photo_video), style = CTFont.ui(14), color = CTColor.text) },
                         leadingIcon = { Icon(Icons.Filled.Image, null, tint = CTColor.text) },
@@ -698,7 +744,25 @@ fun ChatScreen(
             onClose = { recordingNote = false },
         )
     }
+    if (cameraOpen) {
+        ChatCameraScreen(
+            onCapture = { capture ->
+                cameraOpen = false
+                if (!viewModel.attachCapture(capture)) {
+                    android.widget.Toast.makeText(context, captureNotAttached, android.widget.Toast.LENGTH_LONG).show()
+                }
+            },
+            onClose = { cameraOpen = false },
+        )
+    }
     ChatActionPaletteOverlay(actionPalette)
+}
+
+/** Only live capture keeps the visible window on; meter updates need not recompose the chat. */
+@Composable
+internal fun Modifier.keepScreenOnForVoiceRecording(recording: State<VoiceRecorder.State>): Modifier {
+    val capturing by remember(recording) { derivedStateOf { recording.value is VoiceRecorder.State.Recording } }
+    return if (capturing) keepScreenOn() else this
 }
 
 /**

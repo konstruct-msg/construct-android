@@ -18,7 +18,7 @@ the two apps may differ. Features, texts, behaviour and the wire are still one m
 - **Controls are Material 3 components** themed by `MaterialTheme`: `Button`, `Switch`,
   `NavigationBar`, `TopAppBar`, dialogs, sheets, menus. Never hand-draw a control or build a new
   `CT*` look-alike of one.
-- **What stays ours:** JetBrains Mono for the chrome, and dark as the default. The rest of the
+- **What stays ours:** OpenMono for the chrome, and dark as the default. The rest of the
   identity (density, hairlines, identicon avatars, the `>` system-message prefix, terminal
   diagnostics) is not removed without asking the owner.
 - **Terminal glyphs are decorative only** (since 2026-06-22). Never `[ok] [err] [✓] [→]` for

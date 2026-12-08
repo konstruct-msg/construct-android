@@ -11,9 +11,9 @@ import javax.inject.Singleton
  * Central policy for Stealth / Sealed Sender. **Canon:** iOS `StealthPolicy` (always on in
  * release, a kill-switch in debug builds).
  *
- * Decides whether to build a SealedInner at all ([shouldUseSealedSender]) and whether a Privacy
- * Pass token goes with it ([shouldConsumeToken]). **Per message:** a token goes with every sealed
- * envelope that carries no accepted credential. Under `MSG_STEALTH_TOKEN_POLICY=enforce` the
+ * Decides whether to build a SealedInner at all ([shouldUseSealedSender]). What a sealed envelope
+ * pays with is the core's rule (`privacyPassPayment`): a token goes with every one that carries no
+ * accepted credential. Under `MSG_STEALTH_TOKEN_POLICY=enforce` the
  * server refuses a sealed envelope without one, and it cannot tell message kinds apart inside the
  * seal. iOS dropped the per-stream scope (one token per recipient per 24 h) on 2026-07-15;
  * Android kept it until 2026-10-29, and most of its envelopes went without a token
@@ -45,9 +45,6 @@ class StealthPolicy @Inject constructor(
     }
 
     fun shouldUseSealedSender(): Boolean = isEnabled
-
-    /** A token goes with every sealed envelope without a credential. */
-    fun shouldConsumeToken(): Boolean = isEnabled
 
     private companion object {
         const val PREFS_FILE_NAME = "stealth_policy_prefs"

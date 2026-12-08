@@ -97,12 +97,21 @@
     <!-- Tabs -->
     <string name="nav_chats">Chats</string>
     <string name="nav_synaps">Synaps</string>
-    <string name="nav_calls">Calls</string>
+    <string name="profile_calls">Calls</string>
+    <!-- A call in the conversation (CallTranscript) -->
+    <string name="call_row_missed">Missed call</string>
+    <string name="call_row_unanswered">No answer</string>
+    <string name="call_row_declined">Declined call</string>
+    <string name="call_row_failed">Call failed</string>
+    <string name="call_row_incoming">Incoming call</string>
+    <string name="call_row_outgoing">Outgoing call</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Synaps -->
     <string name="synaps_title">Synapses</string>
     <string name="paste_invite_link">Paste invite link</string>
+    <string name="qr_from_photo">From photo</string>
+    <string name="qr_no_code_in_image">No QR code found in this picture.</string>
     <string name="clipboard_no_valid_invite">No valid invite link found in clipboard.</string>
     <string name="synaps_empty_title">No contacts yet</string>
     <string name="synaps_share_copied">Invite copied</string>
@@ -199,6 +208,14 @@
     <string name="attachment_too_large">Too large to send: the limit is 100 MB.</string>
     <string name="attachment_unreadable">Could not read what you picked.</string>
     <string name="open_file">Open</string>
+    <string name="chat_camera_title">Camera</string>
+    <string name="chat_camera_permission_needed">Allow camera access to take photos or record video in chat.</string>
+    <string name="chat_camera_microphone_needed">Allow microphone access to record video with sound.</string>
+    <string name="chat_camera_take_photo">Take photo</string>
+    <string name="chat_camera_record_video">Record video</string>
+    <string name="chat_camera_unavailable">Camera unavailable. Close it and try again.</string>
+    <string name="chat_camera_capture_failed">Couldn’t capture. Try again.</string>
+    <string name="chat_camera_attach_failed">Couldn’t add the capture to this draft.</string>
     <string name="attach_photo_video">Photo or video</string>
     <string name="attach_file">File</string>
     <string name="no_app_to_open">No app on this phone opens this file.</string>
@@ -236,8 +253,8 @@
     <string name="camera_permission_settings">Open settings</string>
 
     <!-- Settings: account / security — canon: iOS AccountSettingsView, SecurityView -->
-    <string name="settings_row_invite">invite</string>
-    <string name="settings_row_notifications">notifications</string>
+    <string name="settings_row_invite">Invite</string>
+    <string name="settings_row_notifications">Notifications</string>
     <string name="notifications_title">Notifications</string>
     <string name="notifications_enable">Enable Notifications</string>
     <string name="notifications_enable_footer">Off: messages still arrive and count as unread, but nothing is shown in the notification shade.</string>
@@ -259,12 +276,8 @@
     <string name="notifications_connection_footer">Android requires an ongoing notification while the connection runs. You can hide it here; delivery keeps working.</string>
     <string name="account_manage">manage</string>
     <string name="account_danger_zone">Danger Zone</string>
-    <string name="account_sign_out_all">sign out all devices</string>
     <string name="account_delete">delete account</string>
     <string name="account_delete_action">delete</string>
-    <string name="logout_all_confirm_title">Sign Out All Devices?</string>
-    <string name="logout_all_confirm_message">All sessions on all your devices will be invalidated immediately. You will need to re-authenticate on every device using your seed phrase.</string>
-    <string name="logout_all_confirm_action">Sign Out All</string>
     <string name="logout_no_backup_title">No Recovery Phrase Saved</string>
     <string name="logout_no_backup_message">You haven\'t saved your recovery phrase yet. If you sign out without it, you may permanently lose this identity and its messages.</string>
     <string name="logout_no_backup_setup">Set Up Recovery First</string>
@@ -272,7 +285,7 @@
     <string name="delete_account_title">Delete identity</string>
     <string name="delete_account_message">Final confirmation: Your identity will be deleted from the server, and all local encryption keys will be cleared after server confirmation. This action is irreversible.</string>
     <string name="delete_account_button">Delete Identity</string>
-    <string name="delete_account_abort_hint">tap to abort · %1$ds</string>
+    <string name="undo_abort_hint">tap to abort · %1$ds</string>
     <string name="delete_account_local_only">Delete local data only</string>
     <string name="delete_account_local_title">Delete local data only?</string>
     <string name="delete_account_local_warning">Your account may still exist on the server. All local encryption keys and app data will be permanently deleted from this device. You will no longer be able to use this account from here.</string>
@@ -324,7 +337,6 @@
     <string name="issued_invite_expires">%1$s left</string>
     <string name="duration_hours_minutes">%1$dh %2$dm</string>
     <string name="duration_minutes">%1$dm</string>
-    <string name="settings_row_notes">notes</string>
     <string name="notes_title">Notes</string>
     <string name="notes_new">New note</string>
     <string name="notes_note">Note</string>
@@ -345,7 +357,7 @@
     <string name="notes_not_saved">The note was not saved</string>
     <string name="storage_notes">Files in notes</string>
     <string name="storage_notes_footer">Kept whatever the limit and the age above say. Delete a note to free its files.</string>
-    <string name="settings_row_devices">linked devices</string>
+    <string name="settings_row_devices">Linked devices</string>
     <string name="linked_devices">Linked Devices</string>
     <string name="this_device">This Device</string>
     <string name="other_devices">Other Devices</string>
@@ -353,11 +365,10 @@
     <string name="session_management">Session Management</string>
     <string name="sign_out_this_device">Sign Out This Device</string>
     <string name="sign_out_this_device_message">Everything on this device — chats, media, contacts — will be erased, and the app will close. Other linked devices remain active.</string>
-    <string name="sign_out_other_devices">Sign Out Other Devices</string>
+    <string name="sign_out_other_devices">Sign Out All Other Devices</string>
+    <string name="sign_out_others_primary_only">Other devices can be signed out only from the primary device — the one the identity was created on.</string>
+    <string name="sign_out_others_failed">These devices were not signed out: %1$s. Try again.</string>
     <string name="sign_out_other_devices_message">All other linked devices will be signed out. This device stays active.</string>
-    <string name="sign_out_all_devices">Sign Out All Devices</string>
-    <string name="sign_out_all_devices_message">You will be signed out on ALL devices simultaneously. Use this if a device was lost or compromised.</string>
-    <string name="sign_out_all_hint">Signing out of all devices invalidates all sessions immediately. You will need to re-authenticate on every device.</string>
     <string name="device_revoke">Remove Device</string>
     <string name="device_revoke_confirm_title">Remove Device</string>
     <string name="device_revoke_confirm_message">Remove \"%1$s\"? It will be signed out and erase everything it holds the next time it connects.</string>
@@ -368,7 +379,7 @@
     <string name="device_unnamed">Device</string>
     <string name="error">Error</string>
     <string name="ok">OK</string>
-    <string name="settings_row_appearance">appearance</string>
+    <string name="settings_row_appearance">Appearance</string>
     <string name="appearance_title">Appearance</string>
     <string name="appearance_theme">Theme</string>
     <string name="appearance_theme_footer">Choose how Konstruct looks. Automatic adjusts based on your system settings.</string>
@@ -378,13 +389,14 @@
     <string name="appearance_chat_font">Message font</string>
     <string name="appearance_chat_font_footer">Applies to message text and the composer. The rest of the interface stays monospaced.</string>
     <string name="appearance_chat_font_system">System</string>
-    <string name="appearance_chat_font_mono">JetBrains Mono</string>
+    <string name="appearance_chat_font_mono">OpenMono</string>
     <string name="appearance_text_size">Text size</string>
+    <string name="appearance_message_sample">This is how your messages will look.</string>
     <string name="appearance_text_size_footer">Applies to message text and the composer. The rest of the interface keeps its size.</string>
     <string name="appearance_text_size_compact">Compact</string>
     <string name="appearance_text_size_standard">Standard</string>
     <string name="appearance_text_size_large">Large</string>
-    <string name="settings_row_account_fallback">account</string>
+    <string name="settings_row_account_fallback">Account</string>
     <string name="username_not_set">no username</string>
     <string name="searchable_indicator">searchable</string>
     <string name="searchable_indicator_off">not searchable</string>
@@ -402,8 +414,6 @@
     <string name="account_user_id">user id</string>
     <string name="account_user_id_copied">copied</string>
     <string name="account_sign_out">sign out</string>
-    <string name="logout_confirm_title">Sign out?</string>
-    <string name="logout_confirm_message">You will be signed out on this device, and everything it holds — chats, media, contacts — will be erased; the app will close. Sign back in with your seed phrase; your other devices can send the history back.</string>
     <string name="logout_confirm_action">Sign out</string>
     <string name="changes_encrypted_footer">&gt; changes are end-to-end encrypted</string>
     <string name="username_length_error">username must be 3–20 characters</string>
@@ -548,7 +558,7 @@
     <string name="diagnostics_clear_logs">Clear logs</string>
     <!-- Settings parity with iOS SettingsView -->
     <string name="settings_section_developer">Developer</string>
-    <string name="diagnostics_logs">Diagnostics &amp; Logs</string>
+    <string name="diagnostics_logs">Diagnostics &amp; logs</string>
     <string name="diagnostics_recent_logs">Recent logs</string>
     <string name="recovery_banner_title">Recovery not configured</string>
     <string name="recovery_banner_subtitle">Set up your recovery phrase to avoid losing access.</string>
@@ -794,6 +804,8 @@
     <string name="device_join_waiting">Waiting for your other device to approve…</string>
     <string name="device_link_rejected">The other device declined the link.</string>
     <string name="device_link_expired">The link code expired. Start again.</string>
+    <string name="device_link_sign_in_refused">The other device let this one in, but sign-in was refused. Check this device\'s date and time, then start again.</string>
+    <string name="device_link_let_in_unreachable">The other device let this one in, but the server can\'t be reached. Check the connection, then start again.</string>
     <!-- Incoming Android Sharesheet content; never sent until the composer Send is pressed. -->
     <string name="incoming_share_title">Share to Konstruct</string>
     <string name="incoming_share_summary">Photos and videos: %1$d · Files: %2$d</string>

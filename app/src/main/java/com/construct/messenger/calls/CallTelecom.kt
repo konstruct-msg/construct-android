@@ -35,7 +35,9 @@ import shared.proto.signaling.v1.Webrtc.HangupReason
  *
  * What it buys: the system knows a call is on, so a cellular call or another app's call is held
  * or refused properly, a headset button or a car answers and hangs up, Telecom routes the audio
- * (earpiece, speaker, Bluetooth), and the call may keep the microphone in the background.
+ * (earpiece, speaker, Bluetooth) and sets the audio mode and focus, and the call may keep the
+ * microphone in the background. While it holds a connection [CallAudio] steps aside
+ * ([CallAudio.telecomOwnsCall]): one owner of the audio mode (construct-docs todo 379).
  *
  * It follows [CallManager.state] and never decides anything itself. If Telecom refuses — no
  * registered account, another call it will not hold — the call goes on without it, ringing by
@@ -168,6 +170,7 @@ class CallTelecom @Inject constructor(
             it.destroy()
         }
         connection = null
+        audio.telecomOwnsCall(false)
         _speaker.value = false
         routeIsEarpiece = true
     }
@@ -207,6 +210,7 @@ class CallTelecom @Inject constructor(
         return KonstructConnection(session).also {
             it.setRinging()
             connection = it
+            audio.telecomOwnsCall(true)
         }
     }
 
@@ -216,12 +220,14 @@ class CallTelecom @Inject constructor(
         return KonstructConnection(session).also {
             it.setDialing()
             connection = it
+            audio.telecomOwnsCall(true)
         }
     }
 
     fun connectionFailed(callId: String?, incoming: Boolean) {
         Log.w(TAG, "Telecom could not create the ${if (incoming) "incoming" else "outgoing"} connection (${callId?.take(8)}) — going on without it")
         requested = null
+        audio.telecomOwnsCall(false)
         val session = calls.state.value.session()
         if (incoming && session != null && session.id == callId && calls.state.value is CallState.Incoming) notifications.showIncoming(session)
     }

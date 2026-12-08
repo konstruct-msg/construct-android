@@ -37,9 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.R
-import com.construct.messenger.devicelink.DeviceLinkQr
+import com.construct.messenger.devicelink.isDeviceLinkText
 import com.construct.messenger.ui.components.CTConfirmDialog
-import com.construct.messenger.ui.components.CTNavBar
 import com.construct.messenger.ui.components.InviteQrImage
 import com.construct.messenger.ui.components.inviteQrSize
 import com.construct.messenger.ui.screens.invite.ScannerViewport
@@ -91,7 +90,7 @@ fun DeviceLinkRoute(onNavigateBack: () -> Unit, viewModel: DeviceLinkViewModel =
             ScannerViewport(
                 onNotAnInvite = {},
                 onInvite = viewModel::onScanned,
-                recognise = { text, _ -> text.trim().takeIf(DeviceLinkQr::isLink) },
+                recognise = { text, _ -> text.trim().takeIf(::isDeviceLinkText) },
             )
             OutlinedButton(
                 onClick = viewModel::stopScan,
@@ -104,11 +103,11 @@ fun DeviceLinkRoute(onNavigateBack: () -> Unit, viewModel: DeviceLinkViewModel =
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CTColor.bg)
+            .background(CTColor.settingsGround)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CTNavBar(title = stringResource(R.string.device_link_title), showBack = true, onBack = onNavigateBack)
+        SettingsBar(title = stringResource(R.string.device_link_title), onBack = onNavigateBack)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -135,7 +134,7 @@ fun DeviceLinkRoute(onNavigateBack: () -> Unit, viewModel: DeviceLinkViewModel =
             Button(onClick = viewModel::showOffer, enabled = !ui.busy, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.device_link_show_qr))
             }
-            OutlinedButton(
+            SettingsOutlinedButton(
                 onClick = { if (granted) viewModel.startScan() else launcher.launch(Manifest.permission.CAMERA) },
                 enabled = !ui.busy,
                 modifier = Modifier.fillMaxWidth(),
