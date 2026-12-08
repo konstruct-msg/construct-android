@@ -141,10 +141,10 @@ the same change, or it is removed.
 - **Before pushing: `scripts/verify.sh`**, after committing (its checks read commits). Add
   `--device` when the change touches sessions, delivery or start-up. CI runs the same script on
   every push and PR.
-- **Release:** a tag `v<versionName>` (or `release.yml` by hand) builds a draft release, signed
-  with the repository-secret key and refused unless the signer is the pinned certificate. A
-  person publishes it. It is a tester build (`INTERNAL_TOOLS`: diagnostic log in Settings →
-  Diagnostics, the BETA label) unless run by hand with `public`, which writes no log. Anything else
+- **Tester release:** a tag `v<versionName>` on a verified `develop` commit triggers `release.yml`.
+  The workflow creates a draft signed APK only if the signer matches the pinned certificate;
+  a person publishes it. Tester builds use `INTERNAL_TOOLS` (diagnostic log in Settings →
+  Diagnostics, the BETA label). The manual `public` option writes no log. Anything else
   for testers is `BuildConfig.DEBUG`; a new `INTERNAL_TOOLS` site is the owner's call
   (`ReleaseBuildSurfaceTest`). Logcat is debug-only: use `diagnostics.Log`, never `android.util.Log`.
 - **Version:** `versionName` in `app/build.gradle` is bumped by hand: the minor version for a
@@ -226,15 +226,15 @@ before touching UI.
 ## Commits and branches
 
 - Conventional Commits: `feat|fix|refactor|chore|docs|test(scope): …`.
-- **Never commit on `main`.** Cut a topic branch from an up-to-date `main` and merge it through a
-  PR. `main` is the only long-lived branch until Google Play (owner, 2026-11-24); a separate
-  public branch is decided then. It moves forward only: `versionCode` is its commit count, and a
-  squashed or rewritten history makes an APK that does not install over testers' one. Agents push and open
-  the PR as soon as the work is done and `verify.sh` passes, without waiting to be asked (owner,
+- **Never commit on `develop` or `main`.** Cut a topic branch from an up-to-date `develop` and
+  merge it by PR into `develop`. `develop` is the working and tester branch; `main` is reserved for
+  Google Play releases and stays put until one is approved (owner; vault
+  `decisions/android-develop-for-testers-main-for-google-play.md`). Preserve history with merge
+  commits: `versionCode` is the commit count, and squashing or rewriting can prevent an update.
+  Agents push and open the PR as soon as the work is done and `verify.sh` passes, without waiting to be asked (owner,
   2026-11-20); a check still to run on a device or the stand is named in the PR.
-- A commit made on `main` by mistake and not pushed moves with
-  `git branch <topic> && git reset --keep origin/main && git switch <topic>`. Never rewrite
-  pushed history.
+- Move an accidental unpushed commit on either long-lived branch to a topic branch first.
+  Never rewrite pushed history.
 - Check the branch and `git status` before every commit, because other sessions share the tree.
   Never `checkout -- .`, `restore .`, `reset --hard` or `stash`: name the files.
 
