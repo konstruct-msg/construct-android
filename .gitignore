@@ -17,6 +17,11 @@ local.properties
 .cursor
 .kotlin/
 
+# Machine-local tool settings, not part of the Android build.
+/.claude/settings.local.json
+/.claude/settings.local.json.bak
+/.xcodebuildmcp/
+
 # Build output of construct-core, not source. Three .so per rebuild is ~27 MB, and by
 # 2026-09-22 seven such commits were 149.5 MB of the repository's 37 MB pack — against
 # 2.6 MB for every other tracked file put together. History purged that day; run

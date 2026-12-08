@@ -12,8 +12,8 @@ Android-клиент privacy-first E2EE-мессенджера Konstruct. Kotlin
 
 ## Источник правды
 
-При любых расхождениях между кодом, документами и реальностью **каноном считается
-iOS-приложение** `construct-ios` (github.com/konstruct-msg/construct-ios; локальная папка может называться `construct-messenger`). Документы могли устареть; iOS-исходники — нет.
+Общие протокол и правила клиентов задаёт `construct-core`. За общим поведением и текстами
+сверяйся с iOS. За внешним видом Android — с Figma и [`docs/UI_RULES.md`](docs/UI_RULES.md).
 
 | Что                                | Где смотреть на iOS                                               |
 |------------------------------------|-------------------------------------------------------------------|
@@ -24,18 +24,16 @@ iOS-приложение** `construct-ios` (github.com/konstruct-msg/construct-i
 | Строки (i18n)                      | `.../en.lproj/`, `.../ru.lproj/`, `.../ja.lproj/`                 |
 | Сеть, gRPC                         | `.../Networking/`                                                 |
 
-Подробный перенос iOS → Android (с примерами на Kotlin) описан в
-`docs/ANDROID_ONBOARDING.md`. Используй его как карту, но значения
-токенов и поведение периодически сверяй с iOS-исходником.
+Карта реализации на Kotlin и токенов Android — в `docs/ANDROID_ONBOARDING.md`.
 
-> Пакет приложения — **`com.construct.messenger`** (namespace + applicationId),
+> Пакет приложения — **`com.construct.messenger`** (namespace + applicationId).
 
 ---
 
 ## Требования
 
 - **JDK 21**
-- **Android SDK** (compileSdk 35), minSdk 26
+- **Android SDK** (compileSdk 37), minSdk 26
 - **Gradle 9.5.0** (через `./gradlew`, скачивается автоматически)
 - Для пересборки криптоядра: Rust + Android NDK + `uniffi-bindgen`
 - gRPC-стабы генерирует Gradle-плагин сам. На Apple Silicon нужен **Rosetta**
@@ -131,7 +129,7 @@ construct-android/
 │   │   ├── invite/           — device-minted v5
 │   │   └── stealth/          — sealed sender (fail-closed on send)
 │   ├── jniLibs/<abi>/        — libconstruct_core.so (не в git, см. выше)
-│   └── res/values/           — strings.xml (en, ru)
+│   └── res/                  — строки (en, ru), шрифты и остальные ресурсы
 ├── scripts/sync-protos.sh    — копия construct-protos → app/src/main/proto/
 ├── AGENTS.md
 ├── construct-core.lock       — версия ядра, с которой собирается приложение
@@ -140,7 +138,7 @@ construct-android/
     ├── IMPLEMENTATION_PLAN.md — единственный план и статус
     ├── SESSIONS.md           — сессии: что делает ядро, что Android
     ├── STAND.md              — живой стенд Android↔iOS
-    ├── ANDROID_ONBOARDING.md — канон дизайна и справочник
+    ├── ANDROID_ONBOARDING.md — справочник по реализации
     ├── API_CRYPTO_GUIDE.md / CRYPTO_CORE.md / FFI_BINARY_FORMAT.md
     ├── GRPC_LAYER.md / TOKEN_AUTH.md
     └── WIRE_FORMAT_RULES.md  — что можно класть на провод
@@ -150,10 +148,8 @@ construct-android/
 
 ## Текущее состояние
 
-Не ведётся здесь, чтобы не расходиться с планом: **`docs/IMPLEMENTATION_PLAN.md` §2–§3.**
-Одной строкой (2026-09-28, версия 0.2.0): 1:1 текст по production gRPC, мультидевайс, sealed
-sender, PQXDH v2, доставка без GMS; сессии обновляются отправкой, нечитаемое сообщение получает
-DECRYPTION_ERROR (END_SESSION больше нет). Нет VEIL, звонков, медиа, групп, восстановления.
+Что работает и что ещё предстоит: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) §2–§3.
+Рабочая ветка — `main`; изменения идут через PR из отдельных веток.
 
 ---
 
@@ -168,4 +164,4 @@ DECRYPTION_ERROR (END_SESSION больше нет). Нет VEIL, звонков,
 - **UI / ViewModel** — только репозитории. Не импортировать `data/api`, `crypto`, `stealth`, proto envelopes.
 - Локальное хранилище — хранилище ядра (`construct-store`, SQLCipher); Room удалён 2026-10-19.
 - gRPC — `GrpcClient` (два канала). Cold start — `MessagingRuntime`.
-- Дизайн-токены и поведение **сверяются с iOS** — приложения должны выглядеть одинаково.
+- Внешний вид Android следует Material 3 и Figma. Размеры, цвета и шрифты берутся из токенов темы.
