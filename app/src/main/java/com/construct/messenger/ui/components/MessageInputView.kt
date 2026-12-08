@@ -1,12 +1,17 @@
 package com.construct.messenger.ui.components
 
 import com.construct.messenger.ui.theme.forScriptOf
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,6 +37,7 @@ import androidx.compose.material.icons.filled.ArrowCircleUp
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -41,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,7 +57,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -67,6 +77,8 @@ import com.construct.messenger.ui.theme.CTLayout
 import com.construct.messenger.ui.theme.CTSpace
 import com.construct.messenger.ui.theme.CornerRadius
 import com.construct.messenger.ui.theme.HairlineBorder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Chat composer: optional reply bar, text field, send.
@@ -93,6 +105,7 @@ fun MessageInputView(
     onAttach: (() -> Unit)? = null,
     attachMenu: (@Composable () -> Unit)? = null,
     onRemoveAttachment: (Uri) -> Unit = {},
+    videoAttachments: Set<Uri> = emptySet(),
     /** Shown while a video is attached; null hides the choice (TODO 148, iOS `MediaPickerSheet`). */
     videoQuality: VideoQuality? = null,
     onVideoQuality: (VideoQuality) -> Unit = {},
@@ -115,7 +128,7 @@ fun MessageInputView(
             voiceBar()
             return@Column
         }
-        if (attachments.isNotEmpty() || files.isNotEmpty()) AttachmentStrip(attachments, files, onRemoveAttachment)
+        if (attachments.isNotEmpty() || files.isNotEmpty()) AttachmentStrip(attachments, videoAttachments, files, onRemoveAttachment)
         if (videoQuality != null) VideoQualityChoice(videoQuality, onVideoQuality)
         // iOS `MessageInputTextBar`: the attach "+" in a glass circle (44), then a glass capsule
         // (44 high) holding the text — message face, 15 — with the send button inside at the
@@ -254,7 +267,7 @@ private fun VideoQualityChoice(selected: VideoQuality, onSelect: (VideoQuality) 
 }
 
 @Composable
-private fun AttachmentStrip(uris: List<Uri>, files: List<Pair<Uri, String>>, onRemove: (Uri) -> Unit) {
+private fun AttachmentStrip(uris: List<Uri>, videos: Set<Uri>, files: List<Pair<Uri, String>>, onRemove: (Uri) -> Unit) {
     val shape = RoundedCornerShape(CornerRadius.small)
     LazyRow(
         modifier = Modifier
@@ -301,15 +314,18 @@ private fun AttachmentStrip(uris: List<Uri>, files: List<Pair<Uri, String>>, onR
             }
         }
         items(uris, key = { it.toString() }) { uri ->
-            Box(Modifier.size(80.dp)) {
-                AsyncImage(
-                    model = uri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(CornerRadius.small)),
-                )
+            BoxWithConstraints(Modifier.size(80.dp).clip(shape).background(CTColor.bg)) {
+                if (uri in videos) {
+                    val pixels = with(LocalDensity.current) { maxWidth.roundToPx() }
+                    DraftVideoThumbnail(uri, pixels)
+                } else {
+                    AsyncImage(
+                        model = uri,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
                 Icon(
                     imageVector = Icons.Filled.Cancel,
                     contentDescription = stringResource(R.string.remove),
@@ -323,6 +339,36 @@ private fun AttachmentStrip(uris: List<Uri>, files: List<Pair<Uri, String>>, onR
                         .clickable { onRemove(uri) },
                 )
             }
+        }
+    }
+}
+
+/** The still image loader cannot decode video URIs. Decode one bounded frame, in memory. */
+@Composable
+private fun DraftVideoThumbnail(uri: Uri, pixels: Int) {
+    val context = LocalContext.current
+    val frame by produceState<Bitmap?>(null, uri, pixels) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && pixels > 0) {
+            value = withContext(Dispatchers.IO) {
+                val reader = MediaMetadataRetriever()
+                try {
+                    reader.setDataSource(context, uri)
+                    reader.getScaledFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, pixels, pixels)
+                } catch (_: Exception) {
+                    null
+                } finally {
+                    runCatching { reader.release() }
+                }
+            }
+        }
+    }
+    val description = stringResource(R.string.video)
+    val preview = frame
+    if (preview != null) {
+        Image(preview.asImageBitmap(), description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    } else {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Videocam, description, tint = CTColor.textDim, modifier = Modifier.size(CTIcon.control))
         }
     }
 }

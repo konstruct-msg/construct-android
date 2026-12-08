@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.GppMaybe
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Phone
@@ -162,14 +163,33 @@ fun ChatScreen(
     }
     // A video note: the camera and the microphone, asked for the first time one is recorded.
     var recordingNote by remember { mutableStateOf(false) }
-    LaunchedEffect(recordingNote) { viewModel.setVideoRecording(recordingNote) }
+    var cameraOpen by remember { mutableStateOf(false) }
+    DisposableEffect(viewModel, recordingNote, cameraOpen) {
+        viewModel.setCameraActive(recordingNote || cameraOpen)
+        onDispose { viewModel.setCameraActive(false) }
+    }
+    val canOpenCamera = remember(context) {
+        context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)
+    }
+    val cameraDenied = stringResource(R.string.chat_camera_permission_needed)
+    val captureNotAttached = stringResource(R.string.chat_camera_attach_failed)
+    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && incomingShareId == null) cameraOpen = true
+        else if (!granted) android.widget.Toast.makeText(context, cameraDenied, android.widget.Toast.LENGTH_LONG).show()
+    }
+    fun openCamera() {
+        val permission = android.Manifest.permission.CAMERA
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, permission) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) cameraOpen = true else askCamera.launch(permission)
+    }
     if (incomingConflict != null) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = viewModel::cancelIncomingShare,
             title = { Text(stringResource(R.string.incoming_share_draft_conflict)) },
             text = { Text(stringResource(R.string.incoming_share_draft_conflict_body)) },
             confirmButton = {
-                TextButton(onClick = { recordingNote = false; viewModel.acceptIncomingShare() }) {
+                TextButton(onClick = { recordingNote = false; cameraOpen = false; viewModel.acceptIncomingShare() }) {
                     Text(stringResource(R.string.incoming_share_replace))
                 }
             },
@@ -597,8 +617,10 @@ fun ChatScreen(
         var attachMenuOpen by remember { mutableStateOf(false) }
         val videoQuality by viewModel.videoQuality.collectAsStateWithLifecycle()
         // The picker hands back content URIs; their type says which are videos.
-        val videoAttached = remember(uiState.attachments) {
-            uiState.attachments.any { context.contentResolver.getType(it)?.startsWith("video/") == true }
+        val videoAttachments = remember(uiState.attachments, context) {
+            uiState.attachments.filterTo(mutableSetOf()) { uri ->
+                runCatching { context.contentResolver.getType(uri)?.startsWith("video/") == true }.getOrDefault(false)
+            }
         }
         selectedIds?.let { chosen ->
             SelectionBar(
@@ -645,7 +667,8 @@ fun ChatScreen(
                 VoiceRecorder.State.Idle -> null
             },
             attachments = uiState.attachments,
-            videoQuality = videoQuality.takeIf { videoAttached },
+            videoAttachments = videoAttachments,
+            videoQuality = videoQuality.takeIf { videoAttachments.isNotEmpty() },
             onVideoQuality = viewModel::setVideoQuality,
             onAttach = if (uiState.editingOriginal == null && incomingShareId == null) {
                 { attachMenuOpen = true }
@@ -663,6 +686,16 @@ fun ChatScreen(
                     onDismissRequest = { attachMenuOpen = false },
                     properties = PopupProperties(focusable = false),
                 ) {
+                    if (canOpenCamera) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_camera_title), style = CTFont.ui(14), color = CTColor.text) },
+                            leadingIcon = { Icon(Icons.Filled.PhotoCamera, null, tint = CTColor.text) },
+                            onClick = {
+                                attachMenuOpen = false
+                                openCamera()
+                            },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.attach_photo_video), style = CTFont.ui(14), color = CTColor.text) },
                         leadingIcon = { Icon(Icons.Filled.Image, null, tint = CTColor.text) },
@@ -709,6 +742,17 @@ fun ChatScreen(
         VideoNoteRecordingOverlay(
             onSend = { followNext(); viewModel.sendVideoNote(it) },
             onClose = { recordingNote = false },
+        )
+    }
+    if (cameraOpen) {
+        ChatCameraScreen(
+            onCapture = { capture ->
+                cameraOpen = false
+                if (!viewModel.attachCapture(capture)) {
+                    android.widget.Toast.makeText(context, captureNotAttached, android.widget.Toast.LENGTH_LONG).show()
+                }
+            },
+            onClose = { cameraOpen = false },
         )
     }
     ChatActionPaletteOverlay(actionPalette)

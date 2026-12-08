@@ -2,4 +2,5 @@
 <!-- MediaRepository.OPEN_DIR: a received file, decrypted for the app that opens it, and nothing else. -->
 <paths>
     <cache-path name="open" path="open/" />
+    <cache-path name="chat-capture" path="chat-capture/" />
 </paths>
