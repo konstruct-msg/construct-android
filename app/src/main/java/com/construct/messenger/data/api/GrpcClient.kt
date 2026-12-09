@@ -26,11 +26,12 @@ import shared.proto.signaling.v1.SignalingServiceGrpcKt.SignalingServiceCoroutin
 import shared.proto.services.v1.NotificationServiceGrpcKt.NotificationServiceCoroutineStub
 import shared.proto.services.v1.UserServiceGrpcKt.UserServiceCoroutineStub
 import shared.proto.services.v1.VeilServiceGrpcKt.VeilServiceCoroutineStub
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Owns two [ManagedChannel] instances to the Konstrukt backend and exposes a grpc-kotlin
+ * Owns the [ManagedChannel] instances to the Konstrukt backend and exposes a grpc-kotlin
  * coroutine stub per service.
  *
  * ## Channel split
@@ -38,11 +39,17 @@ import javax.inject.Singleton
  * | Channel | Auth | Used for |
  * |---------|------|---------|
  * | [authChannel] | [AuthInterceptor] | All authenticated RPCs (auth, key, user, messaging stream, …) |
- * | [sealedChannel] | **none** | `SendSealedMessage` (Stealth v2 — sender anonymity), `DownloadMedia` |
+ * | [sealedChannel] | **none** | `SendSealedMessage` (Stealth v2 — sender anonymity) |
+ * | media up | [AuthInterceptor] | `GenerateUploadToken`, `UploadMedia` |
+ * | media down | **none** | `DownloadMedia` |
  *
  * The sealed channel is intentionally **separate** at the HTTP/2 connection level to prevent
  * the server from correlating sealed sends with the authenticated identity via connection
  * metadata (per Stealth v2 Phase 2 decision doc).
+ *
+ * Media has connections of its own (vault `decisions/media-on-its-own-connection.md`): a message
+ * does not wait behind a photo's bytes, and a photo is not cut when the message stream goes silent
+ * and [reconnect] replaces the other two. They close after a minute with nothing to carry.
  *
  * Stub class names come from the generated `*OuterClassGrpcKt.kt` / `*GrpcKt.kt` files
  * under `app/build/generated/source/proto/debug/grpckt/` (see `app/src/main/proto/`).
@@ -55,7 +62,16 @@ class GrpcClient @Inject constructor(
 ) {
 
     /** The two channels and where they point. Swapped whole by [routeThrough], never field by field. */
-    private class Channels(val auth: ManagedChannel, val sealed: ManagedChannel, val veilPort: Int?, val generation: Long)
+    private class Channels(
+        val auth: ManagedChannel,
+        val sealed: ManagedChannel,
+        val media: MediaChannels,
+        val veilPort: Int?,
+        val generation: Long,
+    )
+
+    /** Uploads carry the token, downloads none — as [Channels.auth] and [Channels.sealed]. */
+    private class MediaChannels(val up: ManagedChannel, val down: ManagedChannel)
 
     private var built = 0L
 
@@ -81,7 +97,8 @@ class GrpcClient @Inject constructor(
 
     /**
      * Point both channels at the local VEIL proxy ([port]) or back at the server (null).
-     * Calls in flight on the old channels are cancelled — the stream reconnects on the new ones.
+     * Calls in flight on the old channels are cancelled — the stream reconnects on the new ones —
+     * except a photo under way, which finishes on the path it started on ([retire]).
      * **Canon:** iOS `GRPCChannelManager.makeClient`: plaintext to 127.0.0.1, with the server's
      * host as `:authority`, because the backend routes on it.
      */
@@ -92,16 +109,37 @@ class GrpcClient @Inject constructor(
         }
         old.auth.shutdownNow()
         old.sealed.shutdownNow()
+        retire(old)
     }
 
-    /** Fresh channels on the same route: the router's "invalidate the gRPC client". */
+    /**
+     * Fresh channels on the same route: the router's "invalidate the gRPC client". The media
+     * channels stay: what went silent is the message stream's connection, not theirs, and theirs
+     * notices a dead path itself ([KEEPALIVE_S]). Under VEIL On they go too — nothing stays direct.
+     */
     fun reconnect() {
-        val old = synchronized(this) { channels.also { channels = build(it.veilPort); _generations.value = channels.generation } }
+        val old = synchronized(this) {
+            channels.also {
+                channels = build(it.veilPort, keep = it.media.takeUnless { _ -> forbidden(it) })
+                _generations.value = channels.generation
+            }
+        }
         old.auth.shutdownNow()
         old.sealed.shutdownNow()
+        if (forbidden(old)) retire(old)
     }
 
-    private fun build(veilPort: Int?): Channels {
+    /** [c] goes direct, and VEIL On allows no direct path. */
+    private fun forbidden(c: Channels): Boolean = c.veilPort == null && !veilModes.state.value.allowsDirectPath
+
+    /** No new media on [old]; what is under way finishes, unless VEIL On forbids its path. */
+    private fun retire(old: Channels) {
+        for (channel in listOf(old.media.up, old.media.down)) {
+            if (forbidden(old)) channel.shutdownNow() else channel.shutdown()
+        }
+    }
+
+    private fun build(veilPort: Int?, keep: MediaChannels? = null): Channels {
         fun base(): OkHttpChannelBuilder =
             if (veilPort == null) {
                 OkHttpChannelBuilder.forAddress(HOST, PORT)
@@ -118,7 +156,21 @@ class GrpcClient @Inject constructor(
         val guard = listOfNotNull<ClientInterceptor>(
             DirectPathGuard { veilModes.state.value.allowsDirectPath }.takeIf { veilPort == null },
         )
+        // A dead path is noticed in KEEPALIVE_S + KEEPALIVE_TIMEOUT_S and only while something is
+        // being carried: with no call there is no ping, so it costs the battery nothing. Any frame
+        // counts as the answer, so a slow upload is not taken for a dead one (`KeepAliveManager`).
+        fun media(): OkHttpChannelBuilder = base()
+            .keepAliveTime(KEEPALIVE_S, TimeUnit.SECONDS)
+            .keepAliveTimeout(KEEPALIVE_TIMEOUT_S, TimeUnit.SECONDS)
+            .idleTimeout(IDLE_S, TimeUnit.SECONDS)
         return Channels(
+            media = keep ?: MediaChannels(
+                up = media().intercept(listOf(UnaryDeadline(), authInterceptor, observer(TransportRoute.Lane.AUTH)) + guard).build(),
+                // grpc-okhttp's window is 65 535 bytes and never grows: at 100 ms to the server
+                // that is 370 KB/s on any network (`MediaChannelTest`).
+                down = media().flowControlWindow(DOWNLOAD_WINDOW)
+                    .intercept(listOf(UnaryDeadline(), observer(TransportRoute.Lane.SEALED)) + guard).build(),
+            ),
             auth = base().intercept(listOf(UnaryDeadline(), authInterceptor, observer(TransportRoute.Lane.AUTH)) + guard).build(),
             // No AuthInterceptor — sealed sender RPCs must not carry sender identity
             // on the transport layer. The `SendSealedMessage` method is also in the
@@ -164,7 +216,7 @@ class GrpcClient @Inject constructor(
      * the server serves to anyone holding a media id. A token there would tell the server who
      * fetched each blob, and so who received whose upload; iOS sends one (TODO in the vault).
      */
-    val publicMedia: MediaServiceCoroutineStub get() = MediaServiceCoroutineStub(channels.sealed)
+    val publicMedia: MediaServiceCoroutineStub get() = MediaServiceCoroutineStub(channels.media.down)
 
     /**
      * [StickerServiceCoroutineStub] on the channel with no token. Packs are public and the same for
@@ -177,11 +229,13 @@ class GrpcClient @Inject constructor(
     val signaling: SignalingServiceCoroutineStub get() = SignalingServiceCoroutineStub(channels.auth)
 
     /** Authenticated media: minting an upload token and the upload itself. */
-    val media: MediaServiceCoroutineStub get() = MediaServiceCoroutineStub(channels.auth)
+    val media: MediaServiceCoroutineStub get() = MediaServiceCoroutineStub(channels.media.up)
 
     fun shutdown() {
         channels.auth.shutdown()
         channels.sealed.shutdown()
+        channels.media.up.shutdown()
+        channels.media.down.shutdown()
     }
 
     companion object {
@@ -190,5 +244,13 @@ class GrpcClient @Inject constructor(
         const val HOST = "ams.konstruct.cc"
         const val PORT = 443
         private const val LOOPBACK = "127.0.0.1"
+
+        /** iOS `NetworkTiming.GRPC.keepaliveTimeDirectSeconds`; the timeout is gRPC's own default. */
+        private const val KEEPALIVE_S = 15L
+        private const val KEEPALIVE_TIMEOUT_S = 20L
+        private const val IDLE_S = 60L
+
+        /** One server message (4 MiB) in flight. iOS has 8 MiB, grpc-swift's default. */
+        private const val DOWNLOAD_WINDOW = 4 * 1024 * 1024
     }
 }

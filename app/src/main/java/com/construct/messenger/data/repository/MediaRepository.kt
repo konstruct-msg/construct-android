@@ -94,6 +94,10 @@ class MediaRepositoryImpl @Inject constructor(
     private val inFlight = ConcurrentHashMap<String, Deferred<ByteArray>>()
     private val missingUntil = ConcurrentHashMap<String, Long>()
 
+    /** iOS `NetworkTiming.Media`: 3 s and 6 s up; 3, 8 and 15 s down. Shortened in tests. */
+    internal var uploadRetryMs = listOf(3_000L, 6_000L)
+    internal var downloadRetryMs = listOf(3_000L, 8_000L, 15_000L)
+
     override suspend fun bytes(item: MediaItem): ByteArray = withContext(Dispatchers.IO) {
         // A file this device sent, read from where it is, if it still is that file (TODO 154).
         originals.read(item.mediaId)?.let { return@withContext it }
@@ -132,21 +136,33 @@ class MediaRepositoryImpl @Inject constructor(
     override suspend fun upload(localId: String, sha256: ByteArray): MediaService.Uploaded = withContext(Dispatchers.IO) {
         val staged = File(dir, fileName(localId) ?: error("malformed local id"))
         val blob = staged.readBytes()
+        val uploaded = carried("upload of ${localId.take(14)}…", uploadRetryMs, { blob.size }) { mediaService.upload(blob, sha256) }
+        fileName(uploaded.mediaId)?.let { staged.renameTo(File(dir, it)) }
+        uploaded
+    }
+
+    /**
+     * [transfer], again after each of [delays] on what the network can cause, and a log line for
+     * how it ended: until 2026-12-10 only a failed upload left one, so a tester's slow photo or a
+     * download that failed on screen could not be seen in their log at all.
+     */
+    private suspend fun <T> carried(what: String, delays: List<Long>, size: (T) -> Int, transfer: suspend () -> T): T {
         var attempt = 0
+        val began = System.nanoTime()
         while (true) {
             try {
-                val uploaded = mediaService.upload(blob, sha256)
-                fileName(uploaded.mediaId)?.let { staged.renameTo(File(dir, it)) }
-                return@withContext uploaded
+                val done = transfer()
+                Log.i(TAG, "$what done: ${size(done) / 1024} KB in ${(System.nanoTime() - began) / 1_000_000} ms, try ${attempt + 1}")
+                return done
             } catch (e: io.grpc.StatusException) {
-                // iOS `NetworkTiming`: again after 3 s and 6 s, on what the network can cause.
-                if (attempt >= UPLOAD_RETRY_MS.size || e.status.code !in RETRYABLE) throw e
-                Log.w(TAG, "upload of ${localId.take(14)}… failed (${e.status.code}) — again")
-                kotlinx.coroutines.delay(UPLOAD_RETRY_MS[attempt++])
+                if (attempt >= delays.size || e.status.code !in RETRYABLE) {
+                    Log.w(TAG, "$what failed (${e.status.code}) after ${(System.nanoTime() - began) / 1_000_000} ms, try ${attempt + 1}")
+                    throw e
+                }
+                Log.w(TAG, "$what failed (${e.status.code}) — again")
+                kotlinx.coroutines.delay(delays[attempt++])
             }
         }
-        @Suppress("UNREACHABLE_CODE")
-        error("unreachable")
     }
 
     override suspend fun saveToGallery(item: MediaItem) = withContext(Dispatchers.IO) {
@@ -202,7 +218,7 @@ class MediaRepositoryImpl @Inject constructor(
         val job = inFlight.computeIfAbsent(mediaId) {
             scope.async {
                 try {
-                    val blob = mediaService.download(mediaId)
+                    val blob = carried("download of ${mediaId.take(8)}…", downloadRetryMs, { it.size }) { mediaService.download(mediaId) }
                     dir.mkdirs()
                     val tmp = File(dir, "${file.name}.part")
                     tmp.writeBytes(blob)
@@ -228,7 +244,6 @@ class MediaRepositoryImpl @Inject constructor(
         private const val NOT_FOUND_MS = 30 * 60 * 1000L
         const val OPEN_DIR = "open"
         private const val OPEN_KEEP_MS = 60 * 60 * 1000L
-        private val UPLOAD_RETRY_MS = listOf(3_000L, 6_000L)
         private val RETRYABLE = setOf(
             io.grpc.Status.Code.CANCELLED,
             io.grpc.Status.Code.UNAVAILABLE,
