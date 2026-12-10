@@ -7,7 +7,6 @@ import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.local.FakeChatStore
 import com.construct.messenger.data.local.FakeMessageStore
 import com.construct.messenger.data.local.MessageRecord
-import com.construct.messenger.util.ConversationId
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,7 +24,7 @@ class ReadSyncStateTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val me = "11111111-1111-4111-8111-111111111111"
     private val kim = "22222222-2222-4222-8222-222222222222"
-    private val chatId = ConversationId.direct(me, kim)
+    private val chatId = "33333333-3333-4333-8333-333333333333"
     private val chats = FakeChatStore()
     private val messages = FakeMessageStore()
     private val boundaries = ReadBoundaries(context)

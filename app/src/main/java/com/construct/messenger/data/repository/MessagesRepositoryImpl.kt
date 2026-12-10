@@ -20,7 +20,6 @@ import com.construct.messenger.domain.usecase.SendMediaUseCase
 import com.construct.messenger.domain.usecase.SendMessageUseCase
 import com.construct.messenger.domain.usecase.SendOutcome
 import com.construct.messenger.service.IncomingAlerts
-import com.construct.messenger.util.ConversationId
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -29,8 +28,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import com.construct.messenger.data.local.ReactionStore
 import com.construct.messenger.data.local.applyDecided
 import com.construct.messenger.data.local.current
@@ -59,17 +60,19 @@ class MessagesRepositoryImpl @Inject constructor(
     queuedAhead: QueuedAhead,
 ) : MessagesRepository {
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     override fun observeContact(contactId: String): Flow<List<Message>> {
-        val myId = keystoreManager.getUserId() ?: return emptyFlow()
-        val chatId = ConversationId.direct(myId, contactId)
-        val me = myId.lowercase()
-        return combine(messages.observeChat(chatId), reactions.observeChat(chatId)) { rows, reacted ->
-            val byTarget = reacted.groupBy { it.targetMessageId }
-            rows.map { row ->
-                row.toModel().copy(
-                    reactions = byTarget[row.id.lowercase()].orEmpty()
-                        .map { MessageReaction(it.emoji, isMine = it.reactorUserId == me) },
-                )
+        val me = keystoreManager.getUserId()?.lowercase() ?: return emptyFlow()
+        return chats.observeIdForPeer(contactId).flatMapLatest { chatId ->
+            if (chatId == null) return@flatMapLatest flowOf(emptyList())
+            combine(messages.observeChat(chatId), reactions.observeChat(chatId)) { rows, reacted ->
+                val byTarget = reacted.groupBy { it.targetMessageId }
+                rows.map { row ->
+                    row.toModel().copy(
+                        reactions = byTarget[row.id.lowercase()].orEmpty()
+                            .map { MessageReaction(it.emoji, isMine = it.reactorUserId == me) },
+                    )
+                }
             }
         }
     }
@@ -256,8 +259,8 @@ class MessagesRepositoryImpl @Inject constructor(
         scope.async { sendMessage.edit(contactId, messageId, newText) }.await()
 
     override suspend fun delete(contactId: String, messageId: String) {
-        val myId = keystoreManager.getUserId() ?: return
-        val chatId = ConversationId.direct(myId, contactId)
+        if (keystoreManager.getUserId() == null) return
+        val chatId = chats.forPeer(contactId)?.id ?: return
         val row = messages.get(messageId) ?: return
         if (row.chatId != chatId) return
         messages.delete(row.id)
@@ -267,8 +270,8 @@ class MessagesRepositoryImpl @Inject constructor(
     override suspend fun chatShown(contactId: String) {
         // Presence first: a message landing between these two lines is then not counted.
         presence.shown(contactId)
-        keystoreManager.getUserId()?.let { myId ->
-            chats.setUnread(ConversationId.direct(myId, contactId), 0)
+        if (keystoreManager.getUserId() != null) {
+            chats.forPeer(contactId)?.let { chats.setUnread(it.id, 0) }
         }
         alerts.clear(contactId)
         // Read here: the account's other devices learn it, batched (TODO 153).

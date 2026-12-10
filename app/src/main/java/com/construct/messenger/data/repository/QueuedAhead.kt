@@ -1,5 +1,6 @@
 package com.construct.messenger.data.repository
 
+import com.construct.messenger.data.local.ChatStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.MessageRecord
 import com.construct.messenger.data.local.MessageStore
@@ -7,7 +8,6 @@ import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.service.FanoutRetries
 import com.construct.messenger.service.FanoutRetryQueue
-import com.construct.messenger.util.ConversationId
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
@@ -36,6 +36,7 @@ class QueuedAhead @Inject constructor(
     private val lateCopies: FanoutRetries,
     private val messages: MessageStore,
     private val keystore: KeystoreManager,
+    private val chats: ChatStore,
 ) : ChatSendLanes.Hold {
 
     override suspend fun awaitClear(contactId: String, lane: ChatSendLanes.Lane) {
@@ -56,11 +57,12 @@ class QueuedAhead @Inject constructor(
     }
 
     private suspend fun ahead(contactId: String, lane: ChatSendLanes.Lane): MessageRecord? {
-        val myId = keystore.getUserId() ?: return null
+        if (keystore.getUserId() == null) return null
+        val chatId = chats.forPeer(contactId)?.id ?: return null
         val ahead = retries.all()
             .filter { it.recipientUserId.equals(contactId, ignoreCase = true) }
             .mapNotNull { entry -> messages.get(entry.baseMessageId)?.let { Ahead(it, lateCopies.owesLateCopy(entry)) } }
-        return holding(ahead, ConversationId.direct(myId, contactId), lane)
+        return holding(ahead, chatId, lane)
     }
 
     /** A message the retry queue owes the person, and whether a copy it owes is late rather than refused. */
