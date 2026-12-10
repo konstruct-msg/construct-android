@@ -50,6 +50,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -372,6 +374,11 @@ fun MediaViewer(
 private fun VideoPage(item: MediaItem, active: Boolean, load: suspend (MediaItem) -> ByteArray, autoPlay: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val preview = rememberPreview(item)
+    // Kept across a turn of the phone, which makes the player anew: that it was opened, where it
+    // had got to, and whether it was playing.
+    var opened by rememberSaveable { mutableStateOf(autoPlay) }
+    var positionMs by rememberSaveable { mutableLongStateOf(0L) }
+    var playing by rememberSaveable { mutableStateOf(true) }
     var bytes by remember { mutableStateOf<ByteArray?>(null) }
     var loading by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -398,13 +405,16 @@ private fun VideoPage(item: MediaItem, active: Boolean, load: suspend (MediaItem
             }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(item.mediaId) { if (autoPlay && bytes == null && !loading) fetch() }
+    androidx.compose.runtime.LaunchedEffect(item.mediaId) { if (opened && bytes == null && !loading) fetch() }
     val data = bytes
     if (data == null) {
         Box(
             Modifier
                 .fillMaxSize()
-                .clickable(enabled = !loading) { fetch() },
+                .clickable(enabled = !loading) {
+                    opened = true
+                    fetch()
+                },
             contentAlignment = Alignment.Center,
         ) {
             preview?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
@@ -431,10 +441,16 @@ private fun VideoPage(item: MediaItem, active: Boolean, load: suspend (MediaItem
             setMediaSource(source)
             com.construct.messenger.media.VideoPlaybackLog.attach(this, "viewer", item.mediaId)
             prepare()
-            playWhenReady = true
+            seekTo(positionMs)
+            playWhenReady = playing
         }
     }
     androidx.compose.runtime.DisposableEffect(player) { onDispose { player.release() } }
+    // Before the state is saved; on disposal is too late.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
+        positionMs = player.currentPosition
+        playing = player.playWhenReady
+    }
     androidx.compose.runtime.LaunchedEffect(active) { if (!active) player.pause() }
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { ctx -> androidx.media3.ui.PlayerView(ctx).apply { this.player = player } },

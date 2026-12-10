@@ -128,8 +128,8 @@ fun MessageBubble(
     /** Null when this message has nothing to keep. */
     onSaveToNotes: (() -> Unit)? = null,
     onRetry: () -> Unit = {},
-    onSaveMedia: (com.construct.messenger.data.model.MediaItem) -> Unit = {},
-    onShareMedia: (com.construct.messenger.data.model.MediaItem) -> Unit = {},
+    /** Open the album full screen at this item (`MediaViewing`). */
+    onViewMedia: (Int) -> Unit = {},
     stickerFile: (com.construct.messenger.stickers.StickerReference) -> java.io.File? = { null },
     onStickerMissing: (com.construct.messenger.stickers.StickerReference) -> Unit = {},
     /** Null outside selection mode; otherwise whether this message is among the chosen. */
@@ -245,7 +245,6 @@ fun MessageBubble(
                 )
             } else if (album != null) {
                 // iOS: photos stand on their own, no bubble; the quote above, the caption below.
-                var viewing by remember { mutableStateOf<Int?>(null) }
                 if (replyLabel != null) {
                     Box(Modifier.widthIn(max = maxBubble)) {
                         ReplyQuoteStrip(replyLabel, quoteBar, quoteColor, onJumpToReply, onLongPress)
@@ -259,7 +258,7 @@ fun MessageBubble(
                         playback = videoNote,
                         actions = videoNoteActions,
                         expandedWidth = noteWidth,
-                        onOpenFullScreen = { viewing = 0 },
+                        onOpenFullScreen = { onViewMedia(0) },
                         onLongPress = onLongPress,
                         onDoubleTap = { onReact(reactionLike()) },
                     )
@@ -281,7 +280,7 @@ fun MessageBubble(
                 } else {
                     MediaAlbumView(
                         album = album,
-                        onOpen = { viewing = it },
+                        onOpen = onViewMedia,
                         onLongPress = onLongPress,
                         onDoubleTap = { onReact(reactionLike()) },
                     )
@@ -295,17 +294,6 @@ fun MessageBubble(
                         onLongPress = onLongPress,
                         onDoubleTap = { onReact(reactionLike()) },
                         modifier = Modifier.widthIn(max = 260.dp).padding(top = 2.dp),
-                    )
-                }
-                viewing?.let {
-                    MediaViewer(
-                        album, it,
-                        onDismiss = { viewing = null },
-                        loadVideo = loadMedia,
-                        onSave = onSaveMedia,
-                        onShare = onShareMedia,
-                        // Full screen opens playing, with sound (iOS: the expanded note's button).
-                        autoPlay = note != null,
                     )
                 }
             } else Column(

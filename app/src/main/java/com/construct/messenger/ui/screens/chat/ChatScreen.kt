@@ -48,8 +48,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -74,6 +71,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.R
 import com.construct.messenger.data.model.Message
 import com.construct.messenger.media.VoiceRecorder
+import com.construct.messenger.ui.components.MediaViewingHost
+import com.construct.messenger.ui.components.keepScreenOnWhileCapturing
+import com.construct.messenger.ui.components.rememberMediaViewing
 import com.construct.messenger.ui.components.MessageBubble
 import com.construct.messenger.ui.components.MessageInputView
 import com.construct.messenger.ui.components.VideoNoteActions
@@ -164,8 +164,9 @@ fun ChatScreen(
     // A video note: the camera and the microphone, asked for the first time one is recorded.
     var recordingNote by remember { mutableStateOf(false) }
     var cameraOpen by remember { mutableStateOf(false) }
-    DisposableEffect(viewModel, recordingNote, cameraOpen) {
-        viewModel.setCameraActive(recordingNote || cameraOpen)
+    val cameraActive = recordingNote || cameraOpen
+    DisposableEffect(viewModel, cameraActive) {
+        viewModel.setCameraActive(cameraActive)
         onDispose { viewModel.setCameraActive(false) }
     }
     val canOpenCamera = remember(context) {
@@ -366,9 +367,10 @@ fun ChatScreen(
     }
 
     val actionPalette = rememberChatActionPaletteHost()
+    val viewing = rememberMediaViewing()
     Column(
         modifier = Modifier
-            .keepScreenOnForVoiceRecording(recording)
+            .keepScreenOnWhileCapturing(recording, camera = cameraActive)
             .fillMaxSize()
             .background(CTColor.bg)
             // Edge-to-edge (MainActivity): without these the title sits under the status bar and
@@ -535,8 +537,7 @@ fun ChatScreen(
                         selectedIds = setOf(message.id)
                         menuMessageId = null
                     },
-                    onSaveMedia = viewModel::saveToGallery,
-                    onShareMedia = viewModel::share,
+                    onViewMedia = { viewing.open(message.id, it) },
                     onRetry = {
                         viewModel.retry(message)
                         menuMessageId = null
@@ -755,14 +756,14 @@ fun ChatScreen(
             onClose = { cameraOpen = false },
         )
     }
+    MediaViewingHost(
+        viewing,
+        messages = uiState.messages,
+        loadVideo = viewModel::mediaBytes,
+        onSave = viewModel::saveToGallery,
+        onShare = viewModel::share,
+    )
     ChatActionPaletteOverlay(actionPalette)
-}
-
-/** Only live capture keeps the visible window on; meter updates need not recompose the chat. */
-@Composable
-internal fun Modifier.keepScreenOnForVoiceRecording(recording: State<VoiceRecorder.State>): Modifier {
-    val capturing by remember(recording) { derivedStateOf { recording.value is VoiceRecorder.State.Recording } }
-    return if (capturing) keepScreenOn() else this
 }
 
 /**
