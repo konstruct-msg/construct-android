@@ -123,10 +123,34 @@ class HistoryFlowALiveStandTest {
             assertEquals(chatId, store.chatForPeer(peer)?.id)
             assertArrayEquals(digest, source.sha256())
             progress("CTHF imported and replayed; real transcript sees one copy; source unchanged")
+        }
+    }
+
+    @Test
+    fun reopenTheImportedChatAfterRestart() = runBlocking(Dispatchers.IO) {
+        requireIsolatedStand()
+        val args = InstrumentationRegistry.getArguments()
+        val peer = UUID.fromString(requireNotNull(args.getString("peerId"))).toString()
+        val account = UUID.fromString(requireNotNull(args.getString("accountId"))).toString()
+        val marker = requireNotNull(args.getString("marker")).also { require(it.isNotBlank()) }
+        val app = EntryPointAccessors.fromApplication(
+            InstrumentationRegistry.getInstrumentation().targetContext, HistoryFlowAStandEntryPoint::class.java,
+        )
+        check(app.keys().getUserId() == account && peer != account) { "not the linked stand account" }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val store = app.stores().openStoreForImport()
+            val chatId = checkNotNull(store.chatForPeer(peer)).id
+            assertEquals("new imported chat has a local UUID", chatId, UUID.fromString(chatId).toString())
+            val rows = app.messages().observeContact(peer).first()
+            val restored = rows.single { it.body == marker && it.isOutgoing }
+            assertEquals(chatId, restored.chatId)
+            progress("imported message still visible after process restart")
 
             if (args.getString("sendReply") == "true") {
-                // The peer and its exact text must match the disposable transcript before sending.
-                val sent = app.messages().send(peer, "Android Flow A stand reply")
+                val reply = "Android-FlowA-reply-1210"
+                check(rows.none { it.body == reply && it.isOutgoing }) { "stand reply already exists" }
+                withTimeout(30_000) { while (!app.crypto().isMessagingReady) delay(100) }
+                val sent = app.messages().send(peer, reply)
                 assertTrue("reply was not accepted", sent is SendOutcome.Sent)
                 assertEquals(chatId, store.message((sent as SendOutcome.Sent).messageId)?.chatId)
                 progress("reply accepted and stored in the same local chat")
