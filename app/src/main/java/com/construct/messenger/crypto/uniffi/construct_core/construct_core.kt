@@ -792,8 +792,6 @@ external fun uniffi_construct_core_checksum_func_create_orchestrator_core_from_k
 ): Short
 external fun uniffi_construct_core_checksum_func_derive_device_id(
 ): Short
-external fun uniffi_construct_core_checksum_func_derive_recovery_keypair(
-): Short
 external fun uniffi_construct_core_checksum_func_device_join_request_qr(
 ): Short
 external fun uniffi_construct_core_checksum_func_device_link_offer_qr(
@@ -1062,8 +1060,6 @@ external fun uniffi_construct_core_checksum_func_shown_name(
 ): Short
 external fun uniffi_construct_core_checksum_func_sign_bundle_data_with_keys(
 ): Short
-external fun uniffi_construct_core_checksum_func_sign_recovery_challenge(
-): Short
 external fun uniffi_construct_core_checksum_func_sign_recovery_claim(
 ): Short
 external fun uniffi_construct_core_checksum_func_sign_recovery_setup(
@@ -1079,8 +1075,6 @@ external fun uniffi_construct_core_checksum_func_validate_mnemonic(
 external fun uniffi_construct_core_checksum_func_verify_invite_signature(
 ): Short
 external fun uniffi_construct_core_checksum_func_verify_pow(
-): Short
-external fun uniffi_construct_core_checksum_func_verify_recovery_signature(
 ): Short
 external fun uniffi_construct_core_checksum_func_wire_payload_unpack(
 ): Short
@@ -1207,6 +1201,16 @@ external fun uniffi_construct_core_checksum_method_fanoutretrystate_remove_all(
 external fun uniffi_construct_core_checksum_method_fanoutretrystate_replace_owed(
 ): Short
 external fun uniffi_construct_core_checksum_method_fanoutretrystate_to_bytes(
+): Short
+external fun uniffi_construct_core_checksum_method_historyfileimport_accept_source(
+): Short
+external fun uniffi_construct_core_checksum_method_historyfileimport_end_of_input(
+): Short
+external fun uniffi_construct_core_checksum_method_historyfileimport_feed(
+): Short
+external fun uniffi_construct_core_checksum_method_historyfileimport_need(
+): Short
+external fun uniffi_construct_core_checksum_method_historyfileimport_summary(
 ): Short
 external fun uniffi_construct_core_checksum_method_historyreceiver_accept(
 ): Short
@@ -1555,6 +1559,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_handle_event
 external fun uniffi_construct_core_checksum_method_orchestratorcore_has_session(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_history_file_channel_key(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_history_import_file(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_history_offer_file(
 ): Short
@@ -1955,6 +1961,20 @@ external fun uniffi_construct_core_fn_method_fanoutretrystate_replace_owed(`ptr`
 ): Unit
 external fun uniffi_construct_core_fn_method_fanoutretrystate_to_bytes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_clone_historyfileimport(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_free_historyfileimport(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_method_historyfileimport_accept_source(`ptr`: Long,`known`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_method_historyfileimport_end_of_input(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_historyfileimport_feed(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_historyfileimport_need(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+external fun uniffi_construct_core_fn_method_historyfileimport_summary(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_clone_historyreceiver(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_free_historyreceiver(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2345,6 +2365,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_has_session(`ptr`:
 ): Byte
 external fun uniffi_construct_core_fn_method_orchestratorcore_history_file_channel_key(`ptr`: Long,`senderEphPub`: RustBuffer.ByValue,`kemKeyId`: Int,`kemCiphertext`: RustBuffer.ByValue,`snapshotId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_history_import_file(`ptr`: Long,`store`: Long,`userId`: RustBuffer.ByValue,`qrFingerprint`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_history_offer_file(`ptr`: Long,`userId`: RustBuffer.ByValue,`peer`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_history_offer_nearby(`ptr`: Long,`userId`: RustBuffer.ByValue,`peer`: RustBuffer.ByValue,`skip`: Byte,`pinnedReceiverIdentity`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2645,8 +2667,6 @@ external fun uniffi_construct_core_fn_func_create_orchestrator_core_from_keys(`k
 ): Long
 external fun uniffi_construct_core_fn_func_derive_device_id(`identityPublicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_derive_recovery_keypair(`seed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_device_join_request_qr(`identityPublic`: RustBuffer.ByValue,`hybridPublic`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_device_link_offer_qr(`token`: RustBuffer.ByValue,`fingerprint`: RustBuffer.ByValue,`secret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2915,8 +2935,6 @@ external fun uniffi_construct_core_fn_func_shown_name(`alias`: RustBuffer.ByValu
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sign_bundle_data_with_keys(`keys`: RustBuffer.ByValue,`bundleDataJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_sign_recovery_challenge(`privateKey`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sign_recovery_claim(`mnemonic`: RustBuffer.ByValue,`timestamp`: Long,`deviceId`: RustBuffer.ByValue,`verifyingKey`: RustBuffer.ByValue,`identityPublic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sign_recovery_setup(`mnemonic`: RustBuffer.ByValue,`accountId`: RustBuffer.ByValue,`timestamp`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2932,8 +2950,6 @@ external fun uniffi_construct_core_fn_func_validate_mnemonic(`mnemonic`: RustBuf
 external fun uniffi_construct_core_fn_func_verify_invite_signature(`data`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,`verifyingKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_func_verify_pow(`challenge`: RustBuffer.ByValue,`solution`: RustBuffer.ByValue,`requiredDifficulty`: Int,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
-external fun uniffi_construct_core_fn_func_verify_recovery_signature(`publicKey`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_func_wire_payload_unpack(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3185,9 +3201,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_derive_device_id() != 24562.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_derive_recovery_keypair() != 51363.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_device_join_request_qr() != 27188.toShort()) {
@@ -3592,9 +3605,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_sign_bundle_data_with_keys() != 42671.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_sign_recovery_challenge() != 4321.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_sign_recovery_claim() != 54757.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3617,9 +3627,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_verify_pow() != 44600.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_verify_recovery_signature() != 45298.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_wire_payload_unpack() != 23560.toShort()) {
@@ -3809,6 +3816,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_fanoutretrystate_to_bytes() != 21926.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_historyfileimport_accept_source() != 6302.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_historyfileimport_end_of_input() != 27834.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_historyfileimport_feed() != 6410.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_historyfileimport_need() != 52351.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_historyfileimport_summary() != 29486.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_historyreceiver_accept() != 5082.toShort()) {
@@ -4331,6 +4353,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_file_channel_key() != 35330.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_import_file() != 21898.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_offer_file() != 50870.toShort()) {
@@ -7762,6 +7787,356 @@ public object FfiConverterTypeFanoutRetryState: FfiConverter<FanoutRetryState, L
     override fun allocationSize(value: FanoutRetryState) = 8UL
 
     override fun write(value: FanoutRetryState, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+//
+/**
+ * One verified CTHF transcript import into an existing store. No media writes.
+ */
+public interface HistoryFileImportInterface {
+    
+    /**
+     * After AwaitKeys: the requested device's public keys from the current account's directory.
+     */
+    fun `acceptSource`(`known`: HistoryKnownKeys)
+    
+    /**
+     * Call only at actual EOF. A truncated or otherwise failed file cannot finish successfully.
+     */
+    fun `endOfInput`(): HistoryFileImportSummary
+    
+    /**
+     * Apply verified batches. After Done, passing any trailing byte is an error.
+     */
+    fun `feed`(`data`: kotlin.ByteArray): HistoryStatus
+    
+    /**
+     * Read at most this many bytes. Zero while waiting for keys or after protocol EOF.
+     */
+    fun `need`(): kotlin.UInt
+    
+    /**
+     * Counts for already committed batches, even on a stopped import.
+     */
+    fun `summary`(): HistoryFileImportSummary
+    
+    companion object
+}
+
+/**
+ * One verified CTHF transcript import into an existing store. No media writes.
+ */
+open class HistoryFileImport: Disposable, AutoCloseable, HistoryFileImportInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_construct_core_fn_free_historyfileimport(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_construct_core_fn_clone_historyfileimport(handle, status)
+        }
+    }
+
+    
+    /**
+     * After AwaitKeys: the requested device's public keys from the current account's directory.
+     */
+    @Throws(HistoryFileImportException::class)override fun `acceptSource`(`known`: HistoryKnownKeys)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(HistoryFileImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyfileimport_accept_source(
+        it,
+        FfiConverterTypeHistoryKnownKeys.lower(`known`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Call only at actual EOF. A truncated or otherwise failed file cannot finish successfully.
+     */
+    @Throws(HistoryFileImportException::class)override fun `endOfInput`(): HistoryFileImportSummary {
+            return FfiConverterTypeHistoryFileImportSummary.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryFileImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyfileimport_end_of_input(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Apply verified batches. After Done, passing any trailing byte is an error.
+     */
+    @Throws(HistoryFileImportException::class)override fun `feed`(`data`: kotlin.ByteArray): HistoryStatus {
+            return FfiConverterTypeHistoryStatus.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryFileImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyfileimport_feed(
+        it,
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Read at most this many bytes. Zero while waiting for keys or after protocol EOF.
+     */
+    @Throws(HistoryFileImportException::class)override fun `need`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryFileImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyfileimport_need(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Counts for already committed batches, even on a stopped import.
+     */override fun `summary`(): HistoryFileImportSummary {
+            return FfiConverterTypeHistoryFileImportSummary.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyfileimport_summary(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHistoryFileImport: FfiConverter<HistoryFileImport, Long> {
+    override fun lower(value: HistoryFileImport): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): HistoryFileImport {
+        return HistoryFileImport(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): HistoryFileImport {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: HistoryFileImport) = 8UL
+
+    override fun write(value: HistoryFileImport, buf: ByteBuffer) {
         buf.putLong(lower(value))
     }
 }
@@ -12688,6 +13063,12 @@ public interface OrchestratorCoreInterface {
     fun `historyFileChannelKey`(`senderEphPub`: kotlin.ByteArray, `kemKeyId`: kotlin.UInt, `kemCiphertext`: kotlin.ByteArray, `snapshotId`: kotlin.ByteArray): kotlin.ByteArray
     
     /**
+     * Apply a file only after Flow A. A missing QR fingerprint is an error, not a directory-only
+     * fallback. `store` must be the current account's already opened local store.
+     */
+    fun `historyImportFile`(`store`: LocalStore, `userId`: kotlin.ByteArray, `qrFingerprint`: kotlin.ByteArray?, `nowMs`: kotlin.Long): HistoryFileImport
+    
+    /**
      * Offer history as a CTHF file for `peer`: write `first_frame()`, then stream.
      */
     fun `historyOfferFile`(`userId`: kotlin.ByteArray, `peer`: HistoryPeerKeys): HistorySender
@@ -13440,6 +13821,24 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_history_file_channel_key(
         it,
         FfiConverterByteArray.lower(`senderEphPub`),FfiConverterUInt.lower(`kemKeyId`),FfiConverterByteArray.lower(`kemCiphertext`),FfiConverterByteArray.lower(`snapshotId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Apply a file only after Flow A. A missing QR fingerprint is an error, not a directory-only
+     * fallback. `store` must be the current account's already opened local store.
+     */
+    @Throws(HistoryFileImportException::class)override fun `historyImportFile`(`store`: LocalStore, `userId`: kotlin.ByteArray, `qrFingerprint`: kotlin.ByteArray?, `nowMs`: kotlin.Long): HistoryFileImport {
+            return FfiConverterTypeHistoryFileImport.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryFileImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_history_import_file(
+        it,
+        FfiConverterTypeLocalStore.lower(`store`),FfiConverterByteArray.lower(`userId`),FfiConverterOptionalByteArray.lower(`qrFingerprint`),FfiConverterLong.lower(`nowMs`),_status)
 }
     }
     )
@@ -17604,6 +18003,87 @@ public object FfiConverterTypeHistoryChatImport: FfiConverterRustBuffer<HistoryC
 
 
 
+data class HistoryFileImportSummary (
+    var `messagesAdded`: kotlin.ULong
+    , 
+    var `messagesKept`: kotlin.ULong
+    , 
+    var `recordsSkipped`: kotlin.ULong
+    , 
+    var `reactionsAdded`: kotlin.ULong
+    , 
+    var `reactionsKept`: kotlin.ULong
+    , 
+    var `reactionsMissingMessage`: kotlin.ULong
+    , 
+    var `callsAdded`: kotlin.ULong
+    , 
+    var `callsKept`: kotlin.ULong
+    , 
+    var `deviceHintsMatched`: kotlin.ULong
+    , 
+    var `deviceHintsUnmatched`: kotlin.ULong
+    , 
+    var `deviceHintsInvalid`: kotlin.ULong
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHistoryFileImportSummary: FfiConverterRustBuffer<HistoryFileImportSummary> {
+    override fun read(buf: ByteBuffer): HistoryFileImportSummary {
+        return HistoryFileImportSummary(
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HistoryFileImportSummary) = (
+            FfiConverterULong.allocationSize(value.`messagesAdded`) +
+            FfiConverterULong.allocationSize(value.`messagesKept`) +
+            FfiConverterULong.allocationSize(value.`recordsSkipped`) +
+            FfiConverterULong.allocationSize(value.`reactionsAdded`) +
+            FfiConverterULong.allocationSize(value.`reactionsKept`) +
+            FfiConverterULong.allocationSize(value.`reactionsMissingMessage`) +
+            FfiConverterULong.allocationSize(value.`callsAdded`) +
+            FfiConverterULong.allocationSize(value.`callsKept`) +
+            FfiConverterULong.allocationSize(value.`deviceHintsMatched`) +
+            FfiConverterULong.allocationSize(value.`deviceHintsUnmatched`) +
+            FfiConverterULong.allocationSize(value.`deviceHintsInvalid`)
+    )
+
+    override fun write(value: HistoryFileImportSummary, buf: ByteBuffer) {
+            FfiConverterULong.write(value.`messagesAdded`, buf)
+            FfiConverterULong.write(value.`messagesKept`, buf)
+            FfiConverterULong.write(value.`recordsSkipped`, buf)
+            FfiConverterULong.write(value.`reactionsAdded`, buf)
+            FfiConverterULong.write(value.`reactionsKept`, buf)
+            FfiConverterULong.write(value.`reactionsMissingMessage`, buf)
+            FfiConverterULong.write(value.`callsAdded`, buf)
+            FfiConverterULong.write(value.`callsKept`, buf)
+            FfiConverterULong.write(value.`deviceHintsMatched`, buf)
+            FfiConverterULong.write(value.`deviceHintsUnmatched`, buf)
+            FfiConverterULong.write(value.`deviceHintsInvalid`, buf)
+    }
+}
+
+
+
 /**
  * The keys the directory holds for the device a frame names. Checked against the frame's own,
  * and the signature is verified with these.
@@ -20308,42 +20788,6 @@ public object FfiConverterTypeReceivingOpenResult: FfiConverterRustBuffer<Receiv
             FfiConverterOptionalString.write(value.`lastError`, buf)
             FfiConverterOptionalByteArray.write(value.`kyberPrekeys`, buf)
             FfiConverterBoolean.write(value.`awaitingServerKey`, buf)
-    }
-}
-
-
-
-data class RecoveryKeypair (
-    var `privateKey`: kotlin.ByteArray
-    , 
-    var `publicKey`: kotlin.ByteArray
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeRecoveryKeypair: FfiConverterRustBuffer<RecoveryKeypair> {
-    override fun read(buf: ByteBuffer): RecoveryKeypair {
-        return RecoveryKeypair(
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: RecoveryKeypair) = (
-            FfiConverterByteArray.allocationSize(value.`privateKey`) +
-            FfiConverterByteArray.allocationSize(value.`publicKey`)
-    )
-
-    override fun write(value: RecoveryKeypair, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`privateKey`, buf)
-            FfiConverterByteArray.write(value.`publicKey`, buf)
     }
 }
 
@@ -25631,6 +26075,146 @@ public object FfiConverterTypeHistoryEvent : FfiConverterRustBuffer<HistoryEvent
 }
 
 
+
+
+
+
+
+sealed class HistoryFileImportException: kotlin.Exception() {
+    
+    class Protocol(
+        
+        val `reason`: HistoryException
+        ) : HistoryFileImportException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
+    class MediaUnsupported(
+        ) : HistoryFileImportException() {
+        override val message
+            get() = ""
+    }
+    
+    class UnsupportedRecord(
+        
+        val `recordType`: kotlin.UByte
+        ) : HistoryFileImportException() {
+        override val message
+            get() = "recordType=${ `recordType` }"
+    }
+    
+    class StoreClosed(
+        ) : HistoryFileImportException() {
+        override val message
+            get() = ""
+    }
+    
+    class Storage(
+        ) : HistoryFileImportException() {
+        override val message
+            get() = ""
+    }
+    
+    class Stopped(
+        ) : HistoryFileImportException() {
+        override val message
+            get() = ""
+    }
+    
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<HistoryFileImportException> {
+        override fun lift(error_buf: RustBuffer.ByValue): HistoryFileImportException = FfiConverterTypeHistoryFileImportError.lift(error_buf)
+    }
+
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHistoryFileImportError : FfiConverterRustBuffer<HistoryFileImportException> {
+    override fun read(buf: ByteBuffer): HistoryFileImportException {
+        
+
+        return when(buf.getInt()) {
+            1 -> HistoryFileImportException.Protocol(
+                FfiConverterTypeHistoryError.read(buf),
+                )
+            2 -> HistoryFileImportException.MediaUnsupported()
+            3 -> HistoryFileImportException.UnsupportedRecord(
+                FfiConverterUByte.read(buf),
+                )
+            4 -> HistoryFileImportException.StoreClosed()
+            5 -> HistoryFileImportException.Storage()
+            6 -> HistoryFileImportException.Stopped()
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: HistoryFileImportException): ULong {
+        return when(value) {
+            is HistoryFileImportException.Protocol -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterTypeHistoryError.allocationSize(value.`reason`)
+            )
+            is HistoryFileImportException.MediaUnsupported -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is HistoryFileImportException.UnsupportedRecord -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterUByte.allocationSize(value.`recordType`)
+            )
+            is HistoryFileImportException.StoreClosed -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is HistoryFileImportException.Storage -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is HistoryFileImportException.Stopped -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: HistoryFileImportException, buf: ByteBuffer) {
+        when(value) {
+            is HistoryFileImportException.Protocol -> {
+                buf.putInt(1)
+                FfiConverterTypeHistoryError.write(value.`reason`, buf)
+                Unit
+            }
+            is HistoryFileImportException.MediaUnsupported -> {
+                buf.putInt(2)
+                Unit
+            }
+            is HistoryFileImportException.UnsupportedRecord -> {
+                buf.putInt(3)
+                FfiConverterUByte.write(value.`recordType`, buf)
+                Unit
+            }
+            is HistoryFileImportException.StoreClosed -> {
+                buf.putInt(4)
+                Unit
+            }
+            is HistoryFileImportException.Storage -> {
+                buf.putInt(5)
+                Unit
+            }
+            is HistoryFileImportException.Stopped -> {
+                buf.putInt(6)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
 
 
 
@@ -32633,17 +33217,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
-    @Throws(CryptoException::class) fun `deriveRecoveryKeypair`(`seed`: kotlin.ByteArray): RecoveryKeypair {
-            return FfiConverterTypeRecoveryKeypair.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_derive_recovery_keypair(
-    
-        FfiConverterByteArray.lower(`seed`),_status)
-}
-    )
-    }
-    
-
         /**
          * The Flow B code of the device that holds these keys: its id and fingerprint follow from them.
          * InvalidKeyData unless `identity_public` is 32 bytes.
@@ -34440,17 +35013,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
-    @Throws(CryptoException::class) fun `signRecoveryChallenge`(`privateKey`: kotlin.ByteArray, `message`: kotlin.String): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_sign_recovery_challenge(
-    
-        FfiConverterByteArray.lower(`privateKey`),FfiConverterString.lower(`message`),_status)
-}
-    )
-    }
-    
-
         /**
          * The recovery key handing its account to the device these keys name.
          */
@@ -34550,16 +35112,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_verify_pow(
     
         FfiConverterString.lower(`challenge`),FfiConverterTypePowSolution.lower(`solution`),FfiConverterUInt.lower(`requiredDifficulty`),_status)
-}
-    )
-    }
-    
- fun `verifyRecoverySignature`(`publicKey`: kotlin.ByteArray, `message`: kotlin.String, `signature`: kotlin.ByteArray): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_verify_recovery_signature(
-    
-        FfiConverterByteArray.lower(`publicKey`),FfiConverterString.lower(`message`),FfiConverterByteArray.lower(`signature`),_status)
 }
     )
     }

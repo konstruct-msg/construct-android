@@ -15,7 +15,6 @@ import uniffi.construct_core.PqHandshake
 import uniffi.construct_core.RegistrationBundleFields
 import uniffi.construct_core.SenderCertificate
 import uniffi.construct_core.verifyPow
-import uniffi.construct_core.verifyRecoverySignature
 
 /**
  * Exercises [CryptoManager] against the real `libconstruct_core.so` (this is why these are
@@ -71,11 +70,8 @@ class CryptoManagerInstrumentedTest {
     }
 
     /**
-     * Validates the judgment call in [CryptoManager.signWithDeviceKey]: it repurposes the
-     * `signRecoveryChallenge` FFI export (there's no dedicated bare Ed25519-sign function) for
-     * the device-auth signature. This proves the signature actually verifies against the
-     * device's own `verifyingKey` using the core's own verify function — not just "doesn't
-     * crash".
+     * Device auth and invites use the same device signing key. Verify the signature against
+     * the published key using the core's Ed25519 invite verifier.
      */
     @Test
     fun signWithDeviceKey_producesASignatureVerifiableWithTheDeviceVerifyingKey() {
@@ -85,9 +81,7 @@ class CryptoManagerInstrumentedTest {
 
         val signature = crypto.signWithDeviceKey(message.toByteArray())
 
-        assertTrue(
-            verifyRecoverySignature(bundle.verifyingKey, message, signature),
-        )
+        assertTrue(crypto.verifyInvite(message, signature, bundle.verifyingKey))
         crypto.close()
     }
 
