@@ -1,5 +1,8 @@
 package com.construct.messenger.ui.screens.chat
 
+import android.app.Activity
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
@@ -94,6 +97,17 @@ fun VideoNoteRecordingOverlay(onSend: (VideoNoteTake) -> Unit, onClose: () -> Un
         WindowInsets.navigationBars.getBottom(this).toDp()
     }
 
+    // Rotating recreates the chat and disposes the camera, which cancels and deletes the take.
+    // Hold the current orientation through capture and review, not just while frames are flowing.
+    val activity = remember(context) {
+        generateSequence(context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
+    }
+    DisposableEffect(activity) {
+        if (activity == null) return@DisposableEffect onDispose { }
+        val previous = activity.requestedOrientation
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        onDispose { activity.requestedOrientation = previous }
+    }
     DisposableEffect(recorder) { onDispose { if (!handedOver) recorder.cancel() } }
     BackHandler { onClose() }
 
