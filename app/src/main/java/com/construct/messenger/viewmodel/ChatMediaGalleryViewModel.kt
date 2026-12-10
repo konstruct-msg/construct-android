@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.construct.messenger.data.local.ChatMediaItem
+import com.construct.messenger.data.local.ChatStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.MessageRecord
 import com.construct.messenger.data.local.MessageStore
@@ -11,7 +12,6 @@ import com.construct.messenger.data.model.MediaItem
 import com.construct.messenger.data.model.MessageMedia
 import com.construct.messenger.data.repository.MessagesRepository
 import com.construct.messenger.diagnostics.Log
-import com.construct.messenger.util.ConversationId
 import com.construct.messenger.util.MediaWire
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -31,9 +31,9 @@ class ChatMediaGalleryViewModel @Inject constructor(
     private val messages: MessageStore,
     repository: MessagesRepository,
     keystoreManager: KeystoreManager,
+    chats: ChatStore,
 ) : ViewModel() {
     val contactId: String = requireNotNull(savedStateHandle.get<String>("contactId"))
-    private val chatId: String? = keystoreManager.getUserId()?.let { ConversationId.direct(it, contactId) }
 
     /** A tile of the grid: the index entry and the item it is in its message. */
     data class Tile(val entry: ChatMediaItem, val media: MediaItem)
@@ -49,6 +49,7 @@ class ChatMediaGalleryViewModel @Inject constructor(
     )
 
     private val gallery = ChatMediaGallery(page = { kinds, before, limit ->
+        val chatId = keystoreManager.getUserId()?.let { chats.forPeer(contactId)?.id }
         chatId?.let { messages.media(it, kinds, before, limit) } ?: emptyList()
     })
     private val records = mutableMapOf<String, MessageRecord?>()

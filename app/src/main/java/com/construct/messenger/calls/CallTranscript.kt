@@ -9,8 +9,8 @@ import com.construct.messenger.data.local.ContactStore
 import com.construct.messenger.data.local.MessageRecord
 import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.data.local.ensure
+import com.construct.messenger.data.local.ensureForPeer
 import com.construct.messenger.data.model.DeliveryStatus
-import com.construct.messenger.util.ConversationId
 
 /**
  * A call shows in the conversation it was with, between the messages, at the time it started:
@@ -76,10 +76,9 @@ object CallTranscript {
         chats: ChatStore,
         contacts: ContactStore,
     ): Boolean {
-        val chatId = ConversationId.direct(myId, call.peerUserId)
         // The core holds a message to its chat and the chat to its contact: both first.
         contacts.ensure(call.peerUserId)
-        chats.ensure(chatId, call.peerUserId)
+        val chatId = chats.ensureForPeer(myId, call.peerUserId)
         val added = messages.insert(row(call, chatId, label))
         if (!added || !announce) return added
         chats.setPreview(chatId, label, time(call))

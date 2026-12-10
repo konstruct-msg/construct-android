@@ -4,7 +4,6 @@ import com.construct.messenger.data.local.ChatStore
 import com.construct.messenger.data.local.MessageRecord
 import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.diagnostics.Log
-import com.construct.messenger.util.ConversationId
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
@@ -62,10 +61,9 @@ class ReadSyncState @Inject constructor(
         }
         for ((partner, boundary) in markers) {
             if (boundaries.apply(partner, boundary, fromOwnAccount = true, ownAccount = myId) != ReadSync.Outcome.APPLY) continue
-            val chatId = ConversationId.direct(myId, partner)
-            val chat = chats.get(chatId) ?: continue
-            val left = unreadLeft(chat.unreadCount, messages.observeChat(chatId).first(), boundary)
-            if (left != chat.unreadCount) chats.setUnread(chatId, left)
+            val chat = chats.forPeer(partner) ?: continue
+            val left = unreadLeft(chat.unreadCount, messages.observeChat(chat.id).first(), boundary)
+            if (left != chat.unreadCount) chats.setUnread(chat.id, left)
             Log.i(TAG, "read up to ${boundary.messageId.take(8)}… on another device — unread ${chat.unreadCount} → $left")
         }
     }

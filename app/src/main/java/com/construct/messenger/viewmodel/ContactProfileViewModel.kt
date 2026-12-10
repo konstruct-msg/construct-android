@@ -15,7 +15,6 @@ import com.construct.messenger.data.repository.SessionSecurityRepository
 import com.construct.messenger.domain.usecase.ContactActionsUseCase
 import com.construct.messenger.domain.usecase.ShareProfileUseCase
 import com.construct.messenger.security.SecurityNotices
-import com.construct.messenger.util.ConversationId
 import com.construct.messenger.util.DisplayNameGenerator
 import com.construct.messenger.util.IdentityFingerprint
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -92,8 +91,8 @@ class ContactProfileViewModel @Inject constructor(
 
     /** Again on return: a first message may have opened the chat meanwhile. */
     fun refreshChat() {
-        val me = keystoreManager.getUserId() ?: return
-        viewModelScope.launch { _hasChat.value = chats.get(ConversationId.direct(me, userId)) != null }
+        if (keystoreManager.getUserId() == null) return
+        viewModelScope.launch { _hasChat.value = chats.forPeer(userId) != null }
     }
 
     val uiState: StateFlow<ContactProfileUiState> = combine(

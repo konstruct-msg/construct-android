@@ -111,6 +111,24 @@ class CoreChatStoreTest : ChatStoreContract() {
     override val contacts: ContactStore = CoreContactStore(feed, { null })
     override val store: ChatStore = CoreChatStore(feed, { null })
 
+    /** Another transaction can win after the lookup and before the first insert. */
+    @Test
+    fun openingUsesTheChatCreatedByTheCompetingWriter() = runTest {
+        val peer = "11111111-1111-4111-8111-111111111111"
+        val me = "22222222-2222-4222-8222-222222222222"
+        val imported = ChatRecord("33333333-3333-4333-8333-333333333333", peer, "previous", 1, unreadCount = 2)
+        contacts.ensure(peer)
+        val racingWriter = object : ChatStore by store {
+            override suspend fun insert(chat: ChatRecord): Boolean {
+                assertTrue(store.insert(imported))
+                return store.insert(chat)
+            }
+        }
+
+        assertEquals(imported.id, racingWriter.ensureForPeer(me, peer))
+        assertEquals(listOf(imported), store.observeAll().first())
+    }
+
     /** A chat an earlier build made with ourselves is in no list. Mutation: list every chat. */
     @Test
     fun aChatWithOurselvesIsInNoList() = runTest {

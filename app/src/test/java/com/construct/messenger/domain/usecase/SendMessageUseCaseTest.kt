@@ -372,7 +372,8 @@ class SendMessageUseCaseTest {
                 .setEncryptionKey(com.google.protobuf.ByteString.copyFrom(ByteArray(32)))
                 .setMimeType("image/jpeg"),
         ).build().toByteArray()
-        val chatId = com.construct.messenger.util.ConversationId.direct(myId, peer)
+        val chatId = "aaaaaaaa-1111-4111-8111-111111111111"
+        h.chats.insert(ChatRecord(chatId, peer))
         val sent = "11111111-1111-4111-8111-111111111111"
         val staged = "22222222-2222-4222-8222-222222222222"
         h.messages.rows[sent] = MessageRecord(sent, chatId, "", true, 1L, DeliveryStatus.SENT, mediaType = "album", mediaPayload = album("store-id"))
@@ -392,7 +393,8 @@ class SendMessageUseCaseTest {
     @Test
     fun `retry sends a failed message again under its id, and nothing else`() = runTest {
         val h = harness(devices = listOf(pinnedDevice))
-        val chatId = com.construct.messenger.util.ConversationId.direct(myId, peer)
+        val chatId = "aaaaaaaa-1111-4111-8111-111111111111"
+        h.chats.insert(ChatRecord(chatId, peer))
         val failed = "33333333-3333-4333-8333-333333333333"
         val sent = "44444444-4444-4444-8444-444444444444"
         h.messages.rows[failed] = MessageRecord(failed, chatId, "again", true, 5L, DeliveryStatus.FAILED)
@@ -673,10 +675,14 @@ class SendMessageUseCaseTest {
     @Test
     fun `a text is in the chat before its turn, and leaves only on it`() = runTest {
         val h = harness(devices = listOf(pinnedDevice))
+        val importedChat = "33333333-3333-4333-8333-333333333333"
+        h.chats.insert(ChatRecord(importedChat, peer))
         var waited: DeliveryStatus? = null
 
         val outcome = h.useCase()(peer, "hello", null) { leave ->
-            waited = h.messages.rows.values.single { it.text == "hello" }.deliveryStatus
+            val row = h.messages.rows.values.single { it.text == "hello" }
+            assertEquals(importedChat, row.chatId)
+            waited = row.deliveryStatus
             verify(h.orchestrator, org.mockito.kotlin.never()).handleEvent(any<uniffi.construct_core.CfeIncomingEvent.OutgoingMessage>())
             leave()
         }
@@ -766,7 +772,9 @@ class SendMessageUseCaseTest {
     fun `a queued message is sent once its waiting copy is taken`() = runTest {
         val h = harness(devices = listOf(pinnedDevice))
         val id = "55555555-5555-4555-8555-555555555555"
-        h.messages.rows[id] = MessageRecord(id, com.construct.messenger.util.ConversationId.direct(myId, peer), "waited", true, 5L, DeliveryStatus.QUEUED)
+        val chatId = com.construct.messenger.util.ConversationId.direct(myId, peer)
+        h.chats.insert(ChatRecord(chatId, peer))
+        h.messages.rows[id] = MessageRecord(id, chatId, "waited", true, 5L, DeliveryStatus.QUEUED)
 
         assertEquals(ResendOutcome.SENT, h.useCase().resend(peer, pinnedDevice, id))
 
