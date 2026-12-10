@@ -100,12 +100,39 @@ SQLCipher, повтор после открытия базы, отказ при 
 конца потока. Запуск — через `am instrument` на `emulator-5554`, без логина и сети. Это проверка
 Android-стороны, не экспортированный iOS-файл и не сквозной стенд.
 
-Когда доступен импорт: на iOS взять тестовый аккаунт с одним текстовым сообщением и без
-локальных вложений (файл iOS — phase 3, но без `MEDIA_BLOB`). После QR Flow A импортировать его
-на Android и открыть ранее отсутствовавший чат. Ответить из него и дождаться ответа, затем
-перезапустить приложение: история и новые сообщения должны остаться в одном чате. Повторить
-с уже существующим Android-чатом; импорт не должен менять его ID. Проверить превью и счётчик
-непрочитанного, а по возможности — свою копию с другого устройства. Импорт в этом PR не включён.
+### Живой Flow A — только отдельный профиль и opt-in APK
+
+На iOS взять расходный аккаунт с одним текстом от/к отдельному тестовому собеседнику и без
+локальных вложений (файл phase 3 без `MEDIA_BLOB`). iOS показывает QR Flow A, Android принимает.
+Приватный файл QR передаётся между участниками вне логов и аргументов команд. Стендовый тест
+вызывает обычный `AuthRepository.linkDevice`, держит отпечаток конкретной привязки в памяти и
+после связывания ждёт CTHF, запечатанный на это устройство. В релизном или обычном debug APK
+этого тестового входа нет; пользовательский импорт из интерфейса не добавлен.
+
+```bash
+ADB=~/Library/Android/sdk/platform-tools/adb
+U=10  # отдельный свежий пользователь эмулятора; не user 0
+P=com.construct.messenger.historys1
+C=com.construct.messenger.history.HistoryFlowALiveStandTest
+./gradlew -PHISTORY_FLOW_A_STAND=true :app:assembleDebug :app:assembleDebugAndroidTest
+$ADB -s emulator-5554 install -r --user "$U" app/build/outputs/apk/debug/app-debug.apk
+$ADB -s emulator-5554 install -r -t --user "$U" app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+$ADB -s emulator-5554 shell am start-user -w "$U"
+$ADB -s emulator-5554 shell am switch-user "$U"
+$ADB -s emulator-5554 shell "run-as $P --user $U mkdir -p files/history-flow-a-stand"
+$ADB -s emulator-5554 shell -T "run-as $P --user $U sh -c 'umask 077; cat > files/history-flow-a-stand/offer'" < "$QR_FILE"
+$ADB -s emulator-5554 shell am instrument --user "$U" -w -r -e historyFlowA true \
+  -e peerId "$TEST_PEER_UUID" -e marker "$TEST_MARKER" \
+  -e class "$C#linkFromAppleAndImportIntoTheRunningAndroidApp" "$P.test/androidx.test.runner.AndroidJUnitRunner"
+# После "Flow A linked" второй оператор экспортирует на это Android-устройство. Во втором терминале:
+$ADB -s emulator-5554 shell -T "run-as $P --user $U sh -c 'umask 077; cat > files/history-flow-a-stand/source.part && mv files/history-flow-a-stand/source.part files/history-flow-a-stand/snapshot.cthf'" < "$CTHF_FILE"
+```
+
+`TEST_MARKER` — одна оговорённая строка без пробелов для командной строки. Тест сверяет её и
+UUID тестового контакта после чтения ленты, повторяет импорт и сверяет хеш исходного файла.
+`-e sendReply true` добавлять только по договорённости: это реальная отправка отдельному
+тестовому собеседнику. После неё на iOS проверить получение, на Android — открыть тот же чат
+после перезапуска. Превью, поиск, вызовы и пользовательский выбор файла требуют отдельных проверок.
 
 ## Сценарии, которые стоит прогонять после изменений в сессиях
 

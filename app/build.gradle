@@ -63,6 +63,9 @@ android {
     }
 
     buildTypes {
+        if (project.findProperty('HISTORY_FLOW_A_STAND') == 'true') {
+            debug { applicationIdSuffix '.historys1' }
+        }
         release {
             if (project.hasProperty('KONSTRUCT_STORE_FILE')) {
                 signingConfig signingConfigs.release
@@ -198,6 +201,14 @@ roborazzi {
 
 // Native libs configuration
 android.sourceSets.main.jniLibs.srcDirs = ['src/main/jniLibs']
+
+// Real Flow A stand, opt-in even for debug builds. These sources never enter a release APK.
+if (project.findProperty('HISTORY_FLOW_A_STAND') == 'true') {
+    android.sourceSets.debug.java.srcDir 'src/historyStand/java'
+    android.sourceSets.androidTest.java.srcDir 'src/historyStandTest/java'
+    // The normal test APK owns a fixed share-fixture provider authority. The stand needs none.
+    android.sourceSets.androidTest.manifest.srcFile 'src/historyStandTest/AndroidManifest.xml'
+}
 
 // ── Protobuf / gRPC codegen ───────────────────────────────────────────────
 // Sources live in src/main/proto (vendored from ~/Code/construct-protos).

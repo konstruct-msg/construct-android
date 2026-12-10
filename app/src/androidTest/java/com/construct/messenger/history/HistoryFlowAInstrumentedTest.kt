@@ -15,9 +15,6 @@ import com.google.protobuf.CodedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FilterInputStream
-import java.io.InputStream
-import java.nio.ByteBuffer
-import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -29,14 +26,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import uniffi.construct_core.DeviceLinkQr
 import uniffi.construct_core.HistoryException
-import uniffi.construct_core.HistoryFileImport
 import uniffi.construct_core.HistoryFileImportException
 import uniffi.construct_core.HistoryFileImportSummary
 import uniffi.construct_core.HistoryKnownKeys
 import uniffi.construct_core.HistoryMessageExport
 import uniffi.construct_core.HistoryPeerKeys
 import uniffi.construct_core.HistoryRecordOut
-import uniffi.construct_core.HistoryStatus
 import uniffi.construct_core.LocalStore
 import uniffi.construct_core.OrchestratorCore
 import uniffi.construct_core.createCryptoCore
@@ -112,7 +107,7 @@ class HistoryFlowAInstrumentedTest {
     }
 
     private class Fixture(val recipient: OrchestratorCore, val sourceKeys: HistoryKnownKeys, val pin: ByteArray) {
-        fun import(file: File, store: LocalStore, pin: ByteArray? = this.pin): HistoryFileImportSummary =
+        fun import(file: File, store: LocalStore, pin: ByteArray? = this.pin): HistoryFileImportSummary = runBlocking {
             recipient.historyImportFile(store, accountBytes, pin, 100).use { reader ->
                 // Exercise short reads instead of assuming a selected document fills every buffer.
                 object : FilterInputStream(file.inputStream()) {
@@ -124,6 +119,7 @@ class HistoryFlowAInstrumentedTest {
                     }
                 }
             }
+        }
     }
 
     private suspend fun withFixture(block: suspend (Fixture, File, File) -> Unit) {
@@ -198,28 +194,7 @@ class HistoryFlowAInstrumentedTest {
         const val PEER = "22222222-2222-4222-8222-222222222222"
         const val MESSAGE = "33333333-3333-4333-8333-333333333333"
         const val REPLY = "44444444-4444-4444-8444-444444444444"
-        val accountBytes: ByteArray = UUID.fromString(ACCOUNT).let { ByteBuffer.allocate(16).putLong(it.mostSignificantBits).putLong(it.leastSignificantBits).array() }
+        val accountBytes = historyAccountBytes(ACCOUNT)
         fun localKey() = ByteArray(32) { 1 }
-    }
-}
-
-/** Stand driver: feed at most the core's requested block and let it decide what can be written. */
-private fun readTranscript(input: InputStream, reader: HistoryFileImport, keys: (String) -> HistoryKnownKeys): HistoryFileImportSummary {
-    while (true) {
-        val block = ByteArray(reader.need().toInt())
-        check(block.isNotEmpty()) { "core requested no bytes before completion" }
-        val count = input.read(block)
-        if (count == -1) return reader.endOfInput() // core reports truncation
-        check(count > 0) { "file made no progress" }
-        when (val status = reader.feed(if (count == block.size) block else block.copyOf(count))) {
-            HistoryStatus.NeedMore -> Unit
-            is HistoryStatus.AwaitKeys -> reader.acceptSource(keys(status.senderDeviceId))
-            HistoryStatus.Done -> {
-                val extra = input.read()
-                if (extra != -1) reader.feed(byteArrayOf(extra.toByte()))
-                return reader.endOfInput()
-            }
-            HistoryStatus.Skipped -> error("a CTHF file cannot be a nearby skip")
-        }
     }
 }

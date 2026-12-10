@@ -53,6 +53,7 @@ class LocalStores(
         val pendingChunks: PendingChunkStore,
         val calls: CallStore,
         val notes: NoteStore,
+        internal val coreStore: uniffi.construct_core.LocalStore? = null,
     ) {
         companion object {
             fun core(session: LocalStoreSession, myUserId: () -> String?): Backing {
@@ -72,6 +73,7 @@ class LocalStores(
                     pendingChunks = CorePendingChunkStore(store),
                     calls = CoreCallStore(feed),
                     notes = CoreNoteStore(feed),
+                    coreStore = store,
                 )
             }
         }
@@ -97,6 +99,12 @@ class LocalStores(
     }
 
     override suspend fun backing(): Backing = installed.filterNotNull().first()
+
+    /** Borrow the installed handle; import must not open a second store or obtain its key. */
+    internal suspend fun openStoreForImport(): uniffi.construct_core.LocalStore {
+        check(state.first { it != State.Opening } == State.Ready) { "local store did not open" }
+        return checkNotNull(backing().coreStore)
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun <T> watch(pick: (Backing) -> Flow<T>): Flow<T> = installed.filterNotNull().flatMapLatest(pick)

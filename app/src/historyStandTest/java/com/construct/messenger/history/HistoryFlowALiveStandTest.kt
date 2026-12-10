@@ -1,0 +1,157 @@
+package com.construct.messenger.history
+
+import android.os.Build
+import android.os.Bundle
+import android.os.Process
+import android.os.UserHandle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.construct.messenger.MainActivity
+import com.construct.messenger.domain.usecase.SendOutcome
+import dagger.hilt.android.EntryPointAccessors
+import java.io.File
+import java.security.MessageDigest
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import shared.proto.services.v1.KeyServiceOuterClass.GetPreKeyBundlesRequest
+import uniffi.construct_core.DeviceLinkQr
+import uniffi.construct_core.HistoryFileImportSummary
+import uniffi.construct_core.HistoryKnownKeys
+import uniffi.construct_core.readDeviceLinkQr
+
+/** Opt-in: makes a real device link on a fresh emulator profile and imports one Apple stand file. */
+@RunWith(AndroidJUnit4::class)
+class HistoryFlowALiveStandTest {
+    @Test
+    fun theStandUsesTheFreshProfilesInstalledStore() = runBlocking(Dispatchers.IO) {
+        requireIsolatedStand()
+        val app = EntryPointAccessors.fromApplication(
+            InstrumentationRegistry.getInstrumentation().targetContext, HistoryFlowAStandEntryPoint::class.java,
+        )
+        check(app.keys().getUserId() == null) { "stand profile already linked" }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val store = app.stores().openStoreForImport()
+            assertEquals(0uL, store.messageCount())
+            lateinit var activityStores: com.construct.messenger.data.local.LocalStores
+            scenario.onActivity { activityStores = it.localStores }
+            assertTrue(store === activityStores.openStoreForImport())
+        }
+    }
+
+    @Test
+    fun linkFromAppleAndImportIntoTheRunningAndroidApp() = runBlocking(Dispatchers.IO) {
+        requireIsolatedStand()
+        val args = InstrumentationRegistry.getArguments()
+        val peer = UUID.fromString(requireNotNull(args.getString("peerId"))).toString()
+        val marker = requireNotNull(args.getString("marker")).also { require(it.isNotBlank()) }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val stand = File(context.filesDir, "history-flow-a-stand")
+        val offerCopy = File(stand, "offer")
+        val offer = readDeviceLinkQr(offerCopy.readText().trim()) as? DeviceLinkQr.Offer
+            ?: error("the stand needs a Flow A offer")
+        val fingerprint = requireNotNull(offer.fingerprint).copyOf()
+        val source = File(stand, "snapshot.cthf")
+        check(!source.exists()) { "publish the file only after this device is linked" }
+        val app = EntryPointAccessors.fromApplication(context, HistoryFlowAStandEntryPoint::class.java)
+        val keys = app.keys()
+        check(keys.getUserId() == null && keys.getDeviceId() == null &&
+            keys.getAccessToken() == null && keys.getRefreshToken() == null) { "stand must start on a fresh profile" }
+        val heldKeys = keys.getPrivateKeys()
+        if (heldKeys != null) {
+            heldKeys.fill(0)
+            error("stand profile already has device keys")
+        }
+        val store = app.stores().openStoreForImport()
+        check(store.messageCount() == 0uL && store.chats().isEmpty()) { "stand store is not empty" }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            // Same repository as the normal scan/paste flow. Capture only this operation's pin.
+            try {
+                app.auth().linkDevice(offer)
+            } finally {
+                // Temporary copy of the QR, not the selected CTHF or the source QR on the host.
+                offerCopy.delete()
+            }
+            val account = checkNotNull(keys.getUserId())
+            val device = checkNotNull(keys.getDeviceId())
+            check(peer != account) { "the stand needs a separate test contact" }
+            progress("Flow A linked; waiting for the Apple CTHF addressed to this Android")
+            withTimeout(15 * 60 * 1_000L) { while (!source.isFile) delay(250) }
+            val digest = source.sha256()
+
+            suspend fun importPinnedFile(): HistoryFileImportSummary {
+                check(keys.getUserId() == account && keys.getDeviceId() == device) { "the linked account changed" }
+                val reader = app.crypto().openHistoryImport(store, historyAccountBytes(account), device, fingerprint)
+                return reader.use { core ->
+                    source.inputStream().buffered().use { input ->
+                        readTranscript(input, core) { sender ->
+                            // One read-only lookup of our own account. Do not consume an OTPK,
+                            // update peer_devices, or send the file's selected source ID.
+                            val answer = app.grpc().sealedKey.getPreKeyBundles(
+                                GetPreKeyBundlesRequest.newBuilder().setUserId(account).setConsumeOneTimePrekey(false).build(),
+                            )
+                            val bundle = requireNotNull(answer.bundlesList.singleOrNull { it.deviceId == sender }) {
+                                "the file source has no exact own-account directory entry"
+                            }.bundle
+                            HistoryKnownKeys(bundle.identityKey.toByteArray(), bundle.hybridIdentityKey.toByteArray())
+                        }
+                    }
+                }
+            }
+
+            val imported = importPinnedFile()
+            assertEquals(1uL, imported.messagesAdded)
+            val chatId = checkNotNull(store.chatForPeer(peer)).id
+            val matching = app.messages().observeContact(peer).first().filter { it.body == marker }
+            assertEquals("the configured test marker must be visible once", 1, matching.size)
+            assertEquals(chatId, matching.single().chatId)
+            val replay = importPinnedFile()
+            assertEquals(0uL, replay.messagesAdded)
+            assertEquals(1uL, replay.messagesKept)
+            assertEquals(chatId, store.chatForPeer(peer)?.id)
+            assertArrayEquals(digest, source.sha256())
+            progress("CTHF imported and replayed; real transcript sees one copy; source unchanged")
+
+            if (args.getString("sendReply") == "true") {
+                // The peer and its exact text must match the disposable transcript before sending.
+                val sent = app.messages().send(peer, "Android Flow A stand reply")
+                assertTrue("reply was not accepted", sent is SendOutcome.Sent)
+                assertEquals(chatId, store.message((sent as SendOutcome.Sent).messageId)?.chatId)
+                progress("reply accepted and stored in the same local chat")
+            }
+        }
+    }
+
+    private fun requireIsolatedStand() {
+        assumeTrue("requires explicit stand opt-in", InstrumentationRegistry.getArguments().getString("historyFlowA") == "true")
+        check(Build.HARDWARE in setOf("ranchu", "goldfish")) { "emulator stand only" }
+        check(Process.myUserHandle() != UserHandle.getUserHandleForUid(0)) { "use a separate Android user" }
+    }
+
+    private fun progress(line: String) {
+        InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply { putString("stream", "\n$line\n") })
+    }
+
+    private fun File.sha256(): ByteArray = inputStream().buffered().use { input ->
+        val digest = MessageDigest.getInstance("SHA-256")
+        val block = ByteArray(8 * 1024)
+        var count = input.read(block)
+        while (count != -1) {
+            digest.update(block, 0, count)
+            count = input.read(block)
+        }
+        digest.digest()
+    }
+}

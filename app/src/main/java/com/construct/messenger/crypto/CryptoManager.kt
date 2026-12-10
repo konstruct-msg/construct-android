@@ -66,6 +66,16 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
 
     private val coreLock = Any()
 
+    internal fun openHistoryImport(
+        store: uniffi.construct_core.LocalStore,
+        account: ByteArray,
+        linkedDeviceId: String,
+        fingerprint: ByteArray,
+    ): uniffi.construct_core.HistoryFileImport = synchronized(coreLock) {
+        check(localDeviceId == linkedDeviceId) { "Flow A device is no longer active" }
+        checkNotNull(orchestrator).historyImportFile(store, account, fingerprint, System.currentTimeMillis())
+    }
+
     /** Local OS-share storage only. These APIs neither open a session nor advance a ratchet. */
     val incomingSourceByteLimit: Long get() = uniffi.construct_core.mediaMaxPlaintextLen().toLong()
 
