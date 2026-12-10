@@ -89,7 +89,7 @@ class HistoryFlowALiveStandTest {
             val account = checkNotNull(keys.getUserId())
             val device = checkNotNull(keys.getDeviceId())
             check(peer != account) { "the stand needs a separate test contact" }
-            progress("Flow A linked; waiting for the Apple CTHF addressed to this Android")
+            progress("Flow A linked: device ${device.take(8)}…; waiting for the Apple CTHF addressed to this Android")
             withTimeout(15 * 60 * 1_000L) { while (!source.isFile) delay(250) }
             val digest = source.sha256()
 
