@@ -101,13 +101,16 @@ import uniffi.construct_core.reactionLike
  * means this message is not a reply. The quote strip jumps to the original.
  *
  * @param message Message to display.
- * @param isLastInGroup Whether this bubble is the last one in a consecutive group.
+ * @param isLastInGroup Whether this bubble is the last one in a consecutive group. The gap after
+ *   it follows this; the line under it follows [showsStatusLine].
+ * @param showsStatusLine Whether the status, "edited" and time line is under this bubble.
  */
 @Composable
 fun MessageBubble(
     message: Message,
     modifier: Modifier = Modifier,
     isLastInGroup: Boolean = true,
+    showsStatusLine: Boolean = true,
     replyLabel: String? = null,
     onLongPress: () -> Unit = {},
     menuExpanded: Boolean = false,
@@ -166,8 +169,8 @@ fun MessageBubble(
     val quoteBar = CTColor.accent
 
     // iOS `MessageBubbleRegularView`: the bubble at most 70 % of the row (and 360), 12/8 padding,
-    // 15pt text; the meta line — status, edited, time — sits under the bubble, and only under the
-    // last bubble of a group, in 10pt.
+    // 15pt text; the meta line — status, edited, time — sits under the bubble, in 10pt, when
+    // [showsStatusLine]. The gap still follows the group, not the line.
     BubbleFrame(
         modifier = modifier,
         selected = selected,
@@ -345,7 +348,7 @@ fun MessageBubble(
                 modifier = Modifier.offset(y = REACTION_OVERHANG),
             )
             }
-            if (isLastInGroup) {
+            if (showsStatusLine) {
                 Row(
                     modifier = Modifier.padding(horizontal = CTSpace.xs, vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(CTSpace.xs),
