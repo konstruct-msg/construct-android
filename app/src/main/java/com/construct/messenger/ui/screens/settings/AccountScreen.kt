@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,7 +106,7 @@ fun AccountScreen(
 
     // Avatar: picked → cropped → kept. iOS `AccountSettingsView` photosPicker + ImageCropView.
     var toCrop by remember { mutableStateOf<android.net.Uri?>(null) }
-    var viewingAvatar by remember { mutableStateOf(false) }
+    var viewingAvatar by rememberSaveable { mutableStateOf(false) }
     val pickAvatar = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) toCrop = uri
     }
