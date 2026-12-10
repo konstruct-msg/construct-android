@@ -159,7 +159,7 @@ the same change, or it is removed.
   `data/api`, `crypto`, `stealth` or proto envelopes.
 - Local data lives in the core's encrypted store (`LocalStores`, `Core*Store`). Room was removed
   on 2026-10-19.
-- gRPC lives in the `GrpcClient` singleton (two channels: auth and sealed). `MessagingRuntime`
+- gRPC lives in the `GrpcClient` singleton (auth, sealed, and media's own pair: uploads with the token, downloads without). `MessagingRuntime`
   owns cold start.
 
 ### Sessions — the core decides, Android executes
