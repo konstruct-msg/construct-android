@@ -55,6 +55,8 @@ class HistoryFlowALiveStandTest {
         val args = InstrumentationRegistry.getArguments()
         val peer = UUID.fromString(requireNotNull(args.getString("peerId"))).toString()
         val marker = requireNotNull(args.getString("marker")).also { require(it.isNotBlank()) }
+        val expected = args.getString("expectedMessages")?.toULong() ?: 1uL
+        require(expected > 0uL)
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val stand = File(context.filesDir, "history-flow-a-stand")
@@ -112,14 +114,14 @@ class HistoryFlowALiveStandTest {
             }
 
             val imported = importPinnedFile()
-            assertEquals(1uL, imported.messagesAdded)
+            assertEquals(expected, imported.messagesAdded)
             val chatId = checkNotNull(store.chatForPeer(peer)).id
             val matching = app.messages().observeContact(peer).first().filter { it.body == marker }
             assertEquals("the configured test marker must be visible once", 1, matching.size)
             assertEquals(chatId, matching.single().chatId)
             val replay = importPinnedFile()
             assertEquals(0uL, replay.messagesAdded)
-            assertEquals(1uL, replay.messagesKept)
+            assertEquals(expected, replay.messagesKept)
             assertEquals(chatId, store.chatForPeer(peer)?.id)
             assertArrayEquals(digest, source.sha256())
             progress("CTHF imported and replayed; real transcript sees one copy; source unchanged")
@@ -146,11 +148,14 @@ class HistoryFlowALiveStandTest {
             assertEquals(chatId, restored.chatId)
             progress("imported message still visible after process restart")
 
+            if (args.getString("expectReply") == "true") {
+                assertEquals(chatId, rows.single { it.body == STAND_REPLY && it.isOutgoing }.chatId)
+                progress("the Android reply also survived restart")
+            }
             if (args.getString("sendReply") == "true") {
-                val reply = "Android-FlowA-reply-1210"
-                check(rows.none { it.body == reply && it.isOutgoing }) { "stand reply already exists" }
+                check(rows.none { it.body == STAND_REPLY && it.isOutgoing }) { "stand reply already exists" }
                 withTimeout(30_000) { while (!app.crypto().isMessagingReady) delay(100) }
-                val sent = app.messages().send(peer, reply)
+                val sent = app.messages().send(peer, STAND_REPLY)
                 assertTrue("reply was not accepted", sent is SendOutcome.Sent)
                 assertEquals(chatId, store.message((sent as SendOutcome.Sent).messageId)?.chatId)
                 progress("reply accepted and stored in the same local chat")
@@ -159,9 +164,17 @@ class HistoryFlowALiveStandTest {
     }
 
     private fun requireIsolatedStand() {
-        assumeTrue("requires explicit stand opt-in", InstrumentationRegistry.getArguments().getString("historyFlowA") == "true")
-        check(Build.HARDWARE in setOf("ranchu", "goldfish")) { "emulator stand only" }
-        check(Process.myUserHandle() != UserHandle.getUserHandleForUid(0)) { "use a separate Android user" }
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue("requires explicit stand opt-in", args.getString("historyFlowA") == "true")
+        val target = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+        check(target == "com.construct.messenger.historys1") { "use the dedicated stand package" }
+        if (Build.HARDWARE in setOf("ranchu", "goldfish")) {
+            check(Process.myUserHandle() != UserHandle.getUserHandleForUid(0)) { "use a separate Android user" }
+        } else {
+            check(Build.DEVICE == "begonia" && args.getString("redmiStand") == "true") {
+                "physical stand is restricted to the explicitly approved Redmi"
+            }
+        }
     }
 
     private fun progress(line: String) {
@@ -177,5 +190,9 @@ class HistoryFlowALiveStandTest {
             count = input.read(block)
         }
         digest.digest()
+    }
+
+    private companion object {
+        const val STAND_REPLY = "Android-FlowA-reply-1210"
     }
 }
