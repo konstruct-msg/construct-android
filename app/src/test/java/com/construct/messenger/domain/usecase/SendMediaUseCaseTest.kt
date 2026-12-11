@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -26,7 +27,7 @@ private fun sha256(bytes: ByteArray): ByteArray = java.security.MessageDigest.ge
 
 class SendMediaUseCaseTest {
 
-    private class FakeMedia(val fail: Boolean = false) : MediaRepository {
+    private class FakeMedia(val fail: Boolean = false, val outOfMemory: Boolean = false) : MediaRepository {
         val staged = linkedMapOf<String, ByteArray>()
         override suspend fun bytes(item: MediaItem) = error("not read here")
         override suspend fun openable(item: MediaItem, name: String): Uri = error("not opened here")
@@ -35,6 +36,7 @@ class SendMediaUseCaseTest {
         val dropped = mutableListOf<String>()
         override suspend fun dropCopy(mediaId: String) { dropped += mediaId }
         override suspend fun upload(localId: String, sha256: ByteArray): MediaService.Uploaded {
+            if (outOfMemory) throw OutOfMemoryError("heap")
             if (fail) throw io.grpc.StatusException(io.grpc.Status.UNAVAILABLE)
             assertTrue(sha256.contentEquals(sha256(staged.getValue(localId))))
             return MediaService.Uploaded("store-${staged.keys.indexOf(localId)}", "grpc://media/MediaService/DownloadMedia")
@@ -354,5 +356,88 @@ class SendMediaUseCaseTest {
         use.forward("peer", listOf(MediaItem("o", ByteArray(32), ByteArray(32), 10, "image/jpeg")), listOf(ByteArray(10)), "", turns[4])
 
         turns.forEach { verify(send).deliverPrepared(eq("peer"), any(), any(), any(), eq(it)) }
+    }
+
+    /**
+     * A phone without the room for a 70 MB video says so before the row exists — the same refusal
+     * a video over the store's limit gets, not a crash at the send button. Mutation: let the error
+     * escape `photos` — this reddens.
+     */
+    @Test
+    fun `no room to prepare a photo is a refusal and nothing is written`() = runTest {
+        val send: SendMessageUseCase = mock()
+        val outOfMemory: ImagePreparer = mock { on { prepare(any()) } doAnswer { throw OutOfMemoryError("heap") } }
+        val outcome = SendMediaUseCase(outOfMemory, pickedFiles, videos, FakeMedia(), send, originals)
+            .photos("peer", listOf(mock<Uri>()), "", null)
+        assertTrue("$outcome", outcome is SendOutcome.Failed)
+        verify(send, never()).persistMedia(any(), any(), any(), any(), any())
+        verify(send, never()).deliverPrepared(any(), any(), any(), any(), any())
+    }
+
+    /** The same for a file picked from the chat or shared into it. */
+    @Test
+    fun `no room to read a file is a refusal and nothing is written`() = runTest {
+        val send: SendMessageUseCase = mock()
+        val outOfMemory: com.construct.messenger.media.PickedFiles = mock { on { read(any()) } doAnswer { throw OutOfMemoryError("heap") } }
+        val outcome = SendMediaUseCase(images, outOfMemory, videos, FakeMedia(), send, originals)
+            .files("peer", listOf(mock<Uri>()), "", null)
+        assertTrue("$outcome", outcome is SendOutcome.Failed)
+        verify(send, never()).persistMedia(any(), any(), any(), any(), any())
+    }
+
+    /**
+     * Once the row and the sealed blob exist, running out of room is the send that failed, not a
+     * file that can never be sent: the message is marked failed, as for a dropped connection, and
+     * only an attempt that is never retried stays unsent. Mutation: report the row as sent — red.
+     */
+    @Test
+    fun `no room to upload fails the message like a broken connection`() = runTest {
+        val send: SendMessageUseCase = mock()
+        val outcome = SendMediaUseCase(images, pickedFiles, videos, FakeMedia(outOfMemory = true), send, originals)
+            .photos("peer", listOf(mock<Uri>()), "", null)
+        assertTrue("$outcome", outcome is SendOutcome.Failed)
+        verify(send).markFailed(any())
+        verify(send, never()).deliverPrepared(any(), any(), any(), any(), any())
+    }
+
+    /**
+     * The retry is the case this guard exists for: the first send ran out of room, the row says
+     * "failed", the person presses Retry. That must fail the message again, not the app.
+     * Mutation: drop the `OutOfMemoryError` catch in `retry` — this reddens.
+     */
+    @Test
+    fun `no room to retry fails the message instead of the app`() = runTest {
+        val send: SendMessageUseCase = mock()
+        val local = com.construct.messenger.util.MediaWire.LOCAL_PREFIX + "local-1"
+        val album = shared.proto.messaging.v1.Content.MediaAlbumMessage.newBuilder()
+            .addItems(
+                shared.proto.messaging.v1.Content.MediaMessage.newBuilder()
+                    .setMediaId(local)
+                    .setMediaType(MediaType.MEDIA_TYPE_IMAGE)
+                    .setMimeType("image/jpeg")
+                    .setFileHash(com.google.protobuf.ByteString.copyFrom(ByteArray(32)))
+                    .setEncryptionKey(com.google.protobuf.ByteString.copyFrom(ByteArray(32)))
+                    .setFileUrl("")
+                    .setFileSize(10),
+            )
+            .build()
+        val row = com.construct.messenger.data.local.MessageRecord(
+            id = "m1",
+            chatId = "c1",
+            text = "",
+            isSentByMe = true,
+            timestampMs = 0,
+            deliveryStatus = com.construct.messenger.data.model.DeliveryStatus.FAILED,
+            mediaType = com.construct.messenger.util.MediaWire.KIND_ALBUM,
+            mediaPayload = album.toByteArray(),
+        )
+        whenever(send.failedRow("peer", "m1")).thenReturn(row)
+
+        val outcome = SendMediaUseCase(images, pickedFiles, videos, FakeMedia(outOfMemory = true), send, originals)
+            .retry("peer", "m1")
+
+        assertTrue("$outcome", outcome is SendOutcome.Failed)
+        verify(send).markFailed("m1")
+        verify(send, never()).deliverPrepared(any(), any(), any(), any(), any())
     }
 }

@@ -1,5 +1,8 @@
 package com.construct.messenger.share
 
+import com.construct.messenger.media.readWithinLimit
+import com.construct.messenger.media.refusingOutOfMemory
+
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -46,9 +49,16 @@ class IncomingShareFiles @Inject constructor(
     // The same bound as one core media operation, also applied to the entire import. Not 99 files
     // each of this size. Native seal/open still operate whole-file; no claim of streaming crypto.
     val byteLimit: Long get() = crypto.incomingSourceByteLimit
-    // Whole-file FFI, encryption and decoders can hold several copies. Reserve most of the
-    // process heap for the live messenger; the budget is local resource admission, not wire size.
-    val importBudget: Long get() = minOf(byteLimit, Runtime.getRuntime().maxMemory() / 8)
+
+    /**
+     * What "Share" accepts: the same as the file picker inside a chat, which is the core's own
+     * limit. It used to be `minOf(byteLimit, maxMemory() / 8)`, so a 70 MB video from the gallery
+     * was refused as "over the safe import size" while the same file sent from the chat's picker
+     * went through (OnePlus, 2026-12-11). The heap is a real constraint — the file is read, sealed
+     * and opened whole — but that is true of both paths, and admission is not where the difference
+     * belongs: a budget that varies with the phone's heap refuses differently on every device.
+     */
+    val importBudget: Long get() = byteLimit
 
     fun install(draft: IncomingShare?) { readable = draft }
 
@@ -88,9 +98,16 @@ class IncomingShareFiles @Inject constructor(
         val plain = source.bytes
         return try {
             val id = UUID.randomUUID().toString()
-            val sealed = crypto.sealIncomingSource(plain)
+            val sealed = refusingOutOfMemory(plain.size.toLong()) { crypto.sealIncomingSource(plain) }
             val file = file(request, id)
             check(file.parentFile!!.isDirectory || file.parentFile!!.mkdirs())
+            // What an import costs on this device, for the next log we are handed.
+            val runtime = Runtime.getRuntime()
+            val usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024)
+            com.construct.messenger.diagnostics.Log.i(
+                "IncomingShareFiles",
+                "imported ${plain.size / (1024 * 1024)} MB, sealed ${sealed.blob.size / (1024 * 1024)} MB; heap $usedMb of ${runtime.maxMemory() / (1024 * 1024)} MB",
+            )
             val temp = File(file.parentFile, "$id.tmp")
             // External format exception (rule 6): this is the existing opaque media.rs wire
             // object, as in MediaRepository.stage, not a Kotlin state format. Its metadata and
@@ -124,21 +141,12 @@ class IncomingShareFiles @Inject constructor(
                 if (declaredSize > remaining) throw PickedFiles.TooLarge(declaredSize)
                 val mime = context.contentResolver.getType(uri)?.takeIf { it.contains('/') }?.lowercase() ?: "application/octet-stream"
                 val descriptor = context.contentResolver.openAssetFileDescriptor(uri, "r", signal) ?: throw FileNotFoundException()
-                val plain = descriptor.use { handle ->
+                val plain = refusingOutOfMemory(remaining) { descriptor.use { handle ->
                     handle.createInputStream().use { input ->
                         stream.set(input)
-                        val out = ByteArrayOutputStream()
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        while (true) {
-                            if (!continuation.isActive) throw kotlinx.coroutines.CancellationException()
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            if (out.size().toLong() + n > remaining) throw PickedFiles.TooLarge(out.size().toLong() + n)
-                            out.write(buffer, 0, n)
-                        }
-                        out.toByteArray()
+                        readWithinLimit(input, declaredSize, remaining) { continuation.isActive }
                     }
-                }
+                } }
                 val result = ReadSource(name, mime, plain)
                 continuation.resume(result) { plain.fill(0) }
             } catch (e: Exception) {
@@ -168,7 +176,10 @@ class IncomingShareFiles @Inject constructor(
         // Corrupt local files must not turn readBytes into an unbounded allocation. A valid
         // padded blob fits well inside twice this whole-file import budget.
         if (sealed.length() !in 1..(importBudget * 2)) throw FileNotFoundException()
-        val bytes = crypto.openIncomingSource(source.key, sealed.readBytes())
+        // Held whole until the provider releases it, while the sender holds its own copies.
+        val bytes = refusingOutOfMemory(source.size) {
+            crypto.openIncomingSource(source.key, sealed.readBytes())
+        }
         if (bytes.size.toLong() != source.size) {
             bytes.fill(0)
             throw FileNotFoundException()
@@ -209,3 +220,9 @@ class IncomingShareFiles @Inject constructor(
         return File(File(root, request), "$item.blob")
     }
 }
+
+/**
+ * A file is held whole — plaintext, then the sealed blob — so a phone with too little room for it
+ * meets the same refusal as a file over the limit, not a crash. `OutOfMemoryError` is not an
+ * `Exception`; the share path catches those (2026-12-11).
+ */
