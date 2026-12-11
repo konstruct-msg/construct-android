@@ -42,8 +42,8 @@ class MediaService @Inject constructor(
 
     /**
      * The encrypted blob of [mediaId], whole. Over the channel with no token (see
-     * [GrpcClient.publicMedia]). The server streams it in 4 MiB messages — the gRPC default
-     * inbound cap — so the cap is raised to fit one with its framing.
+     * [GrpcClient.publicMedia]). The server streams it in 256 KiB messages (measured 2026-12-11:
+     * a 5 MB blob is 20 of them); the inbound cap stays at 8 MiB for framing headroom.
      */
     suspend fun download(mediaId: String, stats: TransferStats = TransferStats()): ByteArray {
         val out = ByteArrayOutputStream()
