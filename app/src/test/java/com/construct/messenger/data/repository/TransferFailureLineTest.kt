@@ -12,13 +12,14 @@ import org.junit.Test
  * the mutation that reddens it.
  */
 class TransferFailureLineTest {
-    private fun line(bytes: Int, firstByte: Long?) = transferFailure(
+    private fun line(bytes: Int, firstByte: Long?, wire: Long = 0) = transferFailure(
         Status.Code.UNAVAILABLE,
         ms = 34_521,
         attempt = 2,
         stats = MediaService.TransferStats().apply {
             this.bytes = bytes
             this.firstByteMs = firstByte
+            this.wire = wire
         },
         link = "IDLE",
         network = "cellular+vpn",
@@ -28,7 +29,7 @@ class TransferFailureLineTest {
     @Test
     fun nothingArrivedSaysSo() {
         assertEquals(
-            "failed (UNAVAILABLE) after 34521 ms, try 2 — 0 B, no byte; link IDLE; network cellular+vpn",
+            "failed (UNAVAILABLE) after 34521 ms, try 2 — wire 0 KB, 0 B delivered, no message; link IDLE; network cellular+vpn",
             line(0, null),
         )
     }
@@ -40,8 +41,25 @@ class TransferFailureLineTest {
     @Test
     fun whatArrivedSaysHowFarAndHowFast() {
         assertEquals(
-            "failed (UNAVAILABLE) after 34521 ms, try 2 — 262144 B, first byte 41 ms; link IDLE; network cellular+vpn",
-            line(262_144, 41),
+            "failed (UNAVAILABLE) after 34521 ms, try 2 — wire 256 KB, 262144 B delivered, first message 41 ms; link IDLE; network cellular+vpn",
+            line(262_144, 41, wire = 262_149),
+        )
+    }
+
+    /**
+     * A message here is 256 KiB. A path that stalls after 16–20 KB of one must read as 18 KB on the
+     * wire and nothing delivered — not as "nothing arrived". Mutation: report `bytes` instead of
+     * `wire` — this reddens (2026-12-11).
+     */
+    @Test
+    fun bytesThatNeverMadeAMessageStillCount() {
+        assertEquals(
+            "failed (UNAVAILABLE) after 34521 ms, try 2 — wire 18 KB, 0 B delivered, no message; link READY, up 12 s, call 1; network cellular+vpn",
+            transferFailure(
+                Status.Code.UNAVAILABLE, ms = 34_521, attempt = 2,
+                stats = MediaService.TransferStats().apply { wire = 18_432 },
+                link = "READY, up 12 s, call 1", network = "cellular+vpn",
+            ),
         )
     }
 

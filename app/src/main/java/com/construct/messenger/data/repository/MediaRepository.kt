@@ -286,10 +286,10 @@ internal fun transferFailure(
     network: String,
 ): String {
     val first = stats.firstByteMs
-    val carried = when {
-        stats.bytes == 0 -> "0 B, no byte"
-        first != null -> "${stats.bytes} B, first byte $first ms"
-        else -> "${stats.bytes} B"
+    val delivered = when {
+        stats.bytes == 0 -> "0 B delivered, no message"
+        first != null -> "${stats.bytes} B delivered, first message $first ms"
+        else -> "${stats.bytes} B delivered"
     }
-    return "failed ($code) after $ms ms, try $attempt — $carried; link $link; network $network"
+    return "failed ($code) after $ms ms, try $attempt — wire ${stats.wire / 1024} KB, $delivered; link $link; network $network"
 }

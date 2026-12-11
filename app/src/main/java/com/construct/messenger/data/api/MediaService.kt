@@ -33,10 +33,18 @@ class MediaService @Inject constructor(
      * not in it, and neither was whether the connection had ever come up.
      */
     class TransferStats {
-        /** Bytes of blob received so far. */
+        /**
+         * Bytes that arrived on the wire, frame and header included, before the call ended:
+         * `ClientStreamTracer.inboundWireSize`, so a message that never completed still counts.
+         * A gRPC message here is 256 KiB, and a path that stalls after 16–20 KB of a message
+         * would otherwise read as "nothing arrived".
+         */
+        @Volatile var wire: Long = 0
+
+        /** Bytes of blob received so far, whole messages only. */
         @Volatile var bytes: Int = 0
 
-        /** Milliseconds from the call to the first byte, or null when none arrived. */
+        /** Milliseconds from the call to the first complete message, or null when none arrived. */
         @Volatile var firstByteMs: Long? = null
     }
 
@@ -52,6 +60,7 @@ class MediaService @Inject constructor(
             grpcClient.publicMedia
                 .withMaxInboundMessageSize(MAX_MESSAGE_BYTES)
                 .withDeadlineAfter(DOWNLOAD_TIMEOUT_S, TimeUnit.SECONDS)
+                .withInterceptors(wireCounter(stats))
                 .downloadMedia(DownloadMediaRequest.newBuilder().setMediaId(mediaId).build())
                 .collect { chunk ->
                     if (stats.firstByteMs == null) stats.firstByteMs = android.os.SystemClock.elapsedRealtime() - started
@@ -66,6 +75,30 @@ class MediaService @Inject constructor(
             throw e
         }
         return out.toByteArray()
+    }
+
+    /**
+     * Counts what arrives on the wire, not whole messages: a message here is 256 KiB, so a path
+     * that stalls after 16–20 KB of one would otherwise read as "nothing arrived" (2026-12-11).
+     */
+    private fun wireCounter(stats: TransferStats) = object : io.grpc.ClientInterceptor {
+        override fun <ReqT : Any, RespT : Any> interceptCall(
+            method: io.grpc.MethodDescriptor<ReqT, RespT>,
+            options: io.grpc.CallOptions,
+            next: io.grpc.Channel,
+        ): io.grpc.ClientCall<ReqT, RespT> = next.newCall(
+            method,
+            options.withStreamTracerFactory(object : io.grpc.ClientStreamTracer.Factory() {
+                override fun newClientStreamTracer(
+                    info: io.grpc.ClientStreamTracer.StreamInfo,
+                    headers: io.grpc.Metadata,
+                ) = object : io.grpc.ClientStreamTracer() {
+                    override fun inboundWireSize(bytes: Long) {
+                        stats.wire += bytes
+                    }
+                }
+            }),
+        )
     }
 
     /** The download connection's state, for a failure line; never starts a dial. */
