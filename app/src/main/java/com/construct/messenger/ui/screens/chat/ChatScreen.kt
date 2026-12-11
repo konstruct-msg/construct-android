@@ -69,6 +69,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.R
+import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.model.Message
 import com.construct.messenger.media.VoiceRecorder
 import com.construct.messenger.ui.components.MediaViewingHost
@@ -478,6 +479,7 @@ fun ChatScreen(
                     loadMedia = viewModel::mediaBytes,
                     message = message,
                     isLastInGroup = isLastInGroup(index, visible),
+                    showsStatusLine = showsStatusLine(message, nextInGroup(index, visible)),
                     replyLabel = replyLabel(message, uiState.messages),
                     onLongPress = { menuMessageId = message.id },
                     menuExpanded = menuMessageId == message.id,
@@ -801,13 +803,42 @@ private fun quoteKind(mediaType: String?): String = when (mediaType) {
 
 /**
  * iOS `Message.isLastInGroup`: a group ends where the sender changes or the next message comes
- * more than five minutes later. Only a group's last bubble carries the time and status.
+ * more than five minutes later. The gap after a bubble follows this, not whether its line shows.
  */
-private fun isLastInGroup(index: Int, messages: List<Message>): Boolean {
+internal fun isLastInGroup(index: Int, messages: List<Message>): Boolean {
     val next = messages.getOrNull(index + 1) ?: return true
     val current = messages[index]
     return current.isOutgoing != next.isOutgoing || next.timestamp - current.timestamp > 5 * 60 * 1000
 }
+
+/** The message after this one in its group, or null when this one ends it. */
+internal fun nextInGroup(index: Int, messages: List<Message>): Message? =
+    if (isLastInGroup(index, messages)) null else messages[index + 1]
+
+/**
+ * Whether this message shows the line under its bubble: status, "edited", time.
+ *
+ * A group shows one line for the messages it speaks for alike. Until 2026-12-10 it showed only
+ * the last, so a message that failed, followed by one that arrived, looked delivered.
+ *
+ * [nextInGroup] is null for the group's last. A call row is drawn without the line
+ * (`CallTranscriptRow`). Android's transcript has no SYSTEM row (iOS `fromUserId == "SYSTEM"`).
+ */
+internal fun showsStatusLine(message: Message, nextInGroup: Message?): Boolean {
+    val next = nextInGroup
+    if (next == null || !next.hasStatusLine) return true
+    if (message.isEdited) return true
+    if (!message.isOutgoing) return false
+    return when (message.deliveryStatus) {
+        DeliveryStatus.FAILED, DeliveryStatus.QUEUED -> true
+        DeliveryStatus.SENDING, DeliveryStatus.SENT, DeliveryStatus.DELIVERED ->
+            message.deliveryStatus != next.deliveryStatus
+    }
+}
+
+/** A call stands in the transcript without the time line. */
+private val Message.hasStatusLine: Boolean
+    get() = callId == null
 
 /**
  * iOS `ChatNavBarView`: a floating glass capsule — back disc, the name upper-cased and tracked
