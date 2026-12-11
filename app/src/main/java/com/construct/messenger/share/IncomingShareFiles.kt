@@ -95,7 +95,7 @@ class IncomingShareFiles @Inject constructor(
         val plain = source.bytes
         return try {
             val id = UUID.randomUUID().toString()
-            val sealed = crypto.sealIncomingSource(plain)
+            val sealed = refusingOutOfMemory(plain.size.toLong()) { crypto.sealIncomingSource(plain) }
             val file = file(request, id)
             check(file.parentFile!!.isDirectory || file.parentFile!!.mkdirs())
             // What an import costs on this device, for the next log we are handed.
@@ -138,38 +138,12 @@ class IncomingShareFiles @Inject constructor(
                 if (declaredSize > remaining) throw PickedFiles.TooLarge(declaredSize)
                 val mime = context.contentResolver.getType(uri)?.takeIf { it.contains('/') }?.lowercase() ?: "application/octet-stream"
                 val descriptor = context.contentResolver.openAssetFileDescriptor(uri, "r", signal) ?: throw FileNotFoundException()
-                val plain = descriptor.use { handle ->
+                val plain = refusingOutOfMemory(remaining) { descriptor.use { handle ->
                     handle.createInputStream().use { input ->
                         stream.set(input)
-                        // A provider that names its size gets one array of exactly that size: a
-                        // growing stream then a `toByteArray` would hold the file twice at the peak,
-                        // and 70 MB from the gallery is a real file (2026-12-11).
-                        val expected = declaredSize.toInt().takeIf { declaredSize in 1..remaining }
-                        if (expected != null) {
-                            val bytes = ByteArray(expected)
-                            var read = 0
-                            while (read < expected) {
-                                if (!continuation.isActive) throw kotlinx.coroutines.CancellationException()
-                                val n = input.read(bytes, read, expected - read)
-                                if (n < 0) break
-                                read += n
-                            }
-                            if (input.read() >= 0) throw PickedFiles.TooLarge(expected + 1L)
-                            if (read == expected) bytes else bytes.copyOf(read)
-                        } else {
-                            val out = ByteArrayOutputStream(DEFAULT_BUFFER_SIZE)
-                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                            while (true) {
-                                if (!continuation.isActive) throw kotlinx.coroutines.CancellationException()
-                                val n = input.read(buffer)
-                                if (n < 0) break
-                                if (out.size().toLong() + n > remaining) throw PickedFiles.TooLarge(out.size().toLong() + n)
-                                out.write(buffer, 0, n)
-                            }
-                            out.toByteArray()
-                        }
+                        readWithinLimit(input, declaredSize, remaining) { continuation.isActive }
                     }
-                }
+                } }
                 val result = ReadSource(name, mime, plain)
                 continuation.resume(result) { plain.fill(0) }
             } catch (e: Exception) {
@@ -239,4 +213,54 @@ class IncomingShareFiles @Inject constructor(
         require(ShareSourceUris.isId(request) && ShareSourceUris.isId(item))
         return File(File(root, request), "$item.blob")
     }
+}
+
+/**
+ * A file is held whole — plaintext, then the sealed blob — so a phone with too little room for it
+ * meets the same refusal as a file over the limit, not a crash. `OutOfMemoryError` is not an
+ * `Exception`; the share path catches those (2026-12-11).
+ */
+/**
+ * The bytes of [input], up to [remaining].
+ *
+ * A provider that names its size gets one array of exactly that size: a growing stream plus
+ * `toByteArray` holds the file twice at the peak, and a 70 MB video from the gallery is a real
+ * file (2026-12-11). A provider that names less than it has is read on within the same limit — an
+ * inaccurate SIZE column is common, and a file that fits must not be refused for it. More than
+ * [remaining] is refused either way.
+ */
+internal fun readWithinLimit(input: InputStream, declaredSize: Long, remaining: Long, isActive: () -> Boolean = { true }): ByteArray {
+    fun check() {
+        if (!isActive()) throw kotlinx.coroutines.CancellationException()
+    }
+    fun grow(already: Long): ByteArray {
+        val out = ByteArrayOutputStream(DEFAULT_BUFFER_SIZE)
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (true) {
+            check()
+            val n = input.read(buffer)
+            if (n < 0) break
+            if (already + out.size().toLong() + n > remaining) throw PickedFiles.TooLarge(already + out.size().toLong() + n)
+            out.write(buffer, 0, n)
+        }
+        return out.toByteArray()
+    }
+    val expected = declaredSize.toInt().takeIf { declaredSize in 1..remaining } ?: return grow(0)
+    val bytes = ByteArray(expected)
+    var read = 0
+    while (read < expected) {
+        check()
+        val n = input.read(bytes, read, expected - read)
+        if (n < 0) break
+        read += n
+    }
+    if (read < expected) return bytes.copyOf(read)
+    val rest = grow(expected.toLong())
+    return if (rest.isEmpty()) bytes else bytes + rest
+}
+
+internal inline fun <T> refusingOutOfMemory(bytes: Long, block: () -> T): T = try {
+    block()
+} catch (e: OutOfMemoryError) {
+    throw PickedFiles.TooLarge(bytes)
 }

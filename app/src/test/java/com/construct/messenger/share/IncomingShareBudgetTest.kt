@@ -5,6 +5,7 @@ import com.construct.messenger.crypto.CryptoManager
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import com.construct.messenger.media.PickedFiles
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -28,7 +29,24 @@ class IncomingShareBudgetTest {
         val context: Context = mock { on { noBackupFilesDir } doReturn folder.newFolder("no-backup") }
         val files = IncomingShareFiles(context, crypto)
         assertEquals(limit, files.importBudget)
-        // The phone's heap plays no part: this JVM's is far larger than an eighth of the limit.
-        assertTrue(Runtime.getRuntime().maxMemory() / 8 > 0)
+    }
+
+    /**
+     * A phone that cannot hold the file refuses it the same way a file over the limit is refused,
+     * instead of dying: the share path catches `Exception`, and `OutOfMemoryError` is not one.
+     * Mutation: let the error through — this reddens.
+     */
+    @Test
+    fun notEnoughMemoryIsARefusalNotACrash() {
+        val failure = runCatching {
+            refusingOutOfMemory(70L * 1024 * 1024) { throw OutOfMemoryError("heap") }
+        }.exceptionOrNull()
+        assertTrue("$failure", failure is PickedFiles.TooLarge)
+        assertEquals(70L * 1024 * 1024, (failure as PickedFiles.TooLarge).bytes)
+    }
+
+    @Test
+    fun whatFitsIsHandedBack() {
+        assertEquals("ok", refusingOutOfMemory(1) { "ok" })
     }
 }
