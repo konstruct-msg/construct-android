@@ -31,21 +31,22 @@ class PickedFiles @Inject constructor(
 
     fun read(uri: Uri): Picked {
         val (name, size) = describe(uri)
-        if (size > MAX_BYTES) throw TooLarge(size)
-        val bytes = context.contentResolver.openInputStream(uri)!!.use { input ->
-            val out = java.io.ByteArrayOutputStream()
-            val buf = ByteArray(64 * 1024)
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                out.write(buf, 0, n)
-                if (out.size() > MAX_BYTES) throw TooLarge(out.size().toLong())
-            }
-            out.toByteArray()
-        }
         val mime = context.contentResolver.getType(uri)
             ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
             ?: "application/octet-stream"
+        return readPicked(name, mime, size) { context.contentResolver.openInputStream(uri)!! }
+    }
+
+    /**
+     * A file the person picked, read whole. Sized once when the provider says so — one array
+     * instead of a growing stream and its copy — and a phone without the room refuses it the way
+     * it refuses a file over the limit (2026-12-11).
+     */
+    internal fun readPicked(name: String, mime: String, size: Long, open: () -> java.io.InputStream): Picked {
+        if (size > MAX_BYTES) throw TooLarge(size)
+        val bytes = refusingOutOfMemory(size.takeIf { it > 0 } ?: MAX_BYTES) {
+            open().use { readWithinLimit(it, size, MAX_BYTES) }
+        }
         return Picked(name, mime, bytes)
     }
 

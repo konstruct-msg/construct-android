@@ -200,7 +200,9 @@ class SendMediaUseCase @Inject constructor(
             withContext(Dispatchers.IO) {
                 uris.map { uri ->
                     val picked = files.read(uri)
-                    val sealed = MediaCrypto.seal(picked.bytes)
+                    val sealed = com.construct.messenger.media.refusingOutOfMemory(picked.bytes.size.toLong()) {
+                        MediaCrypto.seal(picked.bytes)
+                    }
                     val localId = MediaWire.LOCAL_PREFIX + UUID.randomUUID()
                     media.stage(localId, sealed.blob)
                     StagedFile(localId, sealed, picked.name, picked.mime, picked.bytes.size.toLong(), uri, com.construct.messenger.media.OwnOriginals.sha256(picked.bytes))

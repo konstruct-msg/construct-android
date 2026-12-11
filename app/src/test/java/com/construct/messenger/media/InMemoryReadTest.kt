@@ -1,6 +1,5 @@
-package com.construct.messenger.share
+package com.construct.messenger.media
 
-import com.construct.messenger.media.PickedFiles
 import java.io.ByteArrayInputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -12,7 +11,7 @@ import org.junit.Test
  * the first version of it refused a provider that under-reported its size, which this pins down
  * (2026-12-11). Each test names the mutation that reddens it.
  */
-class ShareReadTest {
+class InMemoryReadTest {
     private fun bytes(size: Int) = ByteArray(size) { (it % 251).toByte() }
     private fun read(size: Int, declared: Long, remaining: Long = 10_000) =
         readWithinLimit(ByteArrayInputStream(bytes(size)), declared, remaining)
@@ -73,5 +72,27 @@ class ShareReadTest {
         }.exceptionOrNull()
         assertTrue("$failure", failure is kotlinx.coroutines.CancellationException)
         assertTrue(calls >= 2)
+    }
+
+    /**
+     * The picker's own read: a file over the limit is refused before a byte is read, and a phone
+     * without the room refuses too, instead of dying at the send button. Mutation: drop the
+     * `refusingOutOfMemory` wrapper — the last case reddens.
+     */
+    @Test
+    fun aPickedFileIsSizedOnceAndRefusedWithoutRoom() {
+        val files = PickedFiles(android.app.Application())
+        val exact = files.readPicked("v.mp4", "video/mp4", 4096) { ByteArrayInputStream(bytes(4096)) }
+        assertEquals(4096, exact.bytes.size)
+
+        val over = runCatching {
+            files.readPicked("v.mp4", "video/mp4", PickedFiles.MAX_BYTES + 1) { ByteArrayInputStream(bytes(10)) }
+        }.exceptionOrNull()
+        assertTrue("$over", over is PickedFiles.TooLarge)
+
+        val noRoom = runCatching {
+            files.readPicked("v.mp4", "video/mp4", 4096) { throw OutOfMemoryError("heap") }
+        }.exceptionOrNull()
+        assertTrue("$noRoom", noRoom is PickedFiles.TooLarge)
     }
 }

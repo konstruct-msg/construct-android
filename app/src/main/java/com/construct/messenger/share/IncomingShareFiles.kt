@@ -1,5 +1,8 @@
 package com.construct.messenger.share
 
+import com.construct.messenger.media.readWithinLimit
+import com.construct.messenger.media.refusingOutOfMemory
+
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -173,7 +176,10 @@ class IncomingShareFiles @Inject constructor(
         // Corrupt local files must not turn readBytes into an unbounded allocation. A valid
         // padded blob fits well inside twice this whole-file import budget.
         if (sealed.length() !in 1..(importBudget * 2)) throw FileNotFoundException()
-        val bytes = crypto.openIncomingSource(source.key, sealed.readBytes())
+        // Held whole until the provider releases it, while the sender holds its own copies.
+        val bytes = refusingOutOfMemory(source.size) {
+            crypto.openIncomingSource(source.key, sealed.readBytes())
+        }
         if (bytes.size.toLong() != source.size) {
             bytes.fill(0)
             throw FileNotFoundException()
@@ -220,47 +226,3 @@ class IncomingShareFiles @Inject constructor(
  * meets the same refusal as a file over the limit, not a crash. `OutOfMemoryError` is not an
  * `Exception`; the share path catches those (2026-12-11).
  */
-/**
- * The bytes of [input], up to [remaining].
- *
- * A provider that names its size gets one array of exactly that size: a growing stream plus
- * `toByteArray` holds the file twice at the peak, and a 70 MB video from the gallery is a real
- * file (2026-12-11). A provider that names less than it has is read on within the same limit — an
- * inaccurate SIZE column is common, and a file that fits must not be refused for it. More than
- * [remaining] is refused either way.
- */
-internal fun readWithinLimit(input: InputStream, declaredSize: Long, remaining: Long, isActive: () -> Boolean = { true }): ByteArray {
-    fun check() {
-        if (!isActive()) throw kotlinx.coroutines.CancellationException()
-    }
-    fun grow(already: Long): ByteArray {
-        val out = ByteArrayOutputStream(DEFAULT_BUFFER_SIZE)
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        while (true) {
-            check()
-            val n = input.read(buffer)
-            if (n < 0) break
-            if (already + out.size().toLong() + n > remaining) throw PickedFiles.TooLarge(already + out.size().toLong() + n)
-            out.write(buffer, 0, n)
-        }
-        return out.toByteArray()
-    }
-    val expected = declaredSize.toInt().takeIf { declaredSize in 1..remaining } ?: return grow(0)
-    val bytes = ByteArray(expected)
-    var read = 0
-    while (read < expected) {
-        check()
-        val n = input.read(bytes, read, expected - read)
-        if (n < 0) break
-        read += n
-    }
-    if (read < expected) return bytes.copyOf(read)
-    val rest = grow(expected.toLong())
-    return if (rest.isEmpty()) bytes else bytes + rest
-}
-
-internal inline fun <T> refusingOutOfMemory(bytes: Long, block: () -> T): T = try {
-    block()
-} catch (e: OutOfMemoryError) {
-    throw PickedFiles.TooLarge(bytes)
-}
