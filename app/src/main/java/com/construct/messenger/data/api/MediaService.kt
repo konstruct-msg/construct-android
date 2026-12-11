@@ -69,10 +69,10 @@ class MediaService @Inject constructor(
     }
 
     /** The download connection's state, for a failure line; never starts a dial. */
-    fun downloadLink(): String = grpcClient.mediaDownState().name
+    fun downloadLink(): String = grpcClient.mediaDownLink()
 
     /** The upload connection's state, for the same reason. */
-    fun uploadLink(): String = grpcClient.mediaUpState().name
+    fun uploadLink(): String = grpcClient.mediaUpLink()
 
     class Uploaded(val mediaId: String, val downloadUrl: String)
 

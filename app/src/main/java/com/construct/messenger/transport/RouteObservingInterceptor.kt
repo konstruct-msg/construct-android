@@ -34,6 +34,8 @@ class RouteObservingInterceptor(
      * route change into `TRANSPORT_UNKNOWN` at 17:34:03 in the tester's log.
      */
     private val stopping: () -> Boolean = { false },
+    /** Counts the calls this connection carries, for a failure line's "call N on an age-old link". */
+    private val usage: LinkUsage? = null,
 ) : ClientInterceptor {
 
     override fun <ReqT, RespT> interceptCall(
@@ -49,6 +51,7 @@ class RouteObservingInterceptor(
         ) return call
         return object : ForwardingClientCall.SimpleForwardingClientCall<ReqT, RespT>(call) {
             override fun start(responseListener: Listener<RespT>, headers: Metadata) {
+                usage?.callStarted()
                 val startedAt = SystemClock.elapsedRealtime()
                 super.start(object : ForwardingClientCallListener.SimpleForwardingClientCallListener<RespT>(responseListener) {
                     override fun onClose(status: Status, trailers: Metadata) {

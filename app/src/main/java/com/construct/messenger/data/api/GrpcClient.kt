@@ -2,6 +2,7 @@ package com.construct.messenger.data.api
 
 import com.construct.messenger.data.auth.AuthInterceptor
 import com.construct.messenger.transport.DirectPathGuard
+import com.construct.messenger.transport.LinkUsage
 import com.construct.messenger.transport.RouteObservingInterceptor
 import com.construct.messenger.transport.UnaryDeadline
 import com.construct.messenger.transport.TransportEvents
@@ -75,7 +76,13 @@ class GrpcClient @Inject constructor(
     )
 
     /** Uploads carry the token, downloads none — as [Channels.auth] and [Channels.sealed]. */
-    private class MediaChannels(val up: ManagedChannel, val down: ManagedChannel, val stopping: AtomicBoolean)
+    private class MediaChannels(
+        val up: ManagedChannel,
+        val down: ManagedChannel,
+        val stopping: AtomicBoolean,
+        val upUsage: LinkUsage,
+        val downUsage: LinkUsage,
+    )
 
     private var built = 0L
 
@@ -148,6 +155,8 @@ class GrpcClient @Inject constructor(
 
     private fun build(veilPort: Int?, keep: MediaChannels? = null): Channels {
         val stopping = AtomicBoolean(false)
+        val upUsage = LinkUsage()
+        val downUsage = LinkUsage()
         fun base(): OkHttpChannelBuilder =
             if (veilPort == null) {
                 OkHttpChannelBuilder.forAddress(HOST, PORT)
@@ -158,7 +167,8 @@ class GrpcClient @Inject constructor(
         val via = veilPort?.let { TransportRoute.Target.Veil(it, "") } ?: TransportRoute.Target.Direct
         // Every unary outcome is evidence for Auto mode (TransportRouter), per channel: the sealed
         // one is its own connection and can be dead while the authenticated one carries on.
-        fun observer(lane: TransportRoute.Lane) = RouteObservingInterceptor(via, transportEvents, lane) { stopping.get() }
+        fun observer(lane: TransportRoute.Lane, usage: LinkUsage? = null) =
+            RouteObservingInterceptor(via, transportEvents, lane, { stopping.get() }, usage)
         // The last interceptor runs first: with VEIL On a direct channel refuses before anything
         // else is asked. Through the tunnel there is nothing to guard.
         val guard = listOfNotNull<ClientInterceptor>(
@@ -173,12 +183,16 @@ class GrpcClient @Inject constructor(
             .idleTimeout(IDLE_S, TimeUnit.SECONDS)
         return Channels(
             media = keep ?: MediaChannels(
-                up = media().intercept(listOf(UnaryDeadline(), authInterceptor, observer(TransportRoute.Lane.AUTH)) + guard).build(),
+                up = media()
+                    .intercept(listOf(UnaryDeadline(), authInterceptor, observer(TransportRoute.Lane.AUTH, upUsage)) + guard)
+                    .build(),
                 // grpc-okhttp's window is 65 535 bytes and never grows: at 100 ms to the server
                 // that is 370 KB/s on any network (`MediaChannelTest`).
                 down = media().flowControlWindow(DOWNLOAD_WINDOW)
-                    .intercept(listOf(UnaryDeadline(), observer(TransportRoute.Lane.SEALED)) + guard).build(),
+                    .intercept(listOf(UnaryDeadline(), observer(TransportRoute.Lane.SEALED, downUsage)) + guard).build(),
                 stopping = stopping,
+                upUsage = upUsage,
+                downUsage = downUsage,
             ),
             auth = base().intercept(listOf(UnaryDeadline(), authInterceptor, observer(TransportRoute.Lane.AUTH)) + guard).build(),
             // No AuthInterceptor — sealed sender RPCs must not carry sender identity
@@ -188,7 +202,29 @@ class GrpcClient @Inject constructor(
             veilPort = veilPort,
             generation = ++built,
             stopping = stopping,
-        )
+        ).also { built ->
+            // An age that starts at READY is what separates "a dead socket opened long ago" from
+            // "a fresh dial that carried nothing" in a failure line.
+            if (keep == null) {
+                watch(built.media.up, upUsage)
+                watch(built.media.down, downUsage)
+            }
+        }
+    }
+
+    /** Follow a channel's connection state into [usage]; re-arms itself after every move. */
+    private fun watch(channel: ManagedChannel, usage: LinkUsage) {
+        val from = channel.getState(false)
+        if (from == ConnectivityState.READY) usage.ready()
+        channel.notifyWhenStateChanged(from) {
+            val now = channel.getState(false)
+            when (now) {
+                ConnectivityState.READY -> usage.ready()
+                ConnectivityState.TRANSIENT_FAILURE, ConnectivityState.IDLE, ConnectivityState.SHUTDOWN -> usage.idle()
+                ConnectivityState.CONNECTING -> Unit
+            }
+            watch(channel, usage)
+        }
     }
 
     // ── Authenticated stubs (auth channel) ─────────────────────────────────
@@ -237,6 +273,12 @@ class GrpcClient @Inject constructor(
 
     /** The state of the upload connection, for the same reason. */
     fun mediaUpState(): ConnectivityState = channels.media.up.getState(false)
+
+    /** The download connection, with how long it has been up and how many calls it has carried. */
+    fun mediaDownLink(): String = channels.media.downUsage.describe(channels.media.down.getState(false).name)
+
+    /** The upload connection, the same way. */
+    fun mediaUpLink(): String = channels.media.upUsage.describe(channels.media.up.getState(false).name)
 
     /**
      * [StickerServiceCoroutineStub] on the channel with no token. Packs are public and the same for
