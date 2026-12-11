@@ -399,4 +399,45 @@ class SendMediaUseCaseTest {
         verify(send).markFailed(any())
         verify(send, never()).deliverPrepared(any(), any(), any(), any(), any())
     }
+
+    /**
+     * The retry is the case this guard exists for: the first send ran out of room, the row says
+     * "failed", the person presses Retry. That must fail the message again, not the app.
+     * Mutation: drop the `OutOfMemoryError` catch in `retry` — this reddens.
+     */
+    @Test
+    fun `no room to retry fails the message instead of the app`() = runTest {
+        val send: SendMessageUseCase = mock()
+        val local = com.construct.messenger.util.MediaWire.LOCAL_PREFIX + "local-1"
+        val album = shared.proto.messaging.v1.Content.MediaAlbumMessage.newBuilder()
+            .addItems(
+                shared.proto.messaging.v1.Content.MediaMessage.newBuilder()
+                    .setMediaId(local)
+                    .setMediaType(MediaType.MEDIA_TYPE_IMAGE)
+                    .setMimeType("image/jpeg")
+                    .setFileHash(com.google.protobuf.ByteString.copyFrom(ByteArray(32)))
+                    .setEncryptionKey(com.google.protobuf.ByteString.copyFrom(ByteArray(32)))
+                    .setFileUrl("")
+                    .setFileSize(10),
+            )
+            .build()
+        val row = com.construct.messenger.data.local.MessageRecord(
+            id = "m1",
+            chatId = "c1",
+            text = "",
+            isSentByMe = true,
+            timestampMs = 0,
+            deliveryStatus = com.construct.messenger.data.model.DeliveryStatus.FAILED,
+            mediaType = com.construct.messenger.util.MediaWire.KIND_ALBUM,
+            mediaPayload = album.toByteArray(),
+        )
+        whenever(send.failedRow("peer", "m1")).thenReturn(row)
+
+        val outcome = SendMediaUseCase(images, pickedFiles, videos, FakeMedia(outOfMemory = true), send, originals)
+            .retry("peer", "m1")
+
+        assertTrue("$outcome", outcome is SendOutcome.Failed)
+        verify(send).markFailed("m1")
+        verify(send, never()).deliverPrepared(any(), any(), any(), any(), any())
+    }
 }

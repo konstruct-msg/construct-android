@@ -195,6 +195,12 @@ class SendMediaUseCase @Inject constructor(
                     }
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: OutOfMemoryError) {
+                    // The case this guard exists for: the first send ran out of room, the row says
+                    // "failed", and the person presses Retry. It fails again, not the app.
+                    Log.w(TAG, "retry upload for ${messageId.take(8)}… ran out of memory")
+                    sendMessage.markFailed(messageId)
+                    return SendOutcome.Failed(messageId, "upload failed")
                 } catch (e: Exception) {
                     Log.w(TAG, "retry upload for ${messageId.take(8)}… failed", e)
                     sendMessage.markFailed(messageId)
@@ -228,7 +234,11 @@ class SendMediaUseCase @Inject constructor(
                     }
                     val localId = MediaWire.LOCAL_PREFIX + UUID.randomUUID()
                     media.stage(localId, sealed.blob)
-                    StagedFile(localId, sealed, picked.name, picked.mime, picked.bytes.size.toLong(), uri, com.construct.messenger.media.OwnOriginals.sha256(picked.bytes))
+                    StagedFile(
+                        localId, sealed.key, sealed.sha256, picked.name, picked.mime,
+                        picked.bytes.size.toLong(), uri,
+                        com.construct.messenger.media.OwnOriginals.sha256(picked.bytes),
+                    )
                 }
             }
         } catch (e: CancellationException) {
@@ -248,7 +258,7 @@ class SendMediaUseCase @Inject constructor(
                 staged.map { f ->
                     async {
                         gate.withPermit {
-                            val done = media.upload(f.localId, f.sealed.sha256)
+                            val done = media.upload(f.localId, f.sha256)
                             // The file is on this device already: link to it, keep no second copy (TODO 154).
                             if (originals.remember(done.mediaId, f.source, f.size, f.plainSha256)) media.dropCopy(done.mediaId)
                             f.item(done.mediaId, done.downloadUrl)
@@ -290,7 +300,7 @@ class SendMediaUseCase @Inject constructor(
                     val localId = MediaWire.LOCAL_PREFIX + UUID.randomUUID()
                     val sealed = MediaCrypto.seal(bytes)
                     media.stage(localId, sealed.blob)
-                    Forwarded(localId, sealed, item, bytes.size.toLong())
+                    Forwarded(localId, sealed.key, sealed.sha256, sealed.blob.size.toLong(), item, bytes.size.toLong())
                 }
             }
         } catch (e: CancellationException) {
@@ -304,7 +314,7 @@ class SendMediaUseCase @Inject constructor(
         val uploaded = try {
             coroutineScope {
                 val gate = Semaphore(PARALLEL_UPLOADS)
-                staged.map { f -> async { gate.withPermit { media.upload(f.localId, f.sealed.sha256).let { f.wire(it.mediaId, it.downloadUrl) } } } }.awaitAll()
+                staged.map { f -> async { gate.withPermit { media.upload(f.localId, f.sha256).let { f.wire(it.mediaId, it.downloadUrl) } } } }.awaitAll()
             }
         } catch (e: CancellationException) {
             throw e
@@ -323,18 +333,25 @@ class SendMediaUseCase @Inject constructor(
     }
 
     /** A forwarded item: the original's description, this upload's object. */
-    private class Forwarded(val localId: String, val sealed: MediaCrypto.Sealed, val original: MediaItem, val plainSize: Long) {
+    private class Forwarded(
+        val localId: String,
+        val key: ByteArray,
+        val sha256: ByteArray,
+        val blobSize: Long,
+        val original: MediaItem,
+        val plainSize: Long,
+    ) {
         fun wire(mediaId: String, url: String): MediaMessage {
             val o = original
             val m = MediaMessage.newBuilder()
                 .setMediaType(MediaWire.mediaTypeOf(o.mimeType))
                 .setMimeType(o.mimeType)
                 .setFileUrl(url)
-                .setEncryptionKey(ByteString.copyFrom(sealed.key))
-                .setFileHash(ByteString.copyFrom(sealed.sha256))
+                .setEncryptionKey(ByteString.copyFrom(key))
+                .setFileHash(ByteString.copyFrom(sha256))
                 .setMediaId(mediaId)
                 // As the first send counted it: the blob for pictures and video, the file itself for files.
-                .setFileSize(if (o.isImage || o.isVideo) sealed.blob.size.toLong() else plainSize)
+                .setFileSize(if (o.isImage || o.isVideo) blobSize else plainSize)
             if (o.width != null && o.height != null) m.setDimensions(MediaDimensions.newBuilder().setWidth(o.width).setHeight(o.height))
             o.durationMs?.let { m.setDurationMs(it.toInt()) }
             o.blurhash?.let { m.setBlurhash(it) }
@@ -347,7 +364,8 @@ class SendMediaUseCase @Inject constructor(
 
     private class StagedFile(
         val localId: String,
-        val sealed: MediaCrypto.Sealed,
+        val key: ByteArray,
+        val sha256: ByteArray,
         val name: String,
         val mime: String,
         val size: Long,
@@ -358,8 +376,8 @@ class SendMediaUseCase @Inject constructor(
         fun item(mediaId: String, url: String): MediaMessage = MediaMessage.newBuilder()
             .setMediaType(MediaWire.mediaTypeOf(mime))
             .setFileUrl(url)
-            .setEncryptionKey(ByteString.copyFrom(sealed.key))
-            .setFileHash(ByteString.copyFrom(sealed.sha256))
+            .setEncryptionKey(ByteString.copyFrom(key))
+            .setFileHash(ByteString.copyFrom(sha256))
             .setFileSize(size)
             .setMimeType(mime)
             .setFilename(name)
