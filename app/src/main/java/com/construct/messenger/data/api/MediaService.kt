@@ -8,7 +8,14 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import com.google.protobuf.ByteString
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import shared.proto.services.v1.MediaServiceOuterClass.DownloadMediaRequest
 import shared.proto.services.v1.MediaServiceOuterClass.GenerateUploadTokenRequest
 import shared.proto.services.v1.MediaServiceOuterClass.UploadMediaRequest
@@ -56,11 +63,12 @@ class MediaService @Inject constructor(
     suspend fun download(mediaId: String, stats: TransferStats = TransferStats()): ByteArray {
         val out = ByteArrayOutputStream()
         val started = android.os.SystemClock.elapsedRealtime()
+        val watch = WireWatch(stallTimeoutMs)
         try {
+            untilSilent(watch, "download of ${mediaId.take(8)}…") {
             grpcClient.publicMedia
                 .withMaxInboundMessageSize(MAX_MESSAGE_BYTES)
-                .withDeadlineAfter(DOWNLOAD_TIMEOUT_S, TimeUnit.SECONDS)
-                .withInterceptors(wireCounter(stats))
+                .withInterceptors(meter(stats, watch))
                 .downloadMedia(DownloadMediaRequest.newBuilder().setMediaId(mediaId).build())
                 .collect { chunk ->
                     if (stats.firstByteMs == null) stats.firstByteMs = android.os.SystemClock.elapsedRealtime() - started
@@ -70,6 +78,7 @@ class MediaService @Inject constructor(
                     chunk.chunk.writeTo(out)
                     stats.bytes = out.size()
                 }
+            }
         } catch (e: StatusException) {
             if (e.status.code == Status.Code.NOT_FOUND) throw NotFound(mediaId)
             throw e
@@ -78,10 +87,10 @@ class MediaService @Inject constructor(
     }
 
     /**
-     * Counts what arrives on the wire, not whole messages: a message here is 256 KiB, so a path
-     * that stalls after 16–20 KB of one would otherwise read as "nothing arrived" (2026-12-11).
+     * Feeds [watch] from the wire itself, not from the flow: an `emit` may sit in a buffer, while a
+     * byte written to or read from the socket is the only proof anything is moving.
      */
-    private fun wireCounter(stats: TransferStats) = object : io.grpc.ClientInterceptor {
+    private fun meter(stats: TransferStats?, watch: WireWatch) = object : io.grpc.ClientInterceptor {
         override fun <ReqT : Any, RespT : Any> interceptCall(
             method: io.grpc.MethodDescriptor<ReqT, RespT>,
             options: io.grpc.CallOptions,
@@ -94,11 +103,62 @@ class MediaService @Inject constructor(
                     headers: io.grpc.Metadata,
                 ) = object : io.grpc.ClientStreamTracer() {
                     override fun inboundWireSize(bytes: Long) {
-                        stats.wire += bytes
+                        stats?.let { it.wire += bytes }
+                        watch.sawBytes()
+                    }
+
+                    override fun outboundWireSize(bytes: Long) {
+                        watch.sawBytes()
                     }
                 }
             }),
         )
+    }
+
+    /**
+     * Runs [block] until the wire has been quiet for [WireWatch.quietMs], then ends it as a
+     * deadline — the same status the old whole-call deadline produced, so every retry and every
+     * "may yet come" reading stays as it was.
+     */
+    private suspend fun <T> untilSilent(watch: WireWatch, what: String, block: suspend () -> T): T = coroutineScope {
+        val work = async(start = CoroutineStart.UNDISPATCHED) { block() }
+        var stall: Quiet? = null
+        val watchdog = launch {
+            while (isActive) {
+                delay(stallTickMs)
+                if (watch.stalled()) {
+                    stall = Quiet(watch.quietFor())
+                    work.cancel()
+                    return@launch
+                }
+            }
+        }
+        try {
+            work.await()
+        } catch (e: CancellationException) {
+            val ended = stall
+            if (ended != null) {
+                throw StatusException(
+                    Status.DEADLINE_EXCEEDED.withDescription("$what: no byte for ${ended.quietMs} ms"),
+                )
+            }
+            throw e
+        } finally {
+            watchdog.cancel()
+        }
+    }
+
+    private class Quiet(val quietMs: Long)
+
+    /**
+     * The one-time token that authorises this upload. The request is short and bounded; the transfer
+     * it authorises is not, and ends on silence. A seam, because a test has no account.
+     */
+    internal var uploadToken: suspend (expectedSize: Long) -> String = { expected ->
+        authSession.withAuthRetry {
+            grpcClient.media.withDeadlineAfter(TOKEN_TIMEOUT_S, TimeUnit.SECONDS)
+                .generateUploadToken(GenerateUploadTokenRequest.newBuilder().setExpectedSize(expected).build())
+        }.uploadToken
     }
 
     /** The download connection's state, for a failure line; never starts a dial. */
@@ -118,13 +178,12 @@ class MediaService @Inject constructor(
      * type, which the store neither checks nor keeps.
      */
     suspend fun upload(blob: ByteArray, sha256: ByteArray, onProgress: (Float) -> Unit = {}): Uploaded {
-        val stub = grpcClient.media.withDeadlineAfter(UPLOAD_TIMEOUT_S, TimeUnit.SECONDS)
-        val token = authSession.withAuthRetry {
-            stub.generateUploadToken(
-                GenerateUploadTokenRequest.newBuilder().setExpectedSize(blob.size.toLong()).build(),
-            )
-        }.uploadToken
+        val token = uploadToken(blob.size.toLong())
         val hashHex = sha256.joinToString("") { "%02x".format(it) }
+        // The transfer itself has no overall limit: the guard follows what is still moving. Progress
+        // is a byte written to or read from the socket (`meter`), not an `emit` returning — that may
+        // only have reached a buffer.
+        val watch = WireWatch(stallTimeoutMs)
         val total = maxOf(1, (blob.size + UPLOAD_CHUNK - 1) / UPLOAD_CHUNK)
         val requests = flow {
             for (i in 0 until total) {
@@ -144,18 +203,29 @@ class MediaService @Inject constructor(
                 onProgress(minOf(0.95f, end.toFloat() / blob.size))
             }
         }
-        val response = stub.uploadMedia(requests)
+        val response = untilSilent(watch, "upload of ${blob.size / 1024} KB") {
+            grpcClient.media.withInterceptors(meter(null, watch)).uploadMedia(requests)
+        }
         onProgress(1f)
         return Uploaded(response.mediaId, response.downloadUrl)
     }
 
+    /**
+     * How long the wire may say nothing before a transfer ends. A stall is silent by definition —
+     * the block that freezes a connection after 16–20 KB keeps it silent — while a slow but live
+     * link keeps writing bytes; 60 s is far above any measured gap on a live link (worst seen
+     * between 256 KiB messages: 2 s) and far below the old 180/300 s cut.
+     */
+    internal var stallTimeoutMs = 60_000L
+
+    /** How often the guard looks. Shortened in tests only. */
+    internal var stallTickMs = 500L
+
     companion object {
-        /** iOS `NetworkTiming.mediaUploadTimeout`. */
-        private const val UPLOAD_TIMEOUT_S = 300L
         private const val UPLOAD_CHUNK = 64 * 1024
 
-        /** iOS `NetworkTiming.mediaDownloadTimeout`. */
-        private const val DOWNLOAD_TIMEOUT_S = 180L
+        /** The token request only: the transfer it authorises has no overall limit. */
+        private const val TOKEN_TIMEOUT_S = 30L
         private const val MAX_MESSAGE_BYTES = 8 * 1024 * 1024
 
         /** The server refuses uploads over 100 MiB (`MEDIA_MAX_FILE_SIZE`); a little room over it. */
