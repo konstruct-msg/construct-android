@@ -96,7 +96,13 @@ class SendMediaUseCase @Inject constructor(
                     val video = videos.prepareNote(note)
                     val sealed = MediaCrypto.seal(video.mp4)
                     media.stage(localId, sealed.blob)
-                    return@withContext listOf(Staged(localId, sealed, video = video, note = true))
+                    return@withContext listOf(
+                        Staged(
+                            localId, sealed.key, sealed.sha256, sealed.blob.size.toLong(),
+                            video.width, video.height, video.durationMs, video.thumbnail, video.blurhash,
+                            video = true, note = true,
+                        ),
+                    )
                 }
                 uris.map { uri ->
                     val localId = MediaWire.LOCAL_PREFIX + UUID.randomUUID()
@@ -104,17 +110,28 @@ class SendMediaUseCase @Inject constructor(
                         val video = videos.prepare(uri, quality)
                         val sealed = MediaCrypto.seal(video.mp4)
                         media.stage(localId, sealed.blob)
-                        Staged(localId, sealed, video = video)
+                        Staged(
+                            localId, sealed.key, sealed.sha256, sealed.blob.size.toLong(),
+                            video.width, video.height, video.durationMs, video.thumbnail, video.blurhash,
+                            video = true,
+                        )
                     } else {
                         val photo = images.prepare(uri)
                         val sealed = MediaCrypto.seal(photo.jpeg)
                         media.stage(localId, sealed.blob)
-                        Staged(localId, sealed, photo = photo)
+                        Staged(
+                            localId, sealed.key, sealed.sha256, sealed.blob.size.toLong(),
+                            photo.width, photo.height, blurhash = photo.blurhash,
+                        )
                     }
                 }
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OutOfMemoryError) {
+            // Before a row exists, so this is the same refusal a video over the limit gets.
+            Log.w(TAG, "photos could not be prepared: out of memory")
+            return SendOutcome.Failed(messageId, "photo too large")
         } catch (e: Exception) {
             Log.w(TAG, "photos could not be prepared", e)
             return SendOutcome.Failed(messageId, if (e is VideoPreparer.TooLarge) "video too large" else "photo unreadable")
@@ -127,11 +144,17 @@ class SendMediaUseCase @Inject constructor(
             coroutineScope {
                 val gate = Semaphore(PARALLEL_UPLOADS)
                 staged.map { s ->
-                    async { gate.withPermit { s.item(media.upload(s.localId, s.sealed.sha256)) } }
+                    async { gate.withPermit { s.item(media.upload(s.localId, s.sha256)) } }
                 }.awaitAll()
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OutOfMemoryError) {
+            // The row and the sealed blob exist: this is the send that failed, not a file that can
+            // never be sent — what else is open on the phone may be gone after a restart.
+            Log.w(TAG, "upload for ${messageId.take(8)}… ran out of memory")
+            sendMessage.markFailed(messageId)
+            return SendOutcome.Failed(messageId, "upload failed")
         } catch (e: Exception) {
             Log.w(TAG, "upload for ${messageId.take(8)}… failed", e)
             sendMessage.markFailed(messageId)
@@ -210,6 +233,9 @@ class SendMediaUseCase @Inject constructor(
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "files could not be read: out of memory")
+            return SendOutcome.Failed(messageId, "file too large")
         } catch (e: Exception) {
             Log.w(TAG, "files could not be read", e)
             return SendOutcome.Failed(messageId, if (e is PickedFiles.TooLarge) "file too large" else "file unreadable")
@@ -232,6 +258,10 @@ class SendMediaUseCase @Inject constructor(
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "file upload for ${messageId.take(8)}… ran out of memory")
+            sendMessage.markFailed(messageId)
+            return SendOutcome.Failed(messageId, "upload failed")
         } catch (e: Exception) {
             Log.w(TAG, "file upload for ${messageId.take(8)}… failed", e)
             sendMessage.markFailed(messageId)
@@ -254,13 +284,20 @@ class SendMediaUseCase @Inject constructor(
         require(items.isNotEmpty() && items.size == plain.size)
         val messageId = UUID.randomUUID().toString().lowercase()
         val timestampMs = System.currentTimeMillis()
-        val staged = withContext(Dispatchers.Default) {
-            items.zip(plain).map { (item, bytes) ->
-                val localId = MediaWire.LOCAL_PREFIX + UUID.randomUUID()
-                val sealed = MediaCrypto.seal(bytes)
-                media.stage(localId, sealed.blob)
-                Forwarded(localId, sealed, item, bytes.size.toLong())
+        val staged = try {
+            withContext(Dispatchers.Default) {
+                items.zip(plain).map { (item, bytes) ->
+                    val localId = MediaWire.LOCAL_PREFIX + UUID.randomUUID()
+                    val sealed = MediaCrypto.seal(bytes)
+                    media.stage(localId, sealed.blob)
+                    Forwarded(localId, sealed, item, bytes.size.toLong())
+                }
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "forward could not be prepared: out of memory")
+            return SendOutcome.Failed(messageId, "too large")
         }
         val caption = caption.trim()
         sendMessage.persistMedia(contactId, messageId, timestampMs, stored(staged.map { it.wire(it.localId, "") }, caption, null), null)
@@ -271,6 +308,10 @@ class SendMediaUseCase @Inject constructor(
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "forward upload for ${messageId.take(8)}… ran out of memory")
+            sendMessage.markFailed(messageId)
+            return SendOutcome.Failed(messageId, "upload failed")
         } catch (e: Exception) {
             Log.w(TAG, "forward upload for ${messageId.take(8)}… failed", e)
             sendMessage.markFailed(messageId)
@@ -356,7 +397,12 @@ class SendMediaUseCase @Inject constructor(
         val messageId = UUID.randomUUID().toString().lowercase()
         val timestampMs = System.currentTimeMillis()
         val localId = MediaWire.LOCAL_PREFIX + UUID.randomUUID()
-        val sealed = MediaCrypto.seal(audio)
+        val sealed = try {
+            MediaCrypto.seal(audio)
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "voice could not be sealed: out of memory")
+            return SendOutcome.Failed(messageId, "voice too large")
+        }
         media.stage(localId, sealed.blob)
         fun wire(mediaId: String, url: String) = MediaWire.stored(
             MessageContent.newBuilder().setVoice(
@@ -375,6 +421,10 @@ class SendMediaUseCase @Inject constructor(
             media.upload(localId, sealed.sha256)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "voice upload for ${messageId.take(8)}… ran out of memory")
+            sendMessage.markFailed(messageId)
+            return SendOutcome.Failed(messageId, "upload failed")
         } catch (e: Exception) {
             Log.w(TAG, "voice upload for ${messageId.take(8)}… failed", e)
             sendMessage.markFailed(messageId)
@@ -385,11 +435,22 @@ class SendMediaUseCase @Inject constructor(
         return sendMessage.deliverPrepared(contactId, messageId, timestampMs, MediaWire.content(stored.kind, stored.bytes)!!, turn)
     }
 
+    /**
+     * An item waiting to be uploaded. The blob is on disk after `stage`, so neither the sealed blob
+     * nor the prepared MP4 or JPEG is held here: for a 70 MB video that was three copies alive at
+     * once while the upload read a fourth from disk (2026-12-11).
+     */
     private class Staged(
         val localId: String,
-        val sealed: MediaCrypto.Sealed,
-        val photo: ImagePreparer.Prepared? = null,
-        val video: VideoPreparer.Prepared? = null,
+        val key: ByteArray,
+        val sha256: ByteArray,
+        val blobSize: Long,
+        val width: Int = 0,
+        val height: Int = 0,
+        val durationMs: Long = 0,
+        val thumbnail: ByteArray? = null,
+        val blurhash: String? = null,
+        val video: Boolean = false,
         val note: Boolean = false,
     ) {
         fun item(uploaded: com.construct.messenger.data.api.MediaService.Uploaded) = item(uploaded.mediaId, uploaded.downloadUrl)
@@ -402,23 +463,21 @@ class SendMediaUseCase @Inject constructor(
         fun item(mediaId: String, url: String): MediaMessage {
             val m = MediaMessage.newBuilder()
                 .setFileUrl(url)
-                .setEncryptionKey(ByteString.copyFrom(sealed.key))
-                .setFileHash(ByteString.copyFrom(sealed.sha256))
-                .setFileSize(sealed.blob.size.toLong())
+                .setEncryptionKey(ByteString.copyFrom(key))
+                .setFileHash(ByteString.copyFrom(sha256))
+                .setFileSize(blobSize)
                 .setMediaId(mediaId)
-            val v = video
-            if (v != null) {
+            if (video) {
                 m.setMediaType(MediaType.MEDIA_TYPE_VIDEO).setMimeType("video/mp4")
-                if (v.width > 0 && v.height > 0) m.setDimensions(MediaDimensions.newBuilder().setWidth(v.width).setHeight(v.height))
-                m.setDurationMs(v.durationMs.toInt())
-                v.thumbnail?.let { m.setThumbnail(ByteString.copyFrom(it)) }
-                v.blurhash?.let { m.setBlurhash(it) }
+                if (width > 0 && height > 0) m.setDimensions(MediaDimensions.newBuilder().setWidth(width).setHeight(height))
+                m.setDurationMs(durationMs.toInt())
+                thumbnail?.let { m.setThumbnail(ByteString.copyFrom(it)) }
+                blurhash?.let { m.setBlurhash(it) }
                 if (note) m.setPresentation(shared.proto.messaging.v1.Content.MediaPresentation.MEDIA_PRESENTATION_VIDEO_NOTE)
             } else {
-                val p = photo!!
                 m.setMediaType(MediaType.MEDIA_TYPE_IMAGE).setMimeType("image/jpeg")
-                m.setDimensions(MediaDimensions.newBuilder().setWidth(p.width).setHeight(p.height))
-                p.blurhash?.let { m.setBlurhash(it) }
+                m.setDimensions(MediaDimensions.newBuilder().setWidth(width).setHeight(height))
+                blurhash?.let { m.setBlurhash(it) }
             }
             return m.build()
         }
