@@ -28,22 +28,47 @@ class MediaService @Inject constructor(
     class NotFound(mediaId: String) : Exception("media ${mediaId.take(8)}… not found")
 
     /**
-     * The encrypted blob of [mediaId], whole. Over the channel with no token (see
-     * [GrpcClient.publicMedia]). The server streams it in 4 MiB messages — the gRPC default
-     * inbound cap — so the cap is raised to fit one with its framing.
+     * What a transfer carried before it ended: the numbers a failure line needs. The tester log of
+     * 2026-12-10 said only "failed (UNAVAILABLE) after 34521 ms" — whether a single byte arrived was
+     * not in it, and neither was whether the connection had ever come up.
      */
-    suspend fun download(mediaId: String): ByteArray {
+    class TransferStats {
+        /**
+         * Bytes that arrived on the wire, frame and header included, before the call ended:
+         * `ClientStreamTracer.inboundWireSize`, so a message that never completed still counts.
+         * A gRPC message here is 256 KiB, and a path that stalls after 16–20 KB of a message
+         * would otherwise read as "nothing arrived".
+         */
+        @Volatile var wire: Long = 0
+
+        /** Bytes of blob received so far, whole messages only. */
+        @Volatile var bytes: Int = 0
+
+        /** Milliseconds from the call to the first complete message, or null when none arrived. */
+        @Volatile var firstByteMs: Long? = null
+    }
+
+    /**
+     * The encrypted blob of [mediaId], whole. Over the channel with no token (see
+     * [GrpcClient.publicMedia]). The server streams it in 256 KiB messages (measured 2026-12-11:
+     * a 5 MB blob is 20 of them); the inbound cap stays at 8 MiB for framing headroom.
+     */
+    suspend fun download(mediaId: String, stats: TransferStats = TransferStats()): ByteArray {
         val out = ByteArrayOutputStream()
+        val started = android.os.SystemClock.elapsedRealtime()
         try {
             grpcClient.publicMedia
                 .withMaxInboundMessageSize(MAX_MESSAGE_BYTES)
                 .withDeadlineAfter(DOWNLOAD_TIMEOUT_S, TimeUnit.SECONDS)
+                .withInterceptors(wireCounter(stats))
                 .downloadMedia(DownloadMediaRequest.newBuilder().setMediaId(mediaId).build())
                 .collect { chunk ->
+                    if (stats.firstByteMs == null) stats.firstByteMs = android.os.SystemClock.elapsedRealtime() - started
                     if (out.size().toLong() + chunk.chunk.size() > MAX_BLOB_BYTES) {
                         throw StatusException(Status.RESOURCE_EXHAUSTED.withDescription("media over $MAX_BLOB_BYTES bytes"))
                     }
                     chunk.chunk.writeTo(out)
+                    stats.bytes = out.size()
                 }
         } catch (e: StatusException) {
             if (e.status.code == Status.Code.NOT_FOUND) throw NotFound(mediaId)
@@ -51,6 +76,36 @@ class MediaService @Inject constructor(
         }
         return out.toByteArray()
     }
+
+    /**
+     * Counts what arrives on the wire, not whole messages: a message here is 256 KiB, so a path
+     * that stalls after 16–20 KB of one would otherwise read as "nothing arrived" (2026-12-11).
+     */
+    private fun wireCounter(stats: TransferStats) = object : io.grpc.ClientInterceptor {
+        override fun <ReqT : Any, RespT : Any> interceptCall(
+            method: io.grpc.MethodDescriptor<ReqT, RespT>,
+            options: io.grpc.CallOptions,
+            next: io.grpc.Channel,
+        ): io.grpc.ClientCall<ReqT, RespT> = next.newCall(
+            method,
+            options.withStreamTracerFactory(object : io.grpc.ClientStreamTracer.Factory() {
+                override fun newClientStreamTracer(
+                    info: io.grpc.ClientStreamTracer.StreamInfo,
+                    headers: io.grpc.Metadata,
+                ) = object : io.grpc.ClientStreamTracer() {
+                    override fun inboundWireSize(bytes: Long) {
+                        stats.wire += bytes
+                    }
+                }
+            }),
+        )
+    }
+
+    /** The download connection's state, for a failure line; never starts a dial. */
+    fun downloadLink(): String = grpcClient.mediaDownLink()
+
+    /** The upload connection's state, for the same reason. */
+    fun uploadLink(): String = grpcClient.mediaUpLink()
 
     class Uploaded(val mediaId: String, val downloadUrl: String)
 
