@@ -46,9 +46,16 @@ class IncomingShareFiles @Inject constructor(
     // The same bound as one core media operation, also applied to the entire import. Not 99 files
     // each of this size. Native seal/open still operate whole-file; no claim of streaming crypto.
     val byteLimit: Long get() = crypto.incomingSourceByteLimit
-    // Whole-file FFI, encryption and decoders can hold several copies. Reserve most of the
-    // process heap for the live messenger; the budget is local resource admission, not wire size.
-    val importBudget: Long get() = minOf(byteLimit, Runtime.getRuntime().maxMemory() / 8)
+
+    /**
+     * What "Share" accepts: the same as the file picker inside a chat, which is the core's own
+     * limit. It used to be `minOf(byteLimit, maxMemory() / 8)`, so a 70 MB video from the gallery
+     * was refused as "over the safe import size" while the same file sent from the chat's picker
+     * went through (OnePlus, 2026-12-11). The heap is a real constraint — the file is read, sealed
+     * and opened whole — but that is true of both paths, and admission is not where the difference
+     * belongs: a budget that varies with the phone's heap refuses differently on every device.
+     */
+    val importBudget: Long get() = byteLimit
 
     fun install(draft: IncomingShare?) { readable = draft }
 
@@ -91,6 +98,13 @@ class IncomingShareFiles @Inject constructor(
             val sealed = crypto.sealIncomingSource(plain)
             val file = file(request, id)
             check(file.parentFile!!.isDirectory || file.parentFile!!.mkdirs())
+            // What an import costs on this device, for the next log we are handed.
+            val runtime = Runtime.getRuntime()
+            val usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024)
+            com.construct.messenger.diagnostics.Log.i(
+                "IncomingShareFiles",
+                "imported ${plain.size / (1024 * 1024)} MB, sealed ${sealed.blob.size / (1024 * 1024)} MB; heap $usedMb of ${runtime.maxMemory() / (1024 * 1024)} MB",
+            )
             val temp = File(file.parentFile, "$id.tmp")
             // External format exception (rule 6): this is the existing opaque media.rs wire
             // object, as in MediaRepository.stage, not a Kotlin state format. Its metadata and
@@ -127,16 +141,33 @@ class IncomingShareFiles @Inject constructor(
                 val plain = descriptor.use { handle ->
                     handle.createInputStream().use { input ->
                         stream.set(input)
-                        val out = ByteArrayOutputStream()
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        while (true) {
-                            if (!continuation.isActive) throw kotlinx.coroutines.CancellationException()
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            if (out.size().toLong() + n > remaining) throw PickedFiles.TooLarge(out.size().toLong() + n)
-                            out.write(buffer, 0, n)
+                        // A provider that names its size gets one array of exactly that size: a
+                        // growing stream then a `toByteArray` would hold the file twice at the peak,
+                        // and 70 MB from the gallery is a real file (2026-12-11).
+                        val expected = declaredSize.toInt().takeIf { declaredSize in 1..remaining }
+                        if (expected != null) {
+                            val bytes = ByteArray(expected)
+                            var read = 0
+                            while (read < expected) {
+                                if (!continuation.isActive) throw kotlinx.coroutines.CancellationException()
+                                val n = input.read(bytes, read, expected - read)
+                                if (n < 0) break
+                                read += n
+                            }
+                            if (input.read() >= 0) throw PickedFiles.TooLarge(expected + 1L)
+                            if (read == expected) bytes else bytes.copyOf(read)
+                        } else {
+                            val out = ByteArrayOutputStream(DEFAULT_BUFFER_SIZE)
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            while (true) {
+                                if (!continuation.isActive) throw kotlinx.coroutines.CancellationException()
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                if (out.size().toLong() + n > remaining) throw PickedFiles.TooLarge(out.size().toLong() + n)
+                                out.write(buffer, 0, n)
+                            }
+                            out.toByteArray()
                         }
-                        out.toByteArray()
                     }
                 }
                 val result = ReadSource(name, mime, plain)
