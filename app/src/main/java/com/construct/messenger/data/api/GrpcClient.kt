@@ -8,6 +8,7 @@ import com.construct.messenger.transport.TransportEvents
 import com.construct.messenger.transport.TransportRoute
 import com.construct.messenger.veil.VeilModeStore
 import io.grpc.ClientInterceptor
+import io.grpc.ConnectivityState
 import io.grpc.ManagedChannel
 import io.grpc.okhttp.OkHttpChannelBuilder
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,7 @@ import shared.proto.services.v1.NotificationServiceGrpcKt.NotificationServiceCor
 import shared.proto.services.v1.UserServiceGrpcKt.UserServiceCoroutineStub
 import shared.proto.services.v1.VeilServiceGrpcKt.VeilServiceCoroutineStub
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -68,10 +70,12 @@ class GrpcClient @Inject constructor(
         val media: MediaChannels,
         val veilPort: Int?,
         val generation: Long,
+        /** Set before we shut these down: a call cut by that is no evidence about the path. */
+        val stopping: AtomicBoolean,
     )
 
     /** Uploads carry the token, downloads none — as [Channels.auth] and [Channels.sealed]. */
-    private class MediaChannels(val up: ManagedChannel, val down: ManagedChannel)
+    private class MediaChannels(val up: ManagedChannel, val down: ManagedChannel, val stopping: AtomicBoolean)
 
     private var built = 0L
 
@@ -107,6 +111,7 @@ class GrpcClient @Inject constructor(
             if (channels.veilPort == port) return
             channels.also { channels = build(port); _generations.value = channels.generation }
         }
+        old.stopping.set(true)
         old.auth.shutdownNow()
         old.sealed.shutdownNow()
         retire(old)
@@ -124,6 +129,7 @@ class GrpcClient @Inject constructor(
                 _generations.value = channels.generation
             }
         }
+        old.stopping.set(true)
         old.auth.shutdownNow()
         old.sealed.shutdownNow()
         if (forbidden(old)) retire(old)
@@ -134,12 +140,14 @@ class GrpcClient @Inject constructor(
 
     /** No new media on [old]; what is under way finishes, unless VEIL On forbids its path. */
     private fun retire(old: Channels) {
+        old.media.stopping.set(true)
         for (channel in listOf(old.media.up, old.media.down)) {
             if (forbidden(old)) channel.shutdownNow() else channel.shutdown()
         }
     }
 
     private fun build(veilPort: Int?, keep: MediaChannels? = null): Channels {
+        val stopping = AtomicBoolean(false)
         fun base(): OkHttpChannelBuilder =
             if (veilPort == null) {
                 OkHttpChannelBuilder.forAddress(HOST, PORT)
@@ -150,7 +158,7 @@ class GrpcClient @Inject constructor(
         val via = veilPort?.let { TransportRoute.Target.Veil(it, "") } ?: TransportRoute.Target.Direct
         // Every unary outcome is evidence for Auto mode (TransportRouter), per channel: the sealed
         // one is its own connection and can be dead while the authenticated one carries on.
-        fun observer(lane: TransportRoute.Lane) = RouteObservingInterceptor(via, transportEvents, lane)
+        fun observer(lane: TransportRoute.Lane) = RouteObservingInterceptor(via, transportEvents, lane) { stopping.get() }
         // The last interceptor runs first: with VEIL On a direct channel refuses before anything
         // else is asked. Through the tunnel there is nothing to guard.
         val guard = listOfNotNull<ClientInterceptor>(
@@ -170,6 +178,7 @@ class GrpcClient @Inject constructor(
                 // that is 370 KB/s on any network (`MediaChannelTest`).
                 down = media().flowControlWindow(DOWNLOAD_WINDOW)
                     .intercept(listOf(UnaryDeadline(), observer(TransportRoute.Lane.SEALED)) + guard).build(),
+                stopping = stopping,
             ),
             auth = base().intercept(listOf(UnaryDeadline(), authInterceptor, observer(TransportRoute.Lane.AUTH)) + guard).build(),
             // No AuthInterceptor — sealed sender RPCs must not carry sender identity
@@ -178,6 +187,7 @@ class GrpcClient @Inject constructor(
             sealed = base().intercept(listOf(UnaryDeadline(), observer(TransportRoute.Lane.SEALED)) + guard).build(),
             veilPort = veilPort,
             generation = ++built,
+            stopping = stopping,
         )
     }
 
@@ -219,6 +229,16 @@ class GrpcClient @Inject constructor(
     val publicMedia: MediaServiceCoroutineStub get() = MediaServiceCoroutineStub(channels.media.down)
 
     /**
+     * The state of the download connection: `READY`, `IDLE`, `CONNECTING`, `TRANSIENT_FAILURE`,
+     * `SHUTDOWN`. For a failure line — the tester log of 2026-12-10 could not say whether the
+     * connection ever came up. `requestConnection = false`: reading must not start a dial.
+     */
+    fun mediaDownState(): ConnectivityState = channels.media.down.getState(false)
+
+    /** The state of the upload connection, for the same reason. */
+    fun mediaUpState(): ConnectivityState = channels.media.up.getState(false)
+
+    /**
      * [StickerServiceCoroutineStub] on the channel with no token. Packs are public and the same for
      * everyone; a token would attach an account to every fetch for nothing
      * (`decisions/sticker-packs-content-addressed.md`). **Canon:** iOS `StickerPackFetcher`.
@@ -232,6 +252,8 @@ class GrpcClient @Inject constructor(
     val media: MediaServiceCoroutineStub get() = MediaServiceCoroutineStub(channels.media.up)
 
     fun shutdown() {
+        channels.stopping.set(true)
+        channels.media.stopping.set(true)
         channels.auth.shutdown()
         channels.sealed.shutdown()
         channels.media.up.shutdown()

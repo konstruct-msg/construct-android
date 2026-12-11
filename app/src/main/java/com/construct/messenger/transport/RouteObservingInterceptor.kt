@@ -13,9 +13,13 @@ import io.grpc.Status
 import java.net.ConnectException
 
 /**
- * Reports every unary RPC's outcome to the router: the evidence Auto mode decides on. The stream
- * is bidi and reports itself (`MessageStreamService`), so it is not counted twice here.
+ * Reports what an RPC says about the path: the evidence Auto mode decides on. Unary calls and a
+ * server-streaming download are watched here; the bidi message stream reports itself
+ * (`MessageStreamService`), so it is not counted twice.
  * Canon: iOS `GRPCCallExecutor` posting `rpcSucceeded` / `rpcFailed` after `RPCFailureClassifier`.
+ *
+ * Until 2026-12-10 only unary calls were watched, so `DownloadMedia` — a server stream — moved
+ * nothing: four failed downloads in three minutes left the router on a path that carried no bytes.
  *
  * One instance per channel, built with the route that channel takes — [via] is fixed for its life.
  */
@@ -24,6 +28,12 @@ class RouteObservingInterceptor(
     private val events: TransportEvents,
     /** Which channel this one watches: VEIL counts soft failures per lane. */
     private val lane: TransportRoute.Lane,
+    /**
+     * True once we are stopping this channel ourselves. A call cut by that says nothing about the
+     * path: on iOS counting it demoted a front that was working (2026-12-10), and here it turned a
+     * route change into `TRANSPORT_UNKNOWN` at 17:34:03 in the tester's log.
+     */
+    private val stopping: () -> Boolean = { false },
 ) : ClientInterceptor {
 
     override fun <ReqT, RespT> interceptCall(
@@ -32,19 +42,25 @@ class RouteObservingInterceptor(
         next: Channel,
     ): ClientCall<ReqT, RespT> {
         val call = next.newCall(method, callOptions)
-        if (method.type != MethodDescriptor.MethodType.UNARY) return call
+        // Bidi is the message stream, which reports itself; client-streaming is an upload, whose
+        // progress the uploader already logs.
+        if (method.type != MethodDescriptor.MethodType.UNARY &&
+            method.type != MethodDescriptor.MethodType.SERVER_STREAMING
+        ) return call
         return object : ForwardingClientCall.SimpleForwardingClientCall<ReqT, RespT>(call) {
             override fun start(responseListener: Listener<RespT>, headers: Metadata) {
                 val startedAt = SystemClock.elapsedRealtime()
                 super.start(object : ForwardingClientCallListener.SimpleForwardingClientCallListener<RespT>(responseListener) {
                     override fun onClose(status: Status, trailers: Metadata) {
-                        events.post(
-                            if (status.isOk) {
-                                TransportRoute.Event.RpcSucceeded(via, (SystemClock.elapsedRealtime() - startedAt).toInt(), lane)
-                            } else {
-                                TransportRoute.Event.RpcFailed(classify(status, via), via, foreground = true, lane = lane)
-                            },
-                        )
+                        if (!stopping()) {
+                            events.post(
+                                if (status.isOk) {
+                                    TransportRoute.Event.RpcSucceeded(via, (SystemClock.elapsedRealtime() - startedAt).toInt(), lane)
+                                } else {
+                                    TransportRoute.Event.RpcFailed(classify(status, via), via, foreground = true, lane = lane)
+                                },
+                            )
+                        }
                         super.onClose(status, trailers)
                     }
                 }, headers)

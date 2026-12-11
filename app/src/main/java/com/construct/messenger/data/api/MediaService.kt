@@ -28,22 +28,38 @@ class MediaService @Inject constructor(
     class NotFound(mediaId: String) : Exception("media ${mediaId.take(8)}… not found")
 
     /**
+     * What a transfer carried before it ended: the numbers a failure line needs. The tester log of
+     * 2026-12-10 said only "failed (UNAVAILABLE) after 34521 ms" — whether a single byte arrived was
+     * not in it, and neither was whether the connection had ever come up.
+     */
+    class TransferStats {
+        /** Bytes of blob received so far. */
+        @Volatile var bytes: Int = 0
+
+        /** Milliseconds from the call to the first byte, or null when none arrived. */
+        @Volatile var firstByteMs: Long? = null
+    }
+
+    /**
      * The encrypted blob of [mediaId], whole. Over the channel with no token (see
      * [GrpcClient.publicMedia]). The server streams it in 4 MiB messages — the gRPC default
      * inbound cap — so the cap is raised to fit one with its framing.
      */
-    suspend fun download(mediaId: String): ByteArray {
+    suspend fun download(mediaId: String, stats: TransferStats = TransferStats()): ByteArray {
         val out = ByteArrayOutputStream()
+        val started = android.os.SystemClock.elapsedRealtime()
         try {
             grpcClient.publicMedia
                 .withMaxInboundMessageSize(MAX_MESSAGE_BYTES)
                 .withDeadlineAfter(DOWNLOAD_TIMEOUT_S, TimeUnit.SECONDS)
                 .downloadMedia(DownloadMediaRequest.newBuilder().setMediaId(mediaId).build())
                 .collect { chunk ->
+                    if (stats.firstByteMs == null) stats.firstByteMs = android.os.SystemClock.elapsedRealtime() - started
                     if (out.size().toLong() + chunk.chunk.size() > MAX_BLOB_BYTES) {
                         throw StatusException(Status.RESOURCE_EXHAUSTED.withDescription("media over $MAX_BLOB_BYTES bytes"))
                     }
                     chunk.chunk.writeTo(out)
+                    stats.bytes = out.size()
                 }
         } catch (e: StatusException) {
             if (e.status.code == Status.Code.NOT_FOUND) throw NotFound(mediaId)
@@ -51,6 +67,12 @@ class MediaService @Inject constructor(
         }
         return out.toByteArray()
     }
+
+    /** The download connection's state, for a failure line; never starts a dial. */
+    fun downloadLink(): String = grpcClient.mediaDownState().name
+
+    /** The upload connection's state, for the same reason. */
+    fun uploadLink(): String = grpcClient.mediaUpState().name
 
     class Uploaded(val mediaId: String, val downloadUrl: String)
 

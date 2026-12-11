@@ -17,6 +17,7 @@ import org.junit.rules.TemporaryFolder
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.wheneverBlocking
@@ -37,6 +38,8 @@ class MediaTransferRetryTest {
             on { packageName } doReturn "test"
         }
         media = MediaRepositoryImpl(context, service, mock(), mock<OwnOriginals>())
+        whenever(service.downloadLink()).thenReturn("IDLE")
+        whenever(service.uploadLink()).thenReturn("IDLE")
         media.downloadRetryMs = listOf(1, 1, 1)
         media.uploadRetryMs = listOf(1, 1)
     }
@@ -51,7 +54,7 @@ class MediaTransferRetryTest {
     @Test
     fun aDownloadTheNetworkCutIsTriedAgain() = runBlocking {
         val answers = ArrayDeque(listOf<Any>(gone(Status.Code.UNAVAILABLE), gone(Status.Code.DEADLINE_EXCEEDED), byteArrayOf(1, 2, 3)))
-        wheneverBlocking { service.download(any()) }.thenAnswer { answers.removeFirst().let { if (it is Throwable) throw it else it } }
+        wheneverBlocking { service.download(any(), any()) }.thenAnswer { answers.removeFirst().let { if (it is Throwable) throw it else it } }
         media.prefetch(item)
         assertEquals(0, answers.size)
         assertEquals(3L, File(folder.root, "files/${StorageRepository.MEDIA_DIR}/$ID").length())
@@ -60,26 +63,26 @@ class MediaTransferRetryTest {
     /** Not without end. Mutation: `attempt > delays.size` — a fifth call reddens this. */
     @Test
     fun aDownloadGivesUpAfterItsTries() = runBlocking {
-        wheneverBlocking { service.download(any()) }.thenAnswer { throw gone(Status.Code.UNAVAILABLE) }
+        wheneverBlocking { service.download(any(), any()) }.thenAnswer { throw gone(Status.Code.UNAVAILABLE) }
         val failure = runCatching { media.prefetch(item) }.exceptionOrNull()
         assertTrue("$failure", failure is StatusException)
-        verifyBlocking(service, times(4)) { download(any()) }
+        verifyBlocking(service, times(4)) { download(any(), any()) }
     }
 
     /** An answer is not a dropped connection. Mutation: retry whatever the status — this reddens. */
     @Test
     fun aRefusalIsNotTriedAgain() = runBlocking {
-        wheneverBlocking { service.download(any()) }.thenAnswer { throw gone(Status.Code.PERMISSION_DENIED) }
+        wheneverBlocking { service.download(any(), any()) }.thenAnswer { throw gone(Status.Code.PERMISSION_DENIED) }
         runCatching { media.prefetch(item) }
-        verifyBlocking(service, times(1)) { download(any()) }
+        verifyBlocking(service, times(1)) { download(any(), any()) }
     }
 
     /** The store no longer has it: said once, remembered. Mutation: as above. */
     @Test
     fun whatIsGoneIsNotAskedForAgain() = runBlocking {
-        wheneverBlocking { service.download(any()) }.thenAnswer { throw MediaService.NotFound(ID) }
+        wheneverBlocking { service.download(any(), any()) }.thenAnswer { throw MediaService.NotFound(ID) }
         repeat(2) { assertTrue(runCatching { media.prefetch(item) }.exceptionOrNull() is MediaUnavailable) }
-        verifyBlocking(service, times(1)) { download(any()) }
+        verifyBlocking(service, times(1)) { download(any(), any()) }
     }
 
     /** Uploads keep theirs. Mutation: hand `carried` no delays for an upload — this reddens. */
