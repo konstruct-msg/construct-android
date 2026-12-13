@@ -24,8 +24,6 @@ import shared.proto.services.v1.AuthServiceOuterClass.RecoverAccountRequest
 import shared.proto.services.v1.AuthServiceOuterClass.RecoverAccountResponse
 import shared.proto.services.v1.AuthServiceOuterClass.SetRecoveryKeyRequest
 import shared.proto.services.v1.AuthServiceOuterClass.SetRecoveryKeyResponse
-import uniffi.construct_core.deriveRecoveryKeypair
-import uniffi.construct_core.mnemonicToSeed
 
 /**
  * The hybrid recovery key (Ed25519 + ML-DSA-65, construct-docs todo 222), through the real core.
@@ -51,9 +49,13 @@ class HybridRecoveryKeyTest {
     /** Mutation: the address as the key's last 32 bytes — every existing account changes address. */
     @Test
     fun theAddressIsTheEd25519KeyTheAccountAlreadyHas() {
-        val before = deriveRecoveryKeypair(mnemonicToSeed(phrase)).publicKey
-        assertEquals(1984, crypto.recoveryPublicKey(phrase).size)
-        assertArrayEquals(before, repository.publicKeyOf(phrase))
+        // Public vector pinned before the legacy API was removed (core crypto/recovery.rs).
+        val legacyPhrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        assertEquals(1984, crypto.recoveryPublicKey(legacyPhrase).size)
+        assertEquals(
+            "7c2e79f3a1701fb2a86a2c24a3fdf8634b7aad80886c0c0a526d44d23fe8e19a",
+            repository.publicKeyOf(legacyPhrase).joinToString("") { "%02x".format(it) },
+        )
     }
 
     /** Mutation: send the address (32 bytes) as the key — the server would set an Ed25519 key. */
