@@ -1,6 +1,7 @@
 package com.construct.messenger.data.local
 
 import com.construct.messenger.data.model.ChatActivity
+import com.construct.messenger.util.ConversationId
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -38,7 +39,13 @@ interface ChatStore {
 
     suspend fun get(id: String): ChatRecord?
 
-    /** Adds [chat] unless the chat is already there. False: it was, and nothing changed. */
+    /** The persisted chat, regardless of the shape of its local id. */
+    suspend fun forPeer(peerId: String): ChatRecord?
+
+    /** Follows the local id through creation, deletion and replacement, not preview changes. */
+    fun observeIdForPeer(peerId: String): Flow<String?>
+
+    /** Adds [chat] unless its id or peer already has a chat. False leaves the held row unchanged. */
     suspend fun insert(chat: ChatRecord): Boolean
 
     /** Sets the preview whatever it was — after a deletion; both null when no message is left. */
@@ -60,4 +67,13 @@ interface ChatStore {
  */
 suspend fun ChatStore.ensure(id: String, peerId: String) {
     insert(ChatRecord(id, peerId))
+}
+
+/** The local chat to append to, after ensuring its contact exists. Only a fresh row gets a new id. */
+suspend fun ChatStore.ensureForPeer(ownId: String, peerId: String): String {
+    forPeer(peerId)?.let { return it.id }
+    val newId = ConversationId.direct(ownId, peerId)
+    if (insert(ChatRecord(newId, peerId))) return newId
+    // A concurrent import or receive may have created a chat under another id.
+    return checkNotNull(forPeer(peerId)) { "local chat could not be created or found" }.id
 }

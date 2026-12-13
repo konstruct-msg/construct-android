@@ -1,4 +1,4 @@
-package com.construct.messenger.ui.screens.chat
+package com.construct.messenger.ui.components
 
 import android.app.Application
 import android.view.View
@@ -21,19 +21,20 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-class VoiceRecordingScreenTimeoutTest {
+class KeepScreenOnWhileCapturingTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun onlyAnActiveRecordingKeepsTheChatScreenOn() {
         val state = mutableStateOf<VoiceRecorder.State>(VoiceRecorder.State.Idle)
+        val camera = mutableStateOf(false)
         val chatVisible = mutableStateOf(true)
         lateinit var hostView: View
         compose.setContent {
             val view = LocalView.current
             SideEffect { hostView = view }
-            if (chatVisible.value) Box(Modifier.keepScreenOnForVoiceRecording(state))
+            if (chatVisible.value) Box(Modifier.keepScreenOnWhileCapturing(state, camera.value))
         }
 
         compose.runOnIdle {
@@ -62,6 +63,16 @@ class VoiceRecordingScreenTimeoutTest {
         }
         compose.runOnIdle {
             assertFalse("Leaving the chat releases the screen", hostView.keepScreenOn)
+            state.value = VoiceRecorder.State.Idle
+            chatVisible.value = true
+            camera.value = true
+        }
+        compose.runOnIdle {
+            assertTrue("A video note or the camera keeps the screen on", hostView.keepScreenOn)
+            camera.value = false
+        }
+        compose.runOnIdle {
+            assertFalse("Closing the camera releases the screen", hostView.keepScreenOn)
         }
     }
 }

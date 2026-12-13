@@ -48,8 +48,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -72,8 +69,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.R
+import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.model.Message
 import com.construct.messenger.media.VoiceRecorder
+import com.construct.messenger.ui.components.MediaViewingHost
+import com.construct.messenger.ui.components.keepScreenOnWhileCapturing
+import com.construct.messenger.ui.components.rememberMediaViewing
 import com.construct.messenger.ui.components.MessageBubble
 import com.construct.messenger.ui.components.MessageInputView
 import com.construct.messenger.ui.components.VideoNoteActions
@@ -164,8 +165,9 @@ fun ChatScreen(
     // A video note: the camera and the microphone, asked for the first time one is recorded.
     var recordingNote by remember { mutableStateOf(false) }
     var cameraOpen by remember { mutableStateOf(false) }
-    DisposableEffect(viewModel, recordingNote, cameraOpen) {
-        viewModel.setCameraActive(recordingNote || cameraOpen)
+    val cameraActive = recordingNote || cameraOpen
+    DisposableEffect(viewModel, cameraActive) {
+        viewModel.setCameraActive(cameraActive)
         onDispose { viewModel.setCameraActive(false) }
     }
     val canOpenCamera = remember(context) {
@@ -366,9 +368,10 @@ fun ChatScreen(
     }
 
     val actionPalette = rememberChatActionPaletteHost()
+    val viewing = rememberMediaViewing()
     Column(
         modifier = Modifier
-            .keepScreenOnForVoiceRecording(recording)
+            .keepScreenOnWhileCapturing(recording, camera = cameraActive)
             .fillMaxSize()
             .background(CTColor.bg)
             // Edge-to-edge (MainActivity): without these the title sits under the status bar and
@@ -476,6 +479,7 @@ fun ChatScreen(
                     loadMedia = viewModel::mediaBytes,
                     message = message,
                     isLastInGroup = isLastInGroup(index, visible),
+                    showsStatusLine = showsStatusLine(message, nextInGroup(index, visible)),
                     replyLabel = replyLabel(message, uiState.messages),
                     onLongPress = { menuMessageId = message.id },
                     menuExpanded = menuMessageId == message.id,
@@ -535,8 +539,7 @@ fun ChatScreen(
                         selectedIds = setOf(message.id)
                         menuMessageId = null
                     },
-                    onSaveMedia = viewModel::saveToGallery,
-                    onShareMedia = viewModel::share,
+                    onViewMedia = { viewing.open(message.id, it) },
                     onRetry = {
                         viewModel.retry(message)
                         menuMessageId = null
@@ -755,14 +758,14 @@ fun ChatScreen(
             onClose = { cameraOpen = false },
         )
     }
+    MediaViewingHost(
+        viewing,
+        messages = uiState.messages,
+        loadVideo = viewModel::mediaBytes,
+        onSave = viewModel::saveToGallery,
+        onShare = viewModel::share,
+    )
     ChatActionPaletteOverlay(actionPalette)
-}
-
-/** Only live capture keeps the visible window on; meter updates need not recompose the chat. */
-@Composable
-internal fun Modifier.keepScreenOnForVoiceRecording(recording: State<VoiceRecorder.State>): Modifier {
-    val capturing by remember(recording) { derivedStateOf { recording.value is VoiceRecorder.State.Recording } }
-    return if (capturing) keepScreenOn() else this
 }
 
 /**
@@ -800,13 +803,42 @@ private fun quoteKind(mediaType: String?): String = when (mediaType) {
 
 /**
  * iOS `Message.isLastInGroup`: a group ends where the sender changes or the next message comes
- * more than five minutes later. Only a group's last bubble carries the time and status.
+ * more than five minutes later. The gap after a bubble follows this, not whether its line shows.
  */
-private fun isLastInGroup(index: Int, messages: List<Message>): Boolean {
+internal fun isLastInGroup(index: Int, messages: List<Message>): Boolean {
     val next = messages.getOrNull(index + 1) ?: return true
     val current = messages[index]
     return current.isOutgoing != next.isOutgoing || next.timestamp - current.timestamp > 5 * 60 * 1000
 }
+
+/** The message after this one in its group, or null when this one ends it. */
+internal fun nextInGroup(index: Int, messages: List<Message>): Message? =
+    if (isLastInGroup(index, messages)) null else messages[index + 1]
+
+/**
+ * Whether this message shows the line under its bubble: status, "edited", time.
+ *
+ * A group shows one line for the messages it speaks for alike. Until 2026-12-10 it showed only
+ * the last, so a message that failed, followed by one that arrived, looked delivered.
+ *
+ * [nextInGroup] is null for the group's last. A call row is drawn without the line
+ * (`CallTranscriptRow`). Android's transcript has no SYSTEM row (iOS `fromUserId == "SYSTEM"`).
+ */
+internal fun showsStatusLine(message: Message, nextInGroup: Message?): Boolean {
+    val next = nextInGroup
+    if (next == null || !next.hasStatusLine) return true
+    if (message.isEdited) return true
+    if (!message.isOutgoing) return false
+    return when (message.deliveryStatus) {
+        DeliveryStatus.FAILED, DeliveryStatus.QUEUED -> true
+        DeliveryStatus.SENDING, DeliveryStatus.SENT, DeliveryStatus.DELIVERED ->
+            message.deliveryStatus != next.deliveryStatus
+    }
+}
+
+/** A call stands in the transcript without the time line. */
+private val Message.hasStatusLine: Boolean
+    get() = callId == null
 
 /**
  * iOS `ChatNavBarView`: a floating glass capsule — back disc, the name upper-cased and tracked

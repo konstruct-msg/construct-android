@@ -193,7 +193,8 @@ private fun NoteContent(note: Note, viewModel: NoteViewModel) {
                 }
             }
         } else {
-            var viewing by remember { mutableStateOf<Int?>(null) }
+            // Saved: turning the phone does not close the picture.
+            var viewing by rememberSaveable(note.id) { mutableStateOf<Int?>(null) }
             Box(edge) { MediaAlbumView(album = media, onOpen = { viewing = it }, onLongPress = {}) }
             viewing?.let { start ->
                 MediaViewer(

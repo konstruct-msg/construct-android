@@ -10,6 +10,7 @@ import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
 import com.construct.messenger.data.local.ChatStore
 import com.construct.messenger.data.local.ensure
+import com.construct.messenger.data.local.ensureForPeer
 import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.data.local.MessageRecord
 import com.construct.messenger.data.local.applyEdit
@@ -24,7 +25,6 @@ import com.construct.messenger.domain.usecase.SendReceiptUseCase
 import com.construct.messenger.invite.AccountAddressBook
 import com.construct.messenger.stealth.IntakeCredentials
 import com.construct.messenger.domain.usecase.SessionControlUseCase
-import com.construct.messenger.util.ConversationId
 import com.construct.messenger.util.IncomingPlaintext
 import com.construct.messenger.util.KnstFrame
 import com.construct.messenger.util.MediaWire
@@ -469,7 +469,6 @@ class ProcessorEffectsImpl @Inject constructor(
             Log.e(TAG, "persistIncoming: no local user id — dropping ${messageId.take(8)}…")
             return
         }
-        val chatId = ConversationId.direct(myId, contactId)
         val prior = messages.get(messageId)
         // A later edit already replaced this text. Putting the original back is how a
         // redelivery undoes the peer's correction. A row we sent is not this incoming one.
@@ -479,7 +478,7 @@ class ProcessorEffectsImpl @Inject constructor(
         val firstSight = prior == null
         // The core holds a message to its chat and the chat to its contact: both first.
         contacts.ensure(contactId)
-        chats.ensure(chatId, contactId)
+        val chatId = chats.ensureForPeer(myId, contactId)
         messages.insert(
             MessageRecord(
                 id = messageId,
@@ -524,11 +523,10 @@ class ProcessorEffectsImpl @Inject constructor(
             Log.e(TAG, "persistOutgoingCopy: no local user id — dropping ${messageId.take(8)}…")
             return
         }
-        val chatId = ConversationId.direct(myId, partnerUserId)
         val prior = messages.get(messageId)
         if (prior != null && (!prior.isSentByMe || prior.isEdited)) return
         contacts.ensure(partnerUserId)
-        chats.ensure(chatId, partnerUserId)
+        val chatId = chats.ensureForPeer(myId, partnerUserId)
         messages.insert(
             MessageRecord(
                 id = messageId,

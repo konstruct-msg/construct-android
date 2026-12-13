@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,7 +78,8 @@ fun ChatMediaGalleryScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val loading by viewModel.actions.fileLoading.collectAsStateWithLifecycle()
     val unavailable by viewModel.actions.fileUnavailable.collectAsStateWithLifecycle()
-    var viewing by remember { mutableStateOf<MediaItem?>(null) }
+    // Saved, by id: turning the phone does not close the picture.
+    var viewing by rememberSaveable { mutableStateOf<String?>(null) }
     MediaActionEvents(viewModel.actions)
 
     Column(
@@ -124,7 +126,7 @@ fun ChatMediaGalleryScreen(
                 ) {
                     itemsIndexed(ui.tiles, key = { _, tile -> "${tile.entry.messageId}_${tile.entry.item}" }) { index, tile ->
                         LaunchedEffect(tile.entry) { viewModel.shown(index) }
-                        MediaGridTile(tile.media, side, onTap = { viewing = tile.media })
+                        MediaGridTile(tile.media, side, onTap = { viewing = tile.media.mediaId })
                     }
                 }
             }
@@ -148,9 +150,11 @@ fun ChatMediaGalleryScreen(
     viewing?.let { start ->
         // The viewer pages the loaded pictures oldest first, as it does in the chat.
         val pictures = ui.tiles.map { it.media }.reversed()
+        val first = pictures.indexOfFirst { it.mediaId == start }
+        if (first < 0) return@let
         MediaViewer(
             album = MessageMedia.Album(pictures),
-            startIndex = pictures.indexOf(start).coerceAtLeast(0),
+            startIndex = first,
             onDismiss = { viewing = null },
             loadVideo = viewModel.actions::mediaBytes,
             onSave = viewModel.actions::saveToGallery,
