@@ -1070,6 +1070,16 @@ external fun uniffi_construct_core_checksum_func_sr_generate_vault_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_sr_reconstruct_vault_key(
 ): Short
+external fun uniffi_construct_core_checksum_func_transcript_local_key(
+): Short
+external fun uniffi_construct_core_checksum_func_transcript_pending_key(
+): Short
+external fun uniffi_construct_core_checksum_func_transcript_pending_prefix(
+): Short
+external fun uniffi_construct_core_checksum_func_transcript_server_key(
+): Short
+external fun uniffi_construct_core_checksum_func_transcript_server_time_ms(
+): Short
 external fun uniffi_construct_core_checksum_func_validate_mnemonic(
 ): Short
 external fun uniffi_construct_core_checksum_func_verify_invite_signature(
@@ -2945,6 +2955,16 @@ external fun uniffi_construct_core_fn_func_sr_generate_vault_key(uniffi_out_err:
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sr_reconstruct_vault_key(`mnemonics`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_transcript_local_key(`timestampMs`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_transcript_pending_key(`composedAtMs`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_transcript_pending_prefix(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_transcript_server_key(`timestampMs`: Long,`sequence`: Long,`legacyCursor`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_transcript_server_time_ms(`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_validate_mnemonic(`mnemonic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_func_verify_invite_signature(`data`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,`verifyingKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3618,6 +3638,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_sr_reconstruct_vault_key() != 55657.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_transcript_local_key() != 16629.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_transcript_pending_key() != 39980.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_transcript_pending_prefix() != 7485.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_transcript_server_key() != 40768.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_transcript_server_time_ms() != 30593.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_validate_mnemonic() != 51524.toShort()) {
@@ -35081,6 +35116,71 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_sr_reconstruct_vault_key(
     
         FfiConverterSequenceString.lower(`mnemonics`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Order a local or imported row that has no server position.
+         */ fun `transcriptLocalKey`(`timestampMs`: kotlin.Long, `messageId`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_transcript_local_key(
+    
+        FfiConverterLong.lower(`timestampMs`),FfiConverterString.lower(`messageId`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Order an outgoing row that is still waiting for its server position.
+         */ fun `transcriptPendingKey`(`composedAtMs`: kotlin.Long, `messageId`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_transcript_pending_key(
+    
+        FfiConverterLong.lower(`composedAtMs`),FfiConverterString.lower(`messageId`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Prefix of every key waiting for a server position, for indexed store queries.
+         */ fun `transcriptPendingPrefix`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_transcript_pending_prefix(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * The sortable transcript key from server metadata or a legacy cursor; null without a position.
+         */ fun `transcriptServerKey`(`timestampMs`: kotlin.Long, `sequence`: kotlin.ULong, `legacyCursor`: kotlin.String?): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_transcript_server_key(
+    
+        FfiConverterLong.lower(`timestampMs`),FfiConverterULong.lower(`sequence`),FfiConverterOptionalString.lower(`legacyCursor`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Server queue time of a stored key; null for local and pending rows.
+         */ fun `transcriptServerTimeMs`(`key`: kotlin.String): kotlin.ULong? {
+            return FfiConverterOptionalULong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_transcript_server_time_ms(
+    
+        FfiConverterString.lower(`key`),_status)
 }
     )
     }
