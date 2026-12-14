@@ -10,7 +10,6 @@ import com.construct.messenger.data.local.ChatStore
 import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.data.local.ContactStore
 import com.construct.messenger.data.repository.BlockSyncService
-import com.construct.messenger.util.ConversationId
 import javax.inject.Inject
 import javax.inject.Singleton
 import shared.proto.sentinel.v1.SentinelServiceOuterClass.ReportSpamRequest
@@ -47,11 +46,7 @@ class ContactActionsUseCase @Inject constructor(
     suspend fun delete(userId: String) {
         // Devices first: resolving can read the row about to go.
         val devices = devicesOf(userId)
-        keystoreManager.getUserId()?.let { myId ->
-            val chatId = ConversationId.direct(myId, userId)
-            messages.deleteChat(chatId)
-            chats.delete(chatId)
-        }
+        deleteLocalChat(userId)
         contacts.delete(userId)
         forgetSessions(devices)
         Log.i(TAG, "contact ${userId.take(8)}… removed — forgot ${devices.size} device session(s)")
@@ -69,13 +64,16 @@ class ContactActionsUseCase @Inject constructor(
     suspend fun deleteChat(userId: String) {
         Log.i(TAG, "chat delete requested for ${userId.take(8)}…")
         val devices = devicesOf(userId)
-        keystoreManager.getUserId()?.let { myId ->
-            val chatId = ConversationId.direct(myId, userId)
-            messages.deleteChat(chatId)
-            chats.delete(chatId)
-        }
+        deleteLocalChat(userId)
         forgetSessions(devices)
         Log.i(TAG, "chat with ${userId.take(8)}… deleted — forgot ${devices.size} device session(s)")
+    }
+
+    private suspend fun deleteLocalChat(peerId: String) {
+        if (keystoreManager.getUserId() == null) return
+        val chat = chats.forPeer(peerId) ?: return
+        messages.deleteChat(chat.id)
+        chats.delete(chat.id)
     }
 
     private suspend fun forgetSessions(devices: List<String>) {

@@ -101,13 +101,16 @@ import uniffi.construct_core.reactionLike
  * means this message is not a reply. The quote strip jumps to the original.
  *
  * @param message Message to display.
- * @param isLastInGroup Whether this bubble is the last one in a consecutive group.
+ * @param isLastInGroup Whether this bubble is the last one in a consecutive group. The gap after
+ *   it follows this; the line under it follows [showsStatusLine].
+ * @param showsStatusLine Whether the status, "edited" and time line is under this bubble.
  */
 @Composable
 fun MessageBubble(
     message: Message,
     modifier: Modifier = Modifier,
     isLastInGroup: Boolean = true,
+    showsStatusLine: Boolean = true,
     replyLabel: String? = null,
     onLongPress: () -> Unit = {},
     menuExpanded: Boolean = false,
@@ -128,8 +131,8 @@ fun MessageBubble(
     /** Null when this message has nothing to keep. */
     onSaveToNotes: (() -> Unit)? = null,
     onRetry: () -> Unit = {},
-    onSaveMedia: (com.construct.messenger.data.model.MediaItem) -> Unit = {},
-    onShareMedia: (com.construct.messenger.data.model.MediaItem) -> Unit = {},
+    /** Open the album full screen at this item (`MediaViewing`). */
+    onViewMedia: (Int) -> Unit = {},
     stickerFile: (com.construct.messenger.stickers.StickerReference) -> java.io.File? = { null },
     onStickerMissing: (com.construct.messenger.stickers.StickerReference) -> Unit = {},
     /** Null outside selection mode; otherwise whether this message is among the chosen. */
@@ -166,8 +169,8 @@ fun MessageBubble(
     val quoteBar = CTColor.accent
 
     // iOS `MessageBubbleRegularView`: the bubble at most 70 % of the row (and 360), 12/8 padding,
-    // 15pt text; the meta line — status, edited, time — sits under the bubble, and only under the
-    // last bubble of a group, in 10pt.
+    // 15pt text; the meta line — status, edited, time — sits under the bubble, in 10pt, when
+    // [showsStatusLine]. The gap still follows the group, not the line.
     BubbleFrame(
         modifier = modifier,
         selected = selected,
@@ -245,7 +248,6 @@ fun MessageBubble(
                 )
             } else if (album != null) {
                 // iOS: photos stand on their own, no bubble; the quote above, the caption below.
-                var viewing by remember { mutableStateOf<Int?>(null) }
                 if (replyLabel != null) {
                     Box(Modifier.widthIn(max = maxBubble)) {
                         ReplyQuoteStrip(replyLabel, quoteBar, quoteColor, onJumpToReply, onLongPress)
@@ -259,7 +261,7 @@ fun MessageBubble(
                         playback = videoNote,
                         actions = videoNoteActions,
                         expandedWidth = noteWidth,
-                        onOpenFullScreen = { viewing = 0 },
+                        onOpenFullScreen = { onViewMedia(0) },
                         onLongPress = onLongPress,
                         onDoubleTap = { onReact(reactionLike()) },
                     )
@@ -281,7 +283,7 @@ fun MessageBubble(
                 } else {
                     MediaAlbumView(
                         album = album,
-                        onOpen = { viewing = it },
+                        onOpen = onViewMedia,
                         onLongPress = onLongPress,
                         onDoubleTap = { onReact(reactionLike()) },
                     )
@@ -295,17 +297,6 @@ fun MessageBubble(
                         onLongPress = onLongPress,
                         onDoubleTap = { onReact(reactionLike()) },
                         modifier = Modifier.widthIn(max = 260.dp).padding(top = 2.dp),
-                    )
-                }
-                viewing?.let {
-                    MediaViewer(
-                        album, it,
-                        onDismiss = { viewing = null },
-                        loadVideo = loadMedia,
-                        onSave = onSaveMedia,
-                        onShare = onShareMedia,
-                        // Full screen opens playing, with sound (iOS: the expanded note's button).
-                        autoPlay = note != null,
                     )
                 }
             } else Column(
@@ -357,7 +348,7 @@ fun MessageBubble(
                 modifier = Modifier.offset(y = REACTION_OVERHANG),
             )
             }
-            if (isLastInGroup) {
+            if (showsStatusLine) {
                 Row(
                     modifier = Modifier.padding(horizontal = CTSpace.xs, vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(CTSpace.xs),

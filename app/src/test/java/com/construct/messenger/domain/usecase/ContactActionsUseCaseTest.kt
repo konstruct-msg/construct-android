@@ -10,7 +10,7 @@ import com.construct.messenger.data.local.PeerDeviceRecord
 import com.construct.messenger.data.local.ContactStore
 import com.construct.messenger.data.local.FakeContactStore
 import com.construct.messenger.data.local.ContactRecord
-import com.construct.messenger.util.ConversationId
+import com.construct.messenger.data.local.ChatRecord
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,6 +29,7 @@ class ContactActionsUseCaseTest {
 
     private val me = "00000000-0000-0000-0000-000000000001"
     private val peer = "00000000-0000-0000-0000-000000000002"
+    private val chatId = "33333333-3333-4333-8333-333333333333"
     private val devices = listOf("a".repeat(32), "b".repeat(32))
 
     private val keystore = mock<KeystoreManager>().also { whenever(it.getUserId()).thenReturn(me) }
@@ -53,9 +54,9 @@ class ContactActionsUseCaseTest {
             devices.map { PeerDeviceRecord(it, peer, ByteArray(32), firstSeenAtMs = 0) },
         )
 
+        whenever(chats.forPeer(peer)).thenReturn(ChatRecord(chatId, peer))
         actions.delete(peer)
 
-        val chatId = ConversationId.direct(me, peer)
         verify(messages).deleteChat(chatId)
         verify(chats).delete(chatId)
         inOrder(registry, users) {
@@ -78,9 +79,9 @@ class ContactActionsUseCaseTest {
             devices.map { PeerDeviceRecord(it, peer, ByteArray(32), firstSeenAtMs = 0) },
         )
 
+        whenever(chats.forPeer(peer)).thenReturn(ChatRecord(chatId, peer))
         actions.deleteChat(peer)
 
-        val chatId = ConversationId.direct(me, peer)
         verify(messages).deleteChat(chatId)
         verify(chats).delete(chatId)
         verify(users, never()).delete(any())

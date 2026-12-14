@@ -39,6 +39,11 @@ class CoreChatStore(private val feed: LocalStoreFeed, private val myUserId: () -
 
     override suspend fun get(id: String): ChatRecord? = io { it.chat(id)?.record() }
 
+    override suspend fun forPeer(peerId: String): ChatRecord? = io { it.chatForPeer(peerId)?.record() }
+
+    override fun observeIdForPeer(peerId: String): Flow<String?> =
+        feed.watch(LocalStoreTable.CHATS) { it.chatForPeer(peerId)?.id }
+
     override suspend fun insert(chat: ChatRecord): Boolean = io { s ->
         s.insertChat(
             LocalChat(

@@ -9,6 +9,7 @@ import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
 import com.construct.messenger.data.local.ChatStore
 import com.construct.messenger.data.local.ensure
+import com.construct.messenger.data.local.ensureForPeer
 import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.data.local.MessageRecord
 import com.construct.messenger.data.local.ContactStore
@@ -26,7 +27,6 @@ import com.construct.messenger.stealth.StealthPolicy
 import com.construct.messenger.stealth.SealedEnvelopeType
 import com.construct.messenger.stealth.SealedSend
 import com.construct.messenger.stealth.StealthSenderService
-import com.construct.messenger.util.ConversationId
 import com.construct.messenger.data.local.refreshChatPreview
 import com.construct.messenger.data.local.applyEdit
 import com.construct.messenger.util.EditWire
@@ -104,9 +104,7 @@ class SendMessageUseCase @Inject constructor(
 
         val messageId = UUID.randomUUID().toString().lowercase()
         val timestampMs = System.currentTimeMillis()
-        val chatId = ConversationId.direct(myId, contactId)
-
-        persistOutgoing(chatId, contactId, messageId, body, timestampMs, DeliveryStatus.SENDING, reply)
+        persistOutgoing(myId, contactId, messageId, body, timestampMs, DeliveryStatus.SENDING, reply)
         return turn.go { deliver(myId, contactId, messageId, timestampMs, TextWire.encode(body, reply)) }
     }
 
@@ -174,8 +172,7 @@ class SendMessageUseCase @Inject constructor(
         if (!cryptoManager.isMessagingReady) return SendOutcome.Failed("", "orchestrator not ready")
         val messageId = UUID.randomUUID().toString().lowercase()
         val timestampMs = System.currentTimeMillis()
-        val chatId = ConversationId.direct(myId, contactId)
-        persistOutgoing(chatId, contactId, messageId, "", timestampMs, DeliveryStatus.SENDING, null, MediaWire.sticker(ref))
+        persistOutgoing(myId, contactId, messageId, "", timestampMs, DeliveryStatus.SENDING, null, MediaWire.sticker(ref))
         val content = shared.proto.messaging.v1.Content.MessageContent.newBuilder().setSticker(ref.toWire()).build().toByteArray()
         return turn.go { deliver(myId, contactId, messageId, timestampMs, content) }
     }
@@ -187,7 +184,7 @@ class SendMessageUseCase @Inject constructor(
     suspend fun persistMedia(contactId: String, messageId: String, timestampMs: Long, media: MediaWire.Stored, reply: ReplyRef?) {
         val myId = keystoreManager.getUserId() ?: error("not authenticated")
         check(!isOurs(contactId, myId)) { OWN_ACCOUNT }
-        persistOutgoing(ConversationId.direct(myId, contactId), contactId, messageId, media.caption, timestampMs, DeliveryStatus.SENDING, reply, media)
+        persistOutgoing(myId, contactId, messageId, media.caption, timestampMs, DeliveryStatus.SENDING, reply, media)
     }
 
     /** The uploaded media, by the ids the store gave it, in place of the staged ones. */
@@ -205,10 +202,11 @@ class SendMessageUseCase @Inject constructor(
 
     /** One of our messages in the chat with [contactId] that no device took — what Retry may send. */
     suspend fun failedRow(contactId: String, messageId: String): MessageRecord? {
-        val myId = keystoreManager.getUserId() ?: return null
+        if (keystoreManager.getUserId() == null) return null
+        val chatId = chats.forPeer(contactId)?.id ?: return null
         val row = messages.get(messageId) ?: return null
         return row.takeIf {
-            it.isSentByMe && it.contentType == 0 && it.chatId == ConversationId.direct(myId, contactId) &&
+            it.isSentByMe && it.contentType == 0 && it.chatId == chatId &&
                 it.deliveryStatus == DeliveryStatus.FAILED
         }
     }
@@ -266,7 +264,7 @@ class SendMessageUseCase @Inject constructor(
                 // a message that arrived meanwhile after it, so the list follows.
                 tally.orderKey?.let {
                     messages.setOrderKey(messageId, it)
-                    messages.refreshChatPreview(chats, ConversationId.direct(myId, contactId), mediaPreview::of)
+                    messages.get(messageId)?.let { row -> messages.refreshChatPreview(chats, row.chatId, mediaPreview::of) }
                 }
                 // The devices that refused are the retry's (TODO 155) — only them: another copy to
                 // one that took it would show the message twice.
@@ -327,7 +325,7 @@ class SendMessageUseCase @Inject constructor(
         val row = messages.get(localId)
         val content = row?.let(::resendableContent)
         if (row == null || !row.isSentByMe || row.contentType != 0 || content == null ||
-            row.chatId != ConversationId.direct(myId, contactId)
+            row.chatId != chats.forPeer(contactId)?.id
         ) {
             Log.i(TAG, "resend ${messageId.take(8)}… for ${deviceId.take(8)}… — no message of ours to resend here")
             return ResendOutcome.NOT_OURS
@@ -352,7 +350,7 @@ class SendMessageUseCase @Inject constructor(
                 messages.setDeliveryStatus(row.id, DeliveryStatus.SENT)
                 result?.orderKey?.let {
                     messages.setOrderKey(row.id, it)
-                    messages.refreshChatPreview(chats, ConversationId.direct(myId, contactId), mediaPreview::of)
+                    messages.refreshChatPreview(chats, row.chatId, mediaPreview::of)
                 }
             }
             if (sent) ResendOutcome.SENT else ResendOutcome.FAILED
@@ -870,7 +868,7 @@ class SendMessageUseCase @Inject constructor(
     }
 
     private suspend fun persistOutgoing(
-        chatId: String,
+        ownId: String,
         contactId: String,
         messageId: String,
         text: String,
@@ -881,7 +879,7 @@ class SendMessageUseCase @Inject constructor(
     ) {
         // The core holds a message to its chat and the chat to its contact: both first.
         contacts.ensure(contactId)
-        chats.ensure(chatId, contactId)
+        val chatId = chats.ensureForPeer(ownId, contactId)
         messages.insert(
             MessageRecord(
                 id = messageId,

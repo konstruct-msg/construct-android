@@ -282,10 +282,14 @@ class ProcessorEffectsImplTest {
     fun `a message into the chat on screen is read as it lands`() = runTest {
         alerts.visible = peer
         val inbox = Inbox(alerts, myId)
+        val chatId = "33333333-3333-4333-8333-333333333333"
+        inbox.chats.insert(ChatRecord(chatId, peer))
         inbox.effects.onDecrypted(peer, "m1", "hi".toByteArray())
 
         assertEquals("hi", inbox.messages.rows["m1"]?.text)
-        assertEquals(0, inbox.chats.rows[ConversationId.direct(myId, peer)]?.unreadCount)
+        assertEquals(chatId, inbox.messages.rows["m1"]?.chatId)
+        assertEquals("hi", inbox.chats.rows[chatId]?.lastMessageText)
+        assertEquals(0, inbox.chats.rows[chatId]?.unreadCount)
         assertTrue(alerts.raised.isEmpty())
     }
 
@@ -422,14 +426,14 @@ class ProcessorEffectsImplTest {
         val knst = KnstFrame.pack(content, KnstFrame.TYPE_E2EE_SIGNAL, UUID.fromString(baseId))
         val routed = SenderSyncRouting.encode(peer, knst)
 
+        val chatId = "33333333-3333-4333-8333-333333333333"
+        chats.insert(ChatRecord(chatId, peer))
         effects.onSenderSync(
             contactId = "source-device-opaque",
             messageId = "$baseId-ss-0123456789abcdef",
             plaintext = routed,
             envelopeSeconds = 1_700_000_000L,
         )
-
-        val chatId = ConversationId.direct(myId, peer)
         assertEquals("mirrored", messages.rows[baseId]?.text)
         assertEquals(true, messages.rows[baseId]?.isSentByMe)
         // The envelope's seconds, as milliseconds. Mutation: store them unconverted — 1970.

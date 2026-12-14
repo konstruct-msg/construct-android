@@ -18,9 +18,11 @@ internal class FakeChatStore : ChatStore {
 
     override fun observeActivity(): Flow<List<ChatActivity>> = flow { emit(emptyList()) }
     override suspend fun get(id: String): ChatRecord? = rows[id]
+    override suspend fun forPeer(peerId: String): ChatRecord? = rows.values.firstOrNull { it.peerId == peerId }
+    override fun observeIdForPeer(peerId: String): Flow<String?> = flow { emit(forPeer(peerId)?.id) }
 
     override suspend fun insert(chat: ChatRecord): Boolean {
-        if (chat.id in rows) return false
+        if (chat.id in rows || forPeer(chat.peerId) != null) return false
         rows[chat.id] = chat
         return true
     }

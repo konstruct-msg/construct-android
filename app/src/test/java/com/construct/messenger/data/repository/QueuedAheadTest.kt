@@ -1,5 +1,7 @@
 package com.construct.messenger.data.repository
 
+import com.construct.messenger.data.local.ChatRecord
+import com.construct.messenger.data.local.FakeChatStore
 import com.construct.messenger.data.local.FakeMessageStore
 import com.construct.messenger.data.local.FakeSessionBlobStore
 import com.construct.messenger.data.local.KeystoreManager
@@ -34,7 +36,7 @@ class QueuedAheadTest {
 
     private val me = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
     private val peer = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
-    private val chat = ConversationId.direct(me, peer)
+    private val chat = "33333333-3333-4333-8333-333333333333"
     private val queuedId = "11111111-1111-4111-8111-111111111111"
 
     private fun row(
@@ -72,9 +74,10 @@ class QueuedAheadTest {
     }
 
     private val messages = FakeMessageStore()
+    private val chats = FakeChatStore().also { it.rows[chat] = ChatRecord(chat, peer) }
     private val queue = FanoutRetryQueue(FakeSessionBlobStore())
     private val keystore: KeystoreManager = mock<KeystoreManager>().also { whenever(it.getUserId()).thenReturn(me) }
-    private val hold = QueuedAhead(queue, FanoutRetries(queue, { mock() }, CoroutineScope(Job())) { 0L }, messages, keystore)
+    private val hold = QueuedAhead(queue, FanoutRetries(queue, { mock() }, CoroutineScope(Job())) { 0L }, messages, keystore, chats)
 
     /**
      * The send waits while the retry owes the queued one, and goes once the entry is gone — the

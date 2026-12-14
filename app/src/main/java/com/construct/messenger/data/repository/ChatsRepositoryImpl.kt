@@ -8,7 +8,6 @@ import com.construct.messenger.data.local.ContactRecord
 import com.construct.messenger.data.local.resolvedName
 import com.construct.messenger.data.model.ChatActivity
 import com.construct.messenger.data.model.ChatSummary
-import com.construct.messenger.util.ConversationId
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -49,8 +48,8 @@ class ChatsRepositoryImpl @Inject constructor(
         chatId(contactId)?.let { chatStore.setUnread(it, if (unread) 1 else 0) }
     }
 
-    private fun chatId(contactId: String): String? =
-        keystoreManager.getUserId()?.let { ConversationId.direct(it, contactId) }
+    private suspend fun chatId(contactId: String): String? =
+        keystoreManager.getUserId()?.let { chatStore.forPeer(contactId)?.id }
 }
 
 private fun ChatRecord.toSummary(user: ContactRecord?): ChatSummary {

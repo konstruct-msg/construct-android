@@ -6,6 +6,7 @@ import com.construct.messenger.data.model.MediaItem
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.media.FileContent
 import com.construct.messenger.media.MediaCrypto
+import com.construct.messenger.transport.NetworkKind
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -17,6 +18,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
+import uniffi.construct_core.MediaTransferDirection
+import uniffi.construct_core.mediaRetryDelaysMs
+import uniffi.construct_core.mediaRetryableStatus
 
 /** A message's media, fetched and opened. */
 interface MediaRepository {
@@ -90,9 +94,14 @@ class MediaRepositoryImpl @Inject constructor(
     private val openDir = File(context.cacheDir, OPEN_DIR).also { it.deleteRecursively() }
     private val authority = "${context.packageName}.media"
     private val appContext = context
+    private val network = NetworkKind(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inFlight = ConcurrentHashMap<String, Deferred<ByteArray>>()
     private val missingUntil = ConcurrentHashMap<String, Long>()
+
+    /** Shared schedules, shortened in tests. */
+    internal var uploadRetryMs = mediaRetryDelaysMs(MediaTransferDirection.UPLOAD).map(ULong::toLong)
+    internal var downloadRetryMs = mediaRetryDelaysMs(MediaTransferDirection.DOWNLOAD).map(ULong::toLong)
 
     override suspend fun bytes(item: MediaItem): ByteArray = withContext(Dispatchers.IO) {
         // A file this device sent, read from where it is, if it still is that file (TODO 154).
@@ -132,21 +141,44 @@ class MediaRepositoryImpl @Inject constructor(
     override suspend fun upload(localId: String, sha256: ByteArray): MediaService.Uploaded = withContext(Dispatchers.IO) {
         val staged = File(dir, fileName(localId) ?: error("malformed local id"))
         val blob = staged.readBytes()
+        val uploaded = carried("upload of ${localId.take(14)}…", uploadRetryMs, { blob.size }, { mediaService.uploadLink() }) { mediaService.upload(blob, sha256) }
+        fileName(uploaded.mediaId)?.let { staged.renameTo(File(dir, it)) }
+        uploaded
+    }
+
+    /**
+     * [transfer], again after each of [delays] on what the network can cause, and a log line for
+     * how it ended: until 2026-12-10 only a failed upload left one, so a tester's slow photo or a
+     * download that failed on screen could not be seen in their log at all — and the line it did
+     * leave said nothing about bytes, the first one, or the connection.
+     */
+    private suspend fun <T> carried(
+        what: String,
+        delays: List<Long>,
+        size: (T) -> Int,
+        link: () -> String,
+        transfer: suspend (MediaService.TransferStats) -> T,
+    ): T {
         var attempt = 0
+        val began = System.nanoTime()
         while (true) {
+            val stats = MediaService.TransferStats()
             try {
-                val uploaded = mediaService.upload(blob, sha256)
-                fileName(uploaded.mediaId)?.let { staged.renameTo(File(dir, it)) }
-                return@withContext uploaded
+                val done = transfer(stats)
+                Log.i(TAG, "$what done: ${size(done) / 1024} KB in ${(System.nanoTime() - began) / 1_000_000} ms, try ${attempt + 1}")
+                return done
             } catch (e: io.grpc.StatusException) {
-                // iOS `NetworkTiming`: again after 3 s and 6 s, on what the network can cause.
-                if (attempt >= UPLOAD_RETRY_MS.size || e.status.code !in RETRYABLE) throw e
-                Log.w(TAG, "upload of ${localId.take(14)}… failed (${e.status.code}) — again")
-                kotlinx.coroutines.delay(UPLOAD_RETRY_MS[attempt++])
+                val tail = transferFailure(
+                    e.status.code, (System.nanoTime() - began) / 1_000_000, attempt + 1, stats, link(), network.describe(),
+                )
+                if (attempt >= delays.size || !mediaRetryableStatus(e.status.code.value().toUInt())) {
+                    Log.w(TAG, "$what $tail")
+                    throw e
+                }
+                Log.w(TAG, "$what $tail")
+                kotlinx.coroutines.delay(delays[attempt++])
             }
         }
-        @Suppress("UNREACHABLE_CODE")
-        error("unreachable")
     }
 
     override suspend fun saveToGallery(item: MediaItem) = withContext(Dispatchers.IO) {
@@ -202,7 +234,9 @@ class MediaRepositoryImpl @Inject constructor(
         val job = inFlight.computeIfAbsent(mediaId) {
             scope.async {
                 try {
-                    val blob = mediaService.download(mediaId)
+                    val blob = carried("download of ${mediaId.take(8)}…", downloadRetryMs, { it.size }, { mediaService.downloadLink() }) { stats ->
+                        mediaService.download(mediaId, stats)
+                    }
                     dir.mkdirs()
                     val tmp = File(dir, "${file.name}.part")
                     tmp.writeBytes(blob)
@@ -228,16 +262,31 @@ class MediaRepositoryImpl @Inject constructor(
         private const val NOT_FOUND_MS = 30 * 60 * 1000L
         const val OPEN_DIR = "open"
         private const val OPEN_KEEP_MS = 60 * 60 * 1000L
-        private val UPLOAD_RETRY_MS = listOf(3_000L, 6_000L)
-        private val RETRYABLE = setOf(
-            io.grpc.Status.Code.CANCELLED,
-            io.grpc.Status.Code.UNAVAILABLE,
-            io.grpc.Status.Code.DEADLINE_EXCEEDED,
-            io.grpc.Status.Code.UNKNOWN,
-        )
         private val ID = Regex("[0-9A-Za-z-]{1,64}")
 
         /** The server mints UUIDs; anything else never becomes a path. */
         fun fileName(mediaId: String): String? = mediaId.lowercase().takeIf { ID.matches(it) }
     }
+}
+
+/**
+ * What a failed transfer says about itself: the status, how long it took, how far it got, and the
+ * connection and network it was going over. No address and no id — a tester's log is a file they
+ * send us, and until 2026-12-10 a download's line said only "failed (UNAVAILABLE)".
+ */
+internal fun transferFailure(
+    code: io.grpc.Status.Code,
+    ms: Long,
+    attempt: Int,
+    stats: MediaService.TransferStats,
+    link: String,
+    network: String,
+): String {
+    val first = stats.firstByteMs
+    val delivered = when {
+        stats.bytes == 0 -> "0 B delivered, no message"
+        first != null -> "${stats.bytes} B delivered, first message $first ms"
+        else -> "${stats.bytes} B delivered"
+    }
+    return "failed ($code) after $ms ms, try $attempt — wire ${stats.wire / 1024} KB, $delivered; link $link; network $network"
 }

@@ -1,4 +1,4 @@
-# A signed release APK: on a tag v<versionName>, or by hand.
+# A signed release APK: on a tester tag v<versionName> from develop, or by hand.
 #
 # The keystore comes from the KONSTRUCT_STORE_FILE secret (base64) and is written to the runner's
 # temp directory only; the passwords and alias go to Gradle as project properties through the
@@ -94,7 +94,7 @@ jobs:
         id: channel
         # A build is for testers and writes the diagnostic log (BuildConfig.INTERNAL_TOOLS, as iOS
         # TestFlight builds do), so a failure in the field arrives with its log. The public one is
-        # asked for by hand: no branch says it, main is where the work goes until Google Play.
+        # asked for by hand. Tester tags come from develop, not the Google Play branch main.
         env:
           PUBLIC: ${{ inputs.public }}
         run: |
