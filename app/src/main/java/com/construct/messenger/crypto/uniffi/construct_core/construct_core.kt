@@ -944,6 +944,10 @@ external fun uniffi_construct_core_checksum_func_local_media_path(
 ): Short
 external fun uniffi_construct_core_checksum_func_media_max_plaintext_len(
 ): Short
+external fun uniffi_construct_core_checksum_func_media_retry_delays_ms(
+): Short
+external fun uniffi_construct_core_checksum_func_media_retryable_status(
+): Short
 external fun uniffi_construct_core_checksum_func_mldsa65_keygen(
 ): Short
 external fun uniffi_construct_core_checksum_func_mldsa65_sign(
@@ -2829,6 +2833,10 @@ external fun uniffi_construct_core_fn_func_local_media_path(`databaseDir`: RustB
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_media_max_plaintext_len(uniffi_out_err: UniffiRustCallStatus, 
 ): Long
+external fun uniffi_construct_core_fn_func_media_retry_delays_ms(`direction`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_media_retryable_status(`code`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 external fun uniffi_construct_core_fn_func_mldsa65_keygen(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_mldsa65_sign(`secretKey`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3449,6 +3457,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_media_max_plaintext_len() != 42441.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_media_retry_delays_ms() != 13265.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_media_retryable_status() != 45258.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_mldsa65_keygen() != 58411.toShort()) {
@@ -27205,6 +27219,39 @@ public object FfiConverterTypeLocalStoreTable: FfiConverterRustBuffer<LocalStore
 
 
 /**
+ * The direction of a media transfer relative to this client.
+ */
+
+enum class MediaTransferDirection {
+    
+    UPLOAD,
+    DOWNLOAD;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMediaTransferDirection: FfiConverterRustBuffer<MediaTransferDirection> {
+    override fun read(buf: ByteBuffer) = try {
+        MediaTransferDirection.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: MediaTransferDirection) = 4UL
+
+    override fun write(value: MediaTransferDirection, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * What an outgoing message is after its send failed.
  */
 
@@ -34226,6 +34273,32 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_media_max_plaintext_len(
     
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Waits in milliseconds between attempts of a media transfer, not before the first attempt.
+         */ fun `mediaRetryDelaysMs`(`direction`: MediaTransferDirection): List<kotlin.ULong> {
+            return FfiConverterSequenceULong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_media_retry_delays_ms(
+    
+        FfiConverterTypeMediaTransferDirection.lower(`direction`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Whether a gRPC status allows the next media attempt within that schedule.
+         */ fun `mediaRetryableStatus`(`code`: kotlin.UInt): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_media_retryable_status(
+    
+        FfiConverterUInt.lower(`code`),_status)
 }
     )
     }

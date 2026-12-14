@@ -18,6 +18,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
+import uniffi.construct_core.MediaTransferDirection
+import uniffi.construct_core.mediaRetryDelaysMs
+import uniffi.construct_core.mediaRetryableStatus
 
 /** A message's media, fetched and opened. */
 interface MediaRepository {
@@ -96,9 +99,9 @@ class MediaRepositoryImpl @Inject constructor(
     private val inFlight = ConcurrentHashMap<String, Deferred<ByteArray>>()
     private val missingUntil = ConcurrentHashMap<String, Long>()
 
-    /** iOS `NetworkTiming.Media`: 3 s and 6 s up; 3, 8 and 15 s down. Shortened in tests. */
-    internal var uploadRetryMs = listOf(3_000L, 6_000L)
-    internal var downloadRetryMs = listOf(3_000L, 8_000L, 15_000L)
+    /** Shared schedules, shortened in tests. */
+    internal var uploadRetryMs = mediaRetryDelaysMs(MediaTransferDirection.UPLOAD).map(ULong::toLong)
+    internal var downloadRetryMs = mediaRetryDelaysMs(MediaTransferDirection.DOWNLOAD).map(ULong::toLong)
 
     override suspend fun bytes(item: MediaItem): ByteArray = withContext(Dispatchers.IO) {
         // A file this device sent, read from where it is, if it still is that file (TODO 154).
@@ -168,7 +171,7 @@ class MediaRepositoryImpl @Inject constructor(
                 val tail = transferFailure(
                     e.status.code, (System.nanoTime() - began) / 1_000_000, attempt + 1, stats, link(), network.describe(),
                 )
-                if (attempt >= delays.size || e.status.code !in RETRYABLE) {
+                if (attempt >= delays.size || !mediaRetryableStatus(e.status.code.value().toUInt())) {
                     Log.w(TAG, "$what $tail")
                     throw e
                 }
@@ -259,12 +262,6 @@ class MediaRepositoryImpl @Inject constructor(
         private const val NOT_FOUND_MS = 30 * 60 * 1000L
         const val OPEN_DIR = "open"
         private const val OPEN_KEEP_MS = 60 * 60 * 1000L
-        private val RETRYABLE = setOf(
-            io.grpc.Status.Code.CANCELLED,
-            io.grpc.Status.Code.UNAVAILABLE,
-            io.grpc.Status.Code.DEADLINE_EXCEEDED,
-            io.grpc.Status.Code.UNKNOWN,
-        )
         private val ID = Regex("[0-9A-Za-z-]{1,64}")
 
         /** The server mints UUIDs; anything else never becomes a path. */
