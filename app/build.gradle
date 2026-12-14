@@ -46,6 +46,7 @@ android {
         // build does; a public one never does. `release.yml` sets it unless run by hand as public;
         // locally: `-PINTERNAL_TOOLS=true`.
         buildConfigField "boolean", "INTERNAL_TOOLS", (project.findProperty('INTERNAL_TOOLS') == 'true').toString()
+        buildConfigField "boolean", "HISTORY_FLOW_A_STAND", "false"
     }
 
     // The release key and its passwords live in ~/.gradle/gradle.properties, never in git
@@ -64,7 +65,10 @@ android {
 
     buildTypes {
         if (project.findProperty('HISTORY_FLOW_A_STAND') == 'true') {
-            debug { applicationIdSuffix '.historys1' }
+            debug {
+                applicationIdSuffix '.historys1'
+                buildConfigField "boolean", "HISTORY_FLOW_A_STAND", "true"
+            }
         }
         release {
             if (project.hasProperty('KONSTRUCT_STORE_FILE')) {

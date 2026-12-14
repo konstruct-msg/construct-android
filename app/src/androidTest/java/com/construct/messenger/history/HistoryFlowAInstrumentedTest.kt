@@ -11,6 +11,8 @@ import com.construct.messenger.data.local.MessageRecord
 import com.construct.messenger.data.local.ensure
 import com.construct.messenger.data.local.ensureForPeer
 import com.construct.messenger.data.model.DeliveryStatus
+import com.construct.messenger.data.repository.historyAccountBytes
+import com.construct.messenger.data.repository.readTranscript
 import com.google.protobuf.CodedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.File

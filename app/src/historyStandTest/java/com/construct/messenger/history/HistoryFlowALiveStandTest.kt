@@ -8,6 +8,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.construct.messenger.MainActivity
+import com.construct.messenger.data.repository.HistoryImportLink
+import com.construct.messenger.data.repository.HistoryImportOutcome
 import com.construct.messenger.domain.usecase.SendOutcome
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
@@ -24,10 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import shared.proto.services.v1.KeyServiceOuterClass.GetPreKeyBundlesRequest
 import uniffi.construct_core.DeviceLinkQr
-import uniffi.construct_core.HistoryFileImportSummary
-import uniffi.construct_core.HistoryKnownKeys
 import uniffi.construct_core.readDeviceLinkQr
 
 /** Opt-in: makes a real device link on a fresh emulator profile and imports one Apple stand file. */
@@ -80,37 +79,21 @@ class HistoryFlowALiveStandTest {
 
         ActivityScenario.launch(MainActivity::class.java).use {
             // Same repository as the normal scan/paste flow. Capture only this operation's pin.
-            try {
+            val linked = try {
                 app.auth().linkDevice(offer)
             } finally {
                 // Temporary copy of the QR, not the selected CTHF or the source QR on the host.
                 offerCopy.delete()
             }
-            val account = checkNotNull(keys.getUserId())
-            val device = checkNotNull(keys.getDeviceId())
-            check(peer != account) { "the stand needs a separate test contact" }
-            progress("Flow A linked: device ${device.take(8)}…; waiting for the Apple CTHF addressed to this Android")
+            check(peer != linked.accountId) { "the stand needs a separate test contact" }
+            val link = HistoryImportLink(linked, fingerprint)
+            progress("Flow A linked: device ${linked.deviceId.take(8)}…; waiting for the Apple CTHF addressed to this Android")
             withTimeout(15 * 60 * 1_000L) { while (!source.isFile) delay(250) }
             val digest = source.sha256()
 
-            suspend fun importPinnedFile(): HistoryFileImportSummary {
-                check(keys.getUserId() == account && keys.getDeviceId() == device) { "the linked account changed" }
-                val reader = app.crypto().openHistoryImport(store, historyAccountBytes(account), device, fingerprint)
-                return reader.use { core ->
-                    source.inputStream().buffered().use { input ->
-                        readTranscript(input, core) { sender ->
-                            // One read-only lookup of our own account. Do not consume an OTPK,
-                            // update peer_devices, or send the file's selected source ID.
-                            val answer = app.grpc().sealedKey.getPreKeyBundles(
-                                GetPreKeyBundlesRequest.newBuilder().setUserId(account).setConsumeOneTimePrekey(false).build(),
-                            )
-                            val bundle = requireNotNull(answer.bundlesList.singleOrNull { it.deviceId == sender }) {
-                                "the file source has no exact own-account directory entry"
-                            }.bundle
-                            HistoryKnownKeys(bundle.identityKey.toByteArray(), bundle.hybridIdentityKey.toByteArray())
-                        }
-                    }
-                }
+            suspend fun importPinnedFile() = when (val outcome = app.historyImport().importFrom(link) { source.inputStream() }) {
+                is HistoryImportOutcome.Complete -> outcome.counts
+                is HistoryImportOutcome.Failed -> error("stand import refused: ${outcome.reason}, prefix: ${outcome.committed}")
             }
 
             val imported = importPinnedFile()

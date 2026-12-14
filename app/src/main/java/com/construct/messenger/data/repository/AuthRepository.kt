@@ -1,6 +1,7 @@
 package com.construct.messenger.data.repository
 
 import com.construct.messenger.data.model.AuthState
+import com.construct.messenger.data.model.ConfirmedDeviceLink
 import com.construct.messenger.domain.usecase.RegistrationStep
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.construct_core.DeviceJoinEnd
@@ -37,7 +38,7 @@ interface AuthRepository {
      * fresh identity, vouched for by that device once its keys are published. Throws on refusal.
      * Only the real repository links; the stand-ins never do.
      */
-    suspend fun linkDevice(offer: DeviceLinkQr.Offer): Unit =
+    suspend fun linkDevice(offer: DeviceLinkQr.Offer): ConfirmedDeviceLink =
         throw UnsupportedOperationException("device linking")
 
     /** Flow B: register a join request; returns its QR and this device's id. */

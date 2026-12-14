@@ -69,6 +69,10 @@ fun JoinAccountRoute(
     }
     LaunchedEffect(ui.linked) { if (ui.linked) onLinked() }
 
+    ui.history?.let { page ->
+        HistoryImportStep(page, viewModel::onHistoryDocument, viewModel::finishHistory, viewModel::confirmHistory, viewModel::chooseAnotherHistoryDocument)
+        return
+    }
     ui.error?.let { message ->
         CTConfirmDialog(
             title = stringResource(R.string.error),

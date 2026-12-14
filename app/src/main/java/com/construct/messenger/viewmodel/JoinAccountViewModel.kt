@@ -1,10 +1,15 @@
 package com.construct.messenger.viewmodel
 
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.construct.messenger.R
+import com.construct.messenger.data.model.ConfirmedDeviceLink
 import com.construct.messenger.data.repository.AuthRepository
+import com.construct.messenger.data.repository.HistoryImportLink
+import com.construct.messenger.data.repository.HistoryImportOutcome
+import com.construct.messenger.data.repository.HistoryImportRepository
 import com.construct.messenger.diagnostics.Log
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.grpc.Status
@@ -29,7 +34,16 @@ data class JoinAccountUiState(
     val joinQr: String? = null,
     val linked: Boolean = false,
     @StringRes val error: Int? = null,
+    val history: HistoryImportPage? = null,
 )
+
+sealed interface HistoryImportPage {
+    data object ChooseFile : HistoryImportPage
+    data object ConfirmFile : HistoryImportPage
+    data object Reading : HistoryImportPage
+    data object Unavailable : HistoryImportPage
+    data class Finished(val outcome: HistoryImportOutcome) : HistoryImportPage
+}
 
 /**
  * Onboarding → "I already have an account" → Link this device. **Canon:** iOS `DeviceLinkViewModel` on the new
@@ -38,12 +52,18 @@ data class JoinAccountUiState(
 @HiltViewModel
 class JoinAccountViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val historyRepository: HistoryImportRepository,
 ) : ViewModel() {
-    private val state = MutableStateFlow(JoinAccountUiState())
+    // A recreated route may no longer hold its QR pin. An already linked account goes to chats,
+    // never back into the scanner to replace the identity just confirmed.
+    private val state = MutableStateFlow(JoinAccountUiState(linked = authRepository.authState.value.isInitialized))
     val uiState: StateFlow<JoinAccountUiState> = state.asStateFlow()
     private var polling: Job? = null
+    private var historyLink: HistoryImportLink? = null
+    private var historyDocument: Uri? = null
 
     fun startScan() {
+        if (state.value.busy || state.value.history != null || state.value.linked) return
         polling?.cancel()
         state.update { it.copy(scanning = true, joinQr = null, error = null) }
     }
@@ -52,6 +72,7 @@ class JoinAccountViewModel @Inject constructor(
 
     /** Flow A: the account device's QR. */
     fun onScanned(text: String) {
+        if (state.value.busy || state.value.history != null || state.value.linked) return
         val offer = readDeviceLinkQr(text) as? DeviceLinkQr.Offer
         if (offer == null) {
             state.update { it.copy(scanning = false, error = R.string.device_link_invalid_qr) }
@@ -61,8 +82,8 @@ class JoinAccountViewModel @Inject constructor(
         state.update { it.copy(scanning = false, busy = true, error = null) }
         viewModelScope.launch {
             try {
-                authRepository.linkDevice(offer)
-                state.update { it.copy(busy = false, linked = true) }
+                val linked = authRepository.linkDevice(offer)
+                onLinked(linked, offer.fingerprint)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -74,7 +95,7 @@ class JoinAccountViewModel @Inject constructor(
 
     /** Flow B: show our QR and wait for the account's device. */
     fun showJoinRequest() {
-        if (state.value.busy) return
+        if (state.value.busy || state.value.history != null || state.value.linked) return
         polling?.cancel()
         state.update { it.copy(busy = true, scanning = false, joinQr = null, error = null) }
         polling = viewModelScope.launch {
@@ -90,8 +111,55 @@ class JoinAccountViewModel @Inject constructor(
             state.update { it.copy(busy = false, joinQr = qr) }
             val end = authRepository.awaitJoin(deviceId)
             if (end != null) Log.e(TAG, "join request ended: $end")
-            state.update { it.copy(joinQr = null, linked = end == null, error = end?.let(::errorFor)) }
+            if (end == null) onLinked() else state.update { it.copy(joinQr = null, error = errorFor(end)) }
         }
+    }
+
+    private fun onLinked(linked: ConfirmedDeviceLink? = null, fingerprint: ByteArray? = null) {
+        if (!historyRepository.enabled) {
+            state.update { it.copy(busy = false, joinQr = null, linked = true) }
+            return
+        }
+        historyLink = if (linked != null && fingerprint != null) HistoryImportLink(linked, fingerprint) else null
+        val page = if (historyLink != null) HistoryImportPage.ChooseFile else HistoryImportPage.Unavailable
+        state.update { it.copy(busy = false, joinQr = null, history = page) }
+    }
+
+    fun onHistoryDocument(uri: Uri?) {
+        if (historyLink == null) return
+        val canPick = when (val page = state.value.history) {
+            HistoryImportPage.ChooseFile -> true
+            is HistoryImportPage.Finished -> page.outcome is HistoryImportOutcome.Failed
+            else -> false
+        }
+        if (uri == null || !canPick) return
+        historyDocument = uri
+        state.update { it.copy(history = HistoryImportPage.ConfirmFile) }
+    }
+
+    fun confirmHistory() {
+        if (state.value.history != HistoryImportPage.ConfirmFile) return
+        val link = historyLink ?: return
+        val uri = historyDocument ?: return
+        historyDocument = null
+        state.update { it.copy(history = HistoryImportPage.Reading) }
+        viewModelScope.launch {
+            val outcome = historyRepository.importDocument(link, uri)
+            state.update { it.copy(history = HistoryImportPage.Finished(outcome)) }
+        }
+    }
+
+    fun chooseAnotherHistoryDocument() {
+        if (state.value.history != HistoryImportPage.ConfirmFile) return
+        historyDocument = null
+        state.update { it.copy(history = HistoryImportPage.ChooseFile) }
+    }
+
+    fun finishHistory() {
+        if (state.value.history == null || state.value.history == HistoryImportPage.Reading) return
+        historyLink = null
+        historyDocument = null
+        state.update { it.copy(history = null, linked = true) }
     }
 
     fun dismissError() = state.update { it.copy(error = null) }

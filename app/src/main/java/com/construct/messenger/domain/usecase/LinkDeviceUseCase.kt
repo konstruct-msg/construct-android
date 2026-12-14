@@ -7,6 +7,7 @@ import com.construct.messenger.data.api.SendFailureReading
 import com.construct.messenger.data.api.StreamCursorStore
 import com.construct.messenger.data.auth.authenticateDevice
 import com.construct.messenger.data.local.KeystoreManager
+import com.construct.messenger.data.model.ConfirmedDeviceLink
 import com.construct.messenger.diagnostics.Log
 import com.google.protobuf.ByteString
 import javax.inject.Inject
@@ -50,8 +51,8 @@ class LinkDeviceUseCase @Inject constructor(
     private val streamCursor: StreamCursorStore,
     private val uploadPreKeysUseCase: UploadPreKeysUseCase,
 ) {
-    /** Flow A. Returns this device's id once it is an account device. */
-    suspend fun confirm(offer: DeviceLinkQr.Offer): String {
+    /** Flow A. Returns the account and this device once the server accepted the link. */
+    suspend fun confirm(offer: DeviceLinkQr.Offer): ConfirmedDeviceLink {
         val (bundle, identity) = freshKeys(offer.secret)
         val response = grpcClient.deviceLink.confirmDeviceLink(
             ConfirmDeviceLinkRequest.newBuilder()
@@ -62,7 +63,7 @@ class LinkDeviceUseCase @Inject constructor(
                 .build(),
         )
         finish(response.tokens, identity.deviceId)
-        return identity.deviceId
+        return ConfirmedDeviceLink(response.tokens.userId, identity.deviceId)
     }
 
     /** Flow B: register the join request and return the QR the account's device scans, with our id. */

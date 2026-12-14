@@ -112,7 +112,9 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun linkDevice(offer: DeviceLinkQr.Offer) =
         withContext(NonCancellable + Dispatchers.Default) {
-            signedIn(linkDeviceUseCase.confirm(offer))
+            val link = linkDeviceUseCase.confirm(offer)
+            signedIn(link.deviceId)
+            link
         }
 
     override suspend fun submitJoinRequest(): Pair<String, String> = withContext(Dispatchers.Default) {

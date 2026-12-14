@@ -1,4 +1,4 @@
-package com.construct.messenger.history
+package com.construct.messenger.data.repository
 
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -14,7 +14,7 @@ internal fun historyAccountBytes(account: String): ByteArray = UUID.fromString(a
     ByteBuffer.allocate(16).putLong(it.mostSignificantBits).putLong(it.leastSignificantBits).array()
 }
 
-/** Stand driver: feed at most the core's requested block and let it decide what can be written. */
+/** Read-only file I/O. Feed bounded blocks and let the core decide what can be written. */
 internal suspend fun readTranscript(
     input: InputStream,
     reader: HistoryFileImport,
