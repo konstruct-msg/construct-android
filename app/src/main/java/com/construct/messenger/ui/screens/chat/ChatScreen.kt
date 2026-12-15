@@ -234,6 +234,8 @@ fun ChatScreen(
     // Read so the transcript recomposes when a pack lands and an emoji becomes its picture.
     val stickerGeneration by stickersVm.generation.collectAsStateWithLifecycle()
     var pickingSticker by remember { mutableStateOf(false) }
+    // The pack a tapped sticker bubble opens (todo 227): title, publisher, grid, Add/Remove.
+    var packPreview by remember { mutableStateOf<com.construct.messenger.stickers.StickerReference?>(null) }
     val stickerWord = stringResource(R.string.sticker)
     val saved = stringResource(R.string.media_saved)
     val saveFailed = stringResource(R.string.media_save_failed)
@@ -491,6 +493,7 @@ fun ChatScreen(
                     },
                     stickerFile = { ref -> stickerGeneration.let { stickersVm.file(ref) } },
                     onStickerMissing = stickersVm::ensure,
+                    onOpenStickerPack = { packPreview = it },
                     onCopy = {
                         clipboard.setText(AnnotatedString(message.body))
                         menuMessageId = null
@@ -599,6 +602,15 @@ fun ChatScreen(
                 stickers = stickersVm,
                 onSend = { followNext(); viewModel.sendSticker(it) },
                 onDismiss = { pickingSticker = false },
+            )
+        }
+
+        packPreview?.let { ref ->
+            com.construct.messenger.ui.components.StickerPackPreviewSheet(
+                ref = ref,
+                stickers = stickersVm,
+                onSend = { followNext(); viewModel.sendSticker(it) },
+                onDismiss = { packPreview = null },
             )
         }
 

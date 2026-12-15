@@ -135,6 +135,8 @@ fun MessageBubble(
     onViewMedia: (Int) -> Unit = {},
     stickerFile: (com.construct.messenger.stickers.StickerReference) -> java.io.File? = { null },
     onStickerMissing: (com.construct.messenger.stickers.StickerReference) -> Unit = {},
+    /** Open the sticker's pack sheet (todo 227). */
+    onOpenStickerPack: (com.construct.messenger.stickers.StickerReference) -> Unit = {},
     /** Null outside selection mode; otherwise whether this message is among the chosen. */
     selected: Boolean? = null,
     onToggleSelected: () -> Unit = {},
@@ -208,6 +210,7 @@ fun MessageBubble(
                     onMissing = { onStickerMissing(sticker.ref) },
                     onLongPress = onLongPress,
                     onDoubleTap = { onReact(reactionLike()) },
+                    onTap = { onOpenStickerPack(sticker.ref) },
                 )
             } else if (files != null) {
                 if (replyLabel != null) {
