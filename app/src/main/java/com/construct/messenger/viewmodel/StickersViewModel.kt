@@ -47,6 +47,14 @@ class StickersViewModel @Inject constructor(
         viewModelScope.launch { stickers.ensurePresent(ref.packId) }
     }
 
+    /** Load [ref]'s pack and return it — the pack preview's open (ensure, then show). */
+    suspend fun packFor(ref: StickerReference): StickerPack? = stickers.ensurePresent(ref.packId)
+
+    /** Mark an already-present pack installed — the pack preview's Add (no second fetch). */
+    fun addInstalled(pack: StickerPack) {
+        viewModelScope.launch { stickers.install(pack.id) }
+    }
+
     sealed interface Catalog {
         data object Loading : Catalog
         data object Unavailable : Catalog

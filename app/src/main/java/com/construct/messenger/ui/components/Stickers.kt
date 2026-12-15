@@ -26,13 +26,16 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -94,6 +98,7 @@ fun StickerBubble(
     onMissing: () -> Unit,
     onLongPress: () -> Unit,
     onDoubleTap: () -> Unit,
+    onTap: () -> Unit = {},
 ) {
     LaunchedEffect(ref, file == null) { if (file == null) onMissing() }
     val label = "${ref.emoji} ${stringResource(R.string.sticker)}"
@@ -105,7 +110,7 @@ fun StickerBubble(
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = {},
+                onClick = onTap,
                 onLongClick = onLongPress,
                 onDoubleClick = onDoubleTap,
             ),
@@ -228,5 +233,117 @@ private fun StickerCell(file: File?, emoji: String, onTap: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         if (image != null) Image(image, null, contentScale = ContentScale.Fit) else Text(emoji, fontSize = 40.sp)
+    }
+}
+
+/** What the pack preview's footer offers. Pure, so the decision is tested apart from the view. */
+enum class StickerPackPreviewAction { LOADING, ADD, REMOVE, UNAVAILABLE }
+
+/** iOS `StickerPackPreviewAction.of`: absent and still loading → LOADING; absent and the fetch
+ *  ended → UNAVAILABLE; present and installed → REMOVE; present and not → ADD. */
+fun stickerPackPreviewAction(present: Boolean, installed: Boolean, fetchFinished: Boolean): StickerPackPreviewAction = when {
+    !present && !fetchFinished -> StickerPackPreviewAction.LOADING
+    !present -> StickerPackPreviewAction.UNAVAILABLE
+    installed -> StickerPackPreviewAction.REMOVE
+    else -> StickerPackPreviewAction.ADD
+}
+
+/**
+ * A tap on a sticker in the transcript opens its pack: the title, publisher, every sticker, and
+ * Add (or Remove when already in the picker). A tap on a sticker here sends it and closes the
+ * sheet. **Canon:** iOS `StickerPackPreviewView` — the pack is usually present already (the tapped
+ * bubble fetched it to render), so Add only marks it installed, no second fetch.
+ */
+@Composable
+fun StickerPackPreviewSheet(
+    ref: StickerReference,
+    stickers: StickersViewModel,
+    onSend: (StickerReference) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val picker by stickers.picker.collectAsStateWithLifecycle()
+    var pack by remember(ref) { mutableStateOf<StickerPack?>(null) }
+    var fetchFinished by remember(ref) { mutableStateOf(false) }
+    LaunchedEffect(ref) {
+        pack = stickers.packFor(ref)
+        fetchFinished = true
+    }
+    val p = pack
+    val action = stickerPackPreviewAction(
+        present = p != null,
+        installed = p != null && picker.packs.any { it.hex == p.hex },
+        fetchFinished = fetchFinished,
+    )
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = CTColor.bg) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = CTLayout.edgePad, vertical = CTLayout.inlinePad),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        pack?.title ?: stringResource(R.string.sticker),
+                        style = CTFont.body,
+                        color = CTColor.text,
+                        maxLines = 1,
+                    )
+                    pack?.let {
+                        Text(
+                            "${it.publisher} · ${pluralStringResource(R.plurals.sticker_pack_count, it.stickers.size, it.stickers.size)}",
+                            style = CTFont.caption,
+                            color = CTColor.textDim,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.done), color = CTColor.accent) }
+            }
+            if (p != null) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = CTLayout.edgePad),
+                ) {
+                    items(p.stickers.indices.toList(), key = { it }) { i ->
+                        val r = p.reference(i)
+                        StickerCell(stickers.file(p.stickers[i]), p.stickers[i].emoji) {
+                            if (r != null) {
+                                onDismiss()
+                                onSend(r)
+                            }
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    Modifier.fillMaxWidth().padding(vertical = CTSpace.xl),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (action == StickerPackPreviewAction.UNAVAILABLE) {
+                        Text(
+                            stringResource(R.string.sticker_pack_unavailable),
+                            style = CTFont.body,
+                            color = CTColor.textDim,
+                            modifier = Modifier.padding(horizontal = CTLayout.edgePad),
+                        )
+                    } else {
+                        CircularProgressIndicator(color = CTColor.accent, modifier = Modifier.size(CTIcon.control))
+                    }
+                }
+            }
+            p?.let {
+                when (action) {
+                    StickerPackPreviewAction.REMOVE -> OutlinedButton(
+                        onClick = { stickers.uninstall(p) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = CTLayout.edgePad, vertical = CTLayout.inlinePad),
+                    ) { Text(stringResource(R.string.sticker_packs_remove_short), color = CTColor.danger) }
+                    StickerPackPreviewAction.ADD -> FilledTonalButton(
+                        onClick = { stickers.addInstalled(p) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = CTLayout.edgePad, vertical = CTLayout.inlinePad),
+                    ) { Text(stringResource(R.string.sticker_pack_add)) }
+                    else -> {}
+                }
+            }
+            Spacer(Modifier.height(CTSpace.m))
+        }
     }
 }
