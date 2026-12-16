@@ -60,6 +60,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -89,6 +90,10 @@ import org.webrtc.SurfaceViewRenderer
  * The call screen while a camera is on. Like FaceTime, only less: one face on the whole screen,
  * ours in a small window, the controls in one capsule. **Canon:** iOS `VideoCallView`; what goes
  * where is [VideoCallStage].
+ *
+ * The screen does not time out while this is shown: nobody touches a phone they are watching, and
+ * a screen that goes dark takes the camera with it (`CallManager.setInBackground`). Over the lock
+ * screen the timeout is the lock screen's own, about ten seconds. An audio call does time out.
  */
 @Composable
 fun VideoCallScreen(
@@ -125,7 +130,7 @@ fun VideoCallScreen(
     }
     var corner by rememberSaveable { mutableStateOf(PreviewCorner.TOP_END) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(CTColor.bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(CTColor.bg).keepScreenOn()) {
         Pane(
             pane = stage.big,
             call = call,
