@@ -258,7 +258,7 @@ class ProcessorEffectsImpl @Inject constructor(
         Log.d(TAG, "control frame type=$contentType ${messageId.take(8)}… from ${accountId.take(8)}…")
         when (contentType) {
             ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE ->
-                IncomingReceipt.messageIds(body).forEach { markDelivered(it) }
+                messages.recordDeliveryReceipt(accountId, IncomingReceipt.messageIds(body))
             ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE -> {
                 // A contact's card: the key our envelopes to them present instead of a token, and
                 // the address they are named by. One from our own device: the account's key.
@@ -342,10 +342,8 @@ class ProcessorEffectsImpl @Inject constructor(
     }
 
     /**
-     * Only a message we sent can be delivered. A receipt names ids the peer chose; one naming a
-     * message we received is not about delivery at all and changes nothing. Matched the way iOS
-     * matches (`==[c]`), then written under the stored id. **Canon:** iOS
-     * `StreamLifecycleCoordinator.handleDeliveryReceipts` (`message.isSentByMe`).
+     * The core's answer to `AckReceived`, which names no account. A person's receipt is not this:
+     * it goes through [MessageStore.recordDeliveryReceipt]. Only a message we sent can be delivered.
      */
     override suspend fun markDelivered(messageId: String) {
         val row = messages.get(messageId) ?: return

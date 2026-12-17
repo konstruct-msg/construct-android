@@ -1362,6 +1362,8 @@ external fun uniffi_construct_core_checksum_method_localstore_reactions(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_reactions_in_chat(
 ): Short
+external fun uniffi_construct_core_checksum_method_localstore_record_delivery_receipt(
+): Short
 external fun uniffi_construct_core_checksum_method_localstore_record_issued_invite(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_record_peer_device(
@@ -1593,6 +1595,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_opens_withou
 external fun uniffi_construct_core_checksum_method_orchestratorcore_peer_handshake_held(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_pending_message_count(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_plan_control(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_prekeys_available_count(
 ): Short
@@ -2149,6 +2153,8 @@ external fun uniffi_construct_core_fn_method_localstore_reactions(`ptr`: Long,`t
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_reactions_in_chat(`ptr`: Long,`chatId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_record_delivery_receipt(`ptr`: Long,`peerId`: RustBuffer.ByValue,`messageIds`: RustBuffer.ByValue,`receivedAt`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_record_issued_invite(`ptr`: Long,`invite`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_construct_core_fn_method_localstore_record_peer_device(`ptr`: Long,`device`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2403,6 +2409,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_peer_handshake_hel
 ): Byte
 external fun uniffi_construct_core_fn_method_orchestratorcore_pending_message_count(`ptr`: Long,`contactId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+external fun uniffi_construct_core_fn_method_orchestratorcore_plan_control(`ptr`: Long,`deviceIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_prekeys_available_count(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_construct_core_fn_method_orchestratorcore_prune_kyber_one_time_prekeys_below(`ptr`: Long,`minKeepId`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -4014,6 +4022,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_localstore_reactions_in_chat() != 41794.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_localstore_record_delivery_receipt() != 60816.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_localstore_record_issued_invite() != 58843.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4360,6 +4371,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_pending_message_count() != 2235.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_plan_control() != 985.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_prekeys_available_count() != 33104.toShort()) {
@@ -9456,6 +9470,13 @@ public interface LocalStoreInterface {
     fun `reactionsInChat`(`chatId`: kotlin.String): List<LocalReaction>
     
     /**
+     * The peer's end-to-end receipt (type 14): `peer_id` is the account it came from. Our messages
+     * to them become delivered; one not here yet, written on another device of ours, goes in
+     * delivered when its copy is inserted. Returns the rows that changed. Since 0.104.
+     */
+    fun `recordDeliveryReceipt`(`peerId`: kotlin.String, `messageIds`: List<kotlin.String>, `receivedAt`: kotlin.Long): List<kotlin.String>
+    
+    /**
      * Insert, or replace the row of its jti.
      */
     fun `recordIssuedInvite`(`invite`: LocalIssuedInvite)
@@ -10933,6 +10954,25 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_reactions_in_chat(
         it,
         FfiConverterString.lower(`chatId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The peer's end-to-end receipt (type 14): `peer_id` is the account it came from. Our messages
+     * to them become delivered; one not here yet, written on another device of ours, goes in
+     * delivered when its copy is inserted. Returns the rows that changed. Since 0.104.
+     */
+    @Throws(LocalStoreException::class)override fun `recordDeliveryReceipt`(`peerId`: kotlin.String, `messageIds`: List<kotlin.String>, `receivedAt`: kotlin.Long): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_record_delivery_receipt(
+        it,
+        FfiConverterString.lower(`peerId`),FfiConverterSequenceString.lower(`messageIds`),FfiConverterLong.lower(`receivedAt`),_status)
 }
     }
     )
@@ -13152,6 +13192,8 @@ public interface OrchestratorCoreInterface {
     
     fun `pendingMessageCount`(`contactId`: kotlin.String): kotlin.UInt
     
+    fun `planControl`(`deviceIds`: List<kotlin.String>): List<kotlin.String>
+    
     fun `prekeysAvailableCount`(): kotlin.UInt
     
     /**
@@ -14250,6 +14292,19 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_pending_message_count(
         it,
         FfiConverterString.lower(`contactId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `planControl`(`deviceIds`: List<kotlin.String>): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_plan_control(
+        it,
+        FfiConverterSequenceString.lower(`deviceIds`),_status)
 }
     }
     )

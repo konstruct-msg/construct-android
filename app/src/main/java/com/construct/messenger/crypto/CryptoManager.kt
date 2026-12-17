@@ -454,6 +454,14 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
     }
 
     /**
+     * Which of one person's [deviceIds] a frame that opens no session goes to (a delivery receipt,
+     * a contact card) — the core's `plan_control`. Pass the whole set, never one device of it.
+     */
+    fun planControl(deviceIds: List<String>): List<String> = synchronized(coreLock) {
+        orchestrator?.planControl(deviceIds) ?: emptyList()
+    }
+
+    /**
      * Whether the next open with [deviceId] goes without a one-time prekey: the peer said it does
      * not hold the one our last handshake named (`SessionRetired`). The core remembers it and drops
      * both one-time keys at the open either way (core 0.64); this is asked before the fetch so as

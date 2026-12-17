@@ -17,6 +17,7 @@ import com.construct.messenger.util.KnstFrame
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
@@ -24,7 +25,7 @@ import uniffi.construct_core.ContactCard
 import uniffi.construct_core.contactCardEncode
 
 /**
- * Our contact card (KNST type 27) to a contact's device that does not have it yet: this account's
+ * Our contact card (KNST type 27) to every device of a contact that does not have it yet: this account's
  * address, so they name us by key rather than by server id — and only an address the server
  * confirms is this account's ([OwnAccountAddress]).
  *
@@ -49,18 +50,16 @@ class SendContactCardUseCase @Inject constructor(
     private val contacts: ContactStore,
 ) {
     suspend fun sendIfOwed(contactId: String) {
-        val target = sessionManager.resolveTarget(contactId) ?: return
-        val deviceId = target.deviceId
-        if (deviceId.lowercase() in keystoreManager.contactCardSentTo()) return
+        if (!cryptoManager.isMessagingReady || !stealthPolicy.shouldUseSealedSender()) return
+        val reached = keystoreManager.contactCardSentTo()
+        val owed = sessionManager.controlTargets(contactId)
+            .filter { it.deviceId.lowercase() !in reached && it.identityPublic.isNotEmpty() }
+        if (owed.isEmpty()) return
         // A blocked contact is the one a rotation took our key from (IntakeRotationUseCase).
-        if (contacts.get(target.accountId)?.isBlocked == true) return
-        if (!cryptoManager.isMessagingReady || !sessionManager.hasSession(deviceId)) return
-        if (!stealthPolicy.shouldUseSealedSender()) return
-        val ik = target.identityPublic
-        if (ik.isEmpty()) return
+        if (contacts.get(owed.first().accountId)?.isBlocked == true) return
 
         // No key of a generation the server holds yet (unreadable, due from our own devices, or
-        // its publish not landed): no card now, the device stays owed and the next exchange retries.
+        // its publish not landed): no card now, the devices stay owed and the next exchange retries.
         val ownKey = intake.publishedOwnKey() ?: return
         // The key always, the address only when the server confirms it is this account's: a
         // contact pins the first one it gets (TODO 109).
@@ -71,10 +70,25 @@ class SendContactCardUseCase @Inject constructor(
             ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE,
             cardId,
         )
+        // Several envelopes of one card pay once, as a message's copies do.
+        val spendUnit = cardId.toString().takeIf { owed.size > 1 }
+        for (target in owed) {
+            try {
+                handTo(target, cardId.toString(), plaintext, spendUnit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "contact card to ${target.deviceId.take(8)}… not sent — next exchange retries", e)
+            }
+        }
+    }
+
+    private suspend fun handTo(target: SessionManager.SessionPeer, cardId: String, plaintext: ByteArray, spendUnit: String?) {
+        val deviceId = target.deviceId
         val actions = orchestrator.handleEvent(
             CfeIncomingEvent.OutgoingMessage(
                 contactId = deviceId,
-                messageId = cardId.toString(),
+                messageId = cardId,
                 plaintext = plaintext,
                 contentType = 0u,
             ),
@@ -87,24 +101,21 @@ class SendContactCardUseCase @Inject constructor(
             .firstOrNull { it.to == deviceId }
             ?.payload
             ?: return
-        try {
-            val result = sealedSend.send(
-                recipientUserId = target.accountId,
-                recipientIdentityKey = ik,
-                encryptedPayload = wire,
-                contentType = SealedEnvelopeType.GENERIC,
-            )
-            // Only after the server took it: marking first would cost the device our address on
-            // one failed RPC. A refusal returns rather than throws.
-            if (!result.success) {
-                Log.w(TAG, "contact card to ${deviceId.take(8)}… refused (${result.errorCode}) — next exchange retries")
-                return
-            }
-            keystoreManager.markContactCardSent(deviceId)
-            Log.i(TAG, "contact card handed to ${deviceId.take(8)}…")
-        } catch (e: Exception) {
-            Log.w(TAG, "contact card to ${deviceId.take(8)}… not sent — next exchange retries", e)
+        val result = sealedSend.send(
+            recipientUserId = target.accountId,
+            recipientIdentityKey = target.identityPublic,
+            encryptedPayload = wire,
+            contentType = SealedEnvelopeType.GENERIC,
+            spendUnit = spendUnit,
+        )
+        // Only after the server took it: marking first would cost the device our address on
+        // one failed RPC. A refusal returns rather than throws.
+        if (!result.success) {
+            Log.w(TAG, "contact card to ${deviceId.take(8)}… refused (${result.errorCode}) — next exchange retries")
+            return
         }
+        keystoreManager.markContactCardSent(deviceId)
+        Log.i(TAG, "contact card handed to ${deviceId.take(8)}…")
     }
 
     private companion object {

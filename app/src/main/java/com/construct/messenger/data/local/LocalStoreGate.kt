@@ -38,6 +38,7 @@ class GatedMessageStore(private val gate: LocalStoreGate) : MessageStore {
     override suspend fun get(id: String) = s().get(id)
     override suspend fun insert(message: MessageRecord) = s().insert(message)
     override suspend fun setDeliveryStatus(id: String, status: DeliveryStatus) = s().setDeliveryStatus(id, status)
+    override suspend fun recordDeliveryReceipt(peerId: String, messageIds: List<String>) = s().recordDeliveryReceipt(peerId, messageIds)
     override suspend fun edit(id: String, text: String, mediaPayload: ByteArray?) = s().edit(id, text, mediaPayload)
     override suspend fun setOrderKey(id: String, orderKey: String) = s().setOrderKey(id, orderKey)
     override suspend fun setMedia(id: String, mediaType: String, mediaPayload: ByteArray) = s().setMedia(id, mediaType, mediaPayload)

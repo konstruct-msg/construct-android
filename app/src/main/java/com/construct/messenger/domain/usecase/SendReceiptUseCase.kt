@@ -15,6 +15,7 @@ import com.construct.messenger.util.KnstFrame
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import shared.proto.signaling.v1.Presence.DeliveryReceipt
 import shared.proto.signaling.v1.Presence.DirectReceipt
@@ -27,6 +28,8 @@ import uniffi.construct_core.CfeIncomingEvent
  *
  * **Canon:** iOS `OutboundSessionService.sendEncryptedDeliveryReceipt`.
  * Type rides in KNST byte 5. Outer envelope / SealedInner stay unspecified.
+ * To every device of the account with a session: which of them wrote the message is not ours to
+ * guess, and each shows it (vault `a-receipt-reaches-every-device-and-waits.md`).
  * Fail-closed under stealth. Skip if there is no session, or if the person turned delivery
  * receipts off (Settings → Security; iOS `DeliveryReceiptPreference`).
  */
@@ -45,29 +48,52 @@ class SendReceiptUseCase @Inject constructor(
     suspend fun delivered(contactId: String, messageIds: List<String>) {
         if (messageIds.isEmpty()) return
         if (!securitySettings.sendsDeliveryReceipts.value) return
-        val target = sessionManager.resolveTarget(contactId) ?: return
-        val deviceId = target.deviceId
-        val accountId = target.accountId
         val myId = keystoreManager.getUserId() ?: return
-        if (!cryptoManager.isMessagingReady || !sessionManager.hasSession(deviceId)) {
-            Log.d(TAG, "receipt skip — no session ${deviceId.take(8)}…")
+        if (!cryptoManager.isMessagingReady) return
+        val targets = sessionManager.controlTargets(contactId)
+        if (targets.isEmpty()) {
+            Log.d(TAG, "receipt skip — no session with ${contactId.take(8)}…")
             return
         }
 
-        val receiptId = UUID.randomUUID().toString().lowercase()
+        val receiptId = UUID.randomUUID()
         val payload = DeliveryReceipt.newBuilder()
             .setDirect(
                 DirectReceipt.newBuilder()
                     .addAllMessageIds(messageIds)
                     .setStatus(ReceiptStatus.RECEIPT_STATUS_DELIVERED)
                     .setTimestamp(System.currentTimeMillis())
-                    .setRecipientUserId(accountId),
+                    .setRecipientUserId(targets.first().accountId),
             )
             .build()
             .toByteArray()
-        val uuid = runCatching { UUID.fromString(receiptId) }.getOrElse { UUID.randomUUID() }
-        val plaintext = KnstFrame.pack(payload, ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE, uuid)
+        val plaintext = KnstFrame.pack(payload, ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE, receiptId)
+        // Several envelopes of one receipt pay once, as a message's copies do.
+        val spendUnit = receiptId.toString().takeIf { targets.size > 1 }
+        for (target in targets) {
+            try {
+                sendTo(target, receiptId.toString(), plaintext, myId, spendUnit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "receipt send failed ${target.deviceId.take(8)}…", e)
+            }
+        }
+    }
 
+    private suspend fun sendTo(
+        target: SessionManager.SessionPeer,
+        receiptId: String,
+        plaintext: ByteArray,
+        myId: String,
+        spendUnit: String?,
+    ) {
+        val deviceId = target.deviceId
+        val stealthOn = stealthPolicy.shouldUseSealedSender()
+        if (stealthOn && target.identityPublic.isEmpty()) {
+            Log.w(TAG, "receipt stealth-on, no IK — dropped")
+            return
+        }
         val actions = orchestrator.handleEvent(
             CfeIncomingEvent.OutgoingMessage(
                 contactId = deviceId,
@@ -87,35 +113,24 @@ class SendReceiptUseCase @Inject constructor(
                 Log.w(TAG, "receipt: no SendEncryptedMessage")
                 return
             }
-
-        val timestampMs = System.currentTimeMillis()
-        val stealthOn = stealthPolicy.shouldUseSealedSender()
-        try {
-            if (stealthOn) {
-                val ik = target.identityPublic
-                if (ik.isEmpty()) {
-                    Log.w(TAG, "receipt stealth-on, no IK — dropped")
-                    return
-                }
-                sealedSend.send(
-                    recipientUserId = accountId,
-                    recipientIdentityKey = ik,
-                    encryptedPayload = wire,
-                    contentType = SealedEnvelopeType.GENERIC,
-                )
-            } else {
-                messagingService.sendMessage(
-                    messageId = receiptId,
-                    senderId = myId,
-                    recipientId = accountId,
-                    conversationId = "",
-                    encryptedPayload = wire,
-                    timestampMs = timestampMs,
-                    contentType = ContentType.CONTENT_TYPE_E2EE_SIGNAL,
-                )
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "receipt send failed ${deviceId.take(8)}…", e)
+        if (stealthOn) {
+            sealedSend.send(
+                recipientUserId = target.accountId,
+                recipientIdentityKey = target.identityPublic,
+                encryptedPayload = wire,
+                contentType = SealedEnvelopeType.GENERIC,
+                spendUnit = spendUnit,
+            )
+        } else {
+            messagingService.sendMessage(
+                messageId = receiptId,
+                senderId = myId,
+                recipientId = target.accountId,
+                conversationId = "",
+                encryptedPayload = wire,
+                timestampMs = System.currentTimeMillis(),
+                contentType = ContentType.CONTENT_TYPE_E2EE_SIGNAL,
+            )
         }
     }
 
