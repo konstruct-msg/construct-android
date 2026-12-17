@@ -44,6 +44,7 @@ class OrphanedSendsTest {
         presence = mock(),
         alerts = mock(),
         sendContactCard = mock(),
+        receipts = mock(),
         sendMedia = sendMedia,
         media = mock(),
         pickedFiles = mock(),

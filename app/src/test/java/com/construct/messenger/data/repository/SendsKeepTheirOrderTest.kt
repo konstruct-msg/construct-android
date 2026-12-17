@@ -42,6 +42,7 @@ class SendsKeepTheirOrderTest {
     private val sendMedia: SendMediaUseCase = mock()
     private val left: MutableList<String> = Collections.synchronizedList(mutableListOf())
     private val held = CompletableDeferred<Unit>()
+    private val receipts: com.construct.messenger.service.DeliveryReceipts = mock()
 
     private fun repository(queuedAhead: QueuedAhead = mock()) = MessagesRepositoryImpl(
         messages = mock(),
@@ -51,6 +52,7 @@ class SendsKeepTheirOrderTest {
         presence = mock(),
         alerts = mock(),
         sendContactCard = mock(),
+        receipts = receipts,
         sendMedia = sendMedia,
         media = mock(),
         pickedFiles = mock(),
@@ -92,6 +94,21 @@ class SendsKeepTheirOrderTest {
         first.await()
         second.await()
         assertEquals(listOf("$peer:first", "$peer:second"), left.toList())
+    }
+
+    /** The receipts the person is owed go beside it; one that was not sent takes none. Mutation: drop `goWith`. */
+    @Test
+    fun `a sent message takes the owed receipts along`() = bounded {
+        whenever(sendMessage.invoke(any(), any(), anyOrNull(), any())).doSuspendableAnswer { call ->
+            (call.arguments[3] as SendTurn).go {
+                if (call.arguments[0] == peer) SendOutcome.Sent("m") else SendOutcome.Failed("m", "test")
+            }
+        }
+        val repo = repository()
+        repo.send(peer, "hi", null)
+        repo.send(other, "hi", null)
+        org.mockito.kotlin.verify(receipts).goWith(peer)
+        org.mockito.kotlin.verifyNoMoreInteractions(receipts)
     }
 
     @Test

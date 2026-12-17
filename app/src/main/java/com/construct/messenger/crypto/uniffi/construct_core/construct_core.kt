@@ -1638,6 +1638,20 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_sign_with_de
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_verify_kt_proofs(
 ): Short
+external fun uniffi_construct_core_checksum_method_owedreceiptsstate_is_empty(
+): Short
+external fun uniffi_construct_core_checksum_method_owedreceiptsstate_next_due(
+): Short
+external fun uniffi_construct_core_checksum_method_owedreceiptsstate_owe(
+): Short
+external fun uniffi_construct_core_checksum_method_owedreceiptsstate_settled(
+): Short
+external fun uniffi_construct_core_checksum_method_owedreceiptsstate_take_due(
+): Short
+external fun uniffi_construct_core_checksum_method_owedreceiptsstate_take_for(
+): Short
+external fun uniffi_construct_core_checksum_method_owedreceiptsstate_to_bytes(
+): Short
 external fun uniffi_construct_core_checksum_method_readmarkerstate_advance(
 ): Short
 external fun uniffi_construct_core_checksum_method_readmarkerstate_apply_marker(
@@ -1737,6 +1751,10 @@ external fun uniffi_construct_core_checksum_constructor_mailboxgapstate_from_byt
 external fun uniffi_construct_core_checksum_constructor_mailboxgapstate_new(
 ): Short
 external fun uniffi_construct_core_checksum_constructor_notificationpeek_new(
+): Short
+external fun uniffi_construct_core_checksum_constructor_owedreceiptsstate_from_bytes(
+): Short
+external fun uniffi_construct_core_checksum_constructor_owedreceiptsstate_new(
 ): Short
 external fun uniffi_construct_core_checksum_constructor_readmarkerstate_from_bytes(
 ): Short
@@ -2450,6 +2468,28 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_sign_hybrid_prekey
 external fun uniffi_construct_core_fn_method_orchestratorcore_sign_with_device_key(`ptr`: Long,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_verify_kt_proofs(`ptr`: Long,`deviceId`: RustBuffer.ByValue,`identityKey`: RustBuffer.ByValue,`identityProof`: RustBuffer.ByValue,`hybridIdentityKey`: RustBuffer.ByValue,`hybridProof`: RustBuffer.ByValue,`treeHead`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_clone_owedreceiptsstate(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_free_owedreceiptsstate(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_constructor_owedreceiptsstate_from_bytes(`kept`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_constructor_owedreceiptsstate_new(uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_method_owedreceiptsstate_is_empty(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+external fun uniffi_construct_core_fn_method_owedreceiptsstate_next_due(`ptr`: Long,`nowMs`: Long,`gridPhaseMs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_owedreceiptsstate_owe(`ptr`: Long,`peerId`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+external fun uniffi_construct_core_fn_method_owedreceiptsstate_settled(`ptr`: Long,`id`: Long,`missedDevices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_method_owedreceiptsstate_take_due(`ptr`: Long,`nowMs`: Long,`gridPhaseMs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_owedreceiptsstate_take_for(`ptr`: Long,`peerId`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_owedreceiptsstate_to_bytes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_clone_readmarkerstate(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -4436,6 +4476,27 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_verify_kt_proofs() != 62141.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_owedreceiptsstate_is_empty() != 27313.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_owedreceiptsstate_next_due() != 54276.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_owedreceiptsstate_owe() != 36830.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_owedreceiptsstate_settled() != 26909.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_owedreceiptsstate_take_due() != 60753.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_owedreceiptsstate_take_for() != 21299.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_owedreceiptsstate_to_bytes() != 30131.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_readmarkerstate_advance() != 27828.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4584,6 +4645,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_constructor_notificationpeek_new() != 3700.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_constructor_owedreceiptsstate_from_bytes() != 51561.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_constructor_owedreceiptsstate_new() != 55854.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_constructor_readmarkerstate_from_bytes() != 41859.toShort()) {
@@ -14745,6 +14812,413 @@ public object FfiConverterTypeOrchestratorCore: FfiConverter<OrchestratorCore, L
 
 //
 /**
+ * The delivery receipts this device owes: which messages one receipt names, when it leaves, and
+ * when one the server refused goes again (construct-rules `owed_receipts`). The platform keeps
+ * `to_bytes` after every change, wakes at `next_due`, sends what `take_due` gives and answers with
+ * `settled`. `grid_phase_ms` is given on a path someone may be watching (VEIL), drawn at random
+ * once per launch; null on the direct path. Since 0.105.
+ */
+public interface OwedReceiptsStateInterface {
+    
+    fun `isEmpty`(): kotlin.Boolean
+    
+    /**
+     * When to call `take_due` next; null when nothing is owed.
+     */
+    fun `nextDue`(`nowMs`: kotlin.Long, `gridPhaseMs`: kotlin.Long?): kotlin.Long?
+    
+    /**
+     * A message of account `peer_id` is in the transcript. False: its receipt is already on the way.
+     */
+    fun `owe`(`peerId`: kotlin.String, `messageId`: kotlin.String, `nowMs`: kotlin.Long): kotlin.Boolean
+    
+    /**
+     * It was sent; `missed_devices` did not take it and get it again later. Empty: nobody missed
+     * it, or it is not to be sent at all (receipts switched off, the person blocked since).
+     */
+    fun `settled`(`id`: kotlin.ULong, `missedDevices`: List<kotlin.String>)
+    
+    /**
+     * The receipts to send now. One never `settled` comes back when its wait is over.
+     */
+    fun `takeDue`(`nowMs`: kotlin.Long, `gridPhaseMs`: kotlin.Long?): List<OwedReceipt>
+    
+    /**
+     * The receipts to send beside a message the person is sending to `peer_id` right now.
+     */
+    fun `takeFor`(`peerId`: kotlin.String, `nowMs`: kotlin.Long): List<OwedReceipt>
+    
+    fun `toBytes`(): kotlin.ByteArray
+    
+    companion object
+}
+
+/**
+ * The delivery receipts this device owes: which messages one receipt names, when it leaves, and
+ * when one the server refused goes again (construct-rules `owed_receipts`). The platform keeps
+ * `to_bytes` after every change, wakes at `next_due`, sends what `take_due` gives and answers with
+ * `settled`. `grid_phase_ms` is given on a path someone may be watching (VEIL), drawn at random
+ * once per launch; null on the direct path. Since 0.105.
+ */
+open class OwedReceiptsState: Disposable, AutoCloseable, OwedReceiptsStateInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+    constructor() :
+        this(UniffiWithHandle, 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_constructor_owedreceiptsstate_new(
+    
+        _status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_construct_core_fn_free_owedreceiptsstate(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_construct_core_fn_clone_owedreceiptsstate(handle, status)
+        }
+    }
+
+    override fun `isEmpty`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_owedreceiptsstate_is_empty(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * When to call `take_due` next; null when nothing is owed.
+     */override fun `nextDue`(`nowMs`: kotlin.Long, `gridPhaseMs`: kotlin.Long?): kotlin.Long? {
+            return FfiConverterOptionalLong.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_owedreceiptsstate_next_due(
+        it,
+        FfiConverterLong.lower(`nowMs`),FfiConverterOptionalLong.lower(`gridPhaseMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A message of account `peer_id` is in the transcript. False: its receipt is already on the way.
+     */override fun `owe`(`peerId`: kotlin.String, `messageId`: kotlin.String, `nowMs`: kotlin.Long): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_owedreceiptsstate_owe(
+        it,
+        FfiConverterString.lower(`peerId`),FfiConverterString.lower(`messageId`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * It was sent; `missed_devices` did not take it and get it again later. Empty: nobody missed
+     * it, or it is not to be sent at all (receipts switched off, the person blocked since).
+     */override fun `settled`(`id`: kotlin.ULong, `missedDevices`: List<kotlin.String>)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_owedreceiptsstate_settled(
+        it,
+        FfiConverterULong.lower(`id`),FfiConverterSequenceString.lower(`missedDevices`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The receipts to send now. One never `settled` comes back when its wait is over.
+     */override fun `takeDue`(`nowMs`: kotlin.Long, `gridPhaseMs`: kotlin.Long?): List<OwedReceipt> {
+            return FfiConverterSequenceTypeOwedReceipt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_owedreceiptsstate_take_due(
+        it,
+        FfiConverterLong.lower(`nowMs`),FfiConverterOptionalLong.lower(`gridPhaseMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The receipts to send beside a message the person is sending to `peer_id` right now.
+     */override fun `takeFor`(`peerId`: kotlin.String, `nowMs`: kotlin.Long): List<OwedReceipt> {
+            return FfiConverterSequenceTypeOwedReceipt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_owedreceiptsstate_take_for(
+        it,
+        FfiConverterString.lower(`peerId`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CryptoException::class)override fun `toBytes`(): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_owedreceiptsstate_to_bytes(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    companion object {
+        
+    /**
+     * As they were kept. Bytes that are not owed receipts start it empty (the reason is logged).
+     */ fun `fromBytes`(`kept`: kotlin.ByteArray): OwedReceiptsState {
+            return FfiConverterTypeOwedReceiptsState.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_constructor_owedreceiptsstate_from_bytes(
+    
+        FfiConverterByteArray.lower(`kept`),_status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOwedReceiptsState: FfiConverter<OwedReceiptsState, Long> {
+    override fun lower(value: OwedReceiptsState): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): OwedReceiptsState {
+        return OwedReceiptsState(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): OwedReceiptsState {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: OwedReceiptsState) = 8UL
+
+    override fun write(value: OwedReceiptsState, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+//
+/**
  * What a client keeps of read sync, per partner (lowercased): how far the account has read, the
  * newest incoming seen, and markers not yet sent to our other devices. Persist `to_bytes` after
  * every change.
@@ -20338,6 +20812,57 @@ public object FfiConverterTypeOwedCopy: FfiConverterRustBuffer<OwedCopy> {
             FfiConverterUInt.write(value.`attempts`, buf)
             FfiConverterLong.write(value.`nextAttemptAtMs`, buf)
             FfiConverterLong.write(value.`createdAtMs`, buf)
+    }
+}
+
+
+
+/**
+ * One delivery receipt to send: to account `peer_id`, naming `message_ids`. `only_devices` empty
+ * means every device `plan_control` names; otherwise the ones an earlier attempt missed. `id` is
+ * what `settled` names it by.
+ */
+data class OwedReceipt (
+    var `id`: kotlin.ULong
+    , 
+    var `peerId`: kotlin.String
+    , 
+    var `messageIds`: List<kotlin.String>
+    , 
+    var `onlyDevices`: List<kotlin.String>
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOwedReceipt: FfiConverterRustBuffer<OwedReceipt> {
+    override fun read(buf: ByteBuffer): OwedReceipt {
+        return OwedReceipt(
+            FfiConverterULong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OwedReceipt) = (
+            FfiConverterULong.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`peerId`) +
+            FfiConverterSequenceString.allocationSize(value.`messageIds`) +
+            FfiConverterSequenceString.allocationSize(value.`onlyDevices`)
+    )
+
+    override fun write(value: OwedReceipt, buf: ByteBuffer) {
+            FfiConverterULong.write(value.`id`, buf)
+            FfiConverterString.write(value.`peerId`, buf)
+            FfiConverterSequenceString.write(value.`messageIds`, buf)
+            FfiConverterSequenceString.write(value.`onlyDevices`, buf)
     }
 }
 
@@ -32260,6 +32785,34 @@ public object FfiConverterSequenceTypeOwedCopy: FfiConverterRustBuffer<List<Owed
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeOwedCopy.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeOwedReceipt: FfiConverterRustBuffer<List<OwedReceipt>> {
+    override fun read(buf: ByteBuffer): List<OwedReceipt> {
+        val len = buf.getInt()
+        return List<OwedReceipt>(len) {
+            FfiConverterTypeOwedReceipt.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<OwedReceipt>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeOwedReceipt.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<OwedReceipt>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeOwedReceipt.write(it, buf)
         }
     }
 }

@@ -4,13 +4,11 @@ import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.MessagingService
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
-import com.construct.messenger.data.repository.SecuritySettingsRepository
 import com.construct.messenger.service.OrchestratorGateway
 import com.construct.messenger.service.SessionManager
 import com.construct.messenger.stealth.SealedEnvelopeType
 import com.construct.messenger.stealth.SealedSend
 import com.construct.messenger.stealth.StealthPolicy
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -30,9 +28,8 @@ import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
 
 /**
- * The delivery receipt: the switch (iOS `DeliveryReceiptPreferenceTests`), and that it goes to
- * every device of the person who wrote (todo 422) — one device got it, and it was not the one
- * that had written.
+ * The delivery receipt goes to every device of the person who wrote (todo 422) — one device got
+ * it, and it was not the one that had written — and names the devices that did not take it (426).
  */
 class SendReceiptUseCaseTest {
     private val account = "00000000-0000-0000-0000-000000000002"
@@ -47,30 +44,24 @@ class SendReceiptUseCaseTest {
     private val policy = mock<StealthPolicy> { on { shouldUseSealedSender() } doReturn true }
     private val sealedSend: SealedSend = mock()
     private val sessionState: SessionStateStore = mock()
-    private val settings: SecuritySettingsRepository = mock()
     private val useCase = SendReceiptUseCase(
-        keystore, sessionManager, orchestrator, crypto, messaging, policy, sealedSend, sessionState, settings,
+        keystore, sessionManager, orchestrator, crypto, messaging, policy, sealedSend, sessionState,
     )
+
+    private fun answered(success: Boolean) =
+        MessagingService.SendResult("s", success, if (success) "" else "refused", retryable = false, retryAfterMs = 0, attemptId = "")
 
     /** What the core seals for a device is told apart by the first byte: the device's letter. */
     private fun wireFor(deviceId: String) = byteArrayOf(deviceId.first().code.toByte())
 
     @Before
     fun setUp() = runTest {
-        whenever(settings.sendsDeliveryReceipts).thenReturn(MutableStateFlow(true))
         whenever(sessionState.saveCfeActions(any())).thenReturn(true)
+        whenever(sealedSend.send(any(), any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(answered(true))
         whenever(orchestrator.handleEvent(any())).thenAnswer {
             val event = it.getArgument<CfeIncomingEvent>(0) as CfeIncomingEvent.OutgoingMessage
             listOf(CfeAction.SendEncryptedMessage(to = event.contactId, payload = wireFor(event.contactId), messageId = event.messageId, contentType = 0u))
         }
-    }
-
-    /** Mutation: drop the check — reddens. */
-    @Test
-    fun `off, no receipt is prepared`() = runTest {
-        whenever(settings.sendsDeliveryReceipts).thenReturn(MutableStateFlow(false))
-        useCase.delivered(account, listOf("m1"))
-        verify(sessionManager, never()).controlTargets(any())
     }
 
     /**
@@ -95,15 +86,29 @@ class SendReceiptUseCaseTest {
         assertEquals(1, units.allValues.toSet().size)
     }
 
-    /** Mutation: catch around the whole loop — the second device gets nothing. */
+    /**
+     * The server answers for one, cuts the other off: both are owed it still, the third is not.
+     * Mutations: catch around the whole loop; take any answer for success; name nobody.
+     */
     @Test
-    fun `one device failing does not cost the other its receipt`() = runTest {
-        whenever(sessionManager.controlTargets(account)).thenReturn(listOf(phone, tablet))
+    fun `the devices that did not take it are named`() = runTest {
+        val watch = SessionManager.SessionPeer(account, "c".repeat(32), ByteArray(32) { 3 })
+        whenever(sessionManager.controlTargets(account)).thenReturn(listOf(phone, tablet, watch))
         whenever(sealedSend.send(any(), eq(phone.identityPublic), any(), any(), anyOrNull(), anyOrNull()))
-            .thenThrow(IllegalStateException("no route"))
+            .thenThrow(IllegalStateException("RESOURCE_EXHAUSTED"))
+        whenever(sealedSend.send(any(), eq(tablet.identityPublic), any(), any(), anyOrNull(), anyOrNull())).thenReturn(answered(false))
 
-        useCase.delivered(account, listOf("m1"))
+        assertEquals(listOf(phone.deviceId, tablet.deviceId), useCase.delivered(account, listOf("m1")))
+    }
 
-        verify(sealedSend).send(eq(account), eq(tablet.identityPublic), any(), any(), anyOrNull(), anyOrNull())
+    /** Mutation: drop the filter — a device that took the receipt gets it again. */
+    @Test
+    fun `a second attempt goes to the devices that missed the first`() = runTest {
+        whenever(sessionManager.controlTargets(account)).thenReturn(listOf(phone, tablet))
+
+        assertEquals(emptyList<String>(), useCase.delivered(account, listOf("m1"), onlyDevices = listOf(tablet.deviceId)))
+
+        verify(sealedSend, never()).send(any(), eq(phone.identityPublic), any(), any(), anyOrNull(), anyOrNull())
+        verify(sealedSend).send(any(), eq(tablet.identityPublic), any(), any(), anyOrNull(), anyOrNull())
     }
 }
