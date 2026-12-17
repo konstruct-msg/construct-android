@@ -50,7 +50,7 @@ class LocalStores(
         val peerDevices: PeerDeviceStore,
         val serverMessageIds: ServerMessageIdStore,
         val pendingResends: PendingResendStore,
-        val pendingChunks: PendingChunkStore,
+        val messageParts: MessagePartStore,
         val calls: CallStore,
         val notes: NoteStore,
     ) {
@@ -69,7 +69,7 @@ class LocalStores(
                     peerDevices = CorePeerDeviceStore(store),
                     serverMessageIds = CoreServerMessageIdStore(store),
                     pendingResends = CorePendingResendStore(store),
-                    pendingChunks = CorePendingChunkStore(store),
+                    messageParts = CoreMessagePartStore(store),
                     calls = CoreCallStore(feed),
                     notes = CoreNoteStore(feed),
                 )

@@ -33,8 +33,8 @@ class CallSignalWireTest {
         val frame = CallSignalWire.frame(signal, id)
         assertEquals(12, frame[5].toInt())
         assertEquals(KnstFrame.TYPE_CALL_SIGNAL, frame[5].toInt())
-        assertArrayEquals(signal.toByteArray(), com.construct.messenger.util.KnstFrame.parse(frame)?.body())
-        assertFalse("a call signal is never a bubble", IncomingPlaintext.decode(frame).isUserVisible)
+        assertArrayEquals(signal.toByteArray(), com.construct.messenger.util.SentFrame(frame).payload)
+        assertFalse("a call signal is never a bubble", IncomingPlaintext.decode(signal.toByteArray(), KnstFrame.TYPE_CALL_SIGNAL, id.toString()).isUserVisible)
     }
 
     /**
@@ -87,7 +87,9 @@ class CallSignalWireTest {
         val signal = WebRTCSignal.newBuilder().setCallId("c").setOffer(shared.proto.signaling.v1.Webrtc.CallOffer.newBuilder().setSdp(sdp)).build()
         assertTrue(signal.serializedSize > com.construct.messenger.util.KnstFrame.MAX_PAYLOAD)
         val frame = CallSignalWire.frame(signal, java.util.UUID.randomUUID())
-        assertArrayEquals(signal.toByteArray(), com.construct.messenger.util.KnstFrame.parse(frame)?.body())
+        val read = com.construct.messenger.util.SentFrame(frame)
+        assertEquals(1, read.total)
+        assertArrayEquals(signal.toByteArray(), read.payload)
     }
 
     @Test fun `a candidate frame is version 4 and nothing else is read`() {

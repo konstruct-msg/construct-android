@@ -10,7 +10,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import uniffi.construct_core.generateEphemeralKeypair
 
 /** The wallet is the core's; here, where it is kept and the one read of the earlier JSON. */
 class TokenWalletServiceTest {
@@ -56,7 +55,7 @@ class TokenWalletServiceTest {
     fun `a spend hands out a sealed token and is kept`() = runTest {
         val store = FakeSessionBlobStore()
         val wallet = TokenWalletService(store) { "[${record(1)},${record(2)}]" }
-        val serverKey = generateEphemeralKeypair().publicKey
+        val serverKey = ByteArray(32) { 9 }
 
         val spent = wallet.spend(serverKey)!!
         assertArrayEquals(ByteArray(32) { 1 }, spent.nonce)

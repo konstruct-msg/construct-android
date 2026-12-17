@@ -2,7 +2,6 @@ package com.construct.messenger.service
 
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.local.AckStore
-import com.construct.messenger.data.local.FakePendingChunkStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
 import com.construct.messenger.data.local.FakeChatStore
@@ -19,6 +18,10 @@ import com.construct.messenger.util.TextWire
 import com.construct.messenger.domain.usecase.ReceivingOpenUseCase
 import com.construct.messenger.domain.usecase.SessionControlUseCase
 import com.construct.messenger.util.SenderSyncRouting
+import com.construct.messenger.util.coreMessageParts
+import com.construct.messenger.util.splitParts
+import com.construct.messenger.util.textPart
+import com.construct.messenger.util.wholePart
 import shared.proto.messaging.v1.Content.DeleteMessage
 import shared.proto.messaging.v1.Content.DeleteScope
 import uniffi.construct_core.CfeAction
@@ -66,7 +69,7 @@ class ProcessorEffectsImplTest {
         val chats = FakeChatStore()
         val users = FakeContactStore()
         val acks = FakeAckStore()
-        val pendingChunks = FakePendingChunkStore()
+        val partStore = com.construct.messenger.data.local.CoreMessagePartStore(uniffi.construct_core.LocalStore.inMemory(ByteArray(32) { 1 }))
         val reactions = com.construct.messenger.data.local.FakeReactionStore(messages)
         val callSignals = com.construct.messenger.calls.CallSignalInbox()
         /** What auto-download was told arrived: the media kind of each stored message. */
@@ -95,7 +98,7 @@ class ProcessorEffectsImplTest {
             pendingResends = mock(),
             held = HeldEnvelopes(),
             alerts = alerts,
-            chunks = ChunkReassembler(pendingChunks),
+            parts = MessageParts(partStore),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
             contactAvatars = avatars,
             reactions = reactions,
@@ -143,7 +146,7 @@ class ProcessorEffectsImplTest {
     fun `a message from our own account is dropped`() = runTest {
         val inbox = Inbox(alerts, myId)
         wheneverBlocking { inbox.sessionManager.accountIdForDevice("dev-us") }.thenReturn(myId)
-        inbox.effects.onDecrypted("dev-us", "self1", "hi".toByteArray(), envelopeSeconds = 1_700_000_000)
+        inbox.effects.onDecrypted("dev-us", "self1", textPart("hi"), envelopeSeconds = 1_700_000_000)
         assertTrue(inbox.messages.rows.isEmpty())
         assertTrue(inbox.chats.rows.isEmpty())
         verifyBlocking(inbox.sendReceipt, never()) { delivered(any(), any()) }
@@ -155,8 +158,7 @@ class ProcessorEffectsImplTest {
     fun `a sender-sync for a chat with ourselves is dropped`() = runTest {
         val inbox = Inbox(alerts, myId)
         wheneverBlocking { inbox.sessionManager.accountIdForDevice("dev-us") }.thenReturn(myId)
-        val inner = KnstFrame.pack(TextWire.encode("hi"), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID())
-        inbox.effects.onSenderSync("dev-us", "ss1", SenderSyncRouting.encode(myId, inner), 0L)
+        inbox.effects.onSenderSync("dev-us", "ss1", wholePart(SenderSyncRouting.encode(myId, TextWire.encode("hi")), KnstFrame.TYPE_SENDER_SYNC), 0L)
         assertTrue(inbox.messages.rows.isEmpty())
         assertTrue(inbox.chats.rows.isEmpty())
         assertTrue(inbox.acks.isProcessed("ss1"))
@@ -167,7 +169,7 @@ class ProcessorEffectsImplTest {
     fun `a message read elsewhere arrives read, placed by its envelope time`() = kotlinx.coroutines.test.runTest {
         val inbox = Inbox(alerts, myId)
         inbox.readState.readAlready = true
-        inbox.effects.onDecrypted(peer, "m1", "hi".toByteArray(), envelopeSeconds = 1_700_000_000)
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"), envelopeSeconds = 1_700_000_000)
         assertEquals(0, inbox.chats.get(com.construct.messenger.util.ConversationId.direct(myId, peer))!!.unreadCount)
         assertEquals(1_700_000_000_000L, inbox.readState.arrivals.single().sentAtMs)
     }
@@ -204,7 +206,7 @@ class ProcessorEffectsImplTest {
             pendingResends = mock(),
             held = HeldEnvelopes(),
             alerts = alerts,
-            chunks = ChunkReassembler(FakePendingChunkStore()),
+            parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
             contactAvatars = RecordingAvatars(),
             reactions = mock(),
@@ -246,7 +248,7 @@ class ProcessorEffectsImplTest {
             pendingResends = mock(),
             held = HeldEnvelopes(),
             alerts = alerts,
-            chunks = ChunkReassembler(FakePendingChunkStore()),
+            parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
             contactAvatars = RecordingAvatars(),
             reactions = mock(),
@@ -261,8 +263,8 @@ class ProcessorEffectsImplTest {
     @Test
     fun `an unseen message counts as unread and raises one notification`() = runTest {
         val inbox = Inbox(alerts, myId)
-        inbox.effects.onDecrypted(peer, "m1", "hi".toByteArray())
-        inbox.effects.onDecrypted(peer, "m2", "again".toByteArray())
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
+        inbox.effects.onDecrypted(peer, "m2", textPart("again"))
 
         assertEquals(2, inbox.chats.rows[ConversationId.direct(myId, peer)]?.unreadCount)
         assertEquals(listOf(peer, peer), alerts.raised)
@@ -271,8 +273,8 @@ class ProcessorEffectsImplTest {
     @Test
     fun `a redelivered message is neither counted nor announced twice`() = runTest {
         val inbox = Inbox(alerts, myId)
-        inbox.effects.onDecrypted(peer, "m1", "hi".toByteArray())
-        inbox.effects.onDecrypted(peer, "m1", "hi".toByteArray())
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
 
         assertEquals(1, inbox.chats.rows[ConversationId.direct(myId, peer)]?.unreadCount)
         assertEquals(1, alerts.raised.size)
@@ -284,7 +286,7 @@ class ProcessorEffectsImplTest {
         val inbox = Inbox(alerts, myId)
         val chatId = "33333333-3333-4333-8333-333333333333"
         inbox.chats.insert(ChatRecord(chatId, peer))
-        inbox.effects.onDecrypted(peer, "m1", "hi".toByteArray())
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
 
         assertEquals("hi", inbox.messages.rows["m1"]?.text)
         assertEquals(chatId, inbox.messages.rows["m1"]?.chatId)
@@ -321,14 +323,14 @@ class ProcessorEffectsImplTest {
             pendingResends = mock(),
             held = HeldEnvelopes(),
             alerts = alerts,
-            chunks = ChunkReassembler(FakePendingChunkStore()),
+            parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
             contactAvatars = RecordingAvatars(),
             reactions = mock(),
             callSignals = com.construct.messenger.calls.CallSignalInbox(),
         )
 
-        effects.onDecrypted(peer, "msg-1", "hello".toByteArray())
+        effects.onDecrypted(peer, "msg-1", textPart("hello"))
 
         val chatId = ConversationId.direct(myId, peer)
         assertEquals("hello", messages.rows["msg-1"]?.text)
@@ -369,7 +371,7 @@ class ProcessorEffectsImplTest {
             pendingResends = mock(),
             held = HeldEnvelopes(),
             alerts = alerts,
-            chunks = ChunkReassembler(FakePendingChunkStore()),
+            parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
             contactAvatars = RecordingAvatars(),
             reactions = mock(),
@@ -377,8 +379,8 @@ class ProcessorEffectsImplTest {
             orderBook = book,
         )
 
-        effects.onDecrypted(peer, "msg-1", "hello".toByteArray())
-        effects.onDecrypted(peer, "msg-2", "no key".toByteArray())
+        effects.onDecrypted(peer, "msg-1", textPart("hello"))
+        effects.onDecrypted(peer, "msg-2", textPart("no key"))
 
         assertEquals("00000001760000000000-00000000000000000003", messages.rows["msg-1"]?.orderKey)
         // Its key gone (a restart, a chunked message): at its own time, as iOS stores a row with no position.
@@ -412,7 +414,7 @@ class ProcessorEffectsImplTest {
             pendingResends = mock(),
             held = HeldEnvelopes(),
             alerts = alerts,
-            chunks = ChunkReassembler(FakePendingChunkStore()),
+            parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
             contactAvatars = RecordingAvatars(),
             reactions = mock(),
@@ -423,15 +425,14 @@ class ProcessorEffectsImplTest {
             .setText(TextMessage.newBuilder().setText("mirrored"))
             .build()
             .toByteArray()
-        val knst = KnstFrame.pack(content, KnstFrame.TYPE_E2EE_SIGNAL, UUID.fromString(baseId))
-        val routed = SenderSyncRouting.encode(peer, knst)
+        val routed = wholePart(SenderSyncRouting.encode(peer, content), KnstFrame.TYPE_SENDER_SYNC, UUID.fromString(baseId))
 
         val chatId = "33333333-3333-4333-8333-333333333333"
         chats.insert(ChatRecord(chatId, peer))
         effects.onSenderSync(
             contactId = "source-device-opaque",
             messageId = "$baseId-ss-0123456789abcdef",
-            plaintext = routed,
+            part = routed,
             envelopeSeconds = 1_700_000_000L,
         )
         assertEquals("mirrored", messages.rows[baseId]?.text)
@@ -456,7 +457,7 @@ class ProcessorEffectsImplTest {
 
         inbox.effects.onSenderSync(
             "sibling", "$id-ss-0123456789abcdef",
-            SenderSyncRouting.encode(peer, KnstFrame.pack(content, KnstFrame.TYPE_E2EE_SIGNAL, id)),
+            wholePart(SenderSyncRouting.encode(peer, content), KnstFrame.TYPE_SENDER_SYNC, id),
             envelopeSeconds = 1_700_000_000_000L,
         )
 
@@ -525,7 +526,7 @@ class ProcessorEffectsImplTest {
     fun `incoming text is stored under the knst id, not the envelope id`() = runTest {
         val inbox = Inbox(alerts, myId)
         val id = UUID.fromString("11111111-1111-4111-8111-111111111111")
-        val frame = KnstFrame.pack(TextWire.encode("hi"), KnstFrame.TYPE_E2EE_SIGNAL, id)
+        val frame = wholePart(TextWire.encode("hi"), KnstFrame.TYPE_E2EE_SIGNAL, id)
         inbox.effects.onDecrypted(peer, "envelope-rewritten", frame)
 
         assertEquals("hi", inbox.messages.rows[id.toString()]?.text)
@@ -539,13 +540,13 @@ class ProcessorEffectsImplTest {
         inbox.effects.onDecrypted(
             peer,
             "env",
-            KnstFrame.pack(TextWire.encode("before"), KnstFrame.TYPE_E2EE_SIGNAL, id),
+            wholePart(TextWire.encode("before"), KnstFrame.TYPE_E2EE_SIGNAL, id),
         )
         val chatId = ConversationId.direct(myId, peer)
         inbox.effects.onDecrypted(
             peer,
             "env-edit",
-            KnstFrame.pack(EditWire.encode(id.toString(), "after"), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()),
+            wholePart(EditWire.encode(id.toString(), "after"), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()),
         )
 
         assertEquals("after", inbox.messages.rows[id.toString()]?.text)
@@ -582,11 +583,9 @@ class ProcessorEffectsImplTest {
     }
 
     /**
-     * Since core 0.29/0.30 the core names every silent control frame (`CallSignalDecrypted`,
-     * `ControlFrameDecrypted`), so one arriving as a decrypted message means the core and the app
-     * disagree about the frame: dropped and acknowledged — never rung, never applied, never a
-     * bubble. Mutation: handle a type-12 or type-29 frame on the message path again, as before
-     * 0.29/0.30 — it rings or renames, and this reddens.
+     * The core names every silent control frame itself, so one arriving as a decrypted message is
+     * dropped and acknowledged — never rung, never applied, never kept, never a bubble. Mutation:
+     * drop the type check in `onDecrypted` — the part of one stays in the store.
      */
     @Test
     fun `a control frame in a decrypted message is dropped, not handled`() = runTest {
@@ -594,16 +593,22 @@ class ProcessorEffectsImplTest {
         inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "before", isContact = true)
         val got = mutableListOf<com.construct.messenger.calls.CallSignalInbox.Incoming>()
         val job = backgroundScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { inbox.callSignals.signals.collect { got += it } }
-        val signal = com.construct.messenger.calls.CallSignalWire.frame(
-            com.construct.messenger.calls.CallSignalWire.ringing("call-1", "dev", 1),
+        val signal = wholePart(
+            com.construct.messenger.calls.CallSignalWire.ringing("call-1", "dev", 1).toByteArray(),
+            KnstFrame.TYPE_CALL_SIGNAL,
             UUID.fromString("22222222-2222-4222-8222-222222222222"),
         )
-        val profile = KnstFrame.pack(
+        val profile = wholePart(
             sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)), ContentType.CONTENT_TYPE_PROFILE_VALUE, UUID.randomUUID(),
         )
 
         inbox.effects.onDecrypted(peer, "env-1", signal)
         inbox.effects.onDecrypted(peer, "env-2", profile)
+        // Nobody sends a control message in parts: one is not kept to wait for the others.
+        val oversized = splitParts(ByteArray(5000), ContentType.CONTENT_TYPE_PROFILE_VALUE, UUID.randomUUID())
+        inbox.effects.onDecrypted(peer, "env-3", oversized[0])
+        assertTrue(inbox.partStore.giveUp(Long.MAX_VALUE).isEmpty())
+        assertTrue(inbox.acks.isProcessed("env-3"))
 
         assertTrue(got.isEmpty())
         assertEquals("before", inbox.users.rows[peer]?.displayName)
@@ -643,7 +648,7 @@ class ProcessorEffectsImplTest {
         inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "before", isContact = true, isBlocked = true)
 
         inbox.effects.onControlFrame(peer, "p1", ContentType.CONTENT_TYPE_PROFILE_VALUE, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)))
-        inbox.effects.onDecrypted(peer, "m1", "hi".toByteArray())
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
 
         assertEquals("before", inbox.users.rows[peer]?.displayName)
         assertTrue(inbox.messages.rows.isEmpty())
@@ -720,7 +725,7 @@ class ProcessorEffectsImplTest {
         for (reactor in listOf(peer, myId)) {
             inbox.reactions.rows[target to reactor] = com.construct.messenger.data.local.ReactionRecord(target, reactor, "😂", 10, System.currentTimeMillis())
         }
-        inbox.effects.onDecrypted(peer, "env-r", KnstFrame.pack(reaction, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
+        inbox.effects.onDecrypted(peer, "env-r", wholePart(reaction, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
         assertNull(inbox.reactions.rows[target to peer])
         assertEquals("😂", inbox.reactions.rows[target to myId]?.emoji)
         assertTrue(inbox.messages.rows.isEmpty())
@@ -729,7 +734,7 @@ class ProcessorEffectsImplTest {
         val id = UUID.randomUUID()
         inbox.effects.onSenderSync(
             "sibling", "$id-ss-0123456789abcdef",
-            KnstFrame.pack(SenderSyncRouting.encode(peer, reaction), KnstFrame.TYPE_SENDER_SYNC, id), 42L,
+            wholePart(SenderSyncRouting.encode(peer, reaction), KnstFrame.TYPE_SENDER_SYNC, id), 42L,
         )
         assertNull(inbox.reactions.rows[target to myId])
         assertTrue(inbox.messages.rows.isEmpty())
@@ -749,11 +754,11 @@ class ProcessorEffectsImplTest {
                 .setAction(ReactionAction.REACTION_ACTION_ADD).setTimestampMs(at),
         ).build().toByteArray()
 
-        inbox.effects.onDecrypted(peer, "env-a", KnstFrame.pack(added("🔥", 55), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
+        inbox.effects.onDecrypted(peer, "env-a", wholePart(added("🔥", 55), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
         assertEquals("🔥", inbox.reactions.rows[target to peer]?.emoji)
         assertEquals(55L, inbox.reactions.rows[target to peer]?.timestampMs)
 
-        inbox.effects.onDecrypted(peer, "env-h", KnstFrame.pack(added("H", 60), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
+        inbox.effects.onDecrypted(peer, "env-h", wholePart(added("H", 60), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
         assertEquals("🔥", inbox.reactions.rows[target to peer]?.emoji)
         assertTrue(inbox.acks.isProcessed("env-h"))
         assertTrue(inbox.messages.rows.isEmpty())
@@ -762,15 +767,14 @@ class ProcessorEffectsImplTest {
     /**
      * A text too long for one frame arrives as several; it is one bubble, and only once the last
      * frame is in. Each frame's envelope is done with as soon as its bytes are held. Mutation:
-     * return [ChunkReassembler.Assembly.Ready] for every chunk — the first frame becomes nothing
-     * and the message never appears.
+     * mark the envelope only once the message is whole — the first part comes back forever.
      */
     @Test
     fun `a message in several frames is one bubble once the last arrives`() = runTest {
         val inbox = Inbox(alerts, myId)
         val id = UUID.fromString("66666666-6666-4666-8666-666666666666")
         val long = "ж".repeat(3000)
-        val frames = KnstFrame.chunks(TextWire.encode(long), KnstFrame.TYPE_E2EE_SIGNAL, id)
+        val frames = splitParts(TextWire.encode(long), KnstFrame.TYPE_E2EE_SIGNAL, id)
         assertEquals(2, frames.size)
 
         inbox.effects.onDecrypted(peer, "env-c1", frames[1])
@@ -780,20 +784,20 @@ class ProcessorEffectsImplTest {
         inbox.effects.onDecrypted(peer, "env-c0", frames[0])
         assertEquals(long, inbox.messages.rows[id.toString()]?.text)
         assertEquals(1, inbox.messages.rows.size)
-        assertTrue(inbox.pendingChunks.rows.isEmpty())
+        assertTrue("nothing is left waiting", inbox.partStore.giveUp(Long.MAX_VALUE).isEmpty())
     }
 
     /**
      * iOS frames its copy to our own device as type 23 around `SSR1 ‖ content`, cut into chunks
-     * when long (`MultiDeviceSendCoordinator`). Android read only `SSR1 ‖ frame` and dropped every
-     * iOS sibling's copy as unroutable. Mutation: remove the in-frame branch of `routeSenderSync`.
+     * when long (`MultiDeviceSendCoordinator`). Mutation: read `SSR1` off each part rather than off the
+     * whole message — the second part names no one and the copy never appears.
      */
     @Test
     fun `sender sync in the iOS layout lands in the partner's chat`() = runTest {
         val inbox = Inbox(alerts, myId)
         val id = UUID.fromString("77777777-7777-4777-8777-777777777777")
         val long = "q".repeat(5000)
-        val frames = KnstFrame.chunks(
+        val frames = splitParts(
             SenderSyncRouting.encode(peer, TextWire.encode(long)),
             KnstFrame.TYPE_SENDER_SYNC,
             id,
@@ -801,6 +805,7 @@ class ProcessorEffectsImplTest {
         assertEquals(2, frames.size)
 
         inbox.effects.onSenderSync("sibling", "$id-ss-0123456789abcdef-c0", frames[0], 42L)
+        assertTrue("its bytes are held, so its envelope is done with", inbox.acks.isProcessed("$id-ss-0123456789abcdef-c0"))
         inbox.effects.onSenderSync("sibling", "$id-ss-0123456789abcdef-c1", frames[1], 42L)
 
         val row = inbox.messages.rows[id.toString()]
@@ -824,7 +829,7 @@ class ProcessorEffectsImplTest {
                 .setMimeType("image/jpeg"),
         )
         val content = MessageContent.newBuilder().setMediaAlbum(album).build().toByteArray()
-        inbox.effects.onDecrypted(peer, "env-photo", KnstFrame.pack(content, KnstFrame.TYPE_E2EE_SIGNAL, id))
+        inbox.effects.onDecrypted(peer, "env-photo", wholePart(content, KnstFrame.TYPE_E2EE_SIGNAL, id))
 
         val row = inbox.messages.rows[id.toString()]!!
         assertEquals("", row.text)
@@ -849,12 +854,12 @@ class ProcessorEffectsImplTest {
                 .setMimeType("image/jpeg"),
         )
         val content = MessageContent.newBuilder().setMediaAlbum(album).build().toByteArray()
-        inbox.effects.onDecrypted(peer, "env-a", KnstFrame.pack(content, KnstFrame.TYPE_E2EE_SIGNAL, id))
-        inbox.effects.onDecrypted(peer, "env-b", KnstFrame.pack(content, KnstFrame.TYPE_E2EE_SIGNAL, id))
+        inbox.effects.onDecrypted(peer, "env-a", wholePart(content, KnstFrame.TYPE_E2EE_SIGNAL, id))
+        inbox.effects.onDecrypted(peer, "env-b", wholePart(content, KnstFrame.TYPE_E2EE_SIGNAL, id))
         val text = MessageContent.newBuilder().setText(
             shared.proto.messaging.v1.Content.TextMessage.newBuilder().setText("hi"),
         ).build().toByteArray()
-        inbox.effects.onDecrypted(peer, "env-c", KnstFrame.pack(text, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
+        inbox.effects.onDecrypted(peer, "env-c", wholePart(text, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
 
         assertEquals(listOf<String?>(com.construct.messenger.util.MediaWire.KIND_ALBUM), inbox.arrived)
     }
@@ -875,7 +880,7 @@ class ProcessorEffectsImplTest {
         inbox.effects.onDecrypted(
             peer,
             "env-edit",
-            KnstFrame.pack(EditWire.encode(id, "hijack"), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()),
+            wholePart(EditWire.encode(id, "hijack"), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()),
         )
 
         assertEquals("mine", inbox.messages.rows[id]?.text)
@@ -896,8 +901,8 @@ class ProcessorEffectsImplTest {
             deliveryStatus = DeliveryStatus.SENT,
         )
         inbox.chats.rows[chatId] = ChatRecord(id = chatId, peerId = peer, lastMessageText = "before", lastMessageTimeMs = 1L)
-        val edit = KnstFrame.pack(EditWire.encode(id, "after"), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID())
-        inbox.effects.onSenderSync(peer, "edit-ss-0123456789abcdef", SenderSyncRouting.encode(peer, edit), 50L)
+        val edit = wholePart(SenderSyncRouting.encode(peer, EditWire.encode(id, "after")), KnstFrame.TYPE_SENDER_SYNC, UUID.randomUUID())
+        inbox.effects.onSenderSync(peer, "edit-ss-0123456789abcdef", edit, 50L)
 
         assertEquals("after", inbox.messages.rows[id]?.text)
         assertTrue(inbox.messages.rows[id]!!.isEdited)
@@ -912,7 +917,7 @@ class ProcessorEffectsImplTest {
         inbox.effects.onDecrypted(
             peer,
             "env",
-            KnstFrame.pack(TextWire.encode("gone"), KnstFrame.TYPE_E2EE_SIGNAL, id),
+            wholePart(TextWire.encode("gone"), KnstFrame.TYPE_E2EE_SIGNAL, id),
         )
         val deletion = shared.proto.messaging.v1.Content.MessageContent.newBuilder()
             .setDelete(
@@ -925,7 +930,7 @@ class ProcessorEffectsImplTest {
         inbox.effects.onDecrypted(
             peer,
             "env-del",
-            KnstFrame.pack(deletion, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()),
+            wholePart(deletion, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()),
         )
 
         assertNull(inbox.messages.rows[id.toString()])
@@ -975,7 +980,7 @@ class ProcessorEffectsImplTest {
             pendingResends = mock(),
             held = HeldEnvelopes(),
             alerts = alerts,
-            chunks = ChunkReassembler(FakePendingChunkStore()),
+            parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
             contactAvatars = RecordingAvatars(),
             reactions = mock(),

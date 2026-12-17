@@ -1,6 +1,7 @@
 package com.construct.messenger.service
 
 import com.construct.messenger.crypto.CryptoManager
+import com.construct.messenger.util.wholePart
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -38,7 +39,7 @@ class MessageProcessorTest {
         val calls = mutableListOf<String>()
         var ackedInDb = false
         override fun ownAccountId(): String? = "me"
-        override suspend fun onDecrypted(contactId: String, messageId: String, plaintext: ByteArray, envelopeSeconds: Long) {
+        override suspend fun onDecrypted(contactId: String, messageId: String, part: uniffi.construct_core.MessagePart, envelopeSeconds: Long) {
             calls += "onDecrypted:$contactId:$messageId"
         }
         override suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray) { calls += "onCallSignal:$messageId" }
@@ -49,7 +50,7 @@ class MessageProcessorTest {
         override suspend fun markProcessed(messageId: String, senderId: String) { calls += "markProcessed:$messageId" }
         override suspend fun saveSecureStore(slot: CfeSecureStoreSlot, data: ByteArray) { calls += "saveSecureStore:$slot" }
         override suspend fun pruneAckStore(cutoffTs: Long) { calls += "prune:$cutoffTs" }
-        override suspend fun onSenderSync(contactId: String, messageId: String, plaintext: ByteArray, envelopeSeconds: Long) {
+        override suspend fun onSenderSync(contactId: String, messageId: String, part: uniffi.construct_core.MessagePart, envelopeSeconds: Long) {
             calls += "onSenderSync:$contactId:$messageId"
         }
         override suspend fun sendDecryptionError(contactId: String, messageId: String, payload: ByteArray, enveloped: Boolean) {
@@ -95,7 +96,7 @@ class MessageProcessorTest {
         val effects = RecordingEffects()
         val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
         val actions = listOf(
-            CfeAction.MessageDecrypted("alice", "m1", byteArrayOf(7)),
+            CfeAction.MessageDecrypted("alice", "m1", wholePart(byteArrayOf(7))),
             CfeAction.NotifyNewMessage("chat1", "hi"),
         )
 
@@ -248,7 +249,7 @@ class MessageProcessorTest {
     fun `process drives handleEvent and routes decrypted`() = runBlocking {
         val effects = RecordingEffects()
         whenever(sessionManager.resolveDeviceId("alice")).thenReturn("11111111111111111111111111111111")
-        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted("alice", "m1", byteArrayOf(9)))))
+        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted("alice", "m1", wholePart(byteArrayOf(9))))))
         val processor = MessageProcessor(gateway, effects, sessionManager, timerBridge, cryptoManager, held, mock())
 
         val outcome = processor.process(incoming())
@@ -264,7 +265,7 @@ class MessageProcessorTest {
      * event, or resolve the device from the account. */
     @Test
     fun `an enveloped message reaches the core from its pair's device, naming its session`() = runBlocking<Unit> {
-        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted("d", "m1", byteArrayOf(9)))))
+        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted("d", "m1", wholePart(byteArrayOf(9))))))
         val processor = MessageProcessor(gateway, RecordingEffects(), sessionManager, timerBridge, cryptoManager, held, mock())
 
         processor.process(incoming().copy(viaSealedSender = true, envelopeSession = "5e55", envelopeDevice = "22222222222222222222222222222222"))
@@ -294,7 +295,7 @@ class MessageProcessorTest {
         val gateway = FakeGateway(
             mutableListOf(
                 listOf(CfeAction.CheckAckInDb("m1")),                       // first pass: cache miss
-                listOf(CfeAction.MessageDecrypted("alice", "m1", byteArrayOf(1))), // after AckDbResult
+                listOf(CfeAction.MessageDecrypted("alice", "m1", wholePart(byteArrayOf(1)))), // after AckDbResult
             ),
         )
         val processor = MessageProcessor(gateway, effects, sessionManager, timerBridge, cryptoManager, held, mock())
@@ -529,7 +530,7 @@ class MessageProcessorTest {
         held.hold(incoming(id = "sync-1").copy(contentType = ContentType.CONTENT_TYPE_SENDER_SYNC))
         val bridge = CfeTimerBridge(FakeGateway(), effects, held, sessionManager)
 
-        bridge.execute(listOf(CfeAction.MessageDecrypted(senderDevice, "sync-1", byteArrayOf(1))))
+        bridge.execute(listOf(CfeAction.MessageDecrypted(senderDevice, "sync-1", wholePart(byteArrayOf(1)))))
 
         assertTrue(effects.calls.contains("onSenderSync:$senderDevice:sync-1"))
         assertTrue(effects.calls.none { it.startsWith("onDecrypted:") })
@@ -541,9 +542,9 @@ class MessageProcessorTest {
     fun `a message read from a device is heard from it, on both executors`() = runBlocking {
         val effects = RecordingEffects()
         MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
-            .route(listOf(CfeAction.MessageDecrypted("alice-device", "m1", byteArrayOf(7))), incoming())
+            .route(listOf(CfeAction.MessageDecrypted("alice-device", "m1", wholePart(byteArrayOf(7)))), incoming())
         CfeTimerBridge(FakeGateway(), effects, held, sessionManager)
-            .execute(listOf(CfeAction.MessageDecrypted(senderDevice, "m2", byteArrayOf(1))))
+            .execute(listOf(CfeAction.MessageDecrypted(senderDevice, "m2", wholePart(byteArrayOf(1)))))
 
         assertTrue(effects.calls.contains("heard:alice-device"))
         assertTrue(effects.calls.contains("heard:$senderDevice"))
@@ -557,7 +558,7 @@ class MessageProcessorTest {
     fun `a question about a drained message is answered and the message read`() = runBlocking {
         val effects = RecordingEffects().apply { ackedInDb = false }
         held.hold(incoming(id = "m2"))
-        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted(senderDevice, "m2", byteArrayOf(1)))))
+        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted(senderDevice, "m2", wholePart(byteArrayOf(1))))))
 
         CfeTimerBridge(gateway, effects, held, sessionManager).execute(listOf(CfeAction.CheckAckInDb("m2")))
 
@@ -593,7 +594,7 @@ class MessageProcessorTest {
         held.hold(incoming(id = "sri-1").copy(contentType = ContentType.CONTENT_TYPE_SESSION_RESET_INIT))
         val bridge = CfeTimerBridge(FakeGateway(), effects, held, sessionManager)
 
-        bridge.execute(listOf(CfeAction.MessageDecrypted(senderDevice, "sri-1", "\$CEABF9BC".toByteArray())))
+        bridge.execute(listOf(CfeAction.MessageDecrypted(senderDevice, "sri-1", wholePart("\$CEABF9BC".toByteArray()))))
 
         assertTrue(effects.calls.contains("markProcessed:sri-1"))
         assertTrue(effects.calls.none { it.startsWith("onDecrypted:") || it.startsWith("onSenderSync:") })

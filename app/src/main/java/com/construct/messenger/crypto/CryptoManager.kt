@@ -32,10 +32,11 @@ import uniffi.construct_core.createOrchestratorCoreFromKeys
 import uniffi.construct_core.deriveDeviceId
 import uniffi.construct_core.generateMnemonic
 import uniffi.construct_core.historyQrFingerprint
+import uniffi.construct_core.Invite
+import uniffi.construct_core.InviteUse
 import uniffi.construct_core.planSend as planSendTargets
 import uniffi.construct_core.sealToDeviceKey as sealToDeviceKeyCore
 import uniffi.construct_core.validateMnemonic
-import uniffi.construct_core.verifyInviteSignature
 import com.construct.messenger.data.model.IdentityIds
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -667,20 +668,13 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
     fun safetyNumber(myDeviceId: String, theirDeviceId: String): String? =
         computeSafetyNumber(myDeviceId, theirDeviceId)
 
-    fun signInvite(canonical: String): ByteArray = signWithDeviceKey(canonical.toByteArray(Charsets.UTF_8))
-
-    fun verifyInvite(canonical: String, signature: ByteArray, verifyingKey: ByteArray): Boolean =
-        verifyInviteSignature(canonical, signature, verifyingKey)
-
-    /** The Ed25519 verifying key this device publishes — what a recipient checks its invite with. */
-    fun verifyingKey(): ByteArray = synchronized(coreLock) {
-        (orchestrator?.getRegistrationBundleFields() ?: requireBootstrap().getRegistrationBundleFields())
-            .verifyingKey
-    }
+    /** A fresh invite from this device, signed and checked inside the core. */
+    fun mintInvite(userId: String, server: String, accountAddress: ByteArray, use: InviteUse, nowS: Long): Invite =
+        synchronized(coreLock) { requireOrchestrator().mintInvite(userId, server, accountAddress, use, nowS) }
 
     /**
      * Ed25519-signs [message] with this device's signing key, inside the core: the device auth
-     * challenge (`device_sign_in_message`) and invites. Until 2026-09-29 the key was read out
+     * challenge (`device_sign_in_message`). Until 2026-09-29 the key was read out
      * with `getSigningKeyBytes` and signed through the recovery function. Before login the
      * bootstrap core signs (`signBundleData` is the same plain Ed25519 under its first use's name).
      */

@@ -22,7 +22,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import shared.proto.core.v1.EnvelopeOuterClass.SealedInner
 import uniffi.construct_core.deriveDeviceId
-import uniffi.construct_core.generateEphemeralKeypair
 
 /**
  * What a sealed envelope pays with (construct-docs todo 378, B2): the core decides, this builds it.
@@ -81,7 +80,7 @@ class SealedInnerPaymentTest {
      */
     @Test
     fun `the frames of a message pay one token`() = runTest {
-        whenever(serverKeys.tokenEncryptionKey()).thenReturn(generateEphemeralKeypair().publicKey)
+        whenever(serverKeys.tokenEncryptionKey()).thenReturn(ByteArray(32) { 9 })
 
         val first = build(unit = "m1")
         val second = build(unit = "m1")
@@ -114,7 +113,7 @@ class SealedInnerPaymentTest {
      */
     @Test
     fun `a refused credential is suspended, a refused token suspends nothing`() = runTest {
-        whenever(serverKeys.tokenEncryptionKey()).thenReturn(generateEphemeralKeypair().publicKey)
+        whenever(serverKeys.tokenEncryptionKey()).thenReturn(ByteArray(32) { 9 })
         whenever(intake.sealedTag(eq(peer), any())).thenReturn(ByteArray(48) { 1 })
 
         val vouched = build()
@@ -133,7 +132,7 @@ class SealedInnerPaymentTest {
 
     @Test
     fun `an envelope with no unit names none`() = runTest {
-        whenever(serverKeys.tokenEncryptionKey()).thenReturn(generateEphemeralKeypair().publicKey)
+        whenever(serverKeys.tokenEncryptionKey()).thenReturn(ByteArray(32) { 9 })
         val inner = build()
         assertTrue(inner.tokenSpendId.isEmpty)
         assertFalse(inner.tokenBytes.isEmpty)

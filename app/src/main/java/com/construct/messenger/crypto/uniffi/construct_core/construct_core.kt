@@ -722,8 +722,6 @@ external fun uniffi_construct_core_checksum_func_account_address_pin(
 ): Short
 external fun uniffi_construct_core_checksum_func_account_address_recipient(
 ): Short
-external fun uniffi_construct_core_checksum_func_account_address_wire(
-): Short
 external fun uniffi_construct_core_checksum_func_address_pin_is_security_event(
 ): Short
 external fun uniffi_construct_core_checksum_func_after_send_failure(
@@ -738,11 +736,7 @@ external fun uniffi_construct_core_checksum_func_block_sync_disposition(
 ): Short
 external fun uniffi_construct_core_checksum_func_call_admits(
 ): Short
-external fun uniffi_construct_core_checksum_func_call_duration_seconds(
-): Short
 external fun uniffi_construct_core_checksum_func_call_end_outcome(
-): Short
-external fun uniffi_construct_core_checksum_func_call_glare(
 ): Short
 external fun uniffi_construct_core_checksum_func_call_hangup_reason_from_wire(
 ): Short
@@ -750,19 +744,7 @@ external fun uniffi_construct_core_checksum_func_call_hangup_reason_wire(
 ): Short
 external fun uniffi_construct_core_checksum_func_call_hangup_route(
 ): Short
-external fun uniffi_construct_core_checksum_func_call_history_status(
-): Short
-external fun uniffi_construct_core_checksum_func_call_local_hangup_reason(
-): Short
 external fun uniffi_construct_core_checksum_func_call_offer_devices(
-): Short
-external fun uniffi_construct_core_checksum_func_call_on_answer(
-): Short
-external fun uniffi_construct_core_checksum_func_call_on_hangup(
-): Short
-external fun uniffi_construct_core_checksum_func_call_on_offer(
-): Short
-external fun uniffi_construct_core_checksum_func_call_on_stream_closed(
 ): Short
 external fun uniffi_construct_core_checksum_func_call_outcome_wants_attention(
 ): Short
@@ -809,12 +791,6 @@ external fun uniffi_construct_core_checksum_func_device_sign_in_message(
 external fun uniffi_construct_core_checksum_func_fanout_retry_base_backoff_ms(
 ): Short
 external fun uniffi_construct_core_checksum_func_fanout_retry_max_attempts(
-): Short
-external fun uniffi_construct_core_checksum_func_format_federated_id(
-): Short
-external fun uniffi_construct_core_checksum_func_generate_ephemeral_keypair(
-): Short
-external fun uniffi_construct_core_checksum_func_generate_intake_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_generate_mnemonic(
 ): Short
@@ -902,13 +878,9 @@ external fun uniffi_construct_core_checksum_func_intake_verdict_suspends_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_intake_window(
 ): Short
-external fun uniffi_construct_core_checksum_func_invite_canonical(
-): Short
 external fun uniffi_construct_core_checksum_func_invite_check_time(
 ): Short
 external fun uniffi_construct_core_checksum_func_invite_decode(
-): Short
-external fun uniffi_construct_core_checksum_func_invite_draft(
 ): Short
 external fun uniffi_construct_core_checksum_func_invite_effective_ttl(
 ): Short
@@ -924,8 +896,6 @@ external fun uniffi_construct_core_checksum_func_invite_parse(
 ): Short
 external fun uniffi_construct_core_checksum_func_invite_qr_ttl_seconds(
 ): Short
-external fun uniffi_construct_core_checksum_func_invite_signed(
-): Short
 external fun uniffi_construct_core_checksum_func_invite_text(
 ): Short
 external fun uniffi_construct_core_checksum_func_invite_verify(
@@ -937,8 +907,6 @@ external fun uniffi_construct_core_checksum_func_judge_front_pin(
 external fun uniffi_construct_core_checksum_func_knst_encode_chunks(
 ): Short
 external fun uniffi_construct_core_checksum_func_knst_frame_whole(
-): Short
-external fun uniffi_construct_core_checksum_func_knst_parse(
 ): Short
 external fun uniffi_construct_core_checksum_func_local_media_path(
 ): Short
@@ -980,8 +948,6 @@ external fun uniffi_construct_core_checksum_func_pp_verify_client(
 ): Short
 external fun uniffi_construct_core_checksum_func_pp_verify_dleq(
 ): Short
-external fun uniffi_construct_core_checksum_func_privacy_pass_bank(
-): Short
 external fun uniffi_construct_core_checksum_func_privacy_pass_batch_size(
 ): Short
 external fun uniffi_construct_core_checksum_func_privacy_pass_cold_fill_continues(
@@ -1021,10 +987,6 @@ external fun uniffi_construct_core_checksum_func_read_boundary_is_later(
 external fun uniffi_construct_core_checksum_func_read_device_link_qr(
 ): Short
 external fun uniffi_construct_core_checksum_func_read_unread_left(
-): Short
-external fun uniffi_construct_core_checksum_func_receiving_init_kind(
-): Short
-external fun uniffi_construct_core_checksum_func_recommended_send_delay_ms(
 ): Short
 external fun uniffi_construct_core_checksum_func_recovery_public_key(
 ): Short
@@ -1085,8 +1047,6 @@ external fun uniffi_construct_core_checksum_func_transcript_server_key(
 external fun uniffi_construct_core_checksum_func_transcript_server_time_ms(
 ): Short
 external fun uniffi_construct_core_checksum_func_validate_mnemonic(
-): Short
-external fun uniffi_construct_core_checksum_func_verify_invite_signature(
 ): Short
 external fun uniffi_construct_core_checksum_func_verify_pow(
 ): Short
@@ -1252,7 +1212,7 @@ external fun uniffi_construct_core_checksum_method_historysender_snapshot_id(
 ): Short
 external fun uniffi_construct_core_checksum_method_localmediareader_next_chunk(
 ): Short
-external fun uniffi_construct_core_checksum_method_localstore_add_pending_chunk(
+external fun uniffi_construct_core_checksum_method_localstore_accept_message_part(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_all_messages_after(
 ): Short
@@ -1280,7 +1240,11 @@ external fun uniffi_construct_core_checksum_method_localstore_chat_message_count
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_chats(
 ): Short
+external fun uniffi_construct_core_checksum_method_localstore_collect_photo_files(
+): Short
 external fun uniffi_construct_core_checksum_method_localstore_complete_pending_avatar(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_complete_photo_upload(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_contact(
 ): Short
@@ -1304,8 +1268,6 @@ external fun uniffi_construct_core_checksum_method_localstore_delete_message(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_delete_notes(
 ): Short
-external fun uniffi_construct_core_checksum_method_localstore_delete_pending_chunks(
-): Short
 external fun uniffi_construct_core_checksum_method_localstore_delete_reaction(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_delete_resend(
@@ -1322,8 +1284,6 @@ external fun uniffi_construct_core_checksum_method_localstore_every_contact(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_expire_reactions(
 ): Short
-external fun uniffi_construct_core_checksum_method_localstore_forget_pending_chunks_before(
-): Short
 external fun uniffi_construct_core_checksum_method_localstore_forget_processed_before(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_forget_resends_before(
@@ -1331,6 +1291,8 @@ external fun uniffi_construct_core_checksum_method_localstore_forget_resends_bef
 external fun uniffi_construct_core_checksum_method_localstore_forget_server_message_ids_before(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_get(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_give_up_message_parts(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_identity_key_pins(
 ): Short
@@ -1351,6 +1313,8 @@ external fun uniffi_construct_core_checksum_method_localstore_insert_note(
 external fun uniffi_construct_core_checksum_method_localstore_is_processed(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_issued_invites(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_load_photo_upload(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_local_message_id(
 ): Short
@@ -1382,11 +1346,7 @@ external fun uniffi_construct_core_checksum_method_localstore_peer_device(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_peer_devices(
 ): Short
-external fun uniffi_construct_core_checksum_method_localstore_pending_chunk_count(
-): Short
-external fun uniffi_construct_core_checksum_method_localstore_pending_chunk_messages(
-): Short
-external fun uniffi_construct_core_checksum_method_localstore_pending_chunks(
+external fun uniffi_construct_core_checksum_method_localstore_pending_photo_ids(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_pending_resends(
 ): Short
@@ -1467,6 +1427,8 @@ external fun uniffi_construct_core_checksum_method_localstore_set_transcript(
 external fun uniffi_construct_core_checksum_method_localstore_set_unread(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_sharing_with(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_stage_photo_upload(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_unindexed_media_messages(
 ): Short
@@ -1609,6 +1571,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_judge_peer_d
 external fun uniffi_construct_core_checksum_method_orchestratorcore_kyber_one_time_prekey_count(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_kyber_prekey_decapsulate(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_mint_invite(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_new_mls_store(
 ): Short
@@ -2035,8 +1999,8 @@ external fun uniffi_construct_core_fn_constructor_localstore_in_memory(`key`: Ru
 ): Long
 external fun uniffi_construct_core_fn_constructor_localstore_new(`path`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
-external fun uniffi_construct_core_fn_method_localstore_add_pending_chunk(`ptr`: Long,`chunk`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
+external fun uniffi_construct_core_fn_method_localstore_accept_message_part(`ptr`: Long,`senderId`: RustBuffer.ByValue,`part`: RustBuffer.ByValue,`receivedAt`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_all_messages_after(`ptr`: Long,`afterOrderKey`: RustBuffer.ByValue,`afterId`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_all_peer_devices(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2063,7 +2027,11 @@ external fun uniffi_construct_core_fn_method_localstore_chat_message_count(`ptr`
 ): Long
 external fun uniffi_construct_core_fn_method_localstore_chats(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_collect_photo_files(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 external fun uniffi_construct_core_fn_method_localstore_complete_pending_avatar(`ptr`: Long,`id`: RustBuffer.ByValue,`expectedRef`: RustBuffer.ByValue,`avatar`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+external fun uniffi_construct_core_fn_method_localstore_complete_photo_upload(`ptr`: Long,`id`: RustBuffer.ByValue,`body`: RustBuffer.ByValue,`searchText`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_method_localstore_contact(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2087,8 +2055,6 @@ external fun uniffi_construct_core_fn_method_localstore_delete_message(`ptr`: Lo
 ): Unit
 external fun uniffi_construct_core_fn_method_localstore_delete_notes(`ptr`: Long,`ids`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_localstore_delete_pending_chunks(`ptr`: Long,`senderId`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
 external fun uniffi_construct_core_fn_method_localstore_delete_reaction(`ptr`: Long,`targetMessageId`: RustBuffer.ByValue,`reactorUserId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_construct_core_fn_method_localstore_delete_resend(`ptr`: Long,`messageId`: RustBuffer.ByValue,`deviceId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2105,8 +2071,6 @@ external fun uniffi_construct_core_fn_method_localstore_every_contact(`ptr`: Lon
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_expire_reactions(`ptr`: Long,`cutoff`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_construct_core_fn_method_localstore_forget_pending_chunks_before(`ptr`: Long,`cutoff`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Long
 external fun uniffi_construct_core_fn_method_localstore_forget_processed_before(`ptr`: Long,`cutoff`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_method_localstore_forget_resends_before(`ptr`: Long,`cutoff`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2114,6 +2078,8 @@ external fun uniffi_construct_core_fn_method_localstore_forget_resends_before(`p
 external fun uniffi_construct_core_fn_method_localstore_forget_server_message_ids_before(`ptr`: Long,`cutoff`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_method_localstore_get(`ptr`: Long,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_give_up_message_parts(`ptr`: Long,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_identity_key_pins(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2134,6 +2100,8 @@ external fun uniffi_construct_core_fn_method_localstore_insert_note(`ptr`: Long,
 external fun uniffi_construct_core_fn_method_localstore_is_processed(`ptr`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_method_localstore_issued_invites(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_load_photo_upload(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_local_message_id(`ptr`: Long,`serverId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2165,11 +2133,7 @@ external fun uniffi_construct_core_fn_method_localstore_peer_device(`ptr`: Long,
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_peer_devices(`ptr`: Long,`accountId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_localstore_pending_chunk_count(`ptr`: Long,`senderId`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Int
-external fun uniffi_construct_core_fn_method_localstore_pending_chunk_messages(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_localstore_pending_chunks(`ptr`: Long,`senderId`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_method_localstore_pending_photo_ids(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_pending_resends(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2251,6 +2215,8 @@ external fun uniffi_construct_core_fn_method_localstore_set_unread(`ptr`: Long,`
 ): Byte
 external fun uniffi_construct_core_fn_method_localstore_sharing_with(`ptr`: Long,`exceptAccount`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_stage_photo_upload(`ptr`: Long,`placeholder`: RustBuffer.ByValue,`photo`: RustBuffer.ByValue,`albumTemplate`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 external fun uniffi_construct_core_fn_method_localstore_unindexed_media_messages(`ptr`: Long,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_upsert_call(`ptr`: Long,`call`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2414,6 +2380,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_judge_peer_devices
 external fun uniffi_construct_core_fn_method_orchestratorcore_kyber_one_time_prekey_count(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_construct_core_fn_method_orchestratorcore_kyber_prekey_decapsulate(`ptr`: Long,`keyId`: Int,`ciphertext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_mint_invite(`ptr`: Long,`userId`: RustBuffer.ByValue,`server`: RustBuffer.ByValue,`addr`: RustBuffer.ByValue,`purpose`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_new_mls_store(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -2611,8 +2579,6 @@ external fun uniffi_construct_core_fn_func_account_address_pin(`held`: RustBuffe
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_account_address_recipient(`accountId`: RustBuffer.ByValue,`address`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_account_address_wire(`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_address_pin_is_security_event(`pin`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_func_after_send_failure(`failure`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2627,11 +2593,7 @@ external fun uniffi_construct_core_fn_func_block_sync_disposition(`failure`: Rus
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_call_admits(`device`: RustBuffer.ByValue,`chosen`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
-external fun uniffi_construct_core_fn_func_call_duration_seconds(`answeredAtMs`: RustBuffer.ByValue,`endedAtMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Int
 external fun uniffi_construct_core_fn_func_call_end_outcome(`cause`: RustBuffer.ByValue,`connectedSeconds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_call_glare(`myUserId`: RustBuffer.ByValue,`peerUserId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_call_hangup_reason_from_wire(`value`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2639,19 +2601,7 @@ external fun uniffi_construct_core_fn_func_call_hangup_reason_wire(`reason`: Rus
 ): Int
 external fun uniffi_construct_core_fn_func_call_hangup_route(`side`: RustBuffer.ByValue,`reason`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_call_history_status(`direction`: RustBuffer.ByValue,`cause`: RustBuffer.ByValue,`answered`: Byte,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_call_local_hangup_reason(`direction`: RustBuffer.ByValue,`stillRinging`: Byte,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_call_offer_devices(`planned`: RustBuffer.ByValue,`withSession`: RustBuffer.ByValue,`pinned`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_call_on_answer(`device`: RustBuffer.ByValue,`chosen`: RustBuffer.ByValue,`offered`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_call_on_hangup(`device`: RustBuffer.ByValue,`reason`: RustBuffer.ByValue,`chosen`: RustBuffer.ByValue,`offered`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_call_on_offer(`recentlyEnded`: Byte,`held`: RustBuffer.ByValue,`myUserId`: RustBuffer.ByValue,`offererUserId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_call_on_stream_closed(`canReconnect`: Byte,`mediaConnected`: Byte,`awaitingOfferAfterAnswer`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_call_outcome_wants_attention(`outcome`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
@@ -2699,12 +2649,6 @@ external fun uniffi_construct_core_fn_func_fanout_retry_base_backoff_ms(uniffi_o
 ): Long
 external fun uniffi_construct_core_fn_func_fanout_retry_max_attempts(uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_construct_core_fn_func_format_federated_id(`deviceId`: RustBuffer.ByValue,`serverHostname`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_generate_ephemeral_keypair(uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_generate_intake_key(uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_generate_mnemonic(`wordCount`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_generate_private_keys(uniffi_out_err: UniffiRustCallStatus, 
@@ -2791,13 +2735,9 @@ external fun uniffi_construct_core_fn_func_intake_verdict_suspends_key(`verdict`
 ): Byte
 external fun uniffi_construct_core_fn_func_intake_window(`current`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_invite_canonical(`invite`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_invite_check_time(`invite`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_construct_core_fn_func_invite_decode(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_invite_draft(`userId`: RustBuffer.ByValue,`deviceId`: RustBuffer.ByValue,`server`: RustBuffer.ByValue,`username`: RustBuffer.ByValue,`ttl`: Int,`addr`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_invite_effective_ttl(`ttl`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
@@ -2813,8 +2753,6 @@ external fun uniffi_construct_core_fn_func_invite_parse(`text`: RustBuffer.ByVal
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_invite_qr_ttl_seconds(uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_construct_core_fn_func_invite_signed(`draft`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,`verifyingKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_invite_text(`invite`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_invite_verify(`invite`: RustBuffer.ByValue,`verifyingKey`: RustBuffer.ByValue,`identityPublic`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2826,8 +2764,6 @@ external fun uniffi_construct_core_fn_func_judge_front_pin(`anchor`: RustBuffer.
 external fun uniffi_construct_core_fn_func_knst_encode_chunks(`payload`: RustBuffer.ByValue,`contentType`: Byte,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_knst_frame_whole(`payload`: RustBuffer.ByValue,`contentType`: Byte,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_knst_parse(`frame`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_local_media_path(`databaseDir`: RustBuffer.ByValue,`mediaId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2869,8 +2805,6 @@ external fun uniffi_construct_core_fn_func_pp_verify_client(`evaluatedBytes`: Ru
 ): Byte
 external fun uniffi_construct_core_fn_func_pp_verify_dleq(`blinded`: RustBuffer.ByValue,`evaluated`: RustBuffer.ByValue,`proof`: RustBuffer.ByValue,`issuerPublic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
-external fun uniffi_construct_core_fn_func_privacy_pass_bank(uniffi_out_err: UniffiRustCallStatus, 
-): Int
 external fun uniffi_construct_core_fn_func_privacy_pass_batch_size(`balance`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_construct_core_fn_func_privacy_pass_cold_fill_continues(`before`: Int,`after`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -2911,10 +2845,6 @@ external fun uniffi_construct_core_fn_func_read_device_link_qr(`text`: RustBuffe
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_read_unread_left(`unread`: Int,`incoming`: RustBuffer.ByValue,`boundary`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_construct_core_fn_func_receiving_init_kind(`carrier`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_recommended_send_delay_ms(`isHighPriority`: Byte,`batteryLevel`: Float,uniffi_out_err: UniffiRustCallStatus, 
-): Long
 external fun uniffi_construct_core_fn_func_recovery_public_key(`mnemonic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_refusal_erases_device(`refusal`: RustBuffer.ByValue,`overDirectTls`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -2974,8 +2904,6 @@ external fun uniffi_construct_core_fn_func_transcript_server_key(`timestampMs`: 
 external fun uniffi_construct_core_fn_func_transcript_server_time_ms(`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_validate_mnemonic(`mnemonic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
-external fun uniffi_construct_core_fn_func_verify_invite_signature(`data`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,`verifyingKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_func_verify_pow(`challenge`: RustBuffer.ByValue,`solution`: RustBuffer.ByValue,`requiredDifficulty`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
@@ -3126,9 +3054,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_account_address_recipient() != 8635.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_account_address_wire() != 39882.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_address_pin_is_security_event() != 26228.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3150,13 +3075,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_call_admits() != 33031.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_call_duration_seconds() != 6083.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_call_end_outcome() != 59643.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_call_glare() != 17513.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_call_hangup_reason_from_wire() != 57402.toShort()) {
@@ -3168,25 +3087,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_call_hangup_route() != 12811.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_call_history_status() != 36393.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_call_local_hangup_reason() != 37151.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_call_offer_devices() != 39220.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_call_on_answer() != 53719.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_call_on_hangup() != 58669.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_call_on_offer() != 34755.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_call_on_stream_closed() != 43170.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_call_outcome_wants_attention() != 65524.toShort()) {
@@ -3256,15 +3157,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_fanout_retry_max_attempts() != 42892.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_format_federated_id() != 19004.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_generate_ephemeral_keypair() != 59553.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_generate_intake_key() != 16021.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_generate_mnemonic() != 45721.toShort()) {
@@ -3396,16 +3288,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_intake_window() != 49655.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_invite_canonical() != 8037.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_invite_check_time() != 187.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_invite_decode() != 2390.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_invite_draft() != 64335.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_invite_effective_ttl() != 42815.toShort()) {
@@ -3429,9 +3315,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_invite_qr_ttl_seconds() != 7739.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_invite_signed() != 26460.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_invite_text() != 64429.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3448,9 +3331,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_knst_frame_whole() != 59193.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_knst_parse() != 40094.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_local_media_path() != 30306.toShort()) {
@@ -3513,9 +3393,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_pp_verify_dleq() != 53114.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_privacy_pass_bank() != 12910.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_privacy_pass_batch_size() != 14594.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3574,12 +3451,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_read_unread_left() != 1806.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_receiving_init_kind() != 46602.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_recommended_send_delay_ms() != 24315.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_recovery_public_key() != 59962.toShort()) {
@@ -3670,9 +3541,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_validate_mnemonic() != 51524.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_verify_invite_signature() != 50101.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_verify_pow() != 44600.toShort()) {
@@ -3921,7 +3789,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_localmediareader_next_chunk() != 30073.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_localstore_add_pending_chunk() != 42119.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_localstore_accept_message_part() != 53532.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_all_messages_after() != 48577.toShort()) {
@@ -3963,7 +3831,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_localstore_chats() != 2703.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_localstore_collect_photo_files() != 19363.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_localstore_complete_pending_avatar() != 13444.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_complete_photo_upload() != 2513.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_contact() != 43265.toShort()) {
@@ -3999,9 +3873,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_localstore_delete_notes() != 28854.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_localstore_delete_pending_chunks() != 19253.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_method_localstore_delete_reaction() != 1671.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4026,9 +3897,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_localstore_expire_reactions() != 1251.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_localstore_forget_pending_chunks_before() != 26227.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_method_localstore_forget_processed_before() != 4143.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4039,6 +3907,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_get() != 50579.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_give_up_message_parts() != 15257.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_identity_key_pins() != 6243.toShort()) {
@@ -4069,6 +3940,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_issued_invites() != 39927.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_load_photo_upload() != 27076.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_local_message_id() != 42048.toShort()) {
@@ -4116,13 +3990,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_localstore_peer_devices() != 14816.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_localstore_pending_chunk_count() != 56798.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_localstore_pending_chunk_messages() != 17861.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_localstore_pending_chunks() != 22010.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_localstore_pending_photo_ids() != 36930.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_pending_resends() != 27270.toShort()) {
@@ -4243,6 +4111,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_sharing_with() != 44917.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_stage_photo_upload() != 3206.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_unindexed_media_messages() != 54505.toShort()) {
@@ -4456,6 +4327,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_kyber_prekey_decapsulate() != 28414.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_mint_invite() != 27883.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_new_mls_store() != 46483.toShort()) {
@@ -5975,7 +5849,7 @@ public object FfiConverterTypeBlockWishes: FfiConverter<BlockWishes, Long> {
 
 //
 /**
- * The call this device is in (construct-rules `call_machine`): its phase, devices, held or
+ * The call this device is in (construct-rules `calls::machine`): its phase, devices, held or
  * awaited offer, media, stream and ICE-restart budgets, ended ids and deadlines. Each method
  * takes an event and the time (Unix ms) and returns what it decided; the app sends, runs WebRTC
  * and CallKit, and keeps one timer at `next_deadline`, calling `tick` when it fires.
@@ -6070,7 +5944,7 @@ public interface CallMachineInterface {
 }
 
 /**
- * The call this device is in (construct-rules `call_machine`): its phase, devices, held or
+ * The call this device is in (construct-rules `calls::machine`): its phase, devices, held or
  * awaited offer, media, stream and ICE-restart budgets, ended ids and deadlines. Each method
  * takes an event and the time (Unix ms) and returns what it decided; the app sends, runs WebRTC
  * and CallKit, and keeps one timer at `next_deadline`, calling `tick` when it fires.
@@ -9271,9 +9145,11 @@ public object FfiConverterTypeLocalMediaReader: FfiConverter<LocalMediaReader, L
 public interface LocalStoreInterface {
     
     /**
-     * A redelivered chunk keeps the copy held. Returns whether it was new.
+     * Take a part `MessageDecrypted` carried, from the account `sender_id`: every part, a message
+     * sent whole included. The one place a split message is put together
+     * (construct-rules `receiving::message_parts`); what it answers is already on disk.
      */
-    fun `addPendingChunk`(`chunk`: LocalPendingChunk): kotlin.Boolean
+    fun `acceptMessagePart`(`senderId`: kotlin.String, `part`: MessagePart, `receivedAt`: kotlin.Long): LocalPartOutcome
     
     /**
      * Every chat's messages after (`after_order_key`, `after_id`) — both null from the start — a
@@ -9332,11 +9208,22 @@ public interface LocalStoreInterface {
     fun `chats`(): List<LocalChat>
     
     /**
+     * Reclaim orphan files after cancellations, sends or a process death while staging.
+     */
+    fun `collectPhotoFiles`(): kotlin.ULong
+    
+    /**
      * Each of the two below acts only while `expected_ref` is still the one waiting, checked in
      * the same statement; false when another was announced meanwhile, or there is no such row.
      * The download finished: it becomes the avatar and the wait ends.
      */
     fun `completePendingAvatar`(`id`: kotlin.String, `expectedRef`: kotlin.ByteArray, `avatar`: kotlin.ByteArray): kotlin.Boolean
+    
+    /**
+     * Commit the uploaded album and queue that same message. A duplicate or cancelled ACK is
+     * false. The body is CTM1 wire MessageContent with the final media reference.
+     */
+    fun `completePhotoUpload`(`id`: kotlin.String, `body`: kotlin.ByteArray, `searchText`: kotlin.String?): kotlin.Boolean
     
     fun `contact`(`id`: kotlin.String): LocalContact?
     
@@ -9378,8 +9265,6 @@ public interface LocalStoreInterface {
      */
     fun `deleteNotes`(`ids`: List<kotlin.String>): List<kotlin.String>
     
-    fun `deletePendingChunks`(`senderId`: kotlin.String, `messageId`: kotlin.String)
-    
     fun `deleteReaction`(`targetMessageId`: kotlin.String, `reactorUserId`: kotlin.String)
     
     fun `deleteResend`(`messageId`: kotlin.String, `deviceId`: kotlin.String)
@@ -9413,8 +9298,6 @@ public interface LocalStoreInterface {
      */
     fun `expireReactions`(`cutoff`: kotlin.Long): kotlin.UInt
     
-    fun `forgetPendingChunksBefore`(`cutoff`: kotlin.Long): kotlin.ULong
-    
     fun `forgetProcessedBefore`(`cutoff`: kotlin.Long): kotlin.ULong
     
     fun `forgetResendsBefore`(`cutoff`: kotlin.Long): kotlin.ULong
@@ -9422,6 +9305,11 @@ public interface LocalStoreInterface {
     fun `forgetServerMessageIdsBefore`(`cutoff`: kotlin.Long): kotlin.ULong
     
     fun `get`(`key`: kotlin.String): kotlin.ByteArray?
+    
+    /**
+     * Give up the messages whose other parts did not come within seven days, and name them.
+     */
+    fun `giveUpMessageParts`(`now`: kotlin.Long): List<LocalLostMessage>
     
     /**
      * An empty key pins nothing.
@@ -9469,6 +9357,11 @@ public interface LocalStoreInterface {
      */
     fun `issuedInvites`(): List<LocalIssuedInvite>
     
+    /**
+     * Read one job's original sealed bytes, or null once it was cancelled or promoted.
+     */
+    fun `loadPhotoUpload`(`id`: kotlin.String): LocalPhotoUpload?
+    
     fun `localMessageId`(`serverId`: kotlin.String): kotlin.String?
     
     /**
@@ -9515,7 +9408,7 @@ public interface LocalStoreInterface {
     fun `notesMedia`(): List<LocalNoteMedia>
     
     /**
-     * Ours in `status`, every chat, transcript order.
+     * Ours in `status`, every chat, transcript order, excluding photos still awaiting upload.
      */
     fun `ownMessagesInStatus`(`status`: kotlin.Short, `limit`: kotlin.UInt): List<LocalMessage>
     
@@ -9528,17 +9421,10 @@ public interface LocalStoreInterface {
      */
     fun `peerDevices`(`accountId`: kotlin.String): List<LocalPeerDevice>
     
-    fun `pendingChunkCount`(`senderId`: kotlin.String, `messageId`: kotlin.String): kotlin.UInt
-    
     /**
-     * Every message with chunks held, by its first chunk's arrival.
+     * The jobs which still need a server upload, in transcript order.
      */
-    fun `pendingChunkMessages`(): List<LocalPendingChunkMessage>
-    
-    /**
-     * One sender's message, by chunk index.
-     */
-    fun `pendingChunks`(`senderId`: kotlin.String, `messageId`: kotlin.String): List<LocalPendingChunk>
+    fun `pendingPhotoIds`(): List<kotlin.String>
     
     /**
      * Oldest first.
@@ -9705,6 +9591,12 @@ public interface LocalStoreInterface {
     fun `sharingWith`(`exceptAccount`: kotlin.String?): List<kotlin.String>
     
     /**
+     * Seal the prepared photo and publish the job before the first upload RPC. False if its
+     * message already exists or the chat cannot send. The album template carries no key or URL.
+     */
+    fun `stagePhotoUpload`(`placeholder`: LocalMessage, `photo`: kotlin.ByteArray, `albumTemplate`: kotlin.ByteArray): kotlin.Boolean
+    
+    /**
      * Up to `limit` messages not indexed yet whose body may hold media (CTM1 album or message
      * content — a text among them too), oldest first: rows an older build wrote, and any a crash
      * caught between the insert and `set_message_media`.
@@ -9844,15 +9736,17 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
 
     
     /**
-     * A redelivered chunk keeps the copy held. Returns whether it was new.
+     * Take a part `MessageDecrypted` carried, from the account `sender_id`: every part, a message
+     * sent whole included. The one place a split message is put together
+     * (construct-rules `receiving::message_parts`); what it answers is already on disk.
      */
-    @Throws(LocalStoreException::class)override fun `addPendingChunk`(`chunk`: LocalPendingChunk): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
+    @Throws(LocalStoreException::class)override fun `acceptMessagePart`(`senderId`: kotlin.String, `part`: MessagePart, `receivedAt`: kotlin.Long): LocalPartOutcome {
+            return FfiConverterTypeLocalPartOutcome.lift(
     callWithHandle {
     uniffiRustCallWithError(LocalStoreException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_localstore_add_pending_chunk(
+    UniffiLib.uniffi_construct_core_fn_method_localstore_accept_message_part(
         it,
-        FfiConverterTypeLocalPendingChunk.lower(`chunk`),_status)
+        FfiConverterString.lower(`senderId`),FfiConverterTypeMessagePart.lower(`part`),FfiConverterLong.lower(`receivedAt`),_status)
 }
     }
     )
@@ -10073,6 +9967,23 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
 
     
     /**
+     * Reclaim orphan files after cancellations, sends or a process death while staging.
+     */
+    @Throws(LocalStoreException::class)override fun `collectPhotoFiles`(): kotlin.ULong {
+            return FfiConverterULong.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_collect_photo_files(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Each of the two below acts only while `expected_ref` is still the one waiting, checked in
      * the same statement; false when another was announced meanwhile, or there is no such row.
      * The download finished: it becomes the avatar and the wait ends.
@@ -10084,6 +9995,24 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_complete_pending_avatar(
         it,
         FfiConverterString.lower(`id`),FfiConverterByteArray.lower(`expectedRef`),FfiConverterByteArray.lower(`avatar`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Commit the uploaded album and queue that same message. A duplicate or cancelled ACK is
+     * false. The body is CTM1 wire MessageContent with the final media reference.
+     */
+    @Throws(LocalStoreException::class)override fun `completePhotoUpload`(`id`: kotlin.String, `body`: kotlin.ByteArray, `searchText`: kotlin.String?): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_complete_photo_upload(
+        it,
+        FfiConverterString.lower(`id`),FfiConverterByteArray.lower(`body`),FfiConverterOptionalString.lower(`searchText`),_status)
 }
     }
     )
@@ -10260,19 +10189,6 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     
 
     
-    @Throws(LocalStoreException::class)override fun `deletePendingChunks`(`senderId`: kotlin.String, `messageId`: kotlin.String)
-        = 
-    callWithHandle {
-    uniffiRustCallWithError(LocalStoreException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_localstore_delete_pending_chunks(
-        it,
-        FfiConverterString.lower(`senderId`),FfiConverterString.lower(`messageId`),_status)
-}
-    }
-    
-    
-
-    
     @Throws(LocalStoreException::class)override fun `deleteReaction`(`targetMessageId`: kotlin.String, `reactorUserId`: kotlin.String)
         = 
     callWithHandle {
@@ -10400,20 +10316,6 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     
 
     
-    @Throws(LocalStoreException::class)override fun `forgetPendingChunksBefore`(`cutoff`: kotlin.Long): kotlin.ULong {
-            return FfiConverterULong.lift(
-    callWithHandle {
-    uniffiRustCallWithError(LocalStoreException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_localstore_forget_pending_chunks_before(
-        it,
-        FfiConverterLong.lower(`cutoff`),_status)
-}
-    }
-    )
-    }
-    
-
-    
     @Throws(LocalStoreException::class)override fun `forgetProcessedBefore`(`cutoff`: kotlin.Long): kotlin.ULong {
             return FfiConverterULong.lift(
     callWithHandle {
@@ -10463,6 +10365,23 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_get(
         it,
         FfiConverterString.lower(`key`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Give up the messages whose other parts did not come within seven days, and name them.
+     */
+    @Throws(LocalStoreException::class)override fun `giveUpMessageParts`(`now`: kotlin.Long): List<LocalLostMessage> {
+            return FfiConverterSequenceTypeLocalLostMessage.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_give_up_message_parts(
+        it,
+        FfiConverterLong.lower(`now`),_status)
 }
     }
     )
@@ -10629,6 +10548,23 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_issued_invites(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Read one job's original sealed bytes, or null once it was cancelled or promoted.
+     */
+    @Throws(LocalStoreException::class)override fun `loadPhotoUpload`(`id`: kotlin.String): LocalPhotoUpload? {
+            return FfiConverterOptionalTypeLocalPhotoUpload.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_load_photo_upload(
+        it,
+        FfiConverterString.lower(`id`),_status)
 }
     }
     )
@@ -10814,7 +10750,7 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
 
     
     /**
-     * Ours in `status`, every chat, transcript order.
+     * Ours in `status`, every chat, transcript order, excluding photos still awaiting upload.
      */
     @Throws(LocalStoreException::class)override fun `ownMessagesInStatus`(`status`: kotlin.Short, `limit`: kotlin.UInt): List<LocalMessage> {
             return FfiConverterSequenceTypeLocalMessage.lift(
@@ -10875,47 +10811,16 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     
 
     
-    @Throws(LocalStoreException::class)override fun `pendingChunkCount`(`senderId`: kotlin.String, `messageId`: kotlin.String): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    callWithHandle {
-    uniffiRustCallWithError(LocalStoreException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_localstore_pending_chunk_count(
-        it,
-        FfiConverterString.lower(`senderId`),FfiConverterString.lower(`messageId`),_status)
-}
-    }
-    )
-    }
-    
-
-    
     /**
-     * Every message with chunks held, by its first chunk's arrival.
+     * The jobs which still need a server upload, in transcript order.
      */
-    @Throws(LocalStoreException::class)override fun `pendingChunkMessages`(): List<LocalPendingChunkMessage> {
-            return FfiConverterSequenceTypeLocalPendingChunkMessage.lift(
+    @Throws(LocalStoreException::class)override fun `pendingPhotoIds`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
     callWithHandle {
     uniffiRustCallWithError(LocalStoreException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_localstore_pending_chunk_messages(
+    UniffiLib.uniffi_construct_core_fn_method_localstore_pending_photo_ids(
         it,
         _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * One sender's message, by chunk index.
-     */
-    @Throws(LocalStoreException::class)override fun `pendingChunks`(`senderId`: kotlin.String, `messageId`: kotlin.String): List<LocalPendingChunk> {
-            return FfiConverterSequenceTypeLocalPendingChunk.lift(
-    callWithHandle {
-    uniffiRustCallWithError(LocalStoreException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_localstore_pending_chunks(
-        it,
-        FfiConverterString.lower(`senderId`),FfiConverterString.lower(`messageId`),_status)
 }
     }
     )
@@ -11553,6 +11458,24 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_sharing_with(
         it,
         FfiConverterOptionalString.lower(`exceptAccount`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Seal the prepared photo and publish the job before the first upload RPC. False if its
+     * message already exists or the chat cannot send. The album template carries no key or URL.
+     */
+    @Throws(LocalStoreException::class)override fun `stagePhotoUpload`(`placeholder`: LocalMessage, `photo`: kotlin.ByteArray, `albumTemplate`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_stage_photo_upload(
+        it,
+        FfiConverterTypeLocalMessage.lower(`placeholder`),FfiConverterByteArray.lower(`photo`),FfiConverterByteArray.lower(`albumTemplate`),_status)
 }
     }
     )
@@ -13053,7 +12976,7 @@ public interface OrchestratorCoreInterface {
     fun `exportOneTimePrekeys`(): kotlin.ByteArray
     
     /**
-     * Export the full orchestrator coordination state (init locks, pins) as a
+     * Export the full orchestrator coordination state (identity pins, envelope book) as a
      * CFE binary blob.
      * Persist under CfeSecureStoreSlot::OrchestratorState.
      */
@@ -13184,6 +13107,12 @@ public interface OrchestratorCoreInterface {
     fun `kyberPrekeyDecapsulate`(`keyId`: kotlin.UInt, `ciphertext`: kotlin.ByteArray): kotlin.ByteArray
     
     /**
+     * A fresh invite from this device, signed. `server` may be a URL; `addr` is this account's
+     * address. `invite_encode`, `invite_text` and `invite_link` write it out.
+     */
+    fun `mintInvite`(`userId`: kotlin.String, `server`: kotlin.String, `addr`: kotlin.ByteArray, `purpose`: InviteUse, `nowS`: kotlin.Long): Invite
+    
+    /**
      * A fresh MLS store signing with this device's Ed25519 key.
      */
     fun `newMlsStore`(): MlsStore
@@ -13289,8 +13218,7 @@ public interface OrchestratorCoreInterface {
     fun `signHybridPrekey`(`suiteId`: kotlin.UByte, `publicKey`: kotlin.ByteArray): kotlin.ByteArray
     
     /**
-     * Ed25519 over `message` with this device's signing key (device auth, invites). The same
-     * signature `sign_invite_data` / CryptoKit made from the exported key: Ed25519 is deterministic.
+     * Ed25519 over `message` with this device's signing key: device auth.
      */
     fun `signWithDeviceKey`(`message`: kotlin.ByteArray): kotlin.ByteArray
     
@@ -13669,7 +13597,7 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 
     
     /**
-     * Export the full orchestrator coordination state (init locks, pins) as a
+     * Export the full orchestrator coordination state (identity pins, envelope book) as a
      * CFE binary blob.
      * Persist under CfeSecureStoreSlot::OrchestratorState.
      */
@@ -14158,6 +14086,24 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 
     
     /**
+     * A fresh invite from this device, signed. `server` may be a URL; `addr` is this account's
+     * address. `invite_encode`, `invite_text` and `invite_link` write it out.
+     */
+    @Throws(InviteException::class)override fun `mintInvite`(`userId`: kotlin.String, `server`: kotlin.String, `addr`: kotlin.ByteArray, `purpose`: InviteUse, `nowS`: kotlin.Long): Invite {
+            return FfiConverterTypeInvite.lift(
+    callWithHandle {
+    uniffiRustCallWithError(InviteException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_mint_invite(
+        it,
+        FfiConverterString.lower(`userId`),FfiConverterString.lower(`server`),FfiConverterByteArray.lower(`addr`),FfiConverterTypeInviteUse.lower(`purpose`),FfiConverterLong.lower(`nowS`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * A fresh MLS store signing with this device's Ed25519 key.
      */
     @Throws(MlsException::class)override fun `newMlsStore`(): MlsStore {
@@ -14580,8 +14526,7 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 
     
     /**
-     * Ed25519 over `message` with this device's signing key (device auth, invites). The same
-     * signature `sign_invite_data` / CryptoKit made from the exported key: Ed25519 is deterministic.
+     * Ed25519 over `message` with this device's signing key: device auth.
      */
     @Throws(CryptoException::class)override fun `signWithDeviceKey`(`message`: kotlin.ByteArray): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
@@ -17410,60 +17355,6 @@ public object FfiConverterTypeCallHangupRoute: FfiConverterRustBuffer<CallHangup
 
 
 /**
- * The call this device holds when an offer arrives.
- */
-data class CallHeldCall (
-    var `sameCall`: kotlin.Boolean
-    , 
-    var `direction`: CallDirection
-    , 
-    var `withOfferer`: kotlin.Boolean
-    , 
-    var `answered`: kotlin.Boolean
-    , 
-    var `awaitingOfferAfterAnswer`: kotlin.Boolean
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeCallHeldCall: FfiConverterRustBuffer<CallHeldCall> {
-    override fun read(buf: ByteBuffer): CallHeldCall {
-        return CallHeldCall(
-            FfiConverterBoolean.read(buf),
-            FfiConverterTypeCallDirection.read(buf),
-            FfiConverterBoolean.read(buf),
-            FfiConverterBoolean.read(buf),
-            FfiConverterBoolean.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: CallHeldCall) = (
-            FfiConverterBoolean.allocationSize(value.`sameCall`) +
-            FfiConverterTypeCallDirection.allocationSize(value.`direction`) +
-            FfiConverterBoolean.allocationSize(value.`withOfferer`) +
-            FfiConverterBoolean.allocationSize(value.`answered`) +
-            FfiConverterBoolean.allocationSize(value.`awaitingOfferAfterAnswer`)
-    )
-
-    override fun write(value: CallHeldCall, buf: ByteBuffer) {
-            FfiConverterBoolean.write(value.`sameCall`, buf)
-            FfiConverterTypeCallDirection.write(value.`direction`, buf)
-            FfiConverterBoolean.write(value.`withOfferer`, buf)
-            FfiConverterBoolean.write(value.`answered`, buf)
-            FfiConverterBoolean.write(value.`awaitingOfferAfterAnswer`, buf)
-    }
-}
-
-
-
-/**
  * A hangup of ours: to `targets` (empty: the pinned device) on `route`.
  */
 data class CallLocalHangup (
@@ -17889,42 +17780,6 @@ public object FfiConverterTypeEnvelopeOpened: FfiConverterRustBuffer<EnvelopeOpe
             FfiConverterTypeEnvelopeKind.write(value.`kind`, buf)
             FfiConverterByteArray.write(value.`body`, buf)
             FfiConverterBoolean.write(value.`retired`, buf)
-    }
-}
-
-
-
-data class EphemeralKeyPair (
-    var `secretKey`: kotlin.ByteArray
-    , 
-    var `publicKey`: kotlin.ByteArray
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeEphemeralKeyPair: FfiConverterRustBuffer<EphemeralKeyPair> {
-    override fun read(buf: ByteBuffer): EphemeralKeyPair {
-        return EphemeralKeyPair(
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: EphemeralKeyPair) = (
-            FfiConverterByteArray.allocationSize(value.`secretKey`) +
-            FfiConverterByteArray.allocationSize(value.`publicKey`)
-    )
-
-    override fun write(value: EphemeralKeyPair, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`secretKey`, buf)
-            FfiConverterByteArray.write(value.`publicKey`, buf)
     }
 }
 
@@ -18478,9 +18333,6 @@ public object FfiConverterTypeIntakeCard: FfiConverterRustBuffer<IntakeCard> {
 
 
 /**
- * A parsed KNST frame. `message_id` is the dashed lowercase UUID; `payload` is everything after
- * the header — for a control frame (`total_chunks == 1`) the body is its first
- * `plaintext_length` bytes.
  * See `seal_media`.
  * The account's intake key at a generation. `key` is 32 bytes.
  */
@@ -18565,7 +18417,7 @@ public object FfiConverterTypeIntakePublished: FfiConverterRustBuffer<IntakePubl
 
 
 /**
- * A contact invite, v5 (`invite_decode`). `sig` is empty in a draft.
+ * A contact invite, v5 (`invite_decode`, `OrchestratorCore.mint_invite`).
  */
 data class Invite (
     var `v`: kotlin.UByte
@@ -18650,62 +18502,6 @@ public object FfiConverterTypeInvite: FfiConverterRustBuffer<Invite> {
             FfiConverterOptionalString.write(value.`un`, buf)
             FfiConverterUInt.write(value.`ttl`, buf)
             FfiConverterByteArray.write(value.`addr`, buf)
-    }
-}
-
-
-
-data class KnstFrame (
-    var `contentType`: kotlin.UByte
-    , 
-    var `messageId`: kotlin.String
-    , 
-    var `chunkIndex`: kotlin.UShort
-    , 
-    var `totalChunks`: kotlin.UShort
-    , 
-    var `plaintextLength`: kotlin.UInt
-    , 
-    var `payload`: kotlin.ByteArray
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeKnstFrame: FfiConverterRustBuffer<KnstFrame> {
-    override fun read(buf: ByteBuffer): KnstFrame {
-        return KnstFrame(
-            FfiConverterUByte.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterUShort.read(buf),
-            FfiConverterUShort.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: KnstFrame) = (
-            FfiConverterUByte.allocationSize(value.`contentType`) +
-            FfiConverterString.allocationSize(value.`messageId`) +
-            FfiConverterUShort.allocationSize(value.`chunkIndex`) +
-            FfiConverterUShort.allocationSize(value.`totalChunks`) +
-            FfiConverterUInt.allocationSize(value.`plaintextLength`) +
-            FfiConverterByteArray.allocationSize(value.`payload`)
-    )
-
-    override fun write(value: KnstFrame, buf: ByteBuffer) {
-            FfiConverterUByte.write(value.`contentType`, buf)
-            FfiConverterString.write(value.`messageId`, buf)
-            FfiConverterUShort.write(value.`chunkIndex`, buf)
-            FfiConverterUShort.write(value.`totalChunks`, buf)
-            FfiConverterUInt.write(value.`plaintextLength`, buf)
-            FfiConverterByteArray.write(value.`payload`, buf)
     }
 }
 
@@ -19350,6 +19146,55 @@ public object FfiConverterTypeLocalKvEntry: FfiConverterRustBuffer<LocalKvEntry>
 
 
 /**
+ * A message given up for want of its other parts: the person never sees it.
+ */
+data class LocalLostMessage (
+    var `senderId`: kotlin.String
+    , 
+    var `messageId`: kotlin.String
+    , 
+    var `held`: kotlin.UInt
+    , 
+    var `total`: kotlin.UInt
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLocalLostMessage: FfiConverterRustBuffer<LocalLostMessage> {
+    override fun read(buf: ByteBuffer): LocalLostMessage {
+        return LocalLostMessage(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LocalLostMessage) = (
+            FfiConverterString.allocationSize(value.`senderId`) +
+            FfiConverterString.allocationSize(value.`messageId`) +
+            FfiConverterUInt.allocationSize(value.`held`) +
+            FfiConverterUInt.allocationSize(value.`total`)
+    )
+
+    override fun write(value: LocalLostMessage, buf: ByteBuffer) {
+            FfiConverterString.write(value.`senderId`, buf)
+            FfiConverterString.write(value.`messageId`, buf)
+            FfiConverterUInt.write(value.`held`, buf)
+            FfiConverterUInt.write(value.`total`, buf)
+    }
+}
+
+
+
+/**
  * One media item of a message, as the client indexes it from the descriptor it decoded.
  */
 data class LocalMediaEntry (
@@ -19570,7 +19415,6 @@ public object FfiConverterTypeLocalMessage: FfiConverterRustBuffer<LocalMessage>
 
 
 /**
- * One message with chunks held.
  * A message and what it says, for the full-text index (null for media and control).
  */
 data class LocalMessageInsert (
@@ -19834,119 +19678,6 @@ public object FfiConverterTypeLocalPeerDevice: FfiConverterRustBuffer<LocalPeerD
 
 
 /**
- * One decrypted chunk of an incoming message not yet complete.
- */
-data class LocalPendingChunk (
-    var `senderId`: kotlin.String
-    , 
-    var `messageId`: kotlin.String
-    , 
-    var `chunkIndex`: kotlin.UInt
-    , 
-    var `totalChunks`: kotlin.UInt
-    , 
-    var `plaintextLength`: kotlin.ULong
-    , 
-    var `contentType`: kotlin.UByte
-    , 
-    var `payload`: kotlin.ByteArray
-    , 
-    /**
-     * The envelope that carried it.
-     */
-    var `envelopeId`: kotlin.String?
-    , 
-    var `receivedAt`: kotlin.Long
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeLocalPendingChunk: FfiConverterRustBuffer<LocalPendingChunk> {
-    override fun read(buf: ByteBuffer): LocalPendingChunk {
-        return LocalPendingChunk(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterULong.read(buf),
-            FfiConverterUByte.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterOptionalString.read(buf),
-            FfiConverterLong.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: LocalPendingChunk) = (
-            FfiConverterString.allocationSize(value.`senderId`) +
-            FfiConverterString.allocationSize(value.`messageId`) +
-            FfiConverterUInt.allocationSize(value.`chunkIndex`) +
-            FfiConverterUInt.allocationSize(value.`totalChunks`) +
-            FfiConverterULong.allocationSize(value.`plaintextLength`) +
-            FfiConverterUByte.allocationSize(value.`contentType`) +
-            FfiConverterByteArray.allocationSize(value.`payload`) +
-            FfiConverterOptionalString.allocationSize(value.`envelopeId`) +
-            FfiConverterLong.allocationSize(value.`receivedAt`)
-    )
-
-    override fun write(value: LocalPendingChunk, buf: ByteBuffer) {
-            FfiConverterString.write(value.`senderId`, buf)
-            FfiConverterString.write(value.`messageId`, buf)
-            FfiConverterUInt.write(value.`chunkIndex`, buf)
-            FfiConverterUInt.write(value.`totalChunks`, buf)
-            FfiConverterULong.write(value.`plaintextLength`, buf)
-            FfiConverterUByte.write(value.`contentType`, buf)
-            FfiConverterByteArray.write(value.`payload`, buf)
-            FfiConverterOptionalString.write(value.`envelopeId`, buf)
-            FfiConverterLong.write(value.`receivedAt`, buf)
-    }
-}
-
-
-
-data class LocalPendingChunkMessage (
-    var `senderId`: kotlin.String
-    , 
-    var `messageId`: kotlin.String
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeLocalPendingChunkMessage: FfiConverterRustBuffer<LocalPendingChunkMessage> {
-    override fun read(buf: ByteBuffer): LocalPendingChunkMessage {
-        return LocalPendingChunkMessage(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: LocalPendingChunkMessage) = (
-            FfiConverterString.allocationSize(value.`senderId`) +
-            FfiConverterString.allocationSize(value.`messageId`)
-    )
-
-    override fun write(value: LocalPendingChunkMessage, buf: ByteBuffer) {
-            FfiConverterString.write(value.`senderId`, buf)
-            FfiConverterString.write(value.`messageId`, buf)
-    }
-}
-
-
-
-/**
  * A message the core asked to send again to one device; `message_id` is the id the reader named.
  */
 data class LocalPendingResend (
@@ -19995,6 +19726,56 @@ public object FfiConverterTypeLocalPendingResend: FfiConverterRustBuffer<LocalPe
             FfiConverterString.write(value.`accountId`, buf)
             FfiConverterLong.write(value.`createdAt`, buf)
             FfiConverterUInt.write(value.`attempts`, buf)
+    }
+}
+
+
+
+/**
+ * One photo to upload. Its template is the serialized album without the server reference.
+ * The attachment key belongs inside the resulting end-to-end encrypted message, not UploadMedia.
+ */
+data class LocalPhotoUpload (
+    var `ciphertext`: kotlin.ByteArray
+    , 
+    var `sha256`: kotlin.ByteArray
+    , 
+    var `key`: kotlin.ByteArray
+    , 
+    var `albumTemplate`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLocalPhotoUpload: FfiConverterRustBuffer<LocalPhotoUpload> {
+    override fun read(buf: ByteBuffer): LocalPhotoUpload {
+        return LocalPhotoUpload(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LocalPhotoUpload) = (
+            FfiConverterByteArray.allocationSize(value.`ciphertext`) +
+            FfiConverterByteArray.allocationSize(value.`sha256`) +
+            FfiConverterByteArray.allocationSize(value.`key`) +
+            FfiConverterByteArray.allocationSize(value.`albumTemplate`)
+    )
+
+    override fun write(value: LocalPhotoUpload, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`ciphertext`, buf)
+            FfiConverterByteArray.write(value.`sha256`, buf)
+            FfiConverterByteArray.write(value.`key`, buf)
+            FfiConverterByteArray.write(value.`albumTemplate`, buf)
     }
 }
 
@@ -20294,6 +20075,67 @@ public object FfiConverterTypeMemberAddition: FfiConverterRustBuffer<MemberAddit
             FfiConverterByteArray.write(value.`commit`, buf)
             FfiConverterByteArray.write(value.`welcome`, buf)
             FfiConverterUInt.write(value.`memberCount`, buf)
+    }
+}
+
+
+
+/**
+ * A decrypted message body, or the share of it one frame carries. An index is inside its count,
+ * and `total` distinct parts of one message, in order, are exactly `length` bytes; parts of one
+ * message agree on every field but `index` and `body`.
+ */
+data class MessagePart (
+    var `contentType`: kotlin.UByte
+    , 
+    var `e2eMessageId`: kotlin.String
+    , 
+    var `index`: kotlin.UShort
+    , 
+    var `total`: kotlin.UShort
+    , 
+    var `length`: kotlin.UInt
+    , 
+    var `body`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMessagePart: FfiConverterRustBuffer<MessagePart> {
+    override fun read(buf: ByteBuffer): MessagePart {
+        return MessagePart(
+            FfiConverterUByte.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MessagePart) = (
+            FfiConverterUByte.allocationSize(value.`contentType`) +
+            FfiConverterString.allocationSize(value.`e2eMessageId`) +
+            FfiConverterUShort.allocationSize(value.`index`) +
+            FfiConverterUShort.allocationSize(value.`total`) +
+            FfiConverterUInt.allocationSize(value.`length`) +
+            FfiConverterByteArray.allocationSize(value.`body`)
+    )
+
+    override fun write(value: MessagePart, buf: ByteBuffer) {
+            FfiConverterUByte.write(value.`contentType`, buf)
+            FfiConverterString.write(value.`e2eMessageId`, buf)
+            FfiConverterUShort.write(value.`index`, buf)
+            FfiConverterUShort.write(value.`total`, buf)
+            FfiConverterUInt.write(value.`length`, buf)
+            FfiConverterByteArray.write(value.`body`, buf)
     }
 }
 
@@ -20721,56 +20563,6 @@ public object FfiConverterTypeReadIncoming: FfiConverterRustBuffer<ReadIncoming>
     override fun write(value: ReadIncoming, buf: ByteBuffer) {
             FfiConverterString.write(value.`messageId`, buf)
             FfiConverterULong.write(value.`atMs`, buf)
-    }
-}
-
-
-
-/**
- * The wire-visible shape of a queued message, for `receiving_init_kind`.
- * No ciphertext: deciding whether a message *could* open a session must not require its body.
- */
-data class ReceivingInitCarrier (
-    var `messageNumber`: kotlin.UInt
-    , 
-    var `oneTimePrekeyId`: kotlin.UInt
-    , 
-    var `kemCiphertextBytes`: kotlin.UInt
-    , 
-    var `pqMessageEpoch`: kotlin.UInt
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeReceivingInitCarrier: FfiConverterRustBuffer<ReceivingInitCarrier> {
-    override fun read(buf: ByteBuffer): ReceivingInitCarrier {
-        return ReceivingInitCarrier(
-            FfiConverterUInt.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterUInt.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ReceivingInitCarrier) = (
-            FfiConverterUInt.allocationSize(value.`messageNumber`) +
-            FfiConverterUInt.allocationSize(value.`oneTimePrekeyId`) +
-            FfiConverterUInt.allocationSize(value.`kemCiphertextBytes`) +
-            FfiConverterUInt.allocationSize(value.`pqMessageEpoch`)
-    )
-
-    override fun write(value: ReceivingInitCarrier, buf: ByteBuffer) {
-            FfiConverterUInt.write(value.`messageNumber`, buf)
-            FfiConverterUInt.write(value.`oneTimePrekeyId`, buf)
-            FfiConverterUInt.write(value.`kemCiphertextBytes`, buf)
-            FfiConverterUInt.write(value.`pqMessageEpoch`, buf)
     }
 }
 
@@ -22756,154 +22548,6 @@ public object FfiConverterTypeCallEndOutcome : FfiConverterRustBuffer<CallEndOut
 
 
 
-
-enum class CallGlare {
-    
-    KEEP_OURS,
-    YIELD;
-    companion object
-}
-
-
-/**
- * @suppress
- */
-public object FfiConverterTypeCallGlare: FfiConverterRustBuffer<CallGlare> {
-    override fun read(buf: ByteBuffer) = try {
-        CallGlare.values()[buf.getInt() - 1]
-    } catch (e: IndexOutOfBoundsException) {
-        throw RuntimeException("invalid enum value, something is very wrong!!", e)
-    }
-
-    override fun allocationSize(value: CallGlare) = 4UL
-
-    override fun write(value: CallGlare, buf: ByteBuffer) {
-        buf.putInt(value.ordinal + 1)
-    }
-}
-
-
-
-
-
-sealed class CallHangupDisposition {
-    
-    /**
-     * End the call; tell `release` it was taken elsewhere.
-     */
-    data class End(
-        val `release`: List<kotlin.String>) : CallHangupDisposition()
-        
-    {
-        
-
-        companion object
-    }
-    
-    /**
-     * Another of our devices took it: stop ringing, tell nobody, write no history.
-     */
-    object EndTakenElsewhere : CallHangupDisposition()
-    
-    
-    /**
-     * Only this device is busy; the call keeps ringing on `remaining`.
-     */
-    data class DropDevice(
-        val `remaining`: List<kotlin.String>) : CallHangupDisposition()
-        
-    {
-        
-
-        companion object
-    }
-    
-    /**
-     * Not from this call's device.
-     */
-    object Ignore : CallHangupDisposition()
-    
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeCallHangupDisposition : FfiConverterRustBuffer<CallHangupDisposition>{
-    override fun read(buf: ByteBuffer): CallHangupDisposition {
-        return when(buf.getInt()) {
-            1 -> CallHangupDisposition.End(
-                FfiConverterSequenceString.read(buf),
-                )
-            2 -> CallHangupDisposition.EndTakenElsewhere
-            3 -> CallHangupDisposition.DropDevice(
-                FfiConverterSequenceString.read(buf),
-                )
-            4 -> CallHangupDisposition.Ignore
-            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
-        }
-    }
-
-    override fun allocationSize(value: CallHangupDisposition) = when(value) {
-        is CallHangupDisposition.End -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterSequenceString.allocationSize(value.`release`)
-            )
-        }
-        is CallHangupDisposition.EndTakenElsewhere -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-        is CallHangupDisposition.DropDevice -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterSequenceString.allocationSize(value.`remaining`)
-            )
-        }
-        is CallHangupDisposition.Ignore -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-    }
-
-    override fun write(value: CallHangupDisposition, buf: ByteBuffer) {
-        when(value) {
-            is CallHangupDisposition.End -> {
-                buf.putInt(1)
-                FfiConverterSequenceString.write(value.`release`, buf)
-                Unit
-            }
-            is CallHangupDisposition.EndTakenElsewhere -> {
-                buf.putInt(2)
-                Unit
-            }
-            is CallHangupDisposition.DropDevice -> {
-                buf.putInt(3)
-                FfiConverterSequenceString.write(value.`remaining`, buf)
-                Unit
-            }
-            is CallHangupDisposition.Ignore -> {
-                buf.putInt(4)
-                Unit
-            }
-        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
-    }
-}
-
-
-
-
-
 /**
  * `HangupReason` of signaling/webrtc.proto.
  */
@@ -23070,42 +22714,6 @@ public object FfiConverterTypeCallMachinePhase: FfiConverterRustBuffer<CallMachi
     override fun allocationSize(value: CallMachinePhase) = 4UL
 
     override fun write(value: CallMachinePhase, buf: ByteBuffer) {
-        buf.putInt(value.ordinal + 1)
-    }
-}
-
-
-
-
-
-
-enum class CallOfferAction {
-    
-    IGNORE_ENDED,
-    RESUME_ANSWER,
-    HOLD_UNTIL_ANSWERED,
-    RENEGOTIATE,
-    RING,
-    KEEP_OURS,
-    REPLACE_OUTGOING,
-    BUSY;
-    companion object
-}
-
-
-/**
- * @suppress
- */
-public object FfiConverterTypeCallOfferAction: FfiConverterRustBuffer<CallOfferAction> {
-    override fun read(buf: ByteBuffer) = try {
-        CallOfferAction.values()[buf.getInt() - 1]
-    } catch (e: IndexOutOfBoundsException) {
-        throw RuntimeException("invalid enum value, something is very wrong!!", e)
-    }
-
-    override fun allocationSize(value: CallOfferAction) = 4UL
-
-    override fun write(value: CallOfferAction, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -23463,37 +23071,6 @@ public object FfiConverterTypeCallSignalError: FfiConverterRustBuffer<CallSignal
 
 
 
-
-enum class CallStreamClosedAction {
-    
-    RECONNECT,
-    KEEP_ON_MESSAGE_PATH,
-    END_CALL;
-    companion object
-}
-
-
-/**
- * @suppress
- */
-public object FfiConverterTypeCallStreamClosedAction: FfiConverterRustBuffer<CallStreamClosedAction> {
-    override fun read(buf: ByteBuffer) = try {
-        CallStreamClosedAction.values()[buf.getInt() - 1]
-    } catch (e: IndexOutOfBoundsException) {
-        throw RuntimeException("invalid enum value, something is very wrong!!", e)
-    }
-
-    override fun allocationSize(value: CallStreamClosedAction) = 4UL
-
-    override fun write(value: CallStreamClosedAction, buf: ByteBuffer) {
-        buf.putInt(value.ordinal + 1)
-    }
-}
-
-
-
-
-
 sealed class CallStreamStep {
     
     object Reconnect : CallStreamStep()
@@ -23614,10 +23191,15 @@ public object FfiConverterTypeCertificateVerdict: FfiConverterRustBuffer<Certifi
  */
 sealed class CfeAction {
     
+    /**
+     * A message, or one part of a split one; `message_id` is the envelope's. The core has read and
+     * checked the KNST frame, so there is no header to parse; a plaintext that is no frame is
+     * `MalformedDropped`.
+     */
     data class MessageDecrypted(
         val `contactId`: kotlin.String, 
         val `messageId`: kotlin.String, 
-        val `plaintext`: kotlin.ByteArray) : CfeAction()
+        val `part`: MessagePart) : CfeAction()
         
     {
         
@@ -23922,7 +23504,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
             1 -> CfeAction.MessageDecrypted(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
-                FfiConverterByteArray.read(buf),
+                FfiConverterTypeMessagePart.read(buf),
                 )
             2 -> CfeAction.OpenSession(
                 FfiConverterString.read(buf),
@@ -24023,7 +23605,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 4UL
                 + FfiConverterString.allocationSize(value.`contactId`)
                 + FfiConverterString.allocationSize(value.`messageId`)
-                + FfiConverterByteArray.allocationSize(value.`plaintext`)
+                + FfiConverterTypeMessagePart.allocationSize(value.`part`)
             )
         }
         is CfeAction.OpenSession -> {
@@ -24214,7 +23796,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 buf.putInt(1)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
-                FfiConverterByteArray.write(value.`plaintext`, buf)
+                FfiConverterTypeMessagePart.write(value.`part`, buf)
                 Unit
             }
             is CfeAction.OpenSession -> {
@@ -24366,6 +23948,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
 sealed class CfeIncomingEvent {
     
     /**
+     * The message's type is read from its frame after decryption, never from the envelope.
      * `envelope_session`: the session whose envelope the message came in (`open_envelope`),
      * set instead of `sender_certificate`.
      */
@@ -24373,7 +23956,6 @@ sealed class CfeIncomingEvent {
         val `messageId`: kotlin.String, 
         val `from`: kotlin.String, 
         val `data`: kotlin.ByteArray, 
-        val `contentType`: kotlin.UByte, 
         val `senderCertificate`: SenderCertificate?, 
         val `envelopeSession`: kotlin.String?) : CfeIncomingEvent()
         
@@ -24383,6 +23965,10 @@ sealed class CfeIncomingEvent {
         companion object
     }
     
+    /**
+     * `plaintext` and `proto_bytes` are whole KNST frames (`knst_encode_chunks`, `knst_frame_whole`):
+     * a receiver drops anything else.
+     */
     data class OutgoingMessage(
         val `contactId`: kotlin.String, 
         val `messageId`: kotlin.String, 
@@ -24542,7 +24128,6 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterByteArray.read(buf),
-                FfiConverterUByte.read(buf),
                 FfiConverterOptionalTypeSenderCertificate.read(buf),
                 FfiConverterOptionalString.read(buf),
                 )
@@ -24605,7 +24190,6 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
                 + FfiConverterString.allocationSize(value.`messageId`)
                 + FfiConverterString.allocationSize(value.`from`)
                 + FfiConverterByteArray.allocationSize(value.`data`)
-                + FfiConverterUByte.allocationSize(value.`contentType`)
                 + FfiConverterOptionalTypeSenderCertificate.allocationSize(value.`senderCertificate`)
                 + FfiConverterOptionalString.allocationSize(value.`envelopeSession`)
             )
@@ -24720,7 +24304,6 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterString.write(value.`from`, buf)
                 FfiConverterByteArray.write(value.`data`, buf)
-                FfiConverterUByte.write(value.`contentType`, buf)
                 FfiConverterOptionalTypeSenderCertificate.write(value.`senderCertificate`, buf)
                 FfiConverterOptionalString.write(value.`envelopeSession`, buf)
                 Unit
@@ -26912,6 +26495,11 @@ sealed class InviteException(message: String): kotlin.Exception(message) {
         
         class BadSignature(message: String) : InviteException(message)
         
+    /**
+     * This device could not sign its own invite.
+     */
+        class SigningFailed(message: String) : InviteException(message)
+        
 
     companion object ErrorHandler : UniffiRustCallStatusErrorHandler<InviteException> {
         override fun lift(error_buf: RustBuffer.ByValue): InviteException = FfiConverterTypeInviteError.lift(error_buf)
@@ -26930,6 +26518,7 @@ public object FfiConverterTypeInviteError : FfiConverterRustBuffer<InviteExcepti
             3 -> InviteException.Expired(FfiConverterString.read(buf))
             4 -> InviteException.DeviceMismatch(FfiConverterString.read(buf))
             5 -> InviteException.BadSignature(FfiConverterString.read(buf))
+            6 -> InviteException.SigningFailed(FfiConverterString.read(buf))
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
         
@@ -26961,10 +26550,91 @@ public object FfiConverterTypeInviteError : FfiConverterRustBuffer<InviteExcepti
                 buf.putInt(5)
                 Unit
             }
+            is InviteException.SigningFailed -> {
+                buf.putInt(6)
+                Unit
+            }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 
 }
+
+
+
+/**
+ * What an invite is minted for: how long it lives and whether it names its issuer.
+ */
+sealed class InviteUse {
+    
+    /**
+     * Shown on a screen: five minutes, with the username, so the new contact sees who it added.
+     */
+    data class Qr(
+        val `username`: kotlin.String?) : InviteUse()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Sent through other messengers, which keep the links they carry: twelve hours, no username.
+     */
+    object Link : InviteUse()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeInviteUse : FfiConverterRustBuffer<InviteUse>{
+    override fun read(buf: ByteBuffer): InviteUse {
+        return when(buf.getInt()) {
+            1 -> InviteUse.Qr(
+                FfiConverterOptionalString.read(buf),
+                )
+            2 -> InviteUse.Link
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: InviteUse) = when(value) {
+        is InviteUse.Qr -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterOptionalString.allocationSize(value.`username`)
+            )
+        }
+        is InviteUse.Link -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: InviteUse, buf: ByteBuffer) {
+        when(value) {
+            is InviteUse.Qr -> {
+                buf.putInt(1)
+                FfiConverterOptionalString.write(value.`username`, buf)
+                Unit
+            }
+            is InviteUse.Link -> {
+                buf.putInt(2)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
 
 
 
@@ -27104,6 +26774,100 @@ public object FfiConverterTypeLocalMediaKind: FfiConverterRustBuffer<LocalMediaK
 
     override fun write(value: LocalMediaKind, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * What became of a message part. In every case its envelope is done with: mark it processed.
+ */
+sealed class LocalPartOutcome {
+    
+    /**
+     * The message is here, whole.
+     */
+    data class Complete(
+        val `body`: kotlin.ByteArray) : LocalPartOutcome()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Kept; others are still to come.
+     */
+    object Waiting : LocalPartOutcome()
+    
+    
+    /**
+     * Damaged. Nothing of it is kept.
+     */
+    object Refused : LocalPartOutcome()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLocalPartOutcome : FfiConverterRustBuffer<LocalPartOutcome>{
+    override fun read(buf: ByteBuffer): LocalPartOutcome {
+        return when(buf.getInt()) {
+            1 -> LocalPartOutcome.Complete(
+                FfiConverterByteArray.read(buf),
+                )
+            2 -> LocalPartOutcome.Waiting
+            3 -> LocalPartOutcome.Refused
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: LocalPartOutcome) = when(value) {
+        is LocalPartOutcome.Complete -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterByteArray.allocationSize(value.`body`)
+            )
+        }
+        is LocalPartOutcome.Waiting -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is LocalPartOutcome.Refused -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: LocalPartOutcome, buf: ByteBuffer) {
+        when(value) {
+            is LocalPartOutcome.Complete -> {
+                buf.putInt(1)
+                FfiConverterByteArray.write(value.`body`, buf)
+                Unit
+            }
+            is LocalPartOutcome.Waiting -> {
+                buf.putInt(2)
+                Unit
+            }
+            is LocalPartOutcome.Refused -> {
+                buf.putInt(3)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 }
 
@@ -30267,38 +30031,6 @@ public object FfiConverterOptionalTypeCallFailureHangup: FfiConverterRustBuffer<
 /**
  * @suppress
  */
-public object FfiConverterOptionalTypeCallHeldCall: FfiConverterRustBuffer<CallHeldCall?> {
-    override fun read(buf: ByteBuffer): CallHeldCall? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeCallHeldCall.read(buf)
-    }
-
-    override fun allocationSize(value: CallHeldCall?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeCallHeldCall.allocationSize(value)
-        }
-    }
-
-    override fun write(value: CallHeldCall?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeCallHeldCall.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
 public object FfiConverterOptionalTypeCallLocalHangup: FfiConverterRustBuffer<CallLocalHangup?> {
     override fun read(buf: ByteBuffer): CallLocalHangup? {
         if (buf.get().toInt() == 0) {
@@ -30513,38 +30245,6 @@ public object FfiConverterOptionalTypeIntakePublished: FfiConverterRustBuffer<In
         } else {
             buf.put(1)
             FfiConverterTypeIntakePublished.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeKnstFrame: FfiConverterRustBuffer<KnstFrame?> {
-    override fun read(buf: ByteBuffer): KnstFrame? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeKnstFrame.read(buf)
-    }
-
-    override fun allocationSize(value: KnstFrame?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeKnstFrame.allocationSize(value)
-        }
-    }
-
-    override fun write(value: KnstFrame?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeKnstFrame.write(value, buf)
         }
     }
 }
@@ -30833,6 +30533,38 @@ public object FfiConverterOptionalTypeLocalPeerDevice: FfiConverterRustBuffer<Lo
         } else {
             buf.put(1)
             FfiConverterTypeLocalPeerDevice.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeLocalPhotoUpload: FfiConverterRustBuffer<LocalPhotoUpload?> {
+    override fun read(buf: ByteBuffer): LocalPhotoUpload? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeLocalPhotoUpload.read(buf)
+    }
+
+    override fun allocationSize(value: LocalPhotoUpload?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeLocalPhotoUpload.allocationSize(value)
+        }
+    }
+
+    override fun write(value: LocalPhotoUpload?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeLocalPhotoUpload.write(value, buf)
         }
     }
 }
@@ -32091,6 +31823,34 @@ public object FfiConverterSequenceTypeLocalKvEntry: FfiConverterRustBuffer<List<
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeLocalLostMessage: FfiConverterRustBuffer<List<LocalLostMessage>> {
+    override fun read(buf: ByteBuffer): List<LocalLostMessage> {
+        val len = buf.getInt()
+        return List<LocalLostMessage>(len) {
+            FfiConverterTypeLocalLostMessage.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LocalLostMessage>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeLocalLostMessage.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LocalLostMessage>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeLocalLostMessage.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeLocalMediaEntry: FfiConverterRustBuffer<List<LocalMediaEntry>> {
     override fun read(buf: ByteBuffer): List<LocalMediaEntry> {
         val len = buf.getInt()
@@ -32277,62 +32037,6 @@ public object FfiConverterSequenceTypeLocalPeerDevice: FfiConverterRustBuffer<Li
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeLocalPeerDevice.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeLocalPendingChunk: FfiConverterRustBuffer<List<LocalPendingChunk>> {
-    override fun read(buf: ByteBuffer): List<LocalPendingChunk> {
-        val len = buf.getInt()
-        return List<LocalPendingChunk>(len) {
-            FfiConverterTypeLocalPendingChunk.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<LocalPendingChunk>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeLocalPendingChunk.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<LocalPendingChunk>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeLocalPendingChunk.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeLocalPendingChunkMessage: FfiConverterRustBuffer<List<LocalPendingChunkMessage>> {
-    override fun read(buf: ByteBuffer): List<LocalPendingChunkMessage> {
-        val len = buf.getInt()
-        return List<LocalPendingChunkMessage>(len) {
-            FfiConverterTypeLocalPendingChunkMessage.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<LocalPendingChunkMessage>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeLocalPendingChunkMessage.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<LocalPendingChunkMessage>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeLocalPendingChunkMessage.write(it, buf)
         }
     }
 }
@@ -32850,27 +32554,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * What names `account_id` as a recipient: its address when known, the id otherwise.
+         * Account addresses (construct-rules `account_address`;
+         * decisions/invite-carries-the-account-address.md). What names `account_id` as a recipient:
+         * its address as `ed25519:<hex>` when known, the id otherwise.
          */ fun `accountAddressRecipient`(`accountId`: kotlin.String, `address`: kotlin.ByteArray?): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_construct_core_fn_func_account_address_recipient(
     
         FfiConverterString.lower(`accountId`),FfiConverterOptionalByteArray.lower(`address`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Account addresses (construct-rules `account_address`;
-         * decisions/invite-carries-the-account-address.md). `ed25519:<hex>`; null unless 32 bytes.
-         */ fun `accountAddressWire`(`key`: kotlin.ByteArray): kotlin.String? {
-            return FfiConverterOptionalString.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_account_address_wire(
-    
-        FfiConverterByteArray.lower(`key`),_status)
 }
     )
     }
@@ -32966,19 +32658,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * Whole seconds from the answer to the end; 0 if nobody answered.
-         */ fun `callDurationSeconds`(`answeredAtMs`: kotlin.Long?, `endedAtMs`: kotlin.Long): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_call_duration_seconds(
-    
-        FfiConverterOptionalLong.lower(`answeredAtMs`),FfiConverterLong.lower(`endedAtMs`),_status)
-}
-    )
-    }
-    
-
-        /**
          * How an ended call reads on its screen.
          */ fun `callEndOutcome`(`cause`: CallEndCause, `connectedSeconds`: kotlin.UInt?): CallEndOutcome {
             return FfiConverterTypeCallEndOutcome.lift(
@@ -32986,19 +32665,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_call_end_outcome(
     
         FfiConverterTypeCallEndCause.lower(`cause`),FfiConverterOptionalUInt.lower(`connectedSeconds`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Both dialled each other: the greater account id by its bytes keeps its call.
-         */ fun `callGlare`(`myUserId`: kotlin.String, `peerUserId`: kotlin.String): CallGlare {
-            return FfiConverterTypeCallGlare.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_call_glare(
-    
-        FfiConverterString.lower(`myUserId`),FfiConverterString.lower(`peerUserId`),_status)
 }
     )
     }
@@ -33043,32 +32709,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * The history row's status; none for a call taken on another of our devices.
-         */ fun `callHistoryStatus`(`direction`: CallDirection, `cause`: CallEndCause, `answered`: kotlin.Boolean): CallHistoryStatus? {
-            return FfiConverterOptionalTypeCallHistoryStatus.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_call_history_status(
-    
-        FfiConverterTypeCallDirection.lower(`direction`),FfiConverterTypeCallEndCause.lower(`cause`),FfiConverterBoolean.lower(`answered`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Our own hangup's reason: declined for an incoming call still ringing, normal otherwise.
-         */ fun `callLocalHangupReason`(`direction`: CallDirection, `stillRinging`: kotlin.Boolean): CallHangupReason {
-            return FfiConverterTypeCallHangupReason.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_call_local_hangup_reason(
-    
-        FfiConverterTypeCallDirection.lower(`direction`),FfiConverterBoolean.lower(`stillRinging`),_status)
-}
-    )
-    }
-    
-
-        /**
          * The devices an offer rings: planned ones with a session, in plan order, each once; else the
          * pinned one.
          */ fun `callOfferDevices`(`planned`: List<kotlin.String>, `withSession`: List<kotlin.String>, `pinned`: kotlin.String?): List<kotlin.String> {
@@ -33077,59 +32717,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_call_offer_devices(
     
         FfiConverterSequenceString.lower(`planned`),FfiConverterSequenceString.lower(`withSession`),FfiConverterOptionalString.lower(`pinned`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * An answer to our outgoing call: the first wins and releases the rest; a later one is released.
-         */ fun `callOnAnswer`(`device`: kotlin.String, `chosen`: kotlin.String?, `offered`: List<kotlin.String>): CallAnswerDisposition {
-            return FfiConverterTypeCallAnswerDisposition.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_call_on_answer(
-    
-        FfiConverterString.lower(`device`),FfiConverterOptionalString.lower(`chosen`),FfiConverterSequenceString.lower(`offered`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * A hangup or busy from one of the peer's devices.
-         */ fun `callOnHangup`(`device`: kotlin.String, `reason`: CallHangupReason, `chosen`: kotlin.String?, `offered`: List<kotlin.String>): CallHangupDisposition {
-            return FfiConverterTypeCallHangupDisposition.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_call_on_hangup(
-    
-        FfiConverterString.lower(`device`),FfiConverterTypeCallHangupReason.lower(`reason`),FfiConverterOptionalString.lower(`chosen`),FfiConverterSequenceString.lower(`offered`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * What an arriving offer means: ring, wait for consent, resume an answer, renegotiate, glare
-         * or busy (construct-rules `calls::on_offer`; `held` none for no call or one that is over).
-         */ fun `callOnOffer`(`recentlyEnded`: kotlin.Boolean, `held`: CallHeldCall?, `myUserId`: kotlin.String, `offererUserId`: kotlin.String): CallOfferAction {
-            return FfiConverterTypeCallOfferAction.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_call_on_offer(
-    
-        FfiConverterBoolean.lower(`recentlyEnded`),FfiConverterOptionalTypeCallHeldCall.lower(`held`),FfiConverterString.lower(`myUserId`),FfiConverterString.lower(`offererUserId`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * What the signalling stream closing means for the call.
-         */ fun `callOnStreamClosed`(`canReconnect`: kotlin.Boolean, `mediaConnected`: kotlin.Boolean, `awaitingOfferAfterAnswer`: kotlin.Boolean): CallStreamClosedAction {
-            return FfiConverterTypeCallStreamClosedAction.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_call_on_stream_closed(
-    
-        FfiConverterBoolean.lower(`canReconnect`),FfiConverterBoolean.lower(`mediaConnected`),FfiConverterBoolean.lower(`awaitingOfferAfterAnswer`),_status)
 }
     )
     }
@@ -33184,7 +32771,7 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * The call timings the call machine keeps (construct-rules `call_machine::timing`).
+         * The call timings the call machine keeps (construct-rules `calls::machine::timing`).
          */ fun `callTimings`(): CallTimings {
             return FfiConverterTypeCallTimings.lift(
     uniffiRustCall() { _status ->
@@ -33275,8 +32862,7 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * Create an OrchestratorCore from CFE binary or legacy JSON key bytes.
-         * Accepts both formats — Rust handles detection and migration internally.
+         * Create an OrchestratorCore from the device keys' CFE record.
          */
     @Throws(CryptoException::class) fun `createOrchestratorCoreFromKeys`(`keysData`: kotlin.ByteArray, `myUserId`: kotlin.String): OrchestratorCore {
             return FfiConverterTypeOrchestratorCore.lift(
@@ -33416,37 +33002,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
             return FfiConverterUInt.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_construct_core_fn_func_fanout_retry_max_attempts(
-    
-        _status)
-}
-    )
-    }
-    
- fun `formatFederatedId`(`deviceId`: kotlin.String, `serverHostname`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_format_federated_id(
-    
-        FfiConverterString.lower(`deviceId`),FfiConverterString.lower(`serverHostname`),_status)
-}
-    )
-    }
-    
-
-    @Throws(CryptoException::class) fun `generateEphemeralKeypair`(): EphemeralKeyPair {
-            return FfiConverterTypeEphemeralKeyPair.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_generate_ephemeral_keypair(
-    
-        _status)
-}
-    )
-    }
-    
- fun `generateIntakeKey`(): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_generate_intake_key(
     
         _status)
 }
@@ -33988,20 +33543,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * The string the issuing device signs.
-         */
-    @Throws(InviteException::class) fun `inviteCanonical`(`invite`: Invite): kotlin.String {
-            return FfiConverterString.lift(
-    uniffiRustCallWithError(InviteException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_invite_canonical(
-    
-        FfiConverterTypeInvite.lower(`invite`),_status)
-}
-    )
-    }
-    
-
-        /**
          * Not minted ahead of the skew, not expired.
          */
     @Throws(InviteException::class) fun `inviteCheckTime`(`invite`: Invite, `nowS`: kotlin.Long)
@@ -34025,21 +33566,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_invite_decode(
     
         FfiConverterByteArray.lower(`data`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * An unsigned invite from this device with a fresh `jti`. Sign `invite_canonical` with
-         * `OrchestratorCore.sign_with_device_key`, then `invite_signed`.
-         */
-    @Throws(InviteException::class) fun `inviteDraft`(`userId`: kotlin.String, `deviceId`: kotlin.String, `server`: kotlin.String, `username`: kotlin.String?, `ttl`: kotlin.UInt, `addr`: kotlin.ByteArray, `nowS`: kotlin.Long): Invite {
-            return FfiConverterTypeInvite.lift(
-    uniffiRustCallWithError(InviteException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_invite_draft(
-    
-        FfiConverterString.lower(`userId`),FfiConverterString.lower(`deviceId`),FfiConverterString.lower(`server`),FfiConverterOptionalString.lower(`username`),FfiConverterUInt.lower(`ttl`),FfiConverterByteArray.lower(`addr`),FfiConverterLong.lower(`nowS`),_status)
 }
     )
     }
@@ -34139,20 +33665,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * The draft with `signature`, once it verifies under `verifying_key`.
-         */
-    @Throws(InviteException::class) fun `inviteSigned`(`draft`: Invite, `signature`: kotlin.ByteArray, `verifyingKey`: kotlin.ByteArray): Invite {
-            return FfiConverterTypeInvite.lift(
-    uniffiRustCallWithError(InviteException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_invite_signed(
-    
-        FfiConverterTypeInvite.lower(`draft`),FfiConverterByteArray.lower(`signature`),FfiConverterByteArray.lower(`verifyingKey`),_status)
-}
-    )
-    }
-    
-
-        /**
          * base64url of `invite_encode`: what a QR shows as text.
          */
     @Throws(InviteException::class) fun `inviteText`(`invite`: Invite): kotlin.String {
@@ -34232,19 +33744,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_knst_frame_whole(
     
         FfiConverterByteArray.lower(`payload`),FfiConverterUByte.lower(`contentType`),FfiConverterString.lower(`messageId`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * The header and payload of a frame; null when `frame` is not one (magic, version, length).
-         */ fun `knstParse`(`frame`: kotlin.ByteArray): KnstFrame? {
-            return FfiConverterOptionalTypeKnstFrame.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_knst_parse(
-    
-        FfiConverterByteArray.lower(`frame`),_status)
 }
     )
     }
@@ -34544,19 +34043,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * The depth the wallet is filled toward.
-         */ fun `privacyPassBank`(): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_privacy_pass_bank(
-    
-        _status)
-}
-    )
-    }
-    
-
-        /**
          * Points to ask for, holding `balance`: a batch, or the room below the bank; never zero.
          */ fun `privacyPassBatchSize`(`balance`: kotlin.UInt): kotlin.UInt {
             return FfiConverterUInt.lift(
@@ -34821,31 +34307,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_read_unread_left(
     
         FfiConverterUInt.lower(`unread`),FfiConverterSequenceTypeReadIncoming.lower(`incoming`),FfiConverterTypeReadBoundary.lower(`boundary`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Classify a message: can it open a receiving session? One rule, one implementation —
-         * every client asks rather than reimplements. A handshake header (the KEM ciphertext) opens
-         * at any message number.
-         */ fun `receivingInitKind`(`carrier`: ReceivingInitCarrier): ReceivingInitKind {
-            return FfiConverterTypeReceivingInitKind.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_receiving_init_kind(
-    
-        FfiConverterTypeReceivingInitCarrier.lower(`carrier`),_status)
-}
-    )
-    }
-    
- fun `recommendedSendDelayMs`(`isHighPriority`: kotlin.Boolean, `batteryLevel`: kotlin.Float): kotlin.ULong {
-            return FfiConverterULong.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_recommended_send_delay_ms(
-    
-        FfiConverterBoolean.lower(`isHighPriority`),FfiConverterFloat.lower(`batteryLevel`),_status)
 }
     )
     }
@@ -35264,17 +34725,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_validate_mnemonic(
     
         FfiConverterString.lower(`mnemonic`),_status)
-}
-    )
-    }
-    
-
-    @Throws(CryptoException::class) fun `verifyInviteSignature`(`data`: kotlin.String, `signature`: kotlin.ByteArray, `verifyingKey`: kotlin.ByteArray): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_verify_invite_signature(
-    
-        FfiConverterString.lower(`data`),FfiConverterByteArray.lower(`signature`),FfiConverterByteArray.lower(`verifyingKey`),_status)
 }
     )
     }

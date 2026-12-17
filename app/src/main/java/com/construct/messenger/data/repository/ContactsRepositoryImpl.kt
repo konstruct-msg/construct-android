@@ -12,7 +12,6 @@ import com.construct.messenger.data.model.Contact
 import com.construct.messenger.data.model.SecurityNotice
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.invite.AccountAddressBook
-import com.construct.messenger.invite.InviteConfig
 import com.construct.messenger.invite.InviteException
 import com.construct.messenger.invite.InviteGenerator
 import com.construct.messenger.invite.InviteVerifier
@@ -94,21 +93,20 @@ class ContactsRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun mintLink(): MintedInvite = journal("link", sitting = null) { userId, deviceId ->
-        generator.mintLink(userId = userId, deviceId = deviceId, ttlSeconds = InviteConfig.TTL_SECONDS.toInt())
+    override suspend fun mintLink(): MintedInvite = journal("link", sitting = null) { userId ->
+        generator.mintLink(userId)
     }
 
-    override suspend fun mintQr(sitting: String): MintedInvite = journal("qr", sitting) { userId, deviceId ->
-        generator.mintQr(userId = userId, deviceId = deviceId, username = accountRepository.cachedUsername())
+    override suspend fun mintQr(sitting: String): MintedInvite = journal("qr", sitting) { userId ->
+        generator.mintQr(userId, username = accountRepository.cachedUsername())
     }
 
     /** Every invite is journalled, so it can be listed and revoked by its jti. */
-    private suspend fun journal(kind: String, sitting: String?, mint: (String, String) -> MintedInvite): MintedInvite {
+    private suspend fun journal(kind: String, sitting: String?, mint: (String) -> MintedInvite): MintedInvite {
         // A stored address the server names as another account's is deleted, and the mint refuses.
         ownAddress.checkBeforeInvite()
         val userId = keystoreManager.getUserId() ?: error("not authenticated")
-        val deviceId = keystoreManager.getDeviceId() ?: error("no device id")
-        val minted = mint(userId, deviceId)
+        val minted = mint(userId)
         issuedInviteStore.record(
             IssuedInviteRecord(
                 jti = minted.jti,

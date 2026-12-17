@@ -3,12 +3,12 @@ package com.construct.messenger.util
 import java.util.UUID
 import uniffi.construct_core.knstEncodeChunks
 import uniffi.construct_core.knstFrameWhole
-import uniffi.construct_core.knstParse
 
 /**
- * KNST wire frame — 30-byte header + payload, written and read by the core since 0.31
- * (`knst_encode_chunks`, `knst_frame_whole`, `knst_parse`; TODO 94 step 3a). One writer for iOS,
- * Android and the TUI; the format is fixed by construct-protos `knst_frame.json`.
+ * KNST wire frame — 30-byte header + payload, written by the core since 0.31
+ * (`knst_encode_chunks`, `knst_frame_whole`; TODO 94 step 3a). One writer for iOS, Android and the
+ * TUI; the format is fixed by construct-protos `knst_frame.json`. Nothing here reads a frame: the
+ * core hands over what is inside it (`MessagePart`, `ControlFrameDecrypted`, `CallSignalDecrypted`).
  *
  * **Canon:** iOS `ChunkedMessageCodec` / `architecture/WIRE_FORMAT.md`.
  * Layout:
@@ -24,12 +24,10 @@ import uniffi.construct_core.knstParse
  *
  * Until 2026-10-02 this object wrote and read the header itself. [MAX_PAYLOAD] and [MAX_CHUNKS]
  * stay here because callers budget by them; `KnstFrameConformanceTest` holds them to the vectors
- * the core splits by. Receiving puts chunks back together in `service/ChunkReassembler`.
+ * the core splits by.
  */
 object KnstFrame {
-    const val HEADER_SIZE = IncomingPlaintext.HEADER_SIZE
     const val MAX_PAYLOAD = 3770
-    const val VERSION: Byte = 0x01
 
     /** Regular 1:1 body — matches iOS `ChunkedMessageSender.buildPlan` default. */
     const val TYPE_E2EE_SIGNAL = 1
@@ -63,8 +61,8 @@ object KnstFrame {
     }
 
     /**
-     * One frame holding [payload] whatever its size — iOS `frameWhole`. Not for the wire past
-     * [MAX_PAYLOAD]: it is how a reassembled message is handed on as the single frame it was.
+     * One frame holding [payload] whatever its size — iOS `frameWhole`. For a call signal, which is
+     * never sent in parts; a message past [MAX_PAYLOAD] goes as [chunks].
      */
     fun whole(payload: ByteArray, contentType: Int, messageId: UUID): ByteArray =
         checkNotNull(knstFrameWhole(payload, contentType.toUByte(), messageId.toString())) {
@@ -80,34 +78,4 @@ object KnstFrame {
         requireNotNull(knstEncodeChunks(payload, contentType.toUByte(), messageId.toString())) {
             "KNST payload ${payload.size} needs more than $MAX_CHUNKS chunks"
         }
-
-    /** One frame's header, read. Null for anything that is not a v1 KNST frame. */
-    data class Chunk(
-        val contentType: Int,
-        val messageId: UUID,
-        val index: Int,
-        val total: Int,
-        /** The whole message's length, declared by every chunk of it. */
-        val length: Int,
-        /** Everything after the header. */
-        val payload: ByteArray,
-    ) {
-        /**
-         * The body of a single-chunk frame: the first [length] bytes, padding cut off. Null when
-         * the declared length runs past what the frame holds.
-         */
-        fun body(): ByteArray? = if (length in 0..payload.size) payload.copyOf(length) else null
-    }
-
-    fun parse(bytes: ByteArray): Chunk? {
-        val frame = knstParse(bytes) ?: return null
-        return Chunk(
-            contentType = frame.contentType.toInt(),
-            messageId = UUID.fromString(frame.messageId),
-            index = frame.chunkIndex.toInt(),
-            total = frame.totalChunks.toInt(),
-            length = frame.plaintextLength.toLong().coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-            payload = frame.payload,
-        )
-    }
 }

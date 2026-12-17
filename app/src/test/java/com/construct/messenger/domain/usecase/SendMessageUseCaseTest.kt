@@ -18,6 +18,7 @@ import com.construct.messenger.service.ServerMessageIds
 import com.construct.messenger.util.IncomingPlaintext
 import com.construct.messenger.util.KnstFrame
 import com.construct.messenger.util.SenderSyncRouting
+import com.construct.messenger.util.SentFrame
 import com.construct.messenger.util.TextWire
 import uniffi.construct_core.AvatarRef
 import uniffi.construct_core.ProfileAvatar
@@ -212,13 +213,13 @@ class SendMessageUseCaseTest {
         return captor.allValues
     }
 
-    private suspend fun framesSentTo(h: Harness, device: String): List<KnstFrame.Chunk> {
+    private suspend fun framesSentTo(h: Harness, device: String): List<SentFrame> {
         val events = argumentCaptor<uniffi.construct_core.CfeIncomingEvent>()
         verify(h.orchestrator, org.mockito.kotlin.atLeastOnce()).handleEvent(events.capture())
         return events.allValues
             .filterIsInstance<uniffi.construct_core.CfeIncomingEvent.OutgoingMessage>()
             .filter { it.contactId == device }
-            .map { KnstFrame.parse(it.plaintext)!! }
+            .map { SentFrame(it.plaintext) }
     }
 
     /**
@@ -998,7 +999,7 @@ class SendMessageUseCaseTest {
         events.allValues.forEach { event ->
             val plaintext = (event as uniffi.construct_core.CfeIncomingEvent.OutgoingMessage).plaintext
             assertEquals(29, plaintext[5].toInt())
-            assertEquals(profile, KnstFrame.parse(plaintext)?.body()?.let(::sharedProfileRead))
+            assertEquals(profile, sharedProfileRead(SentFrame(plaintext).payload))
         }
         verify(h.sessionManager, times(0)).discoverOwnDeviceBundles(any())
         assertTrue(h.messages.rows.isEmpty())

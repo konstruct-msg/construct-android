@@ -21,30 +21,6 @@ internal class FakeProcessedStore : ProcessedStore {
     }
 }
 
-/** [PendingChunkStore] in memory, held to [PendingChunkStoreContract]. */
-internal class FakePendingChunkStore : PendingChunkStore {
-    val rows = mutableListOf<PendingChunk>()
-
-    override suspend fun add(chunk: PendingChunk) {
-        if (rows.none { it.senderId == chunk.senderId && it.messageId == chunk.messageId && it.chunkIndex == chunk.chunkIndex }) {
-            rows += chunk
-        }
-    }
-
-    override suspend fun chunks(senderId: String, messageId: String) =
-        rows.filter { it.senderId == senderId && it.messageId == messageId }.sortedBy { it.chunkIndex }
-
-    override suspend fun delete(senderId: String, messageId: String) {
-        rows.removeAll { it.senderId == senderId && it.messageId == messageId }
-    }
-
-    override suspend fun forgetBefore(cutoffMs: Long): Int {
-        val before = rows.size
-        rows.removeAll { it.receivedAtMs < cutoffMs }
-        return before - rows.size
-    }
-}
-
 /** [PendingResendStore] in memory, held to [PendingResendStoreContract]. */
 internal class FakePendingResendStore : PendingResendStore {
     val rows = mutableListOf<PendingResend>()

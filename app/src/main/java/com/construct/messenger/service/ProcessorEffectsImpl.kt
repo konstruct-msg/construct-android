@@ -1,6 +1,7 @@
 package com.construct.messenger.service
 
 import uniffi.construct_core.IntakeKeyState
+import uniffi.construct_core.MessagePart
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.local.ReactionStore
@@ -67,7 +68,7 @@ class ProcessorEffectsImpl @Inject constructor(
     private val pendingResends: PendingResends,
     private val held: HeldEnvelopes,
     private val alerts: IncomingAlerts,
-    private val chunks: ChunkReassembler,
+    private val parts: MessageParts,
     private val mediaPreview: MediaPreviewText,
     private val contactAvatars: ContactAvatars,
     private val reactions: ReactionStore,
@@ -80,7 +81,7 @@ class ProcessorEffectsImpl @Inject constructor(
     private val readState: com.construct.messenger.readsync.ReadState = com.construct.messenger.readsync.ReadState.NONE,
 ) : ProcessorEffects {
 
-    override suspend fun onDecrypted(contactId: String, messageId: String, plaintext: ByteArray, envelopeSeconds: Long) {
+    override suspend fun onDecrypted(contactId: String, messageId: String, part: MessagePart, envelopeSeconds: Long) {
         val accountId = sessionManager.accountIdForDevice(contactId) ?: contactId
         if (isBlocked(accountId)) {
             // Decrypt-but-suppress, as iOS `SECURITY[block_drop]`: the ratchet has advanced, so an
@@ -99,17 +100,20 @@ class ProcessorEffectsImpl @Inject constructor(
             ackStore.markProcessed(messageId, accountId)
             return
         }
-        val assembled = whole(accountId, messageId, plaintext) ?: return
-        val decoded = IncomingPlaintext.decode(assembled)
-        if (decoded.knstContentType in CORE_NAMED_CONTROL_TYPES) {
-            // The core names every silent control frame itself since 0.30 (`ControlFrameDecrypted`,
-            // and `CallSignalDecrypted` since 0.29), so a decrypted message never arrives here
-            // carrying one. If one does, the core and this app disagree about the frame: say so and
-            // drop it — a control payload is never a bubble. iOS `MessageRouter`, the body path.
-            Log.e(TAG, "control frame type=${decoded.knstContentType} ${messageId.take(8)}… reached the message path — the core should have named it")
+        if (part.contentType.toInt() in CORE_NAMED_CONTROL_TYPES) {
+            // The core names every silent control frame itself (`ControlFrameDecrypted`,
+            // `CallSignalDecrypted`), and nobody sends one in parts. One here is either a peer's
+            // mistake or the core and this app disagreeing about the types: never kept, never a
+            // bubble. iOS `MessageRouter`, the body path.
+            Log.e(TAG, "control type=${part.contentType} ${messageId.take(8)}… reached the message path — dropped")
             ackStore.markProcessed(messageId, accountId)
             return
         }
+        val body = parts.accept(accountId, part) ?: run {
+            ackStore.markProcessed(messageId, accountId)
+            return
+        }
+        val decoded = IncomingPlaintext.decode(body, part.contentType.toInt(), part.e2eMessageId)
         decoded.edit?.let { edit ->
             applyEdit(edit, sentByMe = false)
             ackStore.markProcessed(messageId, accountId)
@@ -151,44 +155,6 @@ class ProcessorEffectsImpl @Inject constructor(
     }
 
     /**
-     * [received] as one whole frame, or null when it was a chunk of a message not yet complete —
-     * held, and its envelope acknowledged, because the bytes are in the store now — or a frame that
-     * could never be put together.
-     */
-    private suspend fun whole(accountId: String, messageId: String, received: ByteArray): ByteArray? =
-        when (val assembly = chunks.accept(accountId, received)) {
-            is ChunkReassembler.Assembly.Ready -> assembly.plaintext
-            ChunkReassembler.Assembly.Pending -> {
-                ackStore.markProcessed(messageId, accountId)
-                null
-            }
-            is ChunkReassembler.Assembly.Invalid -> {
-                Log.w(TAG, "chunk ${messageId.take(8)}… dropped: ${assembly.reason}")
-                ackStore.markProcessed(messageId, accountId)
-                null
-            }
-        }
-
-    /**
-     * Our own copy, and whose conversation it belongs to. Two layouts arrive:
-     * - iOS, and Android since 2026-09-30: a type-23 KNST stream whose joined payload is
-     *   `SSR1 ‖ MessageContent` (`architecture/WIRE_FORMAT.md` — the header goes on before
-     *   chunking, so a long copy carries it once);
-     * - Android before that: `SSR1 ‖ KNST frame`, the header outside the frame. iOS never read it.
-     *
-     * Either way the answer is the partner and one ordinary type-1 frame. Null when a chunk was
-     * held; [NOT_ROUTED] when no header names the partner.
-     */
-    private suspend fun routeSenderSync(accountId: String, messageId: String, received: ByteArray): SenderSyncRouting.Decoded? {
-        SenderSyncRouting.decode(received)?.let { return it }
-        val plaintext = whole(accountId, messageId, received) ?: return null
-        val frame = KnstFrame.parse(plaintext) ?: return NOT_ROUTED
-        val inner = frame.body() ?: return NOT_ROUTED
-        val routed = SenderSyncRouting.decode(inner) ?: return NOT_ROUTED
-        return routed.copy(payload = KnstFrame.whole(routed.payload, KnstFrame.TYPE_E2EE_SIGNAL, frame.messageId))
-    }
-
-    /**
      * They shared their profile ([ContactProfiles] decides what it changes). A contact we have no
      * row for is not created by it; the avatar it names is fetched afterwards ([ContactAvatars]).
      */
@@ -211,7 +177,7 @@ class ProcessorEffectsImpl @Inject constructor(
     override suspend fun onSenderSync(
         contactId: String,
         messageId: String,
-        plaintext: ByteArray,
+        part: MessagePart,
         envelopeSeconds: Long,
     ) {
         // When we sent it, from the envelope: seconds, and one in the future is taken as now (iOS
@@ -223,8 +189,12 @@ class ProcessorEffectsImpl @Inject constructor(
         val accountId = sessionManager.accountIdForDevice(contactId)
             ?: keystoreManager.getUserId()
             ?: contactId
-        val routed = routeSenderSync(accountId, messageId, plaintext) ?: return
-        if (routed === NOT_ROUTED) {
+        val body = parts.accept(accountId, part) ?: run {
+            ackStore.markProcessed(messageId, accountId)
+            return
+        }
+        // Our own copy names whose conversation it belongs to ahead of the content (`SSR1`).
+        val routed = SenderSyncRouting.decode(body) ?: run {
             Log.w(TAG, "sender-sync without SSR1 ${messageId.take(8)}… — acking")
             ackStore.markProcessed(messageId, accountId)
             return
@@ -235,7 +205,7 @@ class ProcessorEffectsImpl @Inject constructor(
             ackStore.markProcessed(messageId, accountId)
             return
         }
-        val decoded = IncomingPlaintext.decode(routed.payload)
+        val decoded = IncomingPlaintext.decode(routed.payload, KnstFrame.TYPE_E2EE_SIGNAL, part.e2eMessageId)
         decoded.edit?.let { edit ->
             applyEdit(edit, sentByMe = true)
             ackStore.markProcessed(messageId, accountId)
@@ -611,9 +581,6 @@ class ProcessorEffectsImpl @Inject constructor(
 
     private companion object {
         const val TAG = "ProcessorEffects"
-
-        /** A sender-sync copy that names no partner: nothing says whose conversation it is. */
-        val NOT_ROUTED = SenderSyncRouting.Decoded(partnerUserId = "", payload = ByteArray(0))
 
         /**
          * The frame types the core names itself — `CallSignalDecrypted` (12, core 0.29) and
