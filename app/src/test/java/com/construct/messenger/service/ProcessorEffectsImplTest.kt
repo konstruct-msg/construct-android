@@ -65,8 +65,8 @@ class ProcessorEffectsImplTest {
 
     /** Just enough to receive text messages: store fakes and a known local account. */
     private class Inbox(alerts: IncomingAlerts, myId: String) {
-        val messages = FakeMessageStore()
         val chats = FakeChatStore()
+        val messages = FakeMessageStore(peerOf = { chats.get(it)?.peerId })
         val users = FakeContactStore()
         val acks = FakeAckStore()
         val partStore = com.construct.messenger.data.local.CoreMessagePartStore(uniffi.construct_core.LocalStore.inMemory(ByteArray(32) { 1 }))
@@ -675,7 +675,7 @@ class ProcessorEffectsImplTest {
         assertTrue(inbox.acks.isProcessed("r1"))
     }
 
-    /** Mutation: drop the `isSentByMe` check — the peer's receipt rewrites the status of a message they sent us. */
+    /** The store's own rule (`delivery_receipt::read`): the peer's receipt is not about what they sent us. */
     @Test
     fun `a receipt naming a message we received changes nothing`() = runTest {
         val inbox = Inbox(alerts, myId)
@@ -691,6 +691,29 @@ class ProcessorEffectsImplTest {
 
         assertEquals(com.construct.messenger.data.model.DeliveryStatus.SENT, inbox.messages.rows["theirs-1"]?.deliveryStatus)
         assertTrue(inbox.acks.isProcessed("r2"))
+    }
+
+    /**
+     * The receipt is filed under the account, not the device whose session opened it: the message
+     * went to the account. Mutation: pass `contactId` — the status stays "sent".
+     */
+    @Test
+    fun `a receipt from any device of the peer is the account's`() = runTest {
+        val inbox = Inbox(alerts, myId)
+        val device = "d".repeat(32)
+        wheneverBlocking { inbox.sessionManager.accountIdForDevice(device) }.thenReturn(peer)
+        inbox.chats.insert(ChatRecord(id = "c", peerId = peer))
+        val ours = "6822f099-b9cc-404b-bff8-750b553f1c5d"
+        inbox.messages.insert(
+            MessageRecord(id = ours, chatId = "c", text = "x", isSentByMe = true, timestampMs = 1, deliveryStatus = DeliveryStatus.SENT),
+        )
+        val receipt = shared.proto.signaling.v1.Presence.DeliveryReceipt.newBuilder()
+            .setDirect(shared.proto.signaling.v1.Presence.DirectReceipt.newBuilder().addMessageIds(ours))
+            .build().toByteArray()
+
+        inbox.effects.onControlFrame(device, "r4", ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE, receipt)
+
+        assertEquals(DeliveryStatus.DELIVERED, inbox.messages.get(ours)?.deliveryStatus)
     }
 
     /** iOS matches receipt ids case-insensitively; an upper-case id still finds our row. */

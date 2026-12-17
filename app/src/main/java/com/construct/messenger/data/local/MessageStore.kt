@@ -98,6 +98,13 @@ interface MessageStore {
     /** Written unless the stored status is stronger evidence ([evidenceRank]). False: refused or unchanged. */
     suspend fun setDeliveryStatus(id: String, status: DeliveryStatus): Boolean
 
+    /**
+     * The end-to-end receipt of account [peerId] for [messageIds]: our messages to them become
+     * delivered. One not here yet — another device of ours wrote it and its copy is on the way —
+     * goes in delivered when it is inserted (the core's `record_delivery_receipt`). The ids changed.
+     */
+    suspend fun recordDeliveryReceipt(peerId: String, messageIds: List<String>): List<String>
+
     /** New text, marked edited; for media also the wire message that carries the caption. */
     suspend fun edit(id: String, text: String, mediaPayload: ByteArray?)
 

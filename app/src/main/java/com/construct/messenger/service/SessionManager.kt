@@ -236,6 +236,17 @@ class SessionManager @Inject constructor(
         }
     }
 
+    /**
+     * The devices of [contactId] a receipt or our contact card goes to: every known one with a
+     * session (the core's `plan_control`). Not [resolveTarget]: that names one device, and a frame
+     * handed to one device of two never reaches the one that wrote (todo 422).
+     */
+    suspend fun controlTargets(contactId: String): List<SessionPeer> {
+        val known = knownPeerDevices(contactId)
+        val planned = cryptoManager.planControl(known.map { it.deviceId })
+        return planned.mapNotNull { id -> known.firstOrNull { it.deviceId == id } }
+    }
+
     suspend fun discoverOwnDeviceBundles(accountId: String): List<PeerBundle> =
         discoverPeerBundles(accountId, rememberAsContact = false)
 

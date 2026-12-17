@@ -5,8 +5,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 /** [MessageStore] in a map, for tests; [MessageStoreContract] holds it to the core store's behaviour. */
-internal class FakeMessageStore : MessageStore {
+internal class FakeMessageStore(
+    /** The account a chat is with; a chat it does not know is held to nobody. */
+    private val peerOf: suspend (chatId: String) -> String? = { null },
+) : MessageStore {
     val rows = linkedMapOf<String, MessageRecord>()
+
+    /** Receipts that came before their message: its id to the account that sent the receipt. */
+    private val early = mutableSetOf<Pair<String, String>>()
+
+    private suspend fun MessageRecord.wentTo(peerId: String) =
+        isSentByMe && peerOf(chatId)?.equals(peerId, ignoreCase = true) != false
 
     private fun stored(id: String) = rows.keys.firstOrNull { it.equals(id, ignoreCase = true) }
 
@@ -22,7 +31,10 @@ internal class FakeMessageStore : MessageStore {
 
     override suspend fun insert(message: MessageRecord): Boolean {
         if (message.id in rows) return false
-        rows[message.id] = message.copy(orderKey = message.orderKeyOrLocal())
+        val receipted = early.filter { it.first == message.id.lowercase() }
+        early.removeAll(receipted.toSet())
+        val status = if (receipted.any { message.wentTo(it.second) }) DeliveryStatus.DELIVERED else message.deliveryStatus
+        rows[message.id] = message.copy(orderKey = message.orderKeyOrLocal(), deliveryStatus = status)
         return true
     }
 
@@ -33,6 +45,13 @@ internal class FakeMessageStore : MessageStore {
         rows[key] = row.copy(deliveryStatus = status)
         return true
     }
+
+    override suspend fun recordDeliveryReceipt(peerId: String, messageIds: List<String>): List<String> =
+        messageIds.mapNotNull { id ->
+            val key = stored(id)
+            if (key == null) early += id.lowercase() to peerId
+            key?.takeIf { rows.getValue(it).wentTo(peerId) && setDeliveryStatus(it, DeliveryStatus.DELIVERED) }
+        }
 
     override suspend fun edit(id: String, text: String, mediaPayload: ByteArray?) = change(id) {
         it.copy(text = text, isEdited = true, mediaPayload = mediaPayload ?: it.mediaPayload)

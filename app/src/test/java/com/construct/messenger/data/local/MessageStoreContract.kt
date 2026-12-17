@@ -51,6 +51,33 @@ abstract class MessageStoreContract {
     private fun message(id: String, at: Long, status: DeliveryStatus = DeliveryStatus.SENT, text: String = "m-$id", contentType: Int = 0) =
         MessageRecord(id, chat, text, isSentByMe = true, timestampMs = at, deliveryStatus = status, contentType = contentType)
 
+    private val written = "6822f099-b9cc-404b-bff8-750b553f1c5d"
+
+    /** The receipt of the person a message went to; nobody else's says it arrived (todo 422). */
+    @Test
+    fun aReceiptCountsOnlyFromTheAccountTheMessageWentTo() = runTest {
+        store.insert(message(written, 1))
+        store.insert(message("theirs", 2).copy(isSentByMe = false))
+
+        assertEquals(emptyList<String>(), store.recordDeliveryReceipt("11111111-2222-4333-8444-555555555555", listOf(written)))
+        assertEquals(emptyList<String>(), store.recordDeliveryReceipt(peer, listOf("theirs")))
+        assertEquals(DeliveryStatus.SENT, store.get(written)!!.deliveryStatus)
+
+        assertEquals(listOf(written), store.recordDeliveryReceipt(peer, listOf(written.uppercase())))
+        assertEquals(DeliveryStatus.DELIVERED, store.get(written)!!.deliveryStatus)
+    }
+
+    /**
+     * Another device of ours wrote it: the receipt and the copy come from different senders, and
+     * the receipt may be first. Dropped, the message stayed "sent" here for good.
+     */
+    @Test
+    fun aReceiptAheadOfItsMessageIsAppliedWhenTheMessageComes() = runTest {
+        assertEquals(emptyList<String>(), store.recordDeliveryReceipt(peer, listOf(written)))
+        store.insert(message(written, 1))
+        assertEquals(DeliveryStatus.DELIVERED, store.get(written)!!.deliveryStatus)
+    }
+
     @Test
     fun insertKeepsTheMessageThatIsThere() = runTest {
         assertTrue(store.insert(message("a", 1, DeliveryStatus.DELIVERED, text = "first")))
@@ -244,7 +271,7 @@ abstract class MessageStoreContract {
 class FakeMessageStoreTest : MessageStoreContract() {
     override val contacts: ContactStore = FakeContactStore()
     override val chats: ChatStore = FakeChatStore()
-    override val store: MessageStore = FakeMessageStore()
+    override val store: MessageStore = FakeMessageStore(peerOf = { chats.get(it)?.peerId })
 }
 
 /** The same cases on the core's encrypted store — the host build of the library the app ships. */

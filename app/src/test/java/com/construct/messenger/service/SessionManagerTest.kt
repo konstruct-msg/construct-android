@@ -48,6 +48,24 @@ class SessionManagerTest {
         sessionManager = SessionManager(cryptoManager, grpcClient, userDao, peerDeviceRegistry, mock(), mock(), atRisk, dagger.Lazy { mock() })
     }
 
+    /**
+     * The core plans over the whole set, and what it names comes back with its own key.
+     * Mutations: plan over one device; return every known device.
+     */
+    @Test
+    fun controlTargets_areTheKnownDevicesTheCoreNames() = runTest {
+        val ids = listOf("a", "b", "c").map { it.repeat(32) }
+        whenever(peerDeviceRegistry.knownDevices("account")).thenReturn(
+            ids.mapIndexed { i, id -> PeerDeviceRecord(deviceId = id, accountId = "account", identityPublic = byteArrayOf(i.toByte()), firstSeenAtMs = 0) },
+        )
+        whenever(cryptoManager.planControl(ids)).thenReturn(listOf(ids[0], ids[2]))
+
+        val targets = sessionManager.controlTargets("account")
+
+        assertEquals(listOf(ids[0], ids[2]), targets.map { it.deviceId })
+        assertEquals(listOf(0, 2), targets.map { it.identityPublic.single().toInt() })
+    }
+
     @Test
     fun bundleForOpenSession_mapsRequiredClassicFields_andLeavesOptionalsNull() = runTest {
         val bundle = PreKeyBundle.newBuilder()

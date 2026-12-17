@@ -67,6 +67,9 @@ class CoreMessageStore(
         s.setDeliveryStatus(stored.id, status.code())
     }
 
+    override suspend fun recordDeliveryReceipt(peerId: String, messageIds: List<String>): List<String> =
+        io { s -> s.recordDeliveryReceipt(peerId, messageIds, nowMs()) }
+
     override suspend fun edit(id: String, text: String, mediaPayload: ByteArray?) {
         io { s ->
             val stored = find(s, id) ?: return@io
