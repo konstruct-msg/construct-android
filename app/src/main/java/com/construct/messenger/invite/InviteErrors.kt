@@ -36,8 +36,7 @@ sealed class InviteException(message: String, val problem: InviteProblem) : Exce
     data object DeviceIdMismatch : InviteException("device id does not match identity key", InviteProblem.DAMAGED)
     data object OwnInvite : InviteException("our own invite", InviteProblem.OWN)
     data object PublicKeyFetchFailed : InviteException("could not fetch inviter keys", InviteProblem.UNREACHABLE)
-    data object SigningFailed : InviteException("invite self-verify failed", InviteProblem.FAILED)
-    data object MissingIdentityKey : InviteException("signing key not available", InviteProblem.FAILED)
+    data object SigningFailed : InviteException("this device could not sign its invite", InviteProblem.FAILED)
     /** This device does not know the account's address — the recovery phrase is needed. */
     data object NoAccountAddress : InviteException("recovery phrase not set up on this device", InviteProblem.NO_RECOVERY_PHRASE)
 
@@ -48,6 +47,7 @@ sealed class InviteException(message: String, val problem: InviteProblem) : Exce
             is CoreInviteException.Expired -> Expired
             is CoreInviteException.DeviceMismatch -> DeviceIdMismatch
             is CoreInviteException.BadSignature -> InvalidSignature
+            is CoreInviteException.SigningFailed -> SigningFailed
             is CoreInviteException.Malformed -> Malformed(e.message.orEmpty())
         }
     }

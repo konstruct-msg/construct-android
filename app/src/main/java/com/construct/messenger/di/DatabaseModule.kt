@@ -11,9 +11,9 @@ import com.construct.messenger.data.local.NoteStore
 import com.construct.messenger.data.local.GatedChatStore
 import com.construct.messenger.data.local.GatedContactStore
 import com.construct.messenger.data.local.GatedIssuedInviteStore
+import com.construct.messenger.data.local.GatedMessagePartStore
 import com.construct.messenger.data.local.GatedMessageStore
 import com.construct.messenger.data.local.GatedPeerDeviceStore
-import com.construct.messenger.data.local.GatedPendingChunkStore
 import com.construct.messenger.data.local.GatedPendingResendStore
 import com.construct.messenger.data.local.GatedProcessedStore
 import com.construct.messenger.data.local.GatedReactionStore
@@ -23,9 +23,9 @@ import com.construct.messenger.data.local.IssuedInviteStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.LocalStoreSession
 import com.construct.messenger.data.local.LocalStores
+import com.construct.messenger.data.local.MessagePartStore
 import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.data.local.PeerDeviceStore
-import com.construct.messenger.data.local.PendingChunkStore
 import com.construct.messenger.data.local.PendingResendStore
 import com.construct.messenger.data.local.PersistentAckStore
 import com.construct.messenger.data.local.ProcessedStore
@@ -103,7 +103,7 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun providePendingChunkStore(stores: LocalStores): PendingChunkStore = GatedPendingChunkStore(stores)
+    fun provideMessagePartStore(stores: LocalStores): MessagePartStore = GatedMessagePartStore(stores)
 
     @Provides
     @Singleton

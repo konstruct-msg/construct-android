@@ -36,7 +36,7 @@ interface ContactsRepository {
     /** Blocked people: out of [contacts], listed apart so they can be unblocked. */
     val blocked: Flow<List<Contact>> get() = kotlinx.coroutines.flow.emptyFlow()
 
-    /** An invite for the HTTPS link a person shares — never with our username (`InviteGenerator.linkUsername`). */
+    /** An invite for the HTTPS link a person shares — never with our username (the core's `InviteUse.Link`). */
     suspend fun mintLink(): MintedInvite
 
     /** A short-lived invite for a QR on screen: 300 s, our username in the signed body.

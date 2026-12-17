@@ -2,7 +2,6 @@ package com.construct.messenger.util
 
 import com.construct.messenger.invite.InviteConfig
 import uniffi.construct_core.Invite
-import uniffi.construct_core.inviteCanonical
 import uniffi.construct_core.inviteExpiresAt
 import com.google.protobuf.ByteString
 import java.util.UUID
@@ -40,7 +39,7 @@ class WireContractTest {
         assertEquals('T'.code, frame[3].toInt())
         assertEquals(1, frame[4].toInt())
         assertEquals(14, frame[5].toInt() and 0xFF)
-        assertEquals(KnstFrame.HEADER_SIZE + payload.size, frame.size)
+        assertEquals(SentFrame.HEADER_SIZE + payload.size, frame.size)
     }
 
     @Test
@@ -84,7 +83,7 @@ class WireContractTest {
     }
 
     @Test
-    fun inviteV5CanonicalEndsWithTtlThenAddress() {
+    fun anInviteExpiresItsTtlAfterItWasMinted() {
         val invite = Invite(
             v = 5u,
             jti = "11111111-1111-1111-1111-111111111111",
@@ -96,11 +95,6 @@ class WireContractTest {
             un = null,
             ttl = 300u,
             addr = ByteArray(32) { 0xAB.toByte() },
-        )
-        assertEquals(
-            "5|11111111-1111-1111-1111-111111111111|22222222-2222-2222-2222-222222222222|0123456789abcdef0123456789abcdef|konstruct.cc|1700000000||300|" +
-                "ab".repeat(32),
-            inviteCanonical(invite),
         )
         assertEquals(1_700_000_300L, inviteExpiresAt(invite))
     }

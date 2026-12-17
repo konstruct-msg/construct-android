@@ -1,6 +1,9 @@
 package com.construct.messenger.crypto
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.construct.messenger.util.KnstFrame
+import com.google.crypto.tink.subtle.Ed25519Verify
+import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
@@ -70,8 +73,8 @@ class CryptoManagerInstrumentedTest {
     }
 
     /**
-     * Device auth and invites use the same device signing key. Verify the signature against
-     * the published key using the core's Ed25519 invite verifier.
+     * Device auth is signed with the device key, inside the core: the signature verifies under the
+     * key this device publishes.
      */
     @Test
     fun signWithDeviceKey_producesASignatureVerifiableWithTheDeviceVerifyingKey() {
@@ -81,7 +84,7 @@ class CryptoManagerInstrumentedTest {
 
         val signature = crypto.signWithDeviceKey(message.toByteArray())
 
-        assertTrue(crypto.verifyInvite(message, signature, bundle.verifyingKey))
+        Ed25519Verify(bundle.verifyingKey).verify(signature, message.toByteArray()) // throws when it does not
         crypto.close()
     }
 
@@ -116,7 +119,8 @@ class CryptoManagerInstrumentedTest {
         assertTrue("the open is over: a send now finds it held", alice.handleEvent(CfeIncomingEvent.SessionNeeded(bobId)).any { it is CfeAction.SessionHeld })
         // The bare wire payload, as the send path hands it on: the first message on a new session
         // carries the ML-KEM-1024 ciphertext (1568 bytes) on top of everything else.
-        val wire = alice.encryptToWire(bobId, "hello from alice".toByteArray())
+        val sentAs = UUID.randomUUID()
+        val wire = alice.encryptToWire(bobId, KnstFrame.pack("hello from alice".toByteArray(), KnstFrame.TYPE_E2EE_SIGNAL, sentAs))
         assertTrue("the first message carries the ML-KEM-1024 ciphertext (${wire.size} bytes)", wire.size > 1568)
         val server = TestCertificateServer()
         val certificate = server.certify(aliceId, aliceFields.identityPublic.let { key -> ByteArray(key.size) { key[it].toByte() } })
@@ -125,7 +129,6 @@ class CryptoManagerInstrumentedTest {
                 messageId = "first-1",
                 from = aliceId,
                 data = wire,
-                contentType = 1u,
                 senderCertificate = certificate,
                 envelopeSession = null,
             ),
@@ -140,6 +143,9 @@ class CryptoManagerInstrumentedTest {
         assertEquals(aliceId, opened.openedDevice)
         val decrypted = opened.actions.filterIsInstance<CfeAction.MessageDecrypted>().single()
         assertEquals("first-1", decrypted.messageId)
+        assertArrayEquals("hello from alice".toByteArray(), decrypted.part.body)
+        assertEquals(sentAs.toString(), decrypted.part.e2eMessageId)
+        assertEquals(1, decrypted.part.total.toInt())
         assertNotNull("the used one-time key was burned: the blob to persist comes back", opened.kyberPrekeys)
         assertEquals(PqHandshake.INITIAL_V2, alice.sessionHealth(bobId)?.pqHandshake)
         assertEquals(PqHandshake.INITIAL_V2, bob.sessionHealth(aliceId)?.pqHandshake)

@@ -8,6 +8,7 @@ import javax.inject.Singleton
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
+import uniffi.construct_core.MessagePart
 
 /**
  * Turns a routed incoming message into decrypt + persist + ack by driving the
@@ -81,10 +82,9 @@ class MessageProcessor @Inject constructor(
         val event = CfeIncomingEvent.MessageReceived(
             messageId = incoming.messageId,
             from = contactId,
-            data = incoming.encryptedPayload,
             // Everything the core routes on is read from `data`; a payload that does not parse
             // comes back as MALFORMED_WIRE_PAYLOAD → ACKed below.
-            contentType = incoming.contentType.number.toUByte(),
+            data = incoming.encryptedPayload,
             // What a first message opens its session from; the core checks it when it does.
             senderCertificate = incoming.senderCertificate,
             // The session whose envelope it came in: an unreadable one is answered along that pair.
@@ -341,9 +341,9 @@ interface ProcessorEffects {
     fun ownAccountId(): String?
 
     /** [envelopeSeconds]: the envelope's time, 0 when there is none. */
-    suspend fun onDecrypted(contactId: String, messageId: String, plaintext: ByteArray, envelopeSeconds: Long = 0)
+    suspend fun onDecrypted(contactId: String, messageId: String, part: MessagePart, envelopeSeconds: Long = 0)
     /** [envelopeSeconds]: the envelope's time, as for [onDecrypted]. */
-    suspend fun onSenderSync(contactId: String, messageId: String, plaintext: ByteArray, envelopeSeconds: Long) = Unit
+    suspend fun onSenderSync(contactId: String, messageId: String, part: MessagePart, envelopeSeconds: Long) = Unit
     suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray)
     suspend fun onControlFrame(contactId: String, messageId: String, contentType: Int, body: ByteArray)
     suspend fun sendReceipt(messageId: String, toUserId: String, status: String)
@@ -406,9 +406,9 @@ internal suspend fun ProcessorEffects.deliverDecrypted(
     if (envelope?.contentType == ContentType.CONTENT_TYPE_SESSION_RESET_INIT) {
         markProcessed(action.messageId, envelope.senderId)
     } else if (envelope?.contentType == ContentType.CONTENT_TYPE_SENDER_SYNC) {
-        onSenderSync(contactId, action.messageId, action.plaintext, envelope.timestampMs)
+        onSenderSync(contactId, action.messageId, action.part, envelope.timestampMs)
     } else {
         // `IncomingMessage.timestampMs` is the envelope's field as sent: seconds (see MessagingRuntime).
-        onDecrypted(contactId, action.messageId, action.plaintext, envelope?.timestampMs ?: 0)
+        onDecrypted(contactId, action.messageId, action.part, envelope?.timestampMs ?: 0)
     }
 }

@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.runTest
 import org.junit.After
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,83 +49,6 @@ class FakeProcessedStoreTest : ProcessedStoreContract() {
 class CoreProcessedStoreTest : ProcessedStoreContract() {
     private val core = LocalStore.inMemory(ByteArray(32) { 1 })
     override val store: ProcessedStore = CoreProcessedStore(core)
-
-    @After
-    fun close() = core.close()
-}
-
-/** What every [PendingChunkStore] does — on the core's store and the fakes (TODO 136). */
-abstract class PendingChunkStoreContract {
-    protected abstract val store: PendingChunkStore
-
-    private val ann = "0b6e9f6a-3c1d-4f7e-9a2b-5d8c7e6f1a2b"
-    private val bob = "1c7f0a7b-4d2e-4a8f-8b3c-6e9d8f7a2b3c"
-
-    private fun chunk(index: Int, sender: String = ann, message: String = "msg-1", byte: Byte = index.toByte(), at: Long = 10) =
-        PendingChunk(sender, message, index, totalChunks = 3, plaintextLength = 9000, contentType = 200, payload = ByteArray(4) { byte }, receivedAtMs = at)
-
-    @Test
-    fun chunksComeBackByIndexWithEveryField() = runTest {
-        store.add(chunk(2))
-        store.add(chunk(0))
-        val held = store.chunks(ann, "msg-1")
-        assertEquals(listOf(0, 2), held.map { it.chunkIndex })
-        with(held.first()) {
-            assertEquals(ann, senderId)
-            assertEquals("msg-1", messageId)
-            assertEquals(3, totalChunks)
-            assertEquals(9000, plaintextLength)
-            assertEquals(200, contentType)
-            assertArrayEquals(ByteArray(4) { 0 }, payload)
-            assertEquals(10L, receivedAtMs)
-        }
-    }
-
-    /** Its ratchet key is spent: the first decryption is the one that counts. */
-    @Test
-    fun aRedeliveredChunkKeepsTheCopyHeld() = runTest {
-        store.add(chunk(0, byte = 1))
-        store.add(chunk(0, byte = 9, at = 50))
-        val held = store.chunks(ann, "msg-1").single()
-        assertArrayEquals(ByteArray(4) { 1 }, held.payload)
-        assertEquals(10L, held.receivedAtMs)
-    }
-
-    /** One sender's frames never fill in another's message. */
-    @Test
-    fun chunksAreKeptPerSender() = runTest {
-        store.add(chunk(0, sender = ann))
-        store.add(chunk(1, sender = bob))
-        assertEquals(listOf(0), store.chunks(ann, "msg-1").map { it.chunkIndex })
-        assertEquals(listOf(1), store.chunks(bob, "msg-1").map { it.chunkIndex })
-    }
-
-    @Test
-    fun deleteDropsOneMessage() = runTest {
-        store.add(chunk(0))
-        store.add(chunk(0, message = "msg-2"))
-        store.delete(ann, "msg-1")
-        assertTrue(store.chunks(ann, "msg-1").isEmpty())
-        assertEquals(1, store.chunks(ann, "msg-2").size)
-    }
-
-    /** Before the cutoff, not at it. */
-    @Test
-    fun chunksReceivedBeforeTheCutoffAreForgotten() = runTest {
-        store.add(chunk(0, at = 99))
-        store.add(chunk(1, at = 100))
-        assertEquals(1, store.forgetBefore(100))
-        assertEquals(listOf(1), store.chunks(ann, "msg-1").map { it.chunkIndex })
-    }
-}
-
-class FakePendingChunkStoreTest : PendingChunkStoreContract() {
-    override val store: PendingChunkStore = FakePendingChunkStore()
-}
-
-class CorePendingChunkStoreTest : PendingChunkStoreContract() {
-    private val core = LocalStore.inMemory(ByteArray(32) { 1 })
-    override val store: PendingChunkStore = CorePendingChunkStore(core)
 
     @After
     fun close() = core.close()

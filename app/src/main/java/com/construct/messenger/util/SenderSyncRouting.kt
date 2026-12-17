@@ -8,7 +8,7 @@ import java.util.UUID
  *
  * The relay intentionally delivers a sender-sync envelope as account -> account, so after
  * delivery neither the peer nor the conversation can be recovered from the outer envelope.
- * The partner account therefore travels inside the ciphertext, before the KNST frame.
+ * The partner account therefore travels inside the ciphertext, ahead of the content.
  *
  * **Canon:** `architecture/WIRE_FORMAT.md` → `SSR1`.
  */

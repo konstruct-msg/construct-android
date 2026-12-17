@@ -11,18 +11,14 @@ import shared.proto.messaging.v1.Content.QuotedMessage
 import shared.proto.messaging.v1.Content.TextMessage
 
 /**
- * Turns a decrypted Double-Ratchet plaintext into display text, or into an
- * edit / delete / reaction on a message already in the transcript.
+ * Turns the body of a decrypted message into display text, or into an edit / delete / reaction on
+ * a message already in the transcript.
  *
- * After decrypt the blob is untyped. Recipients sniff four formats
- * (`architecture/WIRE_FORMAT.md`): KNST frame, bare `MessageContent` proto,
- * binary profile-share, legacy UTF-8. Magic `"KNST"` answers the first
- * question. A message sent as several frames reaches here already joined into one
- * (`service/ChunkReassembler`); a lone chunk that did not is never rendered as a bubble.
+ * The core reads the frame (type, id, parts) and hands over the body whole; what is left to tell
+ * apart here is `MessageContent` from bare UTF-8 (`architecture/WIRE_FORMAT.md`).
  *
- * An edit or a delete-for-everyone is not a bubble. The row they name is the
- * UUID in the original message's KNST header (`e2eMessageId`), never the
- * envelope id the server may rewrite.
+ * An edit or a delete-for-everyone is not a bubble. The row they name is the sender's id of the
+ * original message (`e2eMessageId`), never the envelope id the server may rewrite.
  */
 object IncomingPlaintext {
 
@@ -38,9 +34,9 @@ object IncomingPlaintext {
         val text: String,
         val knstContentType: Int,
         val isUserVisible: Boolean,
-        /** Set when the plaintext text message quotes another. Absent for legacy UTF-8. */
+        /** Set when the plaintext text message quotes another. Absent for bare UTF-8. */
         val reply: ReplyRef? = null,
-        /** Sender's id from KNST bytes 6..21. Null for a legacy blob or the nil UUID. */
+        /** The sender's id of the message. Null for the nil UUID. */
         val e2eMessageId: String? = null,
         val edit: Edit? = null,
         val delete: Delete? = null,
@@ -50,27 +46,16 @@ object IncomingPlaintext {
         val media: MediaWire.Stored? = null,
     )
 
-    fun decode(plaintext: ByteArray): Decoded {
-        if (isKnst(plaintext)) {
-            // Read by the core since 0.31 (`KnstFrame.parse`). Magic it cannot read as a v1 frame
-            // is never a bubble: it is not text either.
-            val frame = KnstFrame.parse(plaintext) ?: return hidden(0, null)
-            val type = frame.contentType
-            // The nil id is not an identity: a frame that never set one falls back to the envelope id.
-            val e2e = frame.messageId.toString().takeUnless { it == NIL_MESSAGE_ID }
-            if (type.isControlType() || frame.index != 0 || frame.total > 1) {
-                return hidden(type, e2e)
-            }
-            val payload = frame.body() ?: return hidden(type, e2e)
-            // iOS `decodeAssembled`: MessageContent, then text. (The untyped profile layout that
-            // came between them is not read since 2026-12-04: profiles are content type 29.)
-            return decodePayload(payload, type, e2e)
-                ?: framedText(payload, type, e2e)
-                ?: hidden(type, e2e)
-        }
-        decodePayload(plaintext, knstContentType = 0, e2eMessageId = null)?.let { return it }
-        val utf8 = plaintext.toString(Charsets.UTF_8)
-        return Decoded(utf8, knstContentType = 0, isUserVisible = utf8.isNotEmpty())
+    /** [body] of a message of type [contentType], sent under [e2eMessageId]. */
+    fun decode(body: ByteArray, contentType: Int, e2eMessageId: String): Decoded {
+        // The nil id is not an identity: a sender that never set one leaves the envelope's.
+        val e2e = e2eMessageId.takeUnless { it == NIL_MESSAGE_ID }
+        if (contentType.isControlType()) return hidden(contentType, e2e)
+        // iOS `decodeAssembled`: MessageContent, then text. (The untyped profile layout that came
+        // between them is not read since 2026-12-04: profiles are content type 29.)
+        return decodePayload(body, contentType, e2e)
+            ?: framedText(body, contentType, e2e)
+            ?: hidden(contentType, e2e)
     }
 
     /**
@@ -86,19 +71,12 @@ object IncomingPlaintext {
         return Decoded(text = text, knstContentType = type, isUserVisible = true, e2eMessageId = e2e)
     }
 
-    fun isKnst(bytes: ByteArray): Boolean =
-        bytes.size >= HEADER_SIZE &&
-            bytes[0] == 'K'.code.toByte() &&
-            bytes[1] == 'N'.code.toByte() &&
-            bytes[2] == 'S'.code.toByte() &&
-            bytes[3] == 'T'.code.toByte()
-
     private fun hidden(type: Int, e2e: String?) =
         Decoded(text = "", knstContentType = type, isUserVisible = false, e2eMessageId = e2e)
 
     /**
      * Null when these bytes are not a `MessageContent` we recognise, so a bare
-     * legacy string can still be tried. A recognised payload that is not shown
+     * string can still be tried. A recognised payload that is not shown
      * (edit, reaction, sticker) returns a non-visible [Decoded] instead, so it is
      * never shown as mojibake.
      */
@@ -205,6 +183,5 @@ object IncomingPlaintext {
         else -> false
     }
 
-    const val HEADER_SIZE = 30
     private const val NIL_MESSAGE_ID = "00000000-0000-0000-0000-000000000000"
 }

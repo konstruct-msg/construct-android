@@ -9,20 +9,14 @@ import shared.proto.signaling.v1.Presence.DeliveryReceipt
  * **Canon:** `decisions/delivery-receipt-binary-payload.md`.
  */
 object IncomingReceipt {
-    fun messageIds(plaintext: ByteArray): List<String> {
-        val payload = payloadOf(plaintext) ?: return emptyList()
-        if (payload.isEmpty()) return emptyList()
-        if (payload[0] == '{'.code.toByte()) return parseJson(payload)
+    /** The messages a receipt names; [body] comes from the core without its frame. */
+    fun messageIds(body: ByteArray): List<String> {
+        if (body.isEmpty()) return emptyList()
+        if (body[0] == '{'.code.toByte()) return parseJson(body)
         return runCatching {
-            val receipt = DeliveryReceipt.parseFrom(payload)
+            val receipt = DeliveryReceipt.parseFrom(body)
             if (receipt.hasDirect()) receipt.direct.messageIdsList else emptyList()
         }.getOrDefault(emptyList())
-    }
-
-    /** A bare payload as is; a frame's body as the core reads it. */
-    private fun payloadOf(plaintext: ByteArray): ByteArray? {
-        if (!IncomingPlaintext.isKnst(plaintext)) return plaintext
-        return KnstFrame.parse(plaintext)?.body()
     }
 
     private fun parseJson(payload: ByteArray): List<String> = runCatching {

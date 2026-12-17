@@ -129,12 +129,10 @@ class GatedPendingResendStore(private val gate: LocalStoreGate) : PendingResendS
     override suspend fun forgetBefore(cutoffMs: Long) = s().forgetBefore(cutoffMs)
 }
 
-class GatedPendingChunkStore(private val gate: LocalStoreGate) : PendingChunkStore {
-    private suspend fun s() = gate.backing().pendingChunks
-    override suspend fun add(chunk: PendingChunk) = s().add(chunk)
-    override suspend fun chunks(senderId: String, messageId: String) = s().chunks(senderId, messageId)
-    override suspend fun delete(senderId: String, messageId: String) = s().delete(senderId, messageId)
-    override suspend fun forgetBefore(cutoffMs: Long) = s().forgetBefore(cutoffMs)
+class GatedMessagePartStore(private val gate: LocalStoreGate) : MessagePartStore {
+    private suspend fun s() = gate.backing().messageParts
+    override suspend fun accept(senderId: String, part: uniffi.construct_core.MessagePart, receivedAtMs: Long) = s().accept(senderId, part, receivedAtMs)
+    override suspend fun giveUp(nowMs: Long) = s().giveUp(nowMs)
 }
 
 class GatedCallStore(private val gate: LocalStoreGate) : CallStore {

@@ -25,7 +25,7 @@ class InviteQrTest {
         ts = System.currentTimeMillis() / 1000,
         sig = ByteArray(64) { it.toByte() },
         un = null,
-        ttl = InviteConfig.QR_TTL_SECONDS.toUInt(),
+        ttl = uniffi.construct_core.inviteQrTtlSeconds(),
         addr = ByteArray(AccountAddress.LENGTH) { 0x5A },
     )
     private val payload = inviteText(invite)

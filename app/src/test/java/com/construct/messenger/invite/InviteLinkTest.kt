@@ -1,15 +1,11 @@
 package com.construct.messenger.invite
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The shared link is the iOS one: `https://konstruct.cc/add?invite=…`, and both forms are ours. */
+/** Both forms of an invite link are ours: the shared `https` one and `konstruct://`. */
 class InviteLinkTest {
-
-    @Test fun `the shared link is https to the invite host`() =
-        assertEquals("https://konstruct.cc/add?invite=Q0l2", InviteConfig.shareLink("Q0l2"))
 
     @Test fun `both link forms are recognised, nothing else is`() {
         assertTrue(InviteConfig.isInviteLink("konstruct://add?invite=Q0l2"))
