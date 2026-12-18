@@ -21,6 +21,7 @@ import com.construct.messenger.domain.usecase.SessionControlUseCase
 import com.construct.messenger.util.SenderSyncRouting
 import com.construct.messenger.util.coreMessageParts
 import com.construct.messenger.util.splitParts
+import com.construct.messenger.util.facts
 import com.construct.messenger.util.textPart
 import com.construct.messenger.util.wholePart
 import shared.proto.messaging.v1.Content.DeleteMessage
@@ -80,9 +81,10 @@ class ProcessorEffectsImplTest {
         val receipts = mock<DeliveryReceipts>()
         /** What read sync was told: markers (and from whom), and arrivals. */
         val readState = RecordingReadState()
+        val keystore = mock<KeystoreManager>().also { whenever(it.getUserId()).thenReturn(myId) }
         val effects = ProcessorEffectsImpl(
             cryptoManager = mock<CryptoManager>(),
-            keystoreManager = mock<KeystoreManager>().also { whenever(it.getUserId()).thenReturn(myId) },
+            keystoreManager = keystore,
             messages = messages,
             chats = chats,
             contacts = users,
@@ -97,7 +99,6 @@ class ProcessorEffectsImplTest {
             receivingOpen = mock(),
             actionExecutor = { mock<CfeTimerBridge>() },
             pendingResends = mock(),
-            held = HeldEnvelopes(),
             alerts = alerts,
             parts = MessageParts(partStore),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
@@ -133,9 +134,9 @@ class ProcessorEffectsImplTest {
         val theirs = "dev-peer"
         wheneverBlocking { inbox.sessionManager.accountIdForDevice(sibling) }.thenReturn(myId)
         wheneverBlocking { inbox.sessionManager.accountIdForDevice(theirs) }.thenReturn(peer)
-        inbox.effects.onControlFrame(sibling, "r1", ControlType.ReadSync, ByteArray(0))
-        inbox.effects.onControlFrame(theirs, "r2", ControlType.ReadSync, ByteArray(0))
-        inbox.effects.onControlFrame("dev-unknown", "r3", ControlType.ReadSync, ByteArray(0))
+        inbox.effects.onControlFrame(sibling, "r1", ControlType.ReadSync, ByteArray(0), facts())
+        inbox.effects.onControlFrame(theirs, "r2", ControlType.ReadSync, ByteArray(0), facts())
+        inbox.effects.onControlFrame("dev-unknown", "r3", ControlType.ReadSync, ByteArray(0), facts())
         assertEquals(listOf(true, false, false), inbox.readState.markers)
     }
 
@@ -147,11 +148,10 @@ class ProcessorEffectsImplTest {
     fun `a message from our own account is dropped`() = runTest {
         val inbox = Inbox(alerts, myId)
         wheneverBlocking { inbox.sessionManager.accountIdForDevice("dev-us") }.thenReturn(myId)
-        inbox.effects.onDecrypted("dev-us", "self1", textPart("hi"), envelopeSeconds = 1_700_000_000)
+        inbox.effects.onDecrypted("dev-us", "self1", textPart("hi"), envelope = facts(sentAt = 1_700_000_000))
         assertTrue(inbox.messages.rows.isEmpty())
         assertTrue(inbox.chats.rows.isEmpty())
         verifyBlocking(inbox.receipts, never()) { owe(any(), any()) }
-        assertTrue(inbox.acks.isProcessed("self1"))
     }
 
     /** A sibling's copy for a chat with ourselves makes none here. Mutation: drop the check. */
@@ -159,10 +159,9 @@ class ProcessorEffectsImplTest {
     fun `a sender-sync for a chat with ourselves is dropped`() = runTest {
         val inbox = Inbox(alerts, myId)
         wheneverBlocking { inbox.sessionManager.accountIdForDevice("dev-us") }.thenReturn(myId)
-        inbox.effects.onSenderSync("dev-us", "ss1", wholePart(SenderSyncRouting.encode(myId, TextWire.encode("hi")), KnstFrame.TYPE_SENDER_SYNC), 0L)
+        inbox.effects.onSenderSync("dev-us", "ss1", wholePart(SenderSyncRouting.encode(myId, TextWire.encode("hi")), KnstFrame.TYPE_SENDER_SYNC), facts(sentAt = 0, ownCopy = true))
         assertTrue(inbox.messages.rows.isEmpty())
         assertTrue(inbox.chats.rows.isEmpty())
-        assertTrue(inbox.acks.isProcessed("ss1"))
     }
 
     /** A message read already on another device of ours arrives with no count and no alert (TODO 153). */
@@ -170,7 +169,7 @@ class ProcessorEffectsImplTest {
     fun `a message read elsewhere arrives read, placed by its envelope time`() = kotlinx.coroutines.test.runTest {
         val inbox = Inbox(alerts, myId)
         inbox.readState.readAlready = true
-        inbox.effects.onDecrypted(peer, "m1", textPart("hi"), envelopeSeconds = 1_700_000_000)
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"), envelope = facts(sentAt = 1_700_000_000))
         assertEquals(0, inbox.chats.get(com.construct.messenger.util.ConversationId.direct(myId, peer))!!.unreadCount)
         assertEquals(1_700_000_000_000L, inbox.readState.arrivals.single().sentAtMs)
     }
@@ -205,7 +204,6 @@ class ProcessorEffectsImplTest {
             receivingOpen = mock(),
             actionExecutor = { mock<CfeTimerBridge>() },
             pendingResends = mock(),
-            held = HeldEnvelopes(),
             alerts = alerts,
             parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
@@ -215,7 +213,7 @@ class ProcessorEffectsImplTest {
         )
         val address = ByteArray(32) { 0x5A }
         val card = uniffi.construct_core.contactCardEncode(uniffi.construct_core.ContactCard(intakeKey = null, accountAddress = address, intakeGeneration = 0u))
-        effects.onControlFrame(peer, "card-1", ControlType.ContactCard, card)
+        effects.onControlFrame(peer, "card-1", ControlType.ContactCard, card, facts())
         org.junit.Assert.assertArrayEquals(address, users.rows[peer]?.accountAddress)
         org.junit.Assert.assertTrue("a card is not a bubble", messages.rows.isEmpty())
     }
@@ -247,7 +245,6 @@ class ProcessorEffectsImplTest {
             receivingOpen = mock(),
             actionExecutor = { mock<CfeTimerBridge>() },
             pendingResends = mock(),
-            held = HeldEnvelopes(),
             alerts = alerts,
             parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
@@ -257,15 +254,15 @@ class ProcessorEffectsImplTest {
         )
         val address = ByteArray(32) { 0x5A }
         val card = uniffi.construct_core.contactCardEncode(uniffi.construct_core.ContactCard(intakeKey = ByteArray(32) { 7 }, accountAddress = address, intakeGeneration = 0u))
-        effects.onControlFrame(peer, "card-1", ControlType.ContactCard, card)
+        effects.onControlFrame(peer, "card-1", ControlType.ContactCard, card, facts())
         org.mockito.kotlin.verify(intake).recordPeerKey(org.mockito.kotlin.eq(peer), org.mockito.kotlin.argThat { key.size == 32 && key.all { it == 7.toByte() } && generation == 0u })
     }
 
     @Test
     fun `an unseen message counts as unread and raises one notification`() = runTest {
         val inbox = Inbox(alerts, myId)
-        inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
-        inbox.effects.onDecrypted(peer, "m2", textPart("again"))
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"), facts())
+        inbox.effects.onDecrypted(peer, "m2", textPart("again"), facts())
 
         assertEquals(2, inbox.chats.rows[ConversationId.direct(myId, peer)]?.unreadCount)
         assertEquals(listOf(peer, peer), alerts.raised)
@@ -280,8 +277,8 @@ class ProcessorEffectsImplTest {
     fun `a message this version cannot show is one placeholder row`() = runTest {
         val inbox = Inbox(alerts, myId)
         val id = "11111111-1111-4111-8111-111111111111"
-        inbox.effects.onUnsupported(peer, "env-1", id, 31, 1_000, ownDeviceCopy = false)
-        inbox.effects.onUnsupported(peer, "env-2", id, 31, 1_000, ownDeviceCopy = false)
+        inbox.effects.onUnsupported(peer, "env-1", id, 31, facts(sentAt = 1_000))
+        inbox.effects.onUnsupported(peer, "env-2", id, 31, facts(sentAt = 1_000))
 
         val row = inbox.messages.rows[id]
         assertEquals(com.construct.messenger.data.local.CONTENT_TYPE_UNSUPPORTED, row?.contentType)
@@ -291,8 +288,6 @@ class ProcessorEffectsImplTest {
         assertEquals(1, inbox.chats.rows[ConversationId.direct(myId, peer)]?.unreadCount)
         assertEquals(listOf(peer), alerts.raised)
         assertTrue("shown in the transcript and the chat list", com.construct.messenger.data.local.isListedContentType(row!!.contentType))
-        assertTrue(inbox.acks.isProcessed("env-1"))
-        assertTrue(inbox.acks.isProcessed("env-2"))
         verifyBlocking(inbox.receipts, org.mockito.kotlin.atLeastOnce()) { owe(peer, id) }
     }
 
@@ -304,20 +299,40 @@ class ProcessorEffectsImplTest {
     fun `a placeholder from a blocked sender or our own device is not written`() = runTest {
         val inbox = Inbox(alerts, myId)
         inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "p", isContact = true, isBlocked = true)
-        inbox.effects.onUnsupported(peer, "env-1", "11111111-1111-4111-8111-111111111111", 31, 0, ownDeviceCopy = false)
-        inbox.effects.onUnsupported("dev-own", "env-2", "22222222-2222-4222-8222-222222222222", 31, 0, ownDeviceCopy = true)
+        inbox.effects.onUnsupported(peer, "env-1", "11111111-1111-4111-8111-111111111111", 31, facts(sentAt = 0))
+        inbox.effects.onUnsupported("dev-own", "env-2", "22222222-2222-4222-8222-222222222222", 31, facts(sentAt = 0, ownCopy = true))
 
         assertTrue(inbox.messages.rows.isEmpty())
-        assertTrue(inbox.acks.isProcessed("env-1"))
-        assertTrue(inbox.acks.isProcessed("env-2"))
         org.mockito.kotlin.verifyNoInteractions(inbox.receipts)
+    }
+
+    /**
+     * The first message of a device, handed out again after a stop between the open and the record of
+     * the device: the account is the one its envelope said, or the message opens a chat with a device
+     * id. Mutation: file it under the device.
+     */
+    @Test
+    fun `a device not on record is filed under the account its envelope said`() = runTest {
+        val inbox = Inbox(alerts, myId)
+        inbox.effects.onDecrypted("dev-new", "m1", textPart("hi"), facts(account = peer))
+        assertEquals(peer, inbox.chats.rows.values.single().peerId)
+    }
+
+    /** With no account to file it under nothing is written — and that is said, or the core would let
+     * the message go. Mutation: return instead of throwing. */
+    @Test
+    fun `a message with no account to file it under is not called handled`() = runTest {
+        val inbox = Inbox(alerts, myId)
+        whenever(inbox.keystore.getUserId()).thenReturn(null)
+        assertTrue(runCatching { inbox.effects.onDecrypted(peer, "m1", textPart("hi"), facts()) }.isFailure)
+        assertTrue(inbox.messages.rows.isEmpty())
     }
 
     @Test
     fun `a redelivered message is neither counted nor announced twice`() = runTest {
         val inbox = Inbox(alerts, myId)
-        inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
-        inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"), facts())
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"), facts())
 
         assertEquals(1, inbox.chats.rows[ConversationId.direct(myId, peer)]?.unreadCount)
         assertEquals(1, alerts.raised.size)
@@ -329,7 +344,7 @@ class ProcessorEffectsImplTest {
         val inbox = Inbox(alerts, myId)
         val chatId = "33333333-3333-4333-8333-333333333333"
         inbox.chats.insert(ChatRecord(chatId, peer))
-        inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"), facts())
 
         assertEquals("hi", inbox.messages.rows["m1"]?.text)
         assertEquals(chatId, inbox.messages.rows["m1"]?.chatId)
@@ -364,7 +379,6 @@ class ProcessorEffectsImplTest {
             receivingOpen = mock(),
             actionExecutor = { mock<CfeTimerBridge>() },
             pendingResends = mock(),
-            held = HeldEnvelopes(),
             alerts = alerts,
             parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
@@ -373,7 +387,7 @@ class ProcessorEffectsImplTest {
             callSignals = com.construct.messenger.calls.CallSignalInbox(),
         )
 
-        effects.onDecrypted(peer, "msg-1", textPart("hello"))
+        effects.onDecrypted(peer, "msg-1", textPart("hello"), facts())
 
         val chatId = ConversationId.direct(myId, peer)
         assertEquals("hello", messages.rows["msg-1"]?.text)
@@ -381,17 +395,15 @@ class ProcessorEffectsImplTest {
         assertEquals(peer, chats.rows[chatId]?.peerId)
         assertEquals(1, chats.rows[chatId]?.unreadCount)
         assertEquals(peer, users.rows[peer]?.id)
-        assertTrue(acks.isProcessed("msg-1"))
     }
 
-    /** Mutation: store the sender's clock instead of the book's key — this reddens. */
+    /** Mutation: store our clock instead of the envelope's key — this reddens. */
     @Test
     fun `a message is stored in the server order its envelope arrived with`() = runTest {
         val messages = FakeMessageStore()
         val chats = FakeChatStore()
         val users = FakeContactStore()
         val acks = FakeAckStore()
-        val book = ServerOrderBook().also { it.remember("MSG-1", com.construct.messenger.util.ServerMessageOrder.key(1_760_000_000_000, 3)) }
         val keystore: KeystoreManager = mock()
         whenever(keystore.getUserId()).thenReturn(myId)
 
@@ -412,21 +424,19 @@ class ProcessorEffectsImplTest {
             receivingOpen = mock(),
             actionExecutor = { mock<CfeTimerBridge>() },
             pendingResends = mock(),
-            held = HeldEnvelopes(),
             alerts = alerts,
             parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
             contactAvatars = RecordingAvatars(),
             reactions = mock(),
             callSignals = com.construct.messenger.calls.CallSignalInbox(),
-            orderBook = book,
         )
 
-        effects.onDecrypted(peer, "msg-1", textPart("hello"))
-        effects.onDecrypted(peer, "msg-2", textPart("no key"))
+        effects.onDecrypted(peer, "msg-1", textPart("hello"), facts(orderKey = com.construct.messenger.util.ServerMessageOrder.key(1_760_000_000_000, 3)!!))
+        effects.onDecrypted(peer, "msg-2", textPart("no key"), facts())
 
         assertEquals("00000001760000000000-00000000000000000003", messages.rows["msg-1"]?.orderKey)
-        // Its key gone (a restart, a chunked message): at its own time, as iOS stores a row with no position.
+        // It came with no place: at its own time, as iOS stores a row with no position.
         assertTrue(messages.rows["msg-2"]!!.orderKey.endsWith("-00000000000000000000-msg-2"))
     }
 
@@ -455,7 +465,6 @@ class ProcessorEffectsImplTest {
             receivingOpen = mock(),
             actionExecutor = { mock<CfeTimerBridge>() },
             pendingResends = mock(),
-            held = HeldEnvelopes(),
             alerts = alerts,
             parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
@@ -476,7 +485,7 @@ class ProcessorEffectsImplTest {
             contactId = "source-device-opaque",
             messageId = "$baseId-ss-0123456789abcdef",
             part = routed,
-            envelopeSeconds = 1_700_000_000L,
+            envelope = facts(ownCopy = true, sentAt = 1_700_000_000),
         )
         assertEquals("mirrored", messages.rows[baseId]?.text)
         assertEquals(true, messages.rows[baseId]?.isSentByMe)
@@ -484,7 +493,6 @@ class ProcessorEffectsImplTest {
         assertEquals(1_700_000_000_000L, messages.rows[baseId]?.timestampMs)
         assertEquals(chatId, messages.rows[baseId]?.chatId)
         assertEquals(0, chats.rows[chatId]?.unreadCount)
-        assertTrue(acks.isProcessed("$baseId-ss-0123456789abcdef"))
     }
 
     /**
@@ -501,7 +509,7 @@ class ProcessorEffectsImplTest {
         inbox.effects.onSenderSync(
             "sibling", "$id-ss-0123456789abcdef",
             wholePart(SenderSyncRouting.encode(peer, content), KnstFrame.TYPE_SENDER_SYNC, id),
-            envelopeSeconds = 1_700_000_000_000L,
+            envelope = facts(ownCopy = true, sentAt = 1_700_000_000_000),
         )
 
         val at = inbox.messages.rows[id.toString()]!!.timestampMs
@@ -510,7 +518,7 @@ class ProcessorEffectsImplTest {
 
     /** A profile as the core names it (core 0.30): `ControlFrameDecrypted`, body without the header. */
     private suspend fun Inbox.profile(messageId: String, name: String, editedAtMs: Long, avatar: ProfileAvatar) =
-        effects.onControlFrame(peer, messageId, ControlType.Profile, sharedProfileEncode(SharedProfile(name, editedAtMs.toULong(), avatar)))
+        effects.onControlFrame(peer, messageId, ControlType.Profile, sharedProfileEncode(SharedProfile(name, editedAtMs.toULong(), avatar)), facts())
 
     private val avatarRef = AvatarRef("m-1", "https://media.example/m-1", ByteArray(32) { 3 }, "image/jpeg")
 
@@ -539,7 +547,6 @@ class ProcessorEffectsImplTest {
         assertTrue(row.pendingAvatarRef != null)
 
         assertTrue(inbox.messages.rows.isEmpty())
-        assertTrue(listOf("p1", "p2", "p3").all { inbox.acks.isProcessed(it) })
     }
 
     /** `removed` clears the avatar and anything still pending — the hole TODO 92 found. */
@@ -562,7 +569,6 @@ class ProcessorEffectsImplTest {
         val inbox = Inbox(alerts, myId)
         inbox.profile("p1", "Stranger", 1, ProfileAvatar.Unchanged)
         assertTrue(inbox.users.rows.isEmpty())
-        assertTrue(inbox.acks.isProcessed("p1"))
     }
 
     @Test
@@ -570,7 +576,7 @@ class ProcessorEffectsImplTest {
         val inbox = Inbox(alerts, myId)
         val id = UUID.fromString("11111111-1111-4111-8111-111111111111")
         val frame = wholePart(TextWire.encode("hi"), KnstFrame.TYPE_E2EE_SIGNAL, id)
-        inbox.effects.onDecrypted(peer, "envelope-rewritten", frame)
+        inbox.effects.onDecrypted(peer, "envelope-rewritten", frame, facts())
 
         assertEquals("hi", inbox.messages.rows[id.toString()]?.text)
         assertNull(inbox.messages.rows["envelope-rewritten"])
@@ -586,12 +592,14 @@ class ProcessorEffectsImplTest {
             peer,
             "env",
             wholePart(TextWire.encode("before"), KnstFrame.TYPE_E2EE_SIGNAL, id),
+            facts(),
         )
         val chatId = ConversationId.direct(myId, peer)
         inbox.effects.onDecrypted(
             peer,
             "env-edit",
             wholePart(EditWire.encode(id.toString(), "after"), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()),
+            facts(),
         )
 
         assertEquals("after", inbox.messages.rows[id.toString()]?.text)
@@ -614,15 +622,13 @@ class ProcessorEffectsImplTest {
         val job = backgroundScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { inbox.callSignals.signals.collect { got += it } }
         val signal = com.construct.messenger.calls.CallSignalWire.ringing("call-1", "dev", 1)
 
-        inbox.effects.onCallSignal(peer, "sig-1", signal.toByteArray())
+        inbox.effects.onCallSignal(peer, "sig-1", signal.toByteArray(), facts())
         val stranger = "cccccccc-cccc-cccc-cccc-cccccccccccc"
-        inbox.effects.onCallSignal(stranger, "sig-2", signal.toByteArray())
+        inbox.effects.onCallSignal(stranger, "sig-2", signal.toByteArray(), facts())
 
         assertEquals(1, got.size)
         assertEquals(peer, got[0].accountId)
         assertEquals("call-1", got[0].signal.callId)
-        assertTrue(inbox.acks.isProcessed("sig-1"))
-        assertTrue(inbox.acks.isProcessed("sig-2"))
         assertTrue(inbox.messages.rows.isEmpty())
         job.cancel()
     }
@@ -640,10 +646,9 @@ class ProcessorEffectsImplTest {
         val device = "dddddddd-dddd-dddd-dddd-dddddddddddd"
         org.mockito.kotlin.wheneverBlocking { inbox.sessionManager.accountIdForDevice(device) }.thenReturn(peer)
 
-        inbox.effects.onControlFrame(device, "p1", ControlType.Profile, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)))
+        inbox.effects.onControlFrame(device, "p1", ControlType.Profile, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)), facts())
 
         assertEquals("after", inbox.users.rows[peer]?.displayName)
-        assertTrue(inbox.acks.isProcessed("p1"))
     }
 
     /**
@@ -656,13 +661,11 @@ class ProcessorEffectsImplTest {
         val inbox = Inbox(alerts, myId)
         inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "before", isContact = true, isBlocked = true)
 
-        inbox.effects.onControlFrame(peer, "p1", ControlType.Profile, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)))
-        inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
+        inbox.effects.onControlFrame(peer, "p1", ControlType.Profile, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)), facts())
+        inbox.effects.onDecrypted(peer, "m1", textPart("hi"), facts())
 
         assertEquals("before", inbox.users.rows[peer]?.displayName)
         assertTrue(inbox.messages.rows.isEmpty())
-        assertTrue(inbox.acks.isProcessed("p1"))
-        assertTrue(inbox.acks.isProcessed("m1"))
         org.mockito.kotlin.verifyNoInteractions(inbox.receipts)
     }
 
@@ -678,10 +681,9 @@ class ProcessorEffectsImplTest {
             .setDirect(shared.proto.signaling.v1.Presence.DirectReceipt.newBuilder().addMessageIds("ours-1"))
             .build().toByteArray()
 
-        inbox.effects.onControlFrame(peer, "r1", ControlType.DeliveryReceipt, receipt)
+        inbox.effects.onControlFrame(peer, "r1", ControlType.DeliveryReceipt, receipt, facts())
 
         assertEquals(com.construct.messenger.data.model.DeliveryStatus.DELIVERED, inbox.messages.rows["ours-1"]?.deliveryStatus)
-        assertTrue(inbox.acks.isProcessed("r1"))
     }
 
     /** The store's own rule (`delivery_receipt::read`): the peer's receipt is not about what they sent us. */
@@ -696,10 +698,9 @@ class ProcessorEffectsImplTest {
             .setDirect(shared.proto.signaling.v1.Presence.DirectReceipt.newBuilder().addMessageIds("theirs-1"))
             .build().toByteArray()
 
-        inbox.effects.onControlFrame(peer, "r2", ControlType.DeliveryReceipt, receipt)
+        inbox.effects.onControlFrame(peer, "r2", ControlType.DeliveryReceipt, receipt, facts())
 
         assertEquals(com.construct.messenger.data.model.DeliveryStatus.SENT, inbox.messages.rows["theirs-1"]?.deliveryStatus)
-        assertTrue(inbox.acks.isProcessed("r2"))
     }
 
     /**
@@ -720,7 +721,7 @@ class ProcessorEffectsImplTest {
             .setDirect(shared.proto.signaling.v1.Presence.DirectReceipt.newBuilder().addMessageIds(ours))
             .build().toByteArray()
 
-        inbox.effects.onControlFrame(device, "r4", ControlType.DeliveryReceipt, receipt)
+        inbox.effects.onControlFrame(device, "r4", ControlType.DeliveryReceipt, receipt, facts())
 
         assertEquals(DeliveryStatus.DELIVERED, inbox.messages.get(ours)?.deliveryStatus)
     }
@@ -737,7 +738,7 @@ class ProcessorEffectsImplTest {
             .setDirect(shared.proto.signaling.v1.Presence.DirectReceipt.newBuilder().addMessageIds("OURS-2"))
             .build().toByteArray()
 
-        inbox.effects.onControlFrame(peer, "r3", ControlType.DeliveryReceipt, receipt)
+        inbox.effects.onControlFrame(peer, "r3", ControlType.DeliveryReceipt, receipt, facts())
 
         assertEquals(com.construct.messenger.data.model.DeliveryStatus.DELIVERED, inbox.messages.rows["ours-2"]?.deliveryStatus)
     }
@@ -757,16 +758,15 @@ class ProcessorEffectsImplTest {
         for (reactor in listOf(peer, myId)) {
             inbox.reactions.rows[target to reactor] = com.construct.messenger.data.local.ReactionRecord(target, reactor, "😂", 10, System.currentTimeMillis())
         }
-        inbox.effects.onDecrypted(peer, "env-r", wholePart(reaction, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
+        inbox.effects.onDecrypted(peer, "env-r", wholePart(reaction, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()), facts())
         assertNull(inbox.reactions.rows[target to peer])
         assertEquals("😂", inbox.reactions.rows[target to myId]?.emoji)
         assertTrue(inbox.messages.rows.isEmpty())
-        assertTrue(inbox.acks.isProcessed("env-r"))
 
         val id = UUID.randomUUID()
         inbox.effects.onSenderSync(
             "sibling", "$id-ss-0123456789abcdef",
-            wholePart(SenderSyncRouting.encode(peer, reaction), KnstFrame.TYPE_SENDER_SYNC, id), 42L,
+            wholePart(SenderSyncRouting.encode(peer, reaction), KnstFrame.TYPE_SENDER_SYNC, id), facts(sentAt = 42, ownCopy = true),
         )
         assertNull(inbox.reactions.rows[target to myId])
         assertTrue(inbox.messages.rows.isEmpty())
@@ -786,20 +786,19 @@ class ProcessorEffectsImplTest {
                 .setAction(ReactionAction.REACTION_ACTION_ADD).setTimestampMs(at),
         ).build().toByteArray()
 
-        inbox.effects.onDecrypted(peer, "env-a", wholePart(added("🔥", 55), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
+        inbox.effects.onDecrypted(peer, "env-a", wholePart(added("🔥", 55), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()), facts())
         assertEquals("🔥", inbox.reactions.rows[target to peer]?.emoji)
         assertEquals(55L, inbox.reactions.rows[target to peer]?.timestampMs)
 
-        inbox.effects.onDecrypted(peer, "env-h", wholePart(added("H", 60), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
+        inbox.effects.onDecrypted(peer, "env-h", wholePart(added("H", 60), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()), facts())
         assertEquals("🔥", inbox.reactions.rows[target to peer]?.emoji)
-        assertTrue(inbox.acks.isProcessed("env-h"))
         assertTrue(inbox.messages.rows.isEmpty())
     }
 
     /**
      * A text too long for one frame arrives as several; it is one bubble, and only once the last
-     * frame is in. Each frame's envelope is done with as soon as its bytes are held. Mutation:
-     * mark the envelope only once the message is whole — the first part comes back forever.
+     * frame is in. Each frame's envelope is done with as soon as its bytes are held; the bytes stay
+     * until the message is handled (the core's `opened_handled`).
      */
     @Test
     fun `a message in several frames is one bubble once the last arrives`() = runTest {
@@ -809,14 +808,18 @@ class ProcessorEffectsImplTest {
         val frames = splitParts(TextWire.encode(long), KnstFrame.TYPE_E2EE_SIGNAL, id)
         assertEquals(2, frames.size)
 
-        inbox.effects.onDecrypted(peer, "env-c1", frames[1])
+        inbox.effects.onDecrypted(peer, "env-c1", frames[1], facts())
         assertTrue(inbox.messages.rows.isEmpty())
-        assertTrue(inbox.acks.isProcessed("env-c1"))
 
-        inbox.effects.onDecrypted(peer, "env-c0", frames[0])
+        inbox.effects.onDecrypted(peer, "env-c0", frames[0], facts())
         assertEquals(long, inbox.messages.rows[id.toString()]?.text)
         assertEquals(1, inbox.messages.rows.size)
-        assertTrue("nothing is left waiting", inbox.partStore.giveUp(Long.MAX_VALUE).isEmpty())
+
+        // Not called handled (the app stopped before it was said): the last part alone comes again,
+        // and it is the whole message still, not a part of one nobody has.
+        inbox.messages.rows.clear()
+        inbox.effects.onDecrypted(peer, "env-c0", frames[0], facts())
+        assertEquals(long, inbox.messages.rows[id.toString()]?.text)
     }
 
     /**
@@ -836,9 +839,8 @@ class ProcessorEffectsImplTest {
         )
         assertEquals(2, frames.size)
 
-        inbox.effects.onSenderSync("sibling", "$id-ss-0123456789abcdef-c0", frames[0], 42L)
-        assertTrue("its bytes are held, so its envelope is done with", inbox.acks.isProcessed("$id-ss-0123456789abcdef-c0"))
-        inbox.effects.onSenderSync("sibling", "$id-ss-0123456789abcdef-c1", frames[1], 42L)
+        inbox.effects.onSenderSync("sibling", "$id-ss-0123456789abcdef-c0", frames[0], facts(sentAt = 42, ownCopy = true))
+        inbox.effects.onSenderSync("sibling", "$id-ss-0123456789abcdef-c1", frames[1], facts(sentAt = 42, ownCopy = true))
 
         val row = inbox.messages.rows[id.toString()]
         assertEquals(long, row?.text)
@@ -861,7 +863,7 @@ class ProcessorEffectsImplTest {
                 .setMimeType("image/jpeg"),
         )
         val content = MessageContent.newBuilder().setMediaAlbum(album).build().toByteArray()
-        inbox.effects.onDecrypted(peer, "env-photo", wholePart(content, KnstFrame.TYPE_E2EE_SIGNAL, id))
+        inbox.effects.onDecrypted(peer, "env-photo", wholePart(content, KnstFrame.TYPE_E2EE_SIGNAL, id), facts())
 
         val row = inbox.messages.rows[id.toString()]!!
         assertEquals("", row.text)
@@ -886,12 +888,12 @@ class ProcessorEffectsImplTest {
                 .setMimeType("image/jpeg"),
         )
         val content = MessageContent.newBuilder().setMediaAlbum(album).build().toByteArray()
-        inbox.effects.onDecrypted(peer, "env-a", wholePart(content, KnstFrame.TYPE_E2EE_SIGNAL, id))
-        inbox.effects.onDecrypted(peer, "env-b", wholePart(content, KnstFrame.TYPE_E2EE_SIGNAL, id))
+        inbox.effects.onDecrypted(peer, "env-a", wholePart(content, KnstFrame.TYPE_E2EE_SIGNAL, id), facts())
+        inbox.effects.onDecrypted(peer, "env-b", wholePart(content, KnstFrame.TYPE_E2EE_SIGNAL, id), facts())
         val text = MessageContent.newBuilder().setText(
             shared.proto.messaging.v1.Content.TextMessage.newBuilder().setText("hi"),
         ).build().toByteArray()
-        inbox.effects.onDecrypted(peer, "env-c", wholePart(text, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()))
+        inbox.effects.onDecrypted(peer, "env-c", wholePart(text, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()), facts())
 
         assertEquals(listOf<String?>(com.construct.messenger.util.MediaWire.KIND_ALBUM), inbox.arrived)
     }
@@ -913,6 +915,7 @@ class ProcessorEffectsImplTest {
             peer,
             "env-edit",
             wholePart(EditWire.encode(id, "hijack"), KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()),
+            facts(),
         )
 
         assertEquals("mine", inbox.messages.rows[id]?.text)
@@ -934,7 +937,7 @@ class ProcessorEffectsImplTest {
         )
         inbox.chats.rows[chatId] = ChatRecord(id = chatId, peerId = peer, lastMessageText = "before", lastMessageTimeMs = 1L)
         val edit = wholePart(SenderSyncRouting.encode(peer, EditWire.encode(id, "after")), KnstFrame.TYPE_SENDER_SYNC, UUID.randomUUID())
-        inbox.effects.onSenderSync(peer, "edit-ss-0123456789abcdef", edit, 50L)
+        inbox.effects.onSenderSync(peer, "edit-ss-0123456789abcdef", edit, facts(sentAt = 50, ownCopy = true))
 
         assertEquals("after", inbox.messages.rows[id]?.text)
         assertTrue(inbox.messages.rows[id]!!.isEdited)
@@ -950,6 +953,7 @@ class ProcessorEffectsImplTest {
             peer,
             "env",
             wholePart(TextWire.encode("gone"), KnstFrame.TYPE_E2EE_SIGNAL, id),
+            facts(),
         )
         val deletion = shared.proto.messaging.v1.Content.MessageContent.newBuilder()
             .setDelete(
@@ -963,6 +967,7 @@ class ProcessorEffectsImplTest {
             peer,
             "env-del",
             wholePart(deletion, KnstFrame.TYPE_E2EE_SIGNAL, UUID.randomUUID()),
+            facts(),
         )
 
         assertNull(inbox.messages.rows[id.toString()])
@@ -1010,7 +1015,6 @@ class ProcessorEffectsImplTest {
             receivingOpen = opener,
             actionExecutor = { bridge },
             pendingResends = mock(),
-            held = HeldEnvelopes(),
             alerts = alerts,
             parts = coreMessageParts(),
             mediaPreview = { if (it.caption.isNotBlank()) it.caption else "Photo" },
@@ -1053,9 +1057,6 @@ class ProcessorEffectsImplTest {
         val outcome = effectsFor(failed, crypto, bridge, acks).openReceiving("dev", incoming)
 
         assertEquals(ProcessingOutcome.Acked, outcome)
-        assertTrue(acks.isProcessed("init-1"))
-        assertTrue(acks.isProcessed("q-1"))
-        assertTrue(acks.isProcessed("q-2"))
         verifyBlocking(bridge) { execute(errors) }
         verify(crypto, never()).handleEvent(any())
     }
@@ -1068,9 +1069,9 @@ class ProcessorEffectsImplTest {
         val acks = FakeAckStore()
         val refused = ReceivingOpenUseCase.Outcome.Failed(listOf("init-1"), emptyList(), "SENDER_CERTIFICATE_REFUSED: BadSignature", emptyList())
 
-        effectsFor(refused, crypto, mock(), acks).openReceiving("dev", incoming)
+        val outcome = effectsFor(refused, crypto, mock(), acks).openReceiving("dev", incoming)
 
-        assertTrue(acks.isProcessed("init-1"))
+        assertEquals(ProcessingOutcome.Acked, outcome)
         verify(crypto, never()).handleEvent(any())
     }
 
@@ -1082,16 +1083,13 @@ class ProcessorEffectsImplTest {
             .openReceiving("dev", incoming)
 
         assertEquals(ProcessingOutcome.Deferred, outcome)
-        assertFalse(acks.isProcessed("init-1"))
     }
 }
 
 private class FakeAckStore : AckStore {
     private val ids = mutableSetOf<String>()
-    override suspend fun hydrate() = Unit
     override fun isProcessed(messageId: String) = messageId in ids
     override suspend fun markProcessed(messageId: String, senderId: String) { ids += messageId }
-    override suspend fun prune(olderThanMs: Long) = 0
 }
 
 private class FakeAlerts : IncomingAlerts {

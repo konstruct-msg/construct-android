@@ -71,7 +71,7 @@ class FirstSendOpensOnceTest {
         }
         lateinit var bridge: CfeTimerBridge
         val manager = SessionManager(us, grpc, mock(), registry, mock(), mock(), InMemoryAtRiskSessionStore(), dagger.Lazy { bridge })
-        bridge = CfeTimerBridge(us, mock(), HeldEnvelopes(), manager)
+        bridge = CfeTimerBridge(us, mock(), manager)
 
         val first = async { runCatching { manager.ensureSessionForDevice(PEER, device) } }
         val second = async { runCatching { manager.ensureSessionForDevice(PEER, device) } }
@@ -100,12 +100,12 @@ class FirstSendOpensOnceTest {
             PreKeyBundle.getDefaultInstance().toBinaryKeyBundle(ByteArray(0)),
         )
         val accepted = Gateway(listOf(CfeAction.NotifySessionCreated(DEVICE)))
-        assertTrue(CfeTimerBridge(accepted, mock(), HeldEnvelopes(), sessionManager, waiting).answerOpenSession(DEVICE))
+        assertTrue(CfeTimerBridge(accepted, mock(), sessionManager, waiting).answerOpenSession(DEVICE))
         assertEquals(listOf(DEVICE), opened)
 
         opened.clear()
         val refused = Gateway(listOf(CfeAction.NotifyError("OPEN_SESSION_REFUSED", "PqRequired")))
-        assertFalse(CfeTimerBridge(refused, mock(), HeldEnvelopes(), sessionManager, waiting).answerOpenSession(DEVICE))
+        assertFalse(CfeTimerBridge(refused, mock(), sessionManager, waiting).answerOpenSession(DEVICE))
         assertEquals(emptyList<String>(), opened)
     }
 
@@ -122,7 +122,7 @@ class FirstSendOpensOnceTest {
         )
         val gateway = Gateway(listOf(CfeAction.SessionOpenedAtRisk(DEVICE)))
 
-        CfeTimerBridge(gateway, mock(), HeldEnvelopes(), sessionManager).answerOpenSession(DEVICE)
+        CfeTimerBridge(gateway, mock(), sessionManager).answerOpenSession(DEVICE)
 
         verify(sessionManager).openedAtRisk(DEVICE)
         verify(sessionManager, org.mockito.kotlin.never()).openedCleanly(DEVICE)

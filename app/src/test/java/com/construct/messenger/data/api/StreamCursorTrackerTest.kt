@@ -21,12 +21,10 @@ class StreamCursorTrackerTest {
     private val processed = mutableSetOf<String>()
     private val store: StreamCursorStore = mock()
     private val ackStore = object : AckStore {
-        override suspend fun hydrate() = Unit
         override fun isProcessed(messageId: String) = messageId in processed
         override suspend fun markProcessed(messageId: String, senderId: String) {
             processed += messageId
         }
-        override suspend fun prune(olderThanMs: Long) = 0
     }
     private lateinit var tracker: StreamCursorTracker
 

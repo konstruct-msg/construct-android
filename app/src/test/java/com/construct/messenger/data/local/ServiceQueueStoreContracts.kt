@@ -12,48 +12,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import uniffi.construct_core.LocalStore
 
-/** What every [ProcessedStore] does — on the core's store and the fakes (TODO 136). */
-abstract class ProcessedStoreContract {
-    protected abstract val store: ProcessedStore
-
-    @Test
-    fun aRecordedIdIsHeld() = runTest {
-        store.record("m1", "sender-1", 10)
-        store.record("m2", "sender-1", 10)
-        assertEquals(setOf("m1", "m2"), store.ids().toSet())
-    }
-
-    /** A redelivery does not make the id younger: it ages out from when it was first processed. */
-    @Test
-    fun aSecondRecordKeepsTheFirstTime() = runTest {
-        store.record("m1", "sender-1", 10)
-        store.record("m1", "sender-1", 200)
-        assertEquals(1, store.forgetBefore(100))
-        assertTrue(store.ids().isEmpty())
-    }
-
-    /** Before the cutoff, not at it. */
-    @Test
-    fun idsProcessedBeforeTheCutoffAreForgotten() = runTest {
-        store.record("old", "sender-1", 99)
-        store.record("edge", "sender-1", 100)
-        assertEquals(1, store.forgetBefore(100))
-        assertEquals(listOf("edge"), store.ids())
-    }
-}
-
-class FakeProcessedStoreTest : ProcessedStoreContract() {
-    override val store: ProcessedStore = FakeProcessedStore()
-}
-
-class CoreProcessedStoreTest : ProcessedStoreContract() {
-    private val core = LocalStore.inMemory(ByteArray(32) { 1 })
-    override val store: ProcessedStore = CoreProcessedStore(core)
-
-    @After
-    fun close() = core.close()
-}
-
 /** What every [PendingResendStore] does — on the core's store and the fakes (TODO 136). */
 abstract class PendingResendStoreContract {
     protected abstract val store: PendingResendStore

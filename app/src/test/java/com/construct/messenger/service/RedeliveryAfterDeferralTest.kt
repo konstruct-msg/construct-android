@@ -25,15 +25,12 @@ import shared.proto.core.v1.Identity.UserId
 class RedeliveryAfterDeferralTest {
     private val processed = mutableSetOf<String>()
     private val ackStore = object : AckStore {
-        override suspend fun hydrate() = Unit
         override fun isProcessed(messageId: String) = messageId in processed
         override suspend fun markProcessed(messageId: String, senderId: String) { processed += messageId }
-        override suspend fun prune(olderThanMs: Long) = 0
     }
     private val tracker = StreamCursorTracker(mock<StreamCursorStore>(), ackStore)
-    private val held = HeldEnvelopes()
     private val router = MessageRouter(
-        mock(), mock(), ServerOrderBook(), tracker, mock(), mock(), mock(), held, ackStore,
+        mock(), mock(), tracker, mock(), mock(), mock(), ackStore,
     )
     private val routed = mutableListOf<String>()
     private val collector = kotlinx.coroutines.GlobalScope.launch(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) {
@@ -74,19 +71,6 @@ class RedeliveryAfterDeferralTest {
     @Test
     fun `a second copy while the first is in flight goes no further`() = runBlocking<Unit> {
         router.ingest(envelope("m1"), null)
-        router.ingest(envelope("m1"), null)
-        assertEquals(listOf("m1"), routed)
-    }
-
-    /**
-     * The core holds it behind an open; asking again would get `DuplicateDropped`, which marks it
-     * processed before it is stored. Mutation: drop the held check.
-     */
-    @Test
-    fun `a copy of one the core holds waits for the drain`() = runBlocking<Unit> {
-        router.ingest(envelope("m1"), null)
-        held.hold(MessageRouter.IncomingMessage("m1", "alice", ContentType.CONTENT_TYPE_E2EE_SIGNAL, byteArrayOf(1), 0, false))
-        router.settle("m1", StreamCursorTracker.Outcome.Deferred)
         router.ingest(envelope("m1"), null)
         assertEquals(listOf("m1"), routed)
     }

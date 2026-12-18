@@ -1,6 +1,7 @@
 package com.construct.messenger.service
 
 import com.construct.messenger.crypto.CryptoManager
+import com.construct.messenger.util.facts
 import com.construct.messenger.util.wholePart
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -17,14 +18,19 @@ import uniffi.construct_core.ControlType
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
 import uniffi.construct_core.CfeSecureStoreSlot
+import uniffi.construct_core.CryptoException
+import uniffi.construct_core.EnvelopeFacts
 import uniffi.construct_core.SenderCertificate
 
 class MessageProcessorTest {
 
     private val sessionManager: SessionManager = mock()
-    private val timerBridge: CfeTimerBridge = mock()
     private val cryptoManager: CryptoManager = mock()
-    private val held = HeldEnvelopes()
+
+    private fun bridge(gateway: OrchestratorGateway, effects: ProcessorEffects) = CfeTimerBridge(gateway, effects, sessionManager)
+
+    private fun processor(gateway: OrchestratorGateway, effects: ProcessorEffects) =
+        MessageProcessor(gateway, effects, sessionManager, bridge(gateway, effects), cryptoManager, mock())
 
     private class FakeGateway(
         var responses: MutableList<List<CfeAction>> = mutableListOf(),
@@ -38,23 +44,23 @@ class MessageProcessorTest {
 
     private class RecordingEffects : ProcessorEffects {
         val calls = mutableListOf<String>()
-        var ackedInDb = false
+        var refuse = emptySet<String>()
         override fun ownAccountId(): String? = "me"
-        override suspend fun onDecrypted(contactId: String, messageId: String, part: uniffi.construct_core.MessagePart, envelopeSeconds: Long) {
+        override suspend fun onDecrypted(contactId: String, messageId: String, part: uniffi.construct_core.MessagePart, envelope: EnvelopeFacts) {
+            check(messageId !in refuse) { "the row was refused" }
             calls += "onDecrypted:$contactId:$messageId"
         }
-        override suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray) { calls += "onCallSignal:$messageId" }
-        override suspend fun onControlFrame(contactId: String, messageId: String, control: ControlType, body: ByteArray) { calls += "onControlFrame:$control:$messageId" }
+        override suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray, envelope: EnvelopeFacts) { calls += "onCallSignal:$messageId" }
+        override suspend fun onControlFrame(contactId: String, messageId: String, control: ControlType, body: ByteArray, envelope: EnvelopeFacts) { calls += "onControlFrame:$control:$messageId" }
         override suspend fun onUnsupported(
-            contactId: String, messageId: String, e2eMessageId: String, contentType: Int, envelopeSeconds: Long, ownDeviceCopy: Boolean,
-        ) { calls += "onUnsupported:$contactId:$messageId:$e2eMessageId:$contentType:$envelopeSeconds:$ownDeviceCopy" }
-        override suspend fun sendReceipt(messageId: String, toUserId: String, status: String) { calls += "receipt:$messageId:$status" }
+            contactId: String, messageId: String, e2eMessageId: String, contentType: Int, envelope: EnvelopeFacts,
+        ) { calls += "onUnsupported:$contactId:$messageId:$e2eMessageId:$contentType:${envelope.sentAt}:${envelope.ownCopy}" }
+        override suspend fun handled(messageId: String) { calls += "handled:$messageId" }
         override suspend fun notifyNewMessage(chatId: String, preview: String) { calls += "notify:$chatId" }
         override suspend fun markDelivered(messageId: String) { calls += "markDelivered:$messageId" }
         override suspend fun markProcessed(messageId: String, senderId: String) { calls += "markProcessed:$messageId" }
         override suspend fun saveSecureStore(slot: CfeSecureStoreSlot, data: ByteArray) { calls += "saveSecureStore:$slot" }
-        override suspend fun pruneAckStore(cutoffTs: Long) { calls += "prune:$cutoffTs" }
-        override suspend fun onSenderSync(contactId: String, messageId: String, part: uniffi.construct_core.MessagePart, envelopeSeconds: Long) {
+        override suspend fun onSenderSync(contactId: String, messageId: String, part: uniffi.construct_core.MessagePart, envelope: EnvelopeFacts) {
             calls += "onSenderSync:$contactId:$messageId"
         }
         override suspend fun sendDecryptionError(contactId: String, messageId: String, payload: ByteArray, enveloped: Boolean) {
@@ -78,8 +84,6 @@ class MessageProcessorTest {
             calls += "open:$device"
             return openOutcome
         }
-        override suspend fun release(messageIds: List<String>) { calls += "release:${messageIds.joinToString(",")}" }
-        override fun isAckedInDb(messageId: String): Boolean = ackedInDb
     }
 
     private fun incoming(id: String = "m1", sender: String = "alice") = MessageRouter.IncomingMessage(
@@ -98,17 +102,97 @@ class MessageProcessorTest {
     @Test
     fun `messageDecrypted executes side effects and reports Processed`() = runBlocking {
         val effects = RecordingEffects()
-        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val processor = processor(FakeGateway(), effects)
         val actions = listOf(
-            CfeAction.MessageDecrypted("alice", "m1", wholePart(byteArrayOf(7))),
+            CfeAction.MessageDecrypted("alice", "m1", wholePart(byteArrayOf(7)), facts()),
             CfeAction.NotifyNewMessage("chat1", "hi"),
         )
 
-        val outcome = processor.route(actions, incoming())
+        val outcome = processor.route(actions, incoming(), "alice")
 
         assertEquals(ProcessingOutcome.Processed, outcome)
-        assertTrue(effects.calls.contains("onDecrypted:alice:m1"))
-        assertTrue(effects.calls.contains("notify:chat1"))
+        assertEquals(listOf("heard:alice", "onDecrypted:alice:m1", "handled:m1", "notify:chat1"), effects.calls)
+    }
+
+    /**
+     * A row refused costs the others nothing, and is not called handled: the core hands that
+     * message out on the next launch, so the cursor passes it. Mutations: say handled before the
+     * write, or whatever it did; let the throw end the answer — the session behind it is not saved.
+     */
+    @Test
+    fun `a refused row is left to the core and the rest is carried out`() = runBlocking {
+        val effects = RecordingEffects().apply { refuse = setOf("m1") }
+        val outcome = processor(FakeGateway(), effects).route(
+            listOf(
+                CfeAction.MessageDecrypted("alice", "m1", wholePart(byteArrayOf(7)), facts()),
+                CfeAction.MessageDecrypted("alice", "m2", wholePart(byteArrayOf(7)), facts()),
+                CfeAction.SaveToSecureStore(CfeSecureStoreSlot.OrchestratorState, byteArrayOf(1)),
+            ),
+            incoming(),
+            "alice",
+        )
+
+        assertEquals(ProcessingOutcome.Processed, outcome)
+        assertTrue("handled:m1" !in effects.calls)
+        assertTrue("handled:m2" in effects.calls)
+        assertTrue(effects.calls.last().startsWith("saveSecureStore:"))
+    }
+
+    /**
+     * An answer that waited for the store comes with a later message. What became of this one is
+     * read by its id, not from the first action that looks like an answer. Mutation: take the
+     * first matching action whatever it names.
+     */
+    @Test
+    fun `an earlier message in the answer does not speak for this one`() = runBlocking {
+        val earlier = CfeAction.MessageDecrypted("bob", "m0", wholePart(byteArrayOf(7)), facts())
+        assertEquals(Verdict.DROPPED, verdictOn("m1", "alice", listOf(earlier, CfeAction.DuplicateDropped("m1", recorded = true))))
+        assertEquals(Verdict.TO_OPEN, verdictOn("m1", "alice", listOf(earlier, CfeAction.OpenReceiving("alice"))))
+        assertEquals(Verdict.NONE, verdictOn("m1", "alice", listOf(earlier, CfeAction.OpenReceiving("bob"))))
+        assertEquals(Verdict.WAITING, verdictOn("m1", "alice", listOf(CfeAction.MessageQueuedPendingInit("alice", 2u))))
+        // An earlier one named a duplicate, this one queued: the cursor must not pass it.
+        val duplicate = CfeAction.DuplicateDropped("m0", recorded = true)
+        assertEquals(Verdict.WAITING, verdictOn("m1", "alice", listOf(duplicate, CfeAction.MessageQueuedPendingInit("alice", 2u))))
+
+        val effects = RecordingEffects().apply { openOutcome = ProcessingOutcome.Deferred }
+        val outcome = processor(FakeGateway(), effects).route(listOf(earlier, CfeAction.OpenReceiving("alice")), incoming(), "alice")
+        assertEquals(ProcessingOutcome.Deferred, outcome)
+        assertTrue("and it is stored", "onDecrypted:bob:m0" in effects.calls)
+    }
+
+    /** A full queue kept nothing: the message is still only on the server. Until todo 428 this was
+     * "no routing decision", and the cursor passed it. Mutation: leave QUEUE_FULL to that branch. */
+    @Test
+    fun `a message a full queue refused is left to its redelivery`() = runBlocking {
+        val outcome = processor(FakeGateway(), RecordingEffects())
+            .route(listOf(CfeAction.NotifyError("QUEUE_FULL", "alice")), incoming(), "alice")
+        assertEquals(ProcessingOutcome.Deferred, outcome)
+    }
+
+    /** The store took nothing, so the core gave nothing out: the message is neither passed nor
+     * recorded. Mutation: catch it with every other refusal, which records the message. */
+    @Test
+    fun `a message the store refused is left to its redelivery`() = runBlocking {
+        whenever(sessionManager.resolveDeviceId("alice")).thenReturn(device)
+        val gateway = object : OrchestratorGateway {
+            override fun handleEvent(event: CfeIncomingEvent): List<CfeAction> = throw CryptoException.StoreUnavailable("full")
+        }
+        val effects = RecordingEffects()
+        assertEquals(ProcessingOutcome.Deferred, processor(gateway, effects).process(incoming()))
+        assertEquals(emptyList<String>(), effects.calls)
+    }
+
+    /** What the plaintext will not say goes with the message, for the core to keep beside it.
+     * Mutations: swap or drop any of the four. */
+    @Test
+    fun `what the envelope said goes to the core with the message`() = runBlocking {
+        whenever(cryptoManager.currentDeviceId()).thenReturn(device)
+        val gateway = FakeGateway()
+        processor(gateway, RecordingEffects()).process(copy().copy(orderKey = "k"))
+        assertEquals(
+            EnvelopeFacts(accountId = "me", sentAt = 1_000, orderKey = "k", ownCopy = true),
+            (gateway.events.single() as CfeIncomingEvent.MessageReceived).envelope,
+        )
     }
 
     /**
@@ -119,13 +203,12 @@ class MessageProcessorTest {
     @Test
     fun `a control frame is handled and not receipted`() = runBlocking {
         val effects = RecordingEffects()
-        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val processor = processor(FakeGateway(), effects)
 
-        val outcome = processor.route(listOf(CfeAction.ControlFrameDecrypted("alice", "m1", ControlType.DeliveryReceipt, byteArrayOf(1))), incoming())
+        val outcome = processor.route(listOf(CfeAction.ControlFrameDecrypted("alice", "m1", ControlType.DeliveryReceipt, byteArrayOf(1), facts())), incoming(), "alice")
 
         assertEquals(ProcessingOutcome.Processed, outcome)
         assertTrue(effects.calls.contains("onControlFrame:${ControlType.DeliveryReceipt}:m1"))
-        assertTrue(effects.calls.none { it.startsWith("receipt:") })
     }
 
     /**
@@ -136,137 +219,82 @@ class MessageProcessorTest {
     @Test
     fun `a message this version cannot show goes to its placeholder`() = runBlocking {
         val effects = RecordingEffects()
-        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
-        val action = CfeAction.UnsupportedMessage("alice", "m1", "e2e-1", 31u)
+        val processor = processor(FakeGateway(), effects)
+        fun action(ownCopy: Boolean) = CfeAction.UnsupportedMessage("alice", "m1", "e2e-1", 31u, facts(sentAt = 1_000, ownCopy = ownCopy))
 
-        assertEquals(ProcessingOutcome.Processed, processor.route(listOf(action), incoming()))
-        val own = incoming().copy(contentType = ContentType.CONTENT_TYPE_SENDER_SYNC)
-        assertEquals(ProcessingOutcome.Processed, processor.route(listOf(action), own))
+        assertEquals(ProcessingOutcome.Processed, processor.route(listOf(action(ownCopy = false)), incoming(), "alice"))
+        assertEquals(ProcessingOutcome.Processed, processor.route(listOf(action(ownCopy = true)), incoming(), "alice"))
 
         assertEquals(
             listOf("onUnsupported:alice:m1:e2e-1:31:1000:false", "onUnsupported:alice:m1:e2e-1:31:1000:true"),
             effects.calls.filter { it.startsWith("onUnsupported:") },
         )
-        assertTrue(effects.calls.none { it.startsWith("receipt:") || it.startsWith("onDecrypted:") })
-    }
-
-    @Test
-    fun `duplicateDropped records the message and does not receipt it`() = runBlocking {
-        val effects = RecordingEffects()
-        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
-
-        val outcome = processor.route(
-            listOf(CfeAction.DuplicateDropped("m1"), CfeAction.ScheduleTimer("cooldown", 5_000uL)),
-            incoming(),
-        )
-
-        assertEquals(ProcessingOutcome.Acked, outcome)
-        assertTrue(effects.calls.contains("markProcessed:m1"))
-        assertTrue(effects.calls.none { it.startsWith("receipt:") })
         assertTrue(effects.calls.none { it.startsWith("onDecrypted:") })
-        org.mockito.kotlin.verify(timerBridge).schedule("cooldown", 5_000uL)
     }
 
     @Test
-    fun `a malformed message is recorded and passed, with no delivered receipt`() = runBlocking {
+    fun `a malformed message is passed`() = runBlocking {
         val effects = RecordingEffects()
-        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val processor = processor(FakeGateway(), effects)
 
         val outcome = processor.route(
             // The core's order: the verdict, then the NotifyError that keeps the reason for the log.
             listOf(CfeAction.MalformedDropped("m1"), CfeAction.NotifyError("PARSE", "bad suite")),
             incoming(),
+            "alice",
         )
 
         assertEquals(ProcessingOutcome.Acked, outcome)
-        assertTrue(effects.calls.contains("markProcessed:m1"))
-        assertTrue("garbage is not delivered", effects.calls.none { it.startsWith("receipt:") })
     }
 
-    @Test
-    fun `an empty ack follow-up replaces the check instead of keeping it`() = runBlocking {
-        val effects = RecordingEffects().apply { ackedInDb = true }
-        whenever(sessionManager.resolveDeviceId("alice")).thenReturn("11111111111111111111111111111111")
-        val gateway = FakeGateway(
-            mutableListOf(
-                listOf(CfeAction.CheckAckInDb("m1")),
-                emptyList(),
-            ),
-        )
-        val processor = MessageProcessor(gateway, effects, sessionManager, timerBridge, cryptoManager, held, mock())
-
-        val outcome = processor.process(incoming())
-
-        assertEquals(ProcessingOutcome.Acked, outcome)
-        assertEquals(2, gateway.events.size)
-        assertTrue(gateway.events[1] is CfeIncomingEvent.AckDbResult)
-        assertTrue(effects.calls.none { it.startsWith("onDecrypted:") })
-    }
-
-    /** Nothing held reads it: the core built a decryption error to its writer. It is sent, the
-     * message recorded, and the cursor moves on — no delivered receipt, it was not delivered.
-     * Mutation that reddens it: drop the `SendDecryptionError` arm (the fallthrough receipts it). */
+    /** Nothing held reads it: the core built a decryption error to its writer. It is sent
+     * and the cursor moves on. Mutation that reddens it: drop the `SendDecryptionError` arm. */
     @Test
     fun `an unread message sends the core's decryption error and is acked`() = runBlocking {
         val effects = RecordingEffects()
-        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val processor = processor(FakeGateway(), effects)
 
         val outcome = processor.route(
             listOf(
-                CfeAction.PersistAck("m1", 1uL),
                 CfeAction.SendDecryptionError("bob", "m1", byteArrayOf(9), enveloped = false),
                 CfeAction.NotifyError("decrypt_failed", "AEAD decryption failed"),
             ),
             incoming(),
+            "alice",
         )
 
         assertEquals(ProcessingOutcome.Acked, outcome)
         assertTrue(effects.calls.contains("decryptionError:bob:m1"))
-        assertTrue(effects.calls.contains("markProcessed:m1"))
-        assertTrue(effects.calls.none { it.startsWith("receipt:") })
     }
 
-    /** The same verdict with no error to send (an unsealed message): recorded, acked, and — the
-     * point — not receipted as delivered. Mutation that reddens it: drop the `decrypt_failed` arm. */
+    /** The same verdict with no error to send (an unsealed message): the core
+     * recorded it, and the cursor moves on. */
     @Test
-    fun `an unread message with no error to send is acked without a receipt`() = runBlocking {
+    fun `an unread message with no error to send is acked`() = runBlocking {
         val effects = RecordingEffects()
-        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val processor = processor(FakeGateway(), effects)
 
         val outcome = processor.route(
             listOf(CfeAction.NotifyError("decrypt_failed", "AEAD decryption failed")),
             incoming(),
+            "alice",
         )
 
         assertEquals(ProcessingOutcome.Acked, outcome)
-        assertTrue(effects.calls.contains("markProcessed:m1"))
-        assertTrue(effects.calls.none { it.startsWith("receipt:") })
     }
 
     /** A handshake header the held session (if any) cannot read: the core queued the message and
-     * asks for an open, which fetches nothing and announces nothing. Mutation that reddens it: return Deferred without opening, or skip holding
-     * the envelope (the drain could not route it). */
+     * asks for an open, which fetches nothing and announces nothing. Mutation that reddens it:
+     * return Deferred without opening. */
     @Test
-    fun `openReceiving opens the named device and holds the envelope`() = runBlocking {
+    fun `openReceiving opens the named device`() = runBlocking {
         val effects = RecordingEffects()
-        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val processor = processor(FakeGateway(), effects)
 
-        val outcome = processor.route(listOf(CfeAction.OpenReceiving(device)), incoming())
+        val outcome = processor.route(listOf(CfeAction.OpenReceiving(device)), incoming(), device)
 
         assertEquals(ProcessingOutcome.Processed, outcome)
         assertTrue(effects.calls.contains("open:$device"))
-        assertEquals("m1", held.take("m1")?.messageId)
-    }
-
-    @Test
-    fun `no actionable decision acks as delivered`() = runBlocking {
-        val effects = RecordingEffects()
-        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
-
-        val outcome = processor.route(listOf(CfeAction.PruneAckStore(0uL)), incoming())
-
-        assertEquals(ProcessingOutcome.Acked, outcome)
-        assertTrue(effects.calls.contains("receipt:m1:delivered"))
     }
 
     // ── process() end-to-end (with fake gateway) ─────────────────────────
@@ -275,8 +303,8 @@ class MessageProcessorTest {
     fun `process drives handleEvent and routes decrypted`() = runBlocking {
         val effects = RecordingEffects()
         whenever(sessionManager.resolveDeviceId("alice")).thenReturn("11111111111111111111111111111111")
-        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted("alice", "m1", wholePart(byteArrayOf(9))))))
-        val processor = MessageProcessor(gateway, effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted("alice", "m1", wholePart(byteArrayOf(9)), facts()))))
+        val processor = processor(gateway, effects)
 
         val outcome = processor.process(incoming())
 
@@ -291,8 +319,8 @@ class MessageProcessorTest {
      * event, or resolve the device from the account. */
     @Test
     fun `an enveloped message reaches the core from its pair's device, naming its session`() = runBlocking<Unit> {
-        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted("d", "m1", wholePart(byteArrayOf(9))))))
-        val processor = MessageProcessor(gateway, RecordingEffects(), sessionManager, timerBridge, cryptoManager, held, mock())
+        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted("d", "m1", wholePart(byteArrayOf(9)), facts()))))
+        val processor = processor(gateway, RecordingEffects())
 
         processor.process(incoming().copy(viaSealedSender = true, envelopeSession = "5e55", envelopeDevice = "22222222222222222222222222222222"))
 
@@ -307,31 +335,11 @@ class MessageProcessorTest {
     @Test
     fun `a decryption error the core sealed into an envelope is sent as one`() = runBlocking {
         val effects = RecordingEffects()
-        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val processor = processor(FakeGateway(), effects)
 
-        processor.route(listOf(CfeAction.SendDecryptionError("bob", "m1", byteArrayOf(9), enveloped = true)), incoming())
+        processor.route(listOf(CfeAction.SendDecryptionError("bob", "m1", byteArrayOf(9), enveloped = true)), incoming(), "alice")
 
         assertTrue(effects.calls.contains("decryptionError:bob:m1:enveloped"))
-    }
-
-    @Test
-    fun `process handles checkAckInDb round-trip`() = runBlocking {
-        val effects = RecordingEffects().apply { ackedInDb = false }
-        whenever(sessionManager.resolveDeviceId("alice")).thenReturn("11111111111111111111111111111111")
-        val gateway = FakeGateway(
-            mutableListOf(
-                listOf(CfeAction.CheckAckInDb("m1")),                       // first pass: cache miss
-                listOf(CfeAction.MessageDecrypted("alice", "m1", wholePart(byteArrayOf(1)))), // after AckDbResult
-            ),
-        )
-        val processor = MessageProcessor(gateway, effects, sessionManager, timerBridge, cryptoManager, held, mock())
-
-        val outcome = processor.process(incoming())
-
-        assertEquals(ProcessingOutcome.Processed, outcome)
-        assertEquals(2, gateway.events.size)
-        assertTrue(gateway.events[1] is CfeIncomingEvent.AckDbResult)
-        assertTrue(effects.calls.contains("onDecrypted:alice:m1"))
     }
 
     @Test
@@ -341,7 +349,7 @@ class MessageProcessorTest {
         val gateway = object : OrchestratorGateway {
             override fun handleEvent(event: CfeIncomingEvent): List<CfeAction> = throw RuntimeException("boom")
         }
-        val processor = MessageProcessor(gateway, effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val processor = processor(gateway, effects)
 
         val outcome = processor.process(incoming())
 
@@ -350,24 +358,6 @@ class MessageProcessorTest {
         // A throw is the core refusing the event, not a session failing to read it: there is no
         // state to name in a decryption error. It used to send END_SESSION to the account.
         assertTrue(effects.calls.none { it.startsWith("decryptionError:") })
-    }
-
-    @Test
-    fun `process acks malformed payload reported by the core as NotifyError`() = runBlocking {
-        // Wire parsing lives in Rust: a malformed blob comes back as NotifyError,
-        // which carries no routing decision — the processor ACKs it as delivered
-        // so the cursor advances and the message is never re-fetched.
-        val effects = RecordingEffects()
-        whenever(sessionManager.resolveDeviceId("alice")).thenReturn("11111111111111111111111111111111")
-        val gateway = FakeGateway(
-            mutableListOf(listOf(CfeAction.NotifyError("MALFORMED_WIRE_PAYLOAD", "too short"))),
-        )
-        val processor = MessageProcessor(gateway, effects, sessionManager, timerBridge, cryptoManager, held, mock())
-
-        val outcome = processor.process(incoming().copy(encryptedPayload = ByteArray(4)))
-
-        assertEquals(ProcessingOutcome.Acked, outcome)
-        assertTrue(effects.calls.contains("receipt:m1:delivered"))
     }
 
     // ── SESSION_RESET_INIT is a message like any other ─────────────────
@@ -382,7 +372,7 @@ class MessageProcessorTest {
     fun `a reset init goes to the core as a message`() = runBlocking {
         whenever(sessionManager.resolveDeviceId("alice")).thenReturn(device)
         val gateway = FakeGateway()
-        MessageProcessor(gateway, RecordingEffects(), sessionManager, timerBridge, cryptoManager, held, mock())
+        processor(gateway, RecordingEffects())
             .process(incoming().copy(contentType = ContentType.CONTENT_TYPE_SESSION_RESET_INIT))
 
         val event = gateway.events.filterIsInstance<CfeIncomingEvent.MessageReceived>().single()
@@ -419,7 +409,7 @@ class MessageProcessorTest {
         val gateway = FakeGateway()
         val effects = RecordingEffects()
 
-        val outcome = MessageProcessor(gateway, effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val outcome = processor(gateway, effects)
             .process(message)
 
         assertEquals(ProcessingOutcome.Acked, outcome)
@@ -433,7 +423,7 @@ class MessageProcessorTest {
         whenever(cryptoManager.currentDeviceId()).thenReturn(device)
         val gateway = FakeGateway()
 
-        MessageProcessor(gateway, RecordingEffects(), sessionManager, timerBridge, cryptoManager, held, mock())
+        processor(gateway, RecordingEffects())
             .process(copy())
 
         assertEquals(senderDevice, gateway.events.filterIsInstance<CfeIncomingEvent.MessageReceived>().single().from)
@@ -495,7 +485,7 @@ class MessageProcessorTest {
         whenever(sessionManager.resolveDeviceId("alice")).thenReturn(device)
         val gateway = FakeGateway()
         val cert = certificate()
-        MessageProcessor(gateway, RecordingEffects(), sessionManager, timerBridge, cryptoManager, held, mock())
+        processor(gateway, RecordingEffects())
             .process(incoming().copy(senderCertificate = cert))
 
         val event = gateway.events.filterIsInstance<CfeIncomingEvent.MessageReceived>().single()
@@ -512,7 +502,7 @@ class MessageProcessorTest {
         val gateway = FakeGateway()
         val effects = RecordingEffects()
 
-        val outcome = MessageProcessor(gateway, effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val outcome = processor(gateway, effects)
             .process(incoming())
 
         assertEquals(ProcessingOutcome.Acked, outcome)
@@ -537,7 +527,7 @@ class MessageProcessorTest {
         val effects = RecordingEffects()
         val copy = incoming(id = "base-1-fd-0123456789abcdef").copy(senderCertificate = certificate())
 
-        val outcome = MessageProcessor(gateway, effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val outcome = processor(gateway, effects)
             .process(copy)
 
         assertEquals(ProcessingOutcome.Acked, outcome)
@@ -545,85 +535,27 @@ class MessageProcessorTest {
         org.mockito.kotlin.verifyNoInteractions(sessionManager)
     }
 
-    // ── What the core holds is answered by id ───────────────────────────
-
-    /** A SENDER_SYNC that waited in the core's queue comes back as a bare `MessageDecrypted`;
-     * the kept envelope is what makes it our own copy rather than an incoming bubble. Mutation
-     * that reddens it: route drained messages with `onDecrypted` unconditionally. */
+    /** Our own copy, whether it was read at once or waited in the core: what the envelope said comes
+     * back with it. Mutation that reddens it: route every message with `onDecrypted`. */
     @Test
-    fun `a drained sender sync is routed as our own copy`() = runBlocking {
+    fun `a sender sync is routed as our own copy`() = runBlocking {
         val effects = RecordingEffects()
-        held.hold(incoming(id = "sync-1").copy(contentType = ContentType.CONTENT_TYPE_SENDER_SYNC))
-        val bridge = CfeTimerBridge(FakeGateway(), effects, held, sessionManager)
-
-        bridge.execute(listOf(CfeAction.MessageDecrypted(senderDevice, "sync-1", wholePart(byteArrayOf(1)))))
+        bridge(FakeGateway(), effects)
+            .execute(listOf(CfeAction.MessageDecrypted(senderDevice, "sync-1", wholePart(byteArrayOf(1)), facts(ownCopy = true))))
 
         assertTrue(effects.calls.contains("onSenderSync:$senderDevice:sync-1"))
         assertTrue(effects.calls.none { it.startsWith("onDecrypted:") })
     }
 
-    /** A message read from a device, on either executor, ends a session's at-risk mark with that
-     * device (todo/282). Mutation that reddens both: drop the `heardFrom` in `deliverDecrypted`. */
+    /** A message read from a device ends a session's at-risk mark with that device (todo/282).
+     * Mutation that reddens it: drop the `heardFrom`. */
     @Test
-    fun `a message read from a device is heard from it, on both executors`() = runBlocking {
+    fun `a message read from a device is heard from it`() = runBlocking {
         val effects = RecordingEffects()
-        MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
-            .route(listOf(CfeAction.MessageDecrypted("alice-device", "m1", wholePart(byteArrayOf(7)))), incoming())
-        CfeTimerBridge(FakeGateway(), effects, held, sessionManager)
-            .execute(listOf(CfeAction.MessageDecrypted(senderDevice, "m2", wholePart(byteArrayOf(1)))))
+        bridge(FakeGateway(), effects)
+            .execute(listOf(CfeAction.MessageDecrypted(senderDevice, "m2", wholePart(byteArrayOf(1)), facts())))
 
-        assertTrue(effects.calls.contains("heard:alice-device"))
         assertTrue(effects.calls.contains("heard:$senderDevice"))
-    }
-
-    /** A message drained behind a receiving open is asked about before it is routed — always
-     * after a launch — and was read by nobody: the question reached this executor and only a debug
-     * line (todo 324; iOS #559). Mutation that reddens it: put `CheckAckInDb` back among the
-     * actions only logged. */
-    @Test
-    fun `a question about a drained message is answered and the message read`() = runBlocking {
-        val effects = RecordingEffects().apply { ackedInDb = false }
-        held.hold(incoming(id = "m2"))
-        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MessageDecrypted(senderDevice, "m2", wholePart(byteArrayOf(1))))))
-
-        CfeTimerBridge(gateway, effects, held, sessionManager).execute(listOf(CfeAction.CheckAckInDb("m2")))
-
-        val asked = gateway.events.single() as CfeIncomingEvent.AckDbResult
-        assertEquals("m2", asked.messageId)
-        assertEquals(false, asked.isProcessed)
-        assertTrue(effects.calls.any { it.startsWith("onDecrypted:") && it.endsWith(":m2") })
-        assertTrue("the core answered for it", !held.isHeld("m2"))
-    }
-
-    /** The core is told what this app knows, and a message it confirms as handled is released, so
-     * its redelivery does not wait for a drain that already happened. Mutation that reddens it:
-     * answer `isProcessed = false` always, or drop the `held.take` on `DuplicateDropped`. */
-    @Test
-    fun `a drained message handled before is answered as such and released`() = runBlocking {
-        val effects = RecordingEffects().apply { ackedInDb = true }
-        held.hold(incoming(id = "m3"))
-        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.DuplicateDropped("m3"))))
-
-        CfeTimerBridge(gateway, effects, held, sessionManager).execute(listOf(CfeAction.CheckAckInDb("m3")))
-
-        assertEquals(true, (gateway.events.single() as CfeIncomingEvent.AckDbResult).isProcessed)
-        assertTrue(effects.calls.none { it.startsWith("onDecrypted:") })
-        assertTrue("released, not left waiting", !held.isHeld("m3"))
-    }
-
-    /** An init opened by the core comes back as an ordinary decrypt; its plaintext is a nonce,
-     * not a message. Mutation that reddens it: drop the SESSION_RESET_INIT arm of
-     * `deliverDecrypted` — the nonce becomes a `$<uuid>` bubble, as it did on the stand. */
-    @Test
-    fun `an opened reset init never reaches the transcript`() = runBlocking {
-        val effects = RecordingEffects()
-        held.hold(incoming(id = "sri-1").copy(contentType = ContentType.CONTENT_TYPE_SESSION_RESET_INIT))
-        val bridge = CfeTimerBridge(FakeGateway(), effects, held, sessionManager)
-
-        bridge.execute(listOf(CfeAction.MessageDecrypted(senderDevice, "sri-1", wholePart("\$CEABF9BC".toByteArray()))))
-
-        assertTrue(effects.calls.contains("markProcessed:sri-1"))
-        assertTrue(effects.calls.none { it.startsWith("onDecrypted:") || it.startsWith("onSenderSync:") })
     }
 
     // ── The core asks for an open: OpenSession ─────────────────────────
@@ -638,16 +570,16 @@ class MessageProcessorTest {
         val bundle = shared.proto.services.v1.KeyServiceOuterClass.PreKeyBundle.getDefaultInstance()
             .toBinaryKeyBundle(ByteArray(0))
         org.mockito.kotlin.wheneverBlocking { sessionManager.bundleForOpenSession(senderDevice) }.thenReturn(bundle)
-        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.DuplicateDropped("drained"))))
+        val gateway = FakeGateway(mutableListOf(listOf(CfeAction.MarkMessageDelivered("drained"))))
         val effects = RecordingEffects()
-        val bridge = CfeTimerBridge(gateway, effects, held, sessionManager)
+        val bridge = bridge(gateway, effects)
 
         bridge.execute(listOf(CfeAction.OpenSession(senderDevice)))
 
         val sent = gateway.events.single() as CfeIncomingEvent.SessionBundleFetched
         assertEquals(senderDevice, sent.contactId)
         assertEquals(bundle, sent.bundle)
-        assertTrue(effects.calls.contains("markProcessed:drained"))
+        assertTrue(effects.calls.contains("markDelivered:drained"))
     }
 
     /** No bundle to hand over (a failed fetch, a device the registry does not know) is said as
@@ -659,14 +591,14 @@ class MessageProcessorTest {
             .thenThrow(IllegalStateException("no account mapping"))
         val gateway = FakeGateway()
         val effects = RecordingEffects()
-        val bridge = CfeTimerBridge(gateway, effects, held, sessionManager)
+        val bridge = bridge(gateway, effects)
 
         bridge.execute(listOf(
             CfeAction.OpenSession(senderDevice),
-            CfeAction.DuplicateDropped("after-open"),
+            CfeAction.MarkMessageDelivered("after-open"),
         ))
 
         assertEquals(listOf<CfeIncomingEvent>(CfeIncomingEvent.SessionBundleUnavailable(senderDevice)), gateway.events)
-        assertTrue(effects.calls.contains("markProcessed:after-open"))
+        assertTrue(effects.calls.contains("markDelivered:after-open"))
     }
 }

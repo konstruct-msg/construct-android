@@ -1311,7 +1311,7 @@ The base delivery path is the existing authenticated `MessageStream`, hosted by
 - Android 13+ requests `POST_NOTIFICATIONS`; Android 14+ supplies the
   `remoteMessaging` service type. Android 11 uses the normal two-argument
   `startForeground` and notification-channel path.
-- Cold start/reconnect still follows one pipeline: import CFE state → hydrate ACK store →
+- Cold start/reconnect still follows one pipeline: import CFE state → `AppLaunched` (what was opened and not written) →
   drain `GetPendingMessages` → open the stream.
 - UnifiedPush may be an optional accelerator in the future, but it must never become a
   prerequisite or a second source of protocol truth.

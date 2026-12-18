@@ -5,8 +5,9 @@ import com.construct.messenger.diagnostics.Diagnostics
 import com.construct.messenger.diagnostics.LogCollector
 import com.construct.messenger.security.CoreTestDevice
 import com.construct.messenger.security.TestCertificateServer
-import com.construct.messenger.util.knownLoss
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,13 +22,17 @@ import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
 import uniffi.construct_core.CfeSecureStoreSlot
 import uniffi.construct_core.ControlType
+import uniffi.construct_core.EnvelopeFacts
+import uniffi.construct_core.LocalStore
 import uniffi.construct_core.MessagePart
+import uniffi.construct_core.OrchestratorCore
+import uniffi.construct_core.createOrchestratorCoreFromKeys
 import uniffi.construct_core.knstEncodeChunks
 import java.util.UUID
 
 /**
- * A message whose row was never written after the core had spent its key (todo 428,
- * `decisions/opened-message-is-stored-before-its-key-is-spent.md`). Real cores; iOS
+ * A message whose key was spent and whose row was not written comes again (todo 428,
+ * `decisions/opened-message-is-stored-before-its-key-is-spent.md`). Real cores, a real store; iOS
  * `MessageLossWindowTests`.
  */
 class MessageLossWindowTest {
@@ -37,52 +42,83 @@ class MessageLossWindowTest {
     private val server = TestCertificateServer()
     private val mine = CoreTestDevice.create()
     private val peer = CoreTestDevice.create()
-    private val held = HeldEnvelopes()
-    private val sessions: SessionManager = mock()
-    private val crypto: CryptoManager = mock()
-    private val gateway = object : OrchestratorGateway {
-        override fun handleEvent(event: CfeIncomingEvent): List<CfeAction> = mine.core.handleEvent(event)
-    }
+    private val store = LocalStore.inMemory(ByteArray(32) { 1 })
+    private val disk = Disk()
 
-    /** What the app wrote: rows and marks, in the order they came. */
-    private inner class Disk(var refuseRow: Boolean = false) : ProcessorEffects {
+    /** What the app wrote. The session too: a launch starts from it. */
+    private inner class Disk : ProcessorEffects {
+        var refuseRow = false
         val rows = mutableListOf<String>()
-        val marks = mutableSetOf<String>()
+        lateinit var session: ByteArray
+        lateinit var core: OrchestratorCore
         override fun ownAccountId(): String? = "me"
-        override suspend fun onDecrypted(contactId: String, messageId: String, part: MessagePart, envelopeSeconds: Long) {
-            if (refuseRow) throw IllegalStateException("the row was refused")
-            rows += part.body.decodeToString()
-            marks += messageId
+        override suspend fun onDecrypted(contactId: String, messageId: String, part: MessagePart, envelope: EnvelopeFacts) {
+            check(!refuseRow) { "the row was refused" }
+            rows += "${part.body.decodeToString()} from ${envelope.accountId} at ${envelope.sentAt}"
         }
-        override suspend fun markProcessed(messageId: String, senderId: String) { marks += messageId }
-        override fun isAckedInDb(messageId: String): Boolean = messageId in marks
-        override suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray) = Unit
-        override suspend fun onControlFrame(contactId: String, messageId: String, control: ControlType, body: ByteArray) = Unit
-        override suspend fun sendReceipt(messageId: String, toUserId: String, status: String) = Unit
+        override suspend fun handled(messageId: String) = core.openedHandled(messageId)
+        override suspend fun saveSecureStore(slot: CfeSecureStoreSlot, data: ByteArray) {
+            if (slot is CfeSecureStoreSlot.Session) session = data
+        }
+        override suspend fun markProcessed(messageId: String, senderId: String) = Unit
+        override suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray, envelope: EnvelopeFacts) = Unit
+        override suspend fun onControlFrame(contactId: String, messageId: String, control: ControlType, body: ByteArray, envelope: EnvelopeFacts) = Unit
         override suspend fun notifyNewMessage(chatId: String, preview: String) = Unit
         override suspend fun markDelivered(messageId: String) = Unit
-        override suspend fun saveSecureStore(slot: CfeSecureStoreSlot, data: ByteArray) = Unit
-        override suspend fun pruneAckStore(cutoffTs: Long) = Unit
         override suspend fun sendDecryptionError(contactId: String, messageId: String, payload: ByteArray, enveloped: Boolean) = Unit
         override suspend fun sessionRetired(contactId: String, withoutOneTimePrekey: Boolean) = Unit
         override suspend fun heardFrom(deviceId: String) = Unit
         override suspend fun resendMessage(contactId: String, messageId: String) = Unit
         override suspend fun openReceiving(device: String, trigger: MessageRouter.IncomingMessage?) = ProcessingOutcome.Deferred
-        override suspend fun release(messageIds: List<String>) = Unit
     }
 
-    private val disk = Disk()
-    private val processor = MessageProcessor(gateway, disk, sessions, mock(), crypto, held, mock())
+    /** One process of the app: the core it runs, and what drives it. */
+    private inner class App(val core: OrchestratorCore) {
+        private val gateway = object : OrchestratorGateway {
+            override fun handleEvent(event: CfeIncomingEvent): List<CfeAction> = core.handleEvent(event)
+        }
+        private val sessions: SessionManager = mock()
+        private val bridge = CfeTimerBridge(gateway, disk, sessions)
+        private val processor = MessageProcessor(gateway, disk, sessions, bridge, mock<CryptoManager>(), mock())
+
+        init {
+            core.keepOpenedIn(store)
+            disk.core = core
+        }
+
+        fun deliver(message: MessageRouter.IncomingMessage) = runBlocking { processor.process(message) }
+
+        /** As `MessagingRuntime.start`; what it hands out is carried out beside it. */
+        fun launch(rows: Int) = runBlocking {
+            bridge.start()
+            withTimeout(5_000) { while (disk.rows.size < rows) delay(5) }
+            bridge.stop()
+        }
+    }
+
+    private lateinit var app: App
+    private lateinit var state: ByteArray
 
     @Before
     fun setUp() {
         Diagnostics.collector = LogCollector(dir.root, enabled = true)
         mine.openSessionFrom(peer, server)
+        state = mine.core.exportOrchestratorState()
+        disk.session = mine.core.exportSession(peer.id)
+        app = App(mine.core)
     }
 
     @After
     fun tearDown() {
         Diagnostics.collector = null
+    }
+
+    /** The process died; a new one starts from what is on disk. */
+    private fun restart() {
+        val core = createOrchestratorCoreFromKeys(mine.core.exportPrivateKeys(), mine.id)
+        core.importOrchestratorState(state)
+        core.importSession(peer.id, disk.session)
+        app = App(core)
     }
 
     private fun message(text: String) = UUID.randomUUID().toString().let { id ->
@@ -98,63 +134,77 @@ class MessageLossWindowTest {
         )
     }
 
+    private val hi = "hi from ${CoreTestDevice.ACCOUNT} at 1000"
+
     private fun lossesLogged() = Diagnostics.collector!!.recentLines(50).count { "DUPLICATE_WITHOUT_MARK" in it }
 
-    /** As `MessagingRuntime.collectRouted`: a throw leaves the message to its redelivery. */
-    private fun deliver(message: MessageRouter.IncomingMessage) = runBlocking { runCatching { processor.process(message) } }
-
     /**
-     * The row is refused once and the message comes again. It must be in the transcript.
+     * The row was refused, or the app stopped before it. The session with the key spent is on disk,
+     * so the server's copy can never be read again; the next launch has the message all the same,
+     * with what its envelope said, and once.
      *
-     * KNOWN LOSS, todo 428: the first pass spent the key, so the second is a duplicate. When the core
-     * keeps the message until its row is written, this reddens. Until then the loss is counted.
-     *
-     * Mutations: the marks in the core's order (`marksLast` returns the list) — the mark is there
-     * before the row, so the redelivery is passed and not counted; mark before asking in
-     * `recordDuplicate` — not counted.
+     * Mutations: say handled whatever the write did; do not give the core the store; do not send
+     * `AppLaunched`.
      */
+    @Test
+    fun `a message whose row was refused is saved on the next launch`() {
+        val message = message("hi")
+        disk.refuseRow = true
+        assertEquals("the core has it, so the cursor passes", ProcessingOutcome.Processed, app.deliver(message))
+        assertTrue(store.isProcessed(message.messageId))
+        assertEquals(emptyList<String>(), disk.rows)
+
+        disk.refuseRow = false
+        restart()
+        app.launch(rows = 1)
+        assertEquals(listOf(hi), disk.rows)
+
+        assertEquals(ProcessingOutcome.Acked, app.deliver(message))
+        restart()
+        app.launch(rows = 1)
+        assertEquals("handled, so not again", listOf(hi), disk.rows)
+        assertEquals(0, lossesLogged())
+    }
+
+    /** The server sends it again before the app is launched again. Mutation: as above. */
     @Test
     fun `a message whose row was refused is saved when it comes again`() {
         val message = message("hi")
         disk.refuseRow = true
-        assertTrue("the fixture", deliver(message).isFailure)
-        assertFalse("nothing was stored, so nothing is marked", disk.isAckedInDb(message.messageId))
+        app.deliver(message)
 
         disk.refuseRow = false
-        assertEquals(ProcessingOutcome.Acked, deliver(message).getOrThrow())
-
-        knownLoss("todo 428") { assertEquals(listOf("hi"), disk.rows) }
-        assertEquals(1, lossesLogged())
-        assertTrue("the next copy stops at our own check", disk.isAckedInDb(message.messageId))
+        assertEquals(ProcessingOutcome.Processed, app.deliver(message))
+        assertEquals(listOf(hi), disk.rows)
+        assertEquals(ProcessingOutcome.Acked, app.deliver(message))
+        assertEquals(listOf(hi), disk.rows)
     }
 
-    /** A message we did handle is not counted when it comes again. Mutation: count every duplicate. */
+    /** A key spent with nothing to show for it is counted, and one we have is not. Mutations: count
+     * every duplicate, or none. */
     @Test
-    fun `a redelivery of a saved message is not counted`() {
-        val message = message("hi")
-        assertEquals(ProcessingOutcome.Processed, deliver(message).getOrThrow())
-        assertEquals(ProcessingOutcome.Acked, deliver(message).getOrThrow())
-
-        assertEquals(listOf("hi"), disk.rows)
+    fun `only a key spent with no record is counted as a loss`() {
+        val seen = message("seen")
+        app.deliver(seen)
+        app.deliver(seen)
         assertEquals(0, lossesLogged())
+
+        val lost = message("lost")
+        mine.core.decryptWirePayload(peer.id, lost.encryptedPayload)
+        assertEquals(ProcessingOutcome.Acked, app.deliver(lost))
+        assertEquals(1, lossesLogged())
+        assertFalse(disk.rows.any { it.startsWith("lost") })
     }
 
-    /** The same for one drained behind an open, which the bridge carries out. Mutations: as above, in
-     * `CfeTimerBridge.execute`. */
+    /** No store, no key spent: the message waits on the server and reads once there is a store.
+     * Mutation: record it, as any other refusal is. */
     @Test
-    fun `a drained message is marked after its row and its loss is counted`() = runBlocking {
-        val bridge = CfeTimerBridge(gateway, disk, held, sessions)
-        val drained = listOf(
-            CfeAction.PersistAck("d1", 1uL),
-            CfeAction.MessageDecrypted(peer.id, "d1", com.construct.messenger.util.textPart("hi")),
-        )
-        disk.refuseRow = true
-        assertTrue(runCatching { bridge.execute(drained) }.isFailure)
-        assertFalse(disk.isAckedInDb("d1"))
-
-        bridge.execute(listOf(CfeAction.DuplicateDropped("d1")))
-        assertEquals(1, lossesLogged())
-        bridge.execute(listOf(CfeAction.DuplicateDropped("d1")))
-        assertEquals("marked by the first", 1, lossesLogged())
+    fun `nothing is opened while the store does not answer`() {
+        val message = message("hi")
+        store.wipe()
+        assertEquals(ProcessingOutcome.Deferred, app.deliver(message))
+        mine.core.keepOpenedIn(LocalStore.inMemory(ByteArray(32) { 2 }))
+        assertEquals(ProcessingOutcome.Processed, app.deliver(message))
+        assertEquals(listOf(hi), disk.rows)
     }
 }

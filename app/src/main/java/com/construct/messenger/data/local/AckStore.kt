@@ -1,61 +1,46 @@
 package com.construct.messenger.data.local
 
-import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
-import javax.inject.Singleton
+import com.construct.messenger.diagnostics.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import uniffi.construct_core.LocalStore
 
 /**
- * Durable "already processed" registry for incoming messages.
+ * Which envelopes are done with — one table in the core's store, asked by its key and mirrored
+ * nowhere.
  *
- * Port of iOS `PersistentACKStore`: a [ProcessedStore]-backed set with an in-memory mirror.
- * The hot path ([isProcessed]) is a synchronous memory read — the server offline
- * queue re-delivers batches on every reconnect, so dedup must not pay a DB
- * round-trip per message.
- *
- * **Lifecycle:** [hydrate] must be called once after login, BEFORE the message
- * stream / catch-up starts processing (storm-hardening invariant #6 requires
- * restored state to be live before queued control messages are handled).
- * Writes go to both the DB and the mirror immediately.
+ * The core marks what reaches it, in the same write that keeps the message it opened (todo 428,
+ * `decisions/opened-message-is-stored-before-its-key-is-spent.md`): marked means "the core has it",
+ * not "this app handled it". This app marks only what never reaches the core — a copy for another
+ * device, a retired control type, a DECRYPTION_ERROR. **Canon:** iOS `PersistentACKStore`.
  */
 interface AckStore {
-    /** Loads all persisted ids into memory. Idempotent. */
-    suspend fun hydrate()
-
-    /** Synchronous in-memory check (iOS `isProcessedInMemory`). */
+    /** Asked before a redelivery is unsealed, and by the cursor. An indexed lookup, about 10 µs. */
     fun isProcessed(messageId: String): Boolean
 
-    /** Records [messageId] as processed (DB + memory). */
     suspend fun markProcessed(messageId: String, senderId: String)
-
-    /** Drops rows older than [olderThanMs] epoch-ms; returns rows deleted. */
-    suspend fun prune(olderThanMs: Long): Int
 }
 
-@Singleton
-class PersistentAckStore @Inject constructor(
-    private val processed: ProcessedStore,
-) : AckStore {
+/** [store]: the opened store, null until it is — and nothing is received until then. */
+class CoreAckStore(private val store: () -> LocalStore?) : AckStore {
 
-    private val memory = ConcurrentHashMap.newKeySet<String>()
-
-    override suspend fun hydrate() {
-        memory.addAll(processed.ids())
+    /** A store that does not answer has not said "processed": the message goes to the core, which
+     * asks the same store and refuses it for now (`StoreUnavailable`). */
+    override fun isProcessed(messageId: String): Boolean = try {
+        store()?.isProcessed(messageId) ?: false
+    } catch (e: Exception) {
+        Log.e(TAG, "could not ask about ${messageId.take(8)}…", e)
+        false
     }
-
-    override fun isProcessed(messageId: String): Boolean = messageId in memory
 
     override suspend fun markProcessed(messageId: String, senderId: String) {
-        processed.record(messageId, senderId, System.currentTimeMillis())
-        memory.add(messageId)
+        withContext(Dispatchers.IO) {
+            checkNotNull(store()) { "no store to mark ${messageId.take(8)}… in" }
+                .markProcessed(messageId, senderId, System.currentTimeMillis())
+        }
     }
 
-    override suspend fun prune(olderThanMs: Long): Int {
-        val deleted = processed.forgetBefore(olderThanMs)
-        if (deleted > 0) {
-            // Re-hydrate rather than tracking which ids aged out — prune is rare.
-            memory.clear()
-            memory.addAll(processed.ids())
-        }
-        return deleted
+    private companion object {
+        const val TAG = "AckStore"
     }
 }

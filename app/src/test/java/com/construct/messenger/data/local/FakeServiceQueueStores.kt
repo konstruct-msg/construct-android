@@ -3,24 +3,6 @@ package com.construct.messenger.data.local
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-/** [ProcessedStore] in memory, held to [ProcessedStoreContract]. */
-internal class FakeProcessedStore : ProcessedStore {
-    /** Id → (sender, processed at). */
-    val rows = LinkedHashMap<String, Pair<String, Long>>()
-
-    override suspend fun record(messageId: String, senderId: String, processedAtMs: Long) {
-        rows.putIfAbsent(messageId, senderId to processedAtMs)
-    }
-
-    override suspend fun ids(): List<String> = rows.keys.toList()
-
-    override suspend fun forgetBefore(cutoffMs: Long): Int {
-        val before = rows.size
-        rows.values.removeAll { it.second < cutoffMs }
-        return before - rows.size
-    }
-}
-
 /** [PendingResendStore] in memory, held to [PendingResendStoreContract]. */
 internal class FakePendingResendStore : PendingResendStore {
     val rows = mutableListOf<PendingResend>()

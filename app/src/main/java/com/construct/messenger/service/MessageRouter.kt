@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import shared.proto.core.v1.EnvelopeOuterClass.Envelope
 import shared.proto.signaling.v1.Presence.TypingIndicator
+import uniffi.construct_core.EnvelopeFacts
 import uniffi.construct_core.SenderCertificate
 
 /**
@@ -29,10 +30,11 @@ import uniffi.construct_core.SenderCertificate
  * `MessageRouter` (transport → routing → consumers).
  *
  * Responsibilities (in order, per incoming envelope):
- *  1. **Redelivery** by message id ([arrival]): a copy of one still in flight here, or held by
- *     the core behind an open, goes no further; one already processed is passed at once. Anything
- *     else, a redelivery of a message that was deferred included, goes on to the core, which
- *     answers duplicates itself (`DuplicateDropped`; vault `decisions/one-answer-to-already-processed.md`).
+ *  1. **Redelivery** by message id ([arrival]): a copy of one still in flight here goes no
+ *     further; one already processed is passed at once. Anything else goes on to the core — a
+ *     redelivery of a message that was deferred, or that waits in the core's queue for a session
+ *     (one per id there) — which answers duplicates itself (`DuplicateDropped`; vault
+ *     `decisions/one-answer-to-already-processed.md`).
  *  2. **Sealed-sender resolution**: envelopes with `sealed_sender` arrive with
  *     no sender and an empty outer payload; identity + real content type +
  *     E2EE payload come from [StealthSenderService.resolveSender]. One that does not
@@ -52,12 +54,10 @@ import uniffi.construct_core.SenderCertificate
 class MessageRouter @Inject constructor(
     private val stream: MessageStreamService,
     private val stealthSender: StealthSenderService,
-    private val orderBook: ServerOrderBook,
     private val cursorTracker: StreamCursorTracker,
     private val cryptoManager: CryptoManager,
     private val keystoreManager: KeystoreManager,
     private val peerDevices: PeerDeviceRegistry,
-    private val held: HeldEnvelopes,
     private val ackStore: com.construct.messenger.data.local.AckStore,
 ) {
 
@@ -91,8 +91,19 @@ class MessageRouter @Inject constructor(
         val senderCertificate: SenderCertificate? = null,
         val envelopeSession: String? = null,
         val envelopeDevice: String? = null,
+        /** Its place in the server's order; empty when the envelope came with none. */
+        val orderKey: String = "",
     ) {
         val senderDeviceId: String get() = senderCertificate?.deviceId ?: envelopeDevice.orEmpty()
+
+        /** What its plaintext will not say. The core keeps it with the message and hands it back
+         * with what the message became — now, after it waited for a session, or on a later launch. */
+        val facts: EnvelopeFacts get() = EnvelopeFacts(
+            accountId = senderId,
+            sentAt = timestampMs,
+            orderKey = orderKey,
+            ownCopy = contentType == ContentType.CONTENT_TYPE_SENDER_SYNC,
+        )
     }
 
     private val _routed = MutableSharedFlow<RoutedEvent>(
@@ -150,15 +161,14 @@ class MessageRouter @Inject constructor(
             val verdict = synchronized(inFlight) {
                 arrival(
                     inFlight = messageId in inFlight,
-                    heldByCore = held.isHeld(messageId),
                     processed = ackStore.isProcessed(messageId),
                 ).also { if (it == Arrival.ROUTE) inFlight[messageId] = Unit }
             }
             when (verdict) {
                 Arrival.ROUTE -> Unit
-                // The copy in flight, or the open's drain, reports for it.
-                Arrival.IN_FLIGHT, Arrival.HELD_BY_CORE -> {
-                    Log.d(TAG, "redelivery of ${messageId.take(8)}… — ${verdict.name.lowercase()}, dropped")
+                // The copy in flight reports for it.
+                Arrival.IN_FLIGHT -> {
+                    Log.d(TAG, "redelivery of ${messageId.take(8)}… — in flight, dropped")
                     return
                 }
                 Arrival.PROCESSED -> {
@@ -167,7 +177,6 @@ class MessageRouter @Inject constructor(
                 }
             }
         }
-        orderBook.remember(messageId, orderKey)
 
         if (envelope.hasSealedSender()) {
             val inner = envelope.sealedSender.sealedInner.toByteArray()
@@ -178,7 +187,7 @@ class MessageRouter @Inject constructor(
                 return
             }
         }
-        val incoming = normalize(envelope) ?: run {
+        val incoming = normalize(envelope)?.copy(orderKey = orderKey.orEmpty()) ?: run {
             if (envelope.hasSealedSender()) unopened(messageId, envelope.sealedSender.sealedInner.toByteArray())
             return
         }
@@ -337,18 +346,15 @@ internal fun ContentType.isControl(): Boolean = when (this) {
 }
 
 /** What a message arriving by id is, before anything opens it. See [MessageRouter.route]. */
-internal enum class Arrival { ROUTE, IN_FLIGHT, HELD_BY_CORE, PROCESSED }
+internal enum class Arrival { ROUTE, IN_FLIGHT, PROCESSED }
 
 /**
- * A copy of a message still in flight here, or one the core holds behind an open, goes no further:
- * the first copy or the open's drain answers for it. Passing a held one on would ask the core
- * again, and its `DuplicateDropped` would mark processed a message not yet stored. One already
- * processed is passed without unsealing (iOS `canSkipRedeliveryBeforeUnseal`). Everything else
- * goes to the core.
+ * A copy of a message still in flight here goes no further: the first copy answers for it. One
+ * already processed is passed without unsealing (iOS `canSkipRedeliveryBeforeUnseal`): the core has
+ * it, handled or kept to hand out again. Everything else goes to the core.
  */
-internal fun arrival(inFlight: Boolean, heldByCore: Boolean, processed: Boolean): Arrival = when {
+internal fun arrival(inFlight: Boolean, processed: Boolean): Arrival = when {
     inFlight -> Arrival.IN_FLIGHT
-    heldByCore -> Arrival.HELD_BY_CORE
     processed -> Arrival.PROCESSED
     else -> Arrival.ROUTE
 }

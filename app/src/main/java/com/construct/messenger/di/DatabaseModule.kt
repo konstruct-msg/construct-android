@@ -2,6 +2,7 @@ package com.construct.messenger.di
 
 import android.content.Context
 import com.construct.messenger.data.local.AckStore
+import com.construct.messenger.data.local.CoreAckStore
 import com.construct.messenger.data.local.CallStore
 import com.construct.messenger.data.local.ChatStore
 import com.construct.messenger.data.local.ContactStore
@@ -15,7 +16,6 @@ import com.construct.messenger.data.local.GatedMessagePartStore
 import com.construct.messenger.data.local.GatedMessageStore
 import com.construct.messenger.data.local.GatedPeerDeviceStore
 import com.construct.messenger.data.local.GatedPendingResendStore
-import com.construct.messenger.data.local.GatedProcessedStore
 import com.construct.messenger.data.local.GatedReactionStore
 import com.construct.messenger.data.local.GatedServerMessageIdStore
 import com.construct.messenger.data.local.GatedSessionBlobStore
@@ -27,8 +27,6 @@ import com.construct.messenger.data.local.MessagePartStore
 import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.data.local.PeerDeviceStore
 import com.construct.messenger.data.local.PendingResendStore
-import com.construct.messenger.data.local.PersistentAckStore
-import com.construct.messenger.data.local.ProcessedStore
 import com.construct.messenger.data.local.ReactionStore
 import com.construct.messenger.data.local.ServerMessageIdStore
 import com.construct.messenger.data.local.SessionBlobStore
@@ -79,10 +77,6 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideProcessedStore(stores: LocalStores): ProcessedStore = GatedProcessedStore(stores)
-
-    @Provides
-    @Singleton
     fun provideSessionBlobStore(stores: LocalStores): SessionBlobStore = GatedSessionBlobStore(stores)
 
     @Provides
@@ -111,7 +105,7 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideAckStore(processed: ProcessedStore): AckStore = PersistentAckStore(processed)
+    fun provideAckStore(stores: LocalStores): AckStore = CoreAckStore { stores.opened }
 
     private const val ROOM_FILE = "construct.db"
 }

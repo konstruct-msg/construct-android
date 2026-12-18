@@ -83,13 +83,6 @@ class GatedContactStore(private val gate: LocalStoreGate) : ContactStore {
     override suspend fun completePendingAvatar(id: String, stored: ByteArray, avatar: ByteArray) = s().completePendingAvatar(id, stored, avatar)
 }
 
-class GatedProcessedStore(private val gate: LocalStoreGate) : ProcessedStore {
-    private suspend fun s() = gate.backing().processed
-    override suspend fun record(messageId: String, senderId: String, processedAtMs: Long) = s().record(messageId, senderId, processedAtMs)
-    override suspend fun ids() = s().ids()
-    override suspend fun forgetBefore(cutoffMs: Long) = s().forgetBefore(cutoffMs)
-}
-
 class GatedSessionBlobStore(private val gate: LocalStoreGate) : SessionBlobStore {
     private suspend fun s() = gate.backing().sessionBlobs
     override suspend fun put(key: String, bytes: ByteArray) = s().put(key, bytes)

@@ -1570,6 +1570,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_issue_device
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_judge_peer_devices(
 ): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_keep_opened_in(
+): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_kyber_one_time_prekey_count(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_kyber_prekey_decapsulate(
@@ -1589,6 +1591,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_open_receivi
 external fun uniffi_construct_core_checksum_method_orchestratorcore_open_sealed(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_open_sealed_to_device(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_opened_handled(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_opens_without_one_time_prekey(
 ): Short
@@ -2401,6 +2405,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_issue_device_certi
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_judge_peer_devices(`ptr`: Long,`trustedDeviceIds`: RustBuffer.ByValue,`offered`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_keep_opened_in(`ptr`: Long,`store`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_construct_core_fn_method_orchestratorcore_kyber_one_time_prekey_count(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_construct_core_fn_method_orchestratorcore_kyber_prekey_decapsulate(`ptr`: Long,`keyId`: Int,`ciphertext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2421,6 +2427,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_open_sealed(`ptr`:
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_open_sealed_to_device(`ptr`: Long,`sealedBox`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_opened_handled(`ptr`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_construct_core_fn_method_orchestratorcore_opens_without_one_time_prekey(`ptr`: Long,`contactId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_method_orchestratorcore_peer_handshake_held(`ptr`: Long,`devices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -4374,6 +4382,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_judge_peer_devices() != 26370.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_keep_opened_in() != 63548.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_kyber_one_time_prekey_count() != 51317.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4395,13 +4406,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_open_first_flight() != 23369.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_open_receiving() != 32397.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_open_receiving() != 45752.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_open_sealed() != 64134.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_open_sealed_to_device() != 63797.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_opened_handled() != 16480.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_opens_without_one_time_prekey() != 14083.toShort()) {
@@ -4437,7 +4451,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_reorder_stats() != 53206.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_retire_session() != 42727.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_retire_session() != 42888.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_rollback_kyber_spk_rotation() != 39610.toShort()) {
@@ -9229,6 +9243,8 @@ public interface LocalStoreInterface {
      * Take a part `MessageDecrypted` carried, from the account `sender_id`: every part, a message
      * sent whole included. The one place a split message is put together
      * (construct-rules `receiving::message_parts`); what it answers is already on disk.
+     * A whole message keeps its parts until `OrchestratorCore.opened_handled` of the envelope that
+     * completed it, and comes whole again if that never happens.
      */
     fun `acceptMessagePart`(`senderId`: kotlin.String, `part`: MessagePart, `receivedAt`: kotlin.Long): LocalPartOutcome
     
@@ -9827,6 +9843,8 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
      * Take a part `MessageDecrypted` carried, from the account `sender_id`: every part, a message
      * sent whole included. The one place a split message is put together
      * (construct-rules `receiving::message_parts`); what it answers is already on disk.
+     * A whole message keeps its parts until `OrchestratorCore.opened_handled` of the envelope that
+     * completed it, and comes whole again if that never happens.
      */
     @Throws(LocalStoreException::class)override fun `acceptMessagePart`(`senderId`: kotlin.String, `part`: MessagePart, `receivedAt`: kotlin.Long): LocalPartOutcome {
             return FfiConverterTypeLocalPartOutcome.lift(
@@ -13205,6 +13223,23 @@ public interface OrchestratorCoreInterface {
      */
     fun `judgePeerDevices`(`trustedDeviceIds`: List<kotlin.String>, `offered`: List<OfferedPeerDevice>): List<PeerDeviceVerdict>
     
+    /**
+     * Keep every opened message in `store` until the platform says it handled it, and remember
+     * there what was processed. Called once, before the first event. From then on:
+     *
+     * - a message is written before the session with its key spent is given out, so `handle_event`
+     *   answers `CheckAckInDb`, `PersistAck` and `PruneAckStore` itself and never returns them;
+     * - the platform calls `opened_handled` once it has written what the message asks for;
+     * - one it did not confirm comes again: with the answer to `AppLaunched`, or in place of
+     *   `DuplicateDropped` when the server sends it again. So handling it twice must do what once
+     *   does. A call signal does not come again: its call is over;
+     * - an answer may carry actions about earlier messages. Read each by its `message_id`. The
+     *   answer to a send (`OutgoingMessage`, `OutgoingCallSignal`, `SessionNeeded`) never does.
+     *
+     * See decisions/opened-message-is-stored-before-its-key-is-spent.md.
+     */
+    fun `keepOpenedIn`(`store`: LocalStore)
+    
     fun `kyberOneTimePrekeyCount`(): kotlin.UInt
     
     /**
@@ -13252,6 +13287,11 @@ public interface OrchestratorCoreInterface {
      * another key fails with DecryptionFailed, which is how a caller finds its own copy.
      */
     fun `openSealedToDevice`(`sealedBox`: kotlin.ByteArray): kotlin.ByteArray
+    
+    /**
+     * `message_id` (the envelope's) is handled. Harmless for one that is not kept.
+     */
+    fun `openedHandled`(`messageId`: kotlin.String)
     
     fun `opensWithoutOneTimePrekey`(`contactId`: kotlin.String): kotlin.Boolean
     
@@ -14162,6 +14202,33 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     }
     
 
+    
+    /**
+     * Keep every opened message in `store` until the platform says it handled it, and remember
+     * there what was processed. Called once, before the first event. From then on:
+     *
+     * - a message is written before the session with its key spent is given out, so `handle_event`
+     *   answers `CheckAckInDb`, `PersistAck` and `PruneAckStore` itself and never returns them;
+     * - the platform calls `opened_handled` once it has written what the message asks for;
+     * - one it did not confirm comes again: with the answer to `AppLaunched`, or in place of
+     *   `DuplicateDropped` when the server sends it again. So handling it twice must do what once
+     *   does. A call signal does not come again: its call is over;
+     * - an answer may carry actions about earlier messages. Read each by its `message_id`. The
+     *   answer to a send (`OutgoingMessage`, `OutgoingCallSignal`, `SessionNeeded`) never does.
+     *
+     * See decisions/opened-message-is-stored-before-its-key-is-spent.md.
+     */override fun `keepOpenedIn`(`store`: LocalStore)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_keep_opened_in(
+        it,
+        FfiConverterTypeLocalStore.lower(`store`),_status)
+}
+    }
+    
+    
+
     override fun `kyberOneTimePrekeyCount`(): kotlin.UInt {
             return FfiConverterUInt.lift(
     callWithHandle {
@@ -14275,10 +14342,11 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     }
     
 
-    override fun `openReceiving`(`device`: kotlin.String): ReceivingOpenResult {
+    
+    @Throws(CryptoException::class)override fun `openReceiving`(`device`: kotlin.String): ReceivingOpenResult {
             return FfiConverterTypeReceivingOpenResult.lift(
     callWithHandle {
-    uniffiRustCall() { _status ->
+    uniffiRustCallWithError(CryptoException) { _status ->
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_open_receiving(
         it,
         FfiConverterString.lower(`device`),_status)
@@ -14324,6 +14392,22 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     }
     )
     }
+    
+
+    
+    /**
+     * `message_id` (the envelope's) is handled. Harmless for one that is not kept.
+     */
+    @Throws(CryptoException::class)override fun `openedHandled`(`messageId`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_opened_handled(
+        it,
+        FfiConverterString.lower(`messageId`),_status)
+}
+    }
+    
     
 
     override fun `opensWithoutOneTimePrekey`(`contactId`: kotlin.String): kotlin.Boolean {
@@ -14481,10 +14565,11 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     /**
      * The person reset the session with `contact_id`: the current state is retired locally and
      * the next send opens a new one. Nothing is sent. Execute the returned save.
-     */override fun `retireSession`(`contactId`: kotlin.String): List<CfeAction> {
+     */
+    @Throws(CryptoException::class)override fun `retireSession`(`contactId`: kotlin.String): List<CfeAction> {
             return FfiConverterSequenceTypeCfeAction.lift(
     callWithHandle {
-    uniffiRustCall() { _status ->
+    uniffiRustCallWithError(CryptoException) { _status ->
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_retire_session(
         it,
         FfiConverterString.lower(`contactId`),_status)
@@ -18254,6 +18339,68 @@ public object FfiConverterTypeDeviceCertKeys: FfiConverterRustBuffer<DeviceCertK
             FfiConverterByteArray.write(value.`verifyingKey`, buf)
             FfiConverterByteArray.write(value.`hybridPublic`, buf)
             FfiConverterByteArray.write(value.`hybridBinding`, buf)
+    }
+}
+
+
+
+/**
+ * What the envelope of an incoming message said and its plaintext does not. Given with the message,
+ * handed back with what it became — at once, after it waited for a session, or on a later launch.
+ */
+data class EnvelopeFacts (
+    /**
+     * The account the message is filed under.
+     */
+    var `accountId`: kotlin.String
+    , 
+    /**
+     * When it was sent, as the envelope has it: seconds.
+     */
+    var `sentAt`: kotlin.Long
+    , 
+    /**
+     * Its place in the server's order, as the platform writes it; empty when it has none.
+     */
+    var `orderKey`: kotlin.String
+    , 
+    /**
+     * A copy of what another device of ours sent (SENDER_SYNC).
+     */
+    var `ownCopy`: kotlin.Boolean
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeEnvelopeFacts: FfiConverterRustBuffer<EnvelopeFacts> {
+    override fun read(buf: ByteBuffer): EnvelopeFacts {
+        return EnvelopeFacts(
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: EnvelopeFacts) = (
+            FfiConverterString.allocationSize(value.`accountId`) +
+            FfiConverterLong.allocationSize(value.`sentAt`) +
+            FfiConverterString.allocationSize(value.`orderKey`) +
+            FfiConverterBoolean.allocationSize(value.`ownCopy`)
+    )
+
+    override fun write(value: EnvelopeFacts, buf: ByteBuffer) {
+            FfiConverterString.write(value.`accountId`, buf)
+            FfiConverterLong.write(value.`sentAt`, buf)
+            FfiConverterString.write(value.`orderKey`, buf)
+            FfiConverterBoolean.write(value.`ownCopy`, buf)
     }
 }
 
@@ -23779,7 +23926,8 @@ sealed class CfeAction {
     data class MessageDecrypted(
         val `contactId`: kotlin.String, 
         val `messageId`: kotlin.String, 
-        val `part`: MessagePart) : CfeAction()
+        val `part`: MessagePart, 
+        val `envelope`: EnvelopeFacts) : CfeAction()
         
     {
         
@@ -23898,10 +24046,13 @@ sealed class CfeAction {
     
     /**
      * A message already handled (ACK cache, platform DB, or its ratchet key already used).
-     * Terminal: record it as processed and advance the stream cursor past it.
+     * Terminal: advance the stream cursor past it. `recorded` false: its key was used and nothing
+     * says what for — the sign of a message lost, or the same payload under another envelope id.
+     * Log it, and do not tell the sender it arrived.
      */
     data class DuplicateDropped(
-        val `messageId`: kotlin.String) : CfeAction()
+        val `messageId`: kotlin.String, 
+        val `recorded`: kotlin.Boolean) : CfeAction()
         
     {
         
@@ -24033,7 +24184,8 @@ sealed class CfeAction {
     data class CallSignalDecrypted(
         val `contactId`: kotlin.String, 
         val `messageId`: kotlin.String, 
-        val `protoBytes`: kotlin.ByteArray) : CfeAction()
+        val `protoBytes`: kotlin.ByteArray, 
+        val `envelope`: EnvelopeFacts) : CfeAction()
         
     {
         
@@ -24051,7 +24203,8 @@ sealed class CfeAction {
         val `contactId`: kotlin.String, 
         val `messageId`: kotlin.String, 
         val `control`: ControlType, 
-        val `body`: kotlin.ByteArray) : CfeAction()
+        val `body`: kotlin.ByteArray, 
+        val `envelope`: EnvelopeFacts) : CfeAction()
         
     {
         
@@ -24070,7 +24223,8 @@ sealed class CfeAction {
         val `contactId`: kotlin.String, 
         val `messageId`: kotlin.String, 
         val `e2eMessageId`: kotlin.String, 
-        val `contentType`: kotlin.UByte) : CfeAction()
+        val `contentType`: kotlin.UByte, 
+        val `envelope`: EnvelopeFacts) : CfeAction()
         
     {
         
@@ -24105,6 +24259,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterTypeMessagePart.read(buf),
+                FfiConverterTypeEnvelopeFacts.read(buf),
                 )
             2 -> CfeAction.OpenSession(
                 FfiConverterString.read(buf),
@@ -24138,6 +24293,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 )
             11 -> CfeAction.DuplicateDropped(
                 FfiConverterString.read(buf),
+                FfiConverterBoolean.read(buf),
                 )
             12 -> CfeAction.MalformedDropped(
                 FfiConverterString.read(buf),
@@ -24184,18 +24340,21 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterByteArray.read(buf),
+                FfiConverterTypeEnvelopeFacts.read(buf),
                 )
             23 -> CfeAction.ControlFrameDecrypted(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterTypeControlType.read(buf),
                 FfiConverterByteArray.read(buf),
+                FfiConverterTypeEnvelopeFacts.read(buf),
                 )
             24 -> CfeAction.UnsupportedMessage(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterUByte.read(buf),
+                FfiConverterTypeEnvelopeFacts.read(buf),
                 )
             25 -> CfeAction.CheckAckInDb(
                 FfiConverterString.read(buf),
@@ -24212,6 +24371,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 + FfiConverterString.allocationSize(value.`contactId`)
                 + FfiConverterString.allocationSize(value.`messageId`)
                 + FfiConverterTypeMessagePart.allocationSize(value.`part`)
+                + FfiConverterTypeEnvelopeFacts.allocationSize(value.`envelope`)
             )
         }
         is CfeAction.OpenSession -> {
@@ -24285,6 +24445,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
             (
                 4UL
                 + FfiConverterString.allocationSize(value.`messageId`)
+                + FfiConverterBoolean.allocationSize(value.`recorded`)
             )
         }
         is CfeAction.MalformedDropped -> {
@@ -24375,6 +24536,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 + FfiConverterString.allocationSize(value.`contactId`)
                 + FfiConverterString.allocationSize(value.`messageId`)
                 + FfiConverterByteArray.allocationSize(value.`protoBytes`)
+                + FfiConverterTypeEnvelopeFacts.allocationSize(value.`envelope`)
             )
         }
         is CfeAction.ControlFrameDecrypted -> {
@@ -24385,6 +24547,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 + FfiConverterString.allocationSize(value.`messageId`)
                 + FfiConverterTypeControlType.allocationSize(value.`control`)
                 + FfiConverterByteArray.allocationSize(value.`body`)
+                + FfiConverterTypeEnvelopeFacts.allocationSize(value.`envelope`)
             )
         }
         is CfeAction.UnsupportedMessage -> {
@@ -24395,6 +24558,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 + FfiConverterString.allocationSize(value.`messageId`)
                 + FfiConverterString.allocationSize(value.`e2eMessageId`)
                 + FfiConverterUByte.allocationSize(value.`contentType`)
+                + FfiConverterTypeEnvelopeFacts.allocationSize(value.`envelope`)
             )
         }
         is CfeAction.CheckAckInDb -> {
@@ -24413,6 +24577,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterTypeMessagePart.write(value.`part`, buf)
+                FfiConverterTypeEnvelopeFacts.write(value.`envelope`, buf)
                 Unit
             }
             is CfeAction.OpenSession -> {
@@ -24466,6 +24631,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
             is CfeAction.DuplicateDropped -> {
                 buf.putInt(11)
                 FfiConverterString.write(value.`messageId`, buf)
+                FfiConverterBoolean.write(value.`recorded`, buf)
                 Unit
             }
             is CfeAction.MalformedDropped -> {
@@ -24534,6 +24700,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterByteArray.write(value.`protoBytes`, buf)
+                FfiConverterTypeEnvelopeFacts.write(value.`envelope`, buf)
                 Unit
             }
             is CfeAction.ControlFrameDecrypted -> {
@@ -24542,6 +24709,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterTypeControlType.write(value.`control`, buf)
                 FfiConverterByteArray.write(value.`body`, buf)
+                FfiConverterTypeEnvelopeFacts.write(value.`envelope`, buf)
                 Unit
             }
             is CfeAction.UnsupportedMessage -> {
@@ -24550,6 +24718,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterString.write(value.`e2eMessageId`, buf)
                 FfiConverterUByte.write(value.`contentType`, buf)
+                FfiConverterTypeEnvelopeFacts.write(value.`envelope`, buf)
                 Unit
             }
             is CfeAction.CheckAckInDb -> {
@@ -24581,7 +24750,8 @@ sealed class CfeIncomingEvent {
         val `from`: kotlin.String, 
         val `data`: kotlin.ByteArray, 
         val `senderCertificate`: SenderCertificate?, 
-        val `envelopeSession`: kotlin.String?) : CfeIncomingEvent()
+        val `envelopeSession`: kotlin.String?, 
+        val `envelope`: EnvelopeFacts) : CfeIncomingEvent()
         
     {
         
@@ -24754,6 +24924,7 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
                 FfiConverterByteArray.read(buf),
                 FfiConverterOptionalTypeSenderCertificate.read(buf),
                 FfiConverterOptionalString.read(buf),
+                FfiConverterTypeEnvelopeFacts.read(buf),
                 )
             2 -> CfeIncomingEvent.OutgoingMessage(
                 FfiConverterString.read(buf),
@@ -24816,6 +24987,7 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
                 + FfiConverterByteArray.allocationSize(value.`data`)
                 + FfiConverterOptionalTypeSenderCertificate.allocationSize(value.`senderCertificate`)
                 + FfiConverterOptionalString.allocationSize(value.`envelopeSession`)
+                + FfiConverterTypeEnvelopeFacts.allocationSize(value.`envelope`)
             )
         }
         is CfeIncomingEvent.OutgoingMessage -> {
@@ -24930,6 +25102,7 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
                 FfiConverterByteArray.write(value.`data`, buf)
                 FfiConverterOptionalTypeSenderCertificate.write(value.`senderCertificate`, buf)
                 FfiConverterOptionalString.write(value.`envelopeSession`, buf)
+                FfiConverterTypeEnvelopeFacts.write(value.`envelope`, buf)
                 Unit
             }
             is CfeIncomingEvent.OutgoingMessage -> {
@@ -25363,6 +25536,14 @@ sealed class CryptoException: kotlin.Exception() {
             get() = "reason=${ `reason` }"
     }
     
+    class StoreUnavailable(
+        
+        val `detail`: kotlin.String
+        ) : CryptoException() {
+        override val message
+            get() = "detail=${ `detail` }"
+    }
+    
 
     companion object ErrorHandler : UniffiRustCallStatusErrorHandler<CryptoException> {
         override fun lift(error_buf: RustBuffer.ByValue): CryptoException = FfiConverterTypeCryptoError.lift(error_buf)
@@ -25409,6 +25590,9 @@ public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoExcepti
                 )
             13 -> CryptoException.PqRequired(
                 FfiConverterTypePqxdhRefusal.read(buf),
+                )
+            14 -> CryptoException.StoreUnavailable(
+                FfiConverterString.read(buf),
                 )
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
@@ -25478,6 +25662,11 @@ public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoExcepti
                 4UL
                 + FfiConverterTypePqxdhRefusal.allocationSize(value.`reason`)
             )
+            is CryptoException.StoreUnavailable -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
         }
     }
 
@@ -25543,6 +25732,11 @@ public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoExcepti
             is CryptoException.PqRequired -> {
                 buf.putInt(13)
                 FfiConverterTypePqxdhRefusal.write(value.`reason`, buf)
+                Unit
+            }
+            is CryptoException.StoreUnavailable -> {
+                buf.putInt(14)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }

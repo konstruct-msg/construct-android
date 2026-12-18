@@ -30,10 +30,14 @@ import com.construct.messenger.util.IncomingPlaintext
 import com.construct.messenger.util.MediaWire
 import com.construct.messenger.util.IncomingReceipt
 import com.construct.messenger.util.SenderSyncRouting
+import com.construct.messenger.util.ServerMessageOrder
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import uniffi.construct_core.ControlType
+import uniffi.construct_core.EnvelopeFacts
 import uniffi.construct_core.CfeSecureStoreSlot
 import uniffi.construct_core.sharedProfileRead
 import uniffi.construct_core.AddressSource
@@ -65,7 +69,6 @@ class ProcessorEffectsImpl @Inject constructor(
     private val actionExecutor: dagger.Lazy<CfeTimerBridge>,
     // Lazy for the same reason: a resend encrypts through the core, which answers through here.
     private val pendingResends: PendingResends,
-    private val held: HeldEnvelopes,
     private val alerts: IncomingAlerts,
     private val parts: MessageParts,
     private val mediaPreview: MediaPreviewText,
@@ -74,21 +77,18 @@ class ProcessorEffectsImpl @Inject constructor(
     private val callSignals: com.construct.messenger.calls.CallSignalInbox,
     // Settings → Data & storage → Auto-download: an album is fetched as it arrives.
     private val mediaArrivals: com.construct.messenger.media.MediaArrivals = com.construct.messenger.media.MediaArrivals.NONE,
-    // Where the server put each envelope, from the router that saw it (the core carries only the id).
-    private val orderBook: ServerOrderBook = ServerOrderBook(),
     // How far this account has read, synced with its other devices (TODO 153).
     private val readState: com.construct.messenger.readsync.ReadState = com.construct.messenger.readsync.ReadState.NONE,
 ) : ProcessorEffects {
 
-    override suspend fun onDecrypted(contactId: String, messageId: String, part: MessagePart, envelopeSeconds: Long) {
-        val accountId = sessionManager.accountIdForDevice(contactId) ?: contactId
+    override suspend fun onDecrypted(contactId: String, messageId: String, part: MessagePart, envelope: EnvelopeFacts) {
+        val accountId = accountOf(contactId, envelope)
         if (isBlocked(accountId)) {
             // Decrypt-but-suppress, as iOS `SECURITY[block_drop]`: the ratchet has advanced, so an
             // unblock resumes the session; nothing is stored, notified or receipted — a receipt
             // would tell the blocked peer it arrived. The server's block does not see a sealed
             // sender, so this drop is the block. Until 2026-10-02 Android had only the server's.
             Log.i(TAG, "SECURITY[block_drop]: suppressed message ${messageId.take(8)}… from blocked ${accountId.take(8)}…")
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         if (accountId.equals(keystoreManager.getUserId(), ignoreCase = true)) {
@@ -96,32 +96,24 @@ class ProcessorEffectsImpl @Inject constructor(
             // ([onSenderSync]) or a control frame. Anything else is our own send handed back — iOS
             // `SessionAddressing.isOwnReflection`.
             Log.w(TAG, "message ${messageId.take(8)}… from our own account — dropped")
-            ackStore.markProcessed(messageId, accountId)
             return
         }
-        val body = parts.accept(accountId, part) ?: run {
-            ackStore.markProcessed(messageId, accountId)
-            return
-        }
+        val body = parts.accept(accountId, part) ?: return
         val decoded = IncomingPlaintext.decode(body, part.e2eMessageId)
         decoded.edit?.let { edit ->
             applyEdit(edit, sentByMe = false)
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         decoded.delete?.let { deletion ->
             applyDelete(deletion.targetMessageId, sentByMe = false)
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         decoded.reaction?.let { reaction ->
             applyReaction(reaction, reactorUserId = accountId)
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         if (!decoded.isUserVisible) {
             Log.d(TAG, "decrypted non-visible ${messageId.take(8)}… ")
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         // The receipt and the row name the sender's KNST id. The envelope id is what
@@ -130,12 +122,11 @@ class ProcessorEffectsImpl @Inject constructor(
         val now = System.currentTimeMillis()
         // Where read sync places it: the envelope's time, as every device of ours sees it (iOS
         // `fromRemoteTimestamp`: seconds, a future one taken as now), and the id from inside.
-        val sentAtMs = if (envelopeSeconds > 0) minOf(envelopeSeconds * 1000, now) else now
+        val sentAtMs = sentAtMs(envelope, now)
         persistIncoming(
-            accountId, rowId, decoded.text, now, decoded.reply, decoded.media, orderBook.keyFor(messageId, rowId, now),
+            accountId, rowId, decoded.text, now, decoded.reply, decoded.media, orderKey(envelope, rowId, now),
             readAt = com.construct.messenger.readsync.ReadSync.Boundary.of(sentAtMs, rowId),
         )
-        ackStore.markProcessed(messageId, accountId)
         runCatching { receipts.owe(accountId, rowId) }
             .onFailure { Log.w(TAG, "e2e receipt not kept", it) }
         // We heard from them: hand them our card if their device lacks it.
@@ -155,32 +146,28 @@ class ProcessorEffectsImpl @Inject constructor(
         messageId: String,
         e2eMessageId: String,
         contentType: Int,
-        envelopeSeconds: Long,
-        ownDeviceCopy: Boolean,
+        envelope: EnvelopeFacts,
     ) {
-        val accountId = sessionManager.accountIdForDevice(contactId) ?: contactId
+        val accountId = accountOf(contactId, envelope)
         val what = "message ${e2eMessageId.take(8)}… of type $contentType from ${accountId.take(8)}…"
-        if (ownDeviceCopy || accountId.equals(keystoreManager.getUserId(), ignoreCase = true)) {
+        if (envelope.ownCopy || accountId.equals(keystoreManager.getUserId(), ignoreCase = true)) {
             Log.i(TAG, "own-device copy of a $what this version cannot show — no chat to place it in, dropped")
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         if (isBlocked(accountId)) {
             Log.i(TAG, "SECURITY[block_drop]: suppressed $what")
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         val rowId = storageId(e2eMessageId, messageId, sentByMe = false)
         val now = System.currentTimeMillis()
-        val sentAtMs = if (envelopeSeconds > 0) minOf(envelopeSeconds * 1000, now) else now
+        val sentAtMs = sentAtMs(envelope, now)
         persistIncoming(
             accountId, rowId, text = "", timestampMs = now, reply = null,
-            orderKey = orderBook.keyFor(messageId, rowId, now),
+            orderKey = orderKey(envelope, rowId, now),
             readAt = com.construct.messenger.readsync.ReadSync.Boundary.of(sentAtMs, rowId),
             contentType = CONTENT_TYPE_UNSUPPORTED,
         )
         Log.i(TAG, "a $what this version cannot show — placeholder kept")
-        ackStore.markProcessed(messageId, accountId)
         runCatching { receipts.owe(accountId, rowId) }
             .onFailure { Log.w(TAG, "e2e receipt not kept", it) }
     }
@@ -209,53 +196,44 @@ class ProcessorEffectsImpl @Inject constructor(
         contactId: String,
         messageId: String,
         part: MessagePart,
-        envelopeSeconds: Long,
+        envelope: EnvelopeFacts,
     ) {
         // When we sent it, from the envelope: seconds, and one in the future is taken as now (iOS
         // `fromRemoteTimestamp`) — which is what a build before 2026-10-16 writing milliseconds
         // there gets. Until then this read the seconds as milliseconds: an iOS sibling's copy was
         // dated January 1970 and sat at the top of the chat.
         val now = System.currentTimeMillis()
-        val timestampMs = if (envelopeSeconds > 0) minOf(envelopeSeconds * 1000, now) else now
+        val timestampMs = sentAtMs(envelope, now)
         val accountId = sessionManager.accountIdForDevice(contactId)
             ?: keystoreManager.getUserId()
             ?: contactId
-        val body = parts.accept(accountId, part) ?: run {
-            ackStore.markProcessed(messageId, accountId)
-            return
-        }
+        val body = parts.accept(accountId, part) ?: return
         // Our own copy names whose conversation it belongs to ahead of the content (`SSR1`).
         val routed = SenderSyncRouting.decode(body) ?: run {
             Log.w(TAG, "sender-sync without SSR1 ${messageId.take(8)}… — acking")
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         if (routed.partnerUserId.equals(keystoreManager.getUserId(), ignoreCase = true)) {
             // A chat with ourselves, from a sibling on a build that still had one.
             Log.w(TAG, "sender-sync ${messageId.take(8)}… for a chat with ourselves — dropped")
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         val decoded = IncomingPlaintext.decode(routed.payload, part.e2eMessageId)
         decoded.edit?.let { edit ->
             applyEdit(edit, sentByMe = true)
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         decoded.delete?.let { deletion ->
             applyDelete(deletion.targetMessageId, sentByMe = true)
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         decoded.reaction?.let { reaction ->
             // Ours, from a sibling device: the reactor is this account.
             keystoreManager.getUserId()?.let { applyReaction(reaction, reactorUserId = it, fallbackMs = timestampMs) }
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         if (!decoded.isUserVisible) {
             Log.d(TAG, "sender-sync non-visible ${messageId.take(8)}… ")
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         val rowId = storageId(decoded.e2eMessageId, messageId, sentByMe = true)
@@ -266,9 +244,8 @@ class ProcessorEffectsImpl @Inject constructor(
             timestampMs = timestampMs,
             reply = decoded.reply,
             media = decoded.media,
-            orderKey = orderBook.keyFor(messageId, rowId, timestampMs),
+            orderKey = orderKey(envelope, rowId, timestampMs),
         )
-        ackStore.markProcessed(messageId, accountId)
     }
 
     /**
@@ -277,13 +254,12 @@ class ProcessorEffectsImpl @Inject constructor(
      *
      * Filed by **account**: the core names the peer by the device whose session opened it, and the
      * receipt, the card's intake key and address and the profile are all kept by account. A blocked
-     * contact's frames are dropped as its messages are. Recorded processed either way.
+     * contact's frames are dropped as its messages are.
      */
-    override suspend fun onControlFrame(contactId: String, messageId: String, control: ControlType, body: ByteArray) {
-        val accountId = sessionManager.accountIdForDevice(contactId) ?: contactId
+    override suspend fun onControlFrame(contactId: String, messageId: String, control: ControlType, body: ByteArray, envelope: EnvelopeFacts) {
+        val accountId = accountOf(contactId, envelope)
         if (isBlocked(accountId)) {
             Log.i(TAG, "SECURITY[block_drop]: suppressed control frame ${messageId.take(8)}… from blocked ${accountId.take(8)}…")
-            ackStore.markProcessed(messageId, accountId)
             return
         }
         Log.d(TAG, "control frame ${control.logName()} ${messageId.take(8)}… from ${accountId.take(8)}…")
@@ -334,7 +310,6 @@ class ProcessorEffectsImpl @Inject constructor(
             // From a newer version: this one has nothing to do with it.
             is ControlType.Unknown -> Log.w(TAG, "control frame type=${control.number} from ${accountId.take(8)}… unknown to this version — dropped")
         }
-        ackStore.markProcessed(messageId, accountId)
     }
 
     private suspend fun isBlocked(accountId: String): Boolean = contacts.get(accountId)?.isBlocked == true
@@ -342,11 +317,11 @@ class ProcessorEffectsImpl @Inject constructor(
     /**
      * A call signal the core opened: the `WebRTCSignal` itself (the core took the frame off).
      * From a contact who is not blocked it goes to the call machine; from anyone else it is
-     * dropped before anything reads it (iOS `handleCallSignalProto`). Acknowledged either way —
-     * it is not a message, and redelivery would only ring again.
+     * dropped before anything reads it (iOS `handleCallSignalProto`). The core marks it and does
+     * not keep it: handed out on a later launch it would ring for a call that is over.
      */
-    override suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray) {
-        val accountId = sessionManager.accountIdForDevice(contactId) ?: contactId
+    override suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray, envelope: EnvelopeFacts) {
+        val accountId = accountOf(contactId, envelope)
         val signal = runCatching { shared.proto.signaling.v1.Webrtc.WebRTCSignal.parseFrom(protoBytes) }.getOrNull()
         val user = contacts.get(accountId)
         when {
@@ -359,12 +334,6 @@ class ProcessorEffectsImpl @Inject constructor(
                 callSignals.deliver(com.construct.messenger.calls.CallSignalInbox.Incoming(accountId, contactId, signal))
             }
         }
-        ackStore.markProcessed(messageId, accountId)
-    }
-
-    override suspend fun sendReceipt(messageId: String, toUserId: String, status: String) {
-        // User-visible persist already sends an E2E receipt from onDecrypted.
-        Log.d(TAG, "cfe receipt $status ${messageId.take(8)}…")
     }
 
     override suspend fun notifyNewMessage(chatId: String, preview: String) {
@@ -391,8 +360,8 @@ class ProcessorEffectsImpl @Inject constructor(
         sessionStateStore.saveSecureStore(slot, data)
     }
 
-    override suspend fun pruneAckStore(cutoffTs: Long) {
-        ackStore.prune(cutoffTs)
+    override suspend fun handled(messageId: String) {
+        withContext(Dispatchers.IO) { cryptoManager.openedHandled(messageId) }
     }
 
     override suspend fun sendDecryptionError(contactId: String, messageId: String, payload: ByteArray, enveloped: Boolean) {
@@ -427,32 +396,38 @@ class ProcessorEffectsImpl @Inject constructor(
             is ReceivingOpenUseCase.Outcome.Opened -> {
                 // The save, the opener's decrypt, what drained behind it, an archived session.
                 // Unexecuted, the messages that waited for this session are lost (seen 2026-09-24).
-                runCatching { actionExecutor.get().execute(outcome.actions) }
-                    .onFailure { Log.e(TAG, "actions after open ${device.take(8)}… failed", it) }
-                val handled = trigger == null || ackStore.isProcessed(trigger.messageId)
-                if (handled) ProcessingOutcome.Processed else ProcessingOutcome.Deferred
+                actionExecutor.get().execute(outcome.actions)
+                // Not among what the open read: it still waits in the core's queue.
+                val read = trigger == null || ackStore.isProcessed(trigger.messageId)
+                if (read) ProcessingOutcome.Processed else ProcessingOutcome.Deferred
             }
             is ReceivingOpenUseCase.Outcome.Failed -> {
-                runCatching { actionExecutor.get().execute(outcome.actions) }
-                    .onFailure { Log.e(TAG, "actions after failed open ${device.take(8)}… failed", it) }
-                // Lost, as on iOS: acknowledged so a redelivery does not fail first in line again
-                // and keep everything behind it queued.
-                val given = (outcome.tried + outcome.dropped + listOfNotNull(trigger?.messageId)).distinct()
-                given.forEach { held.take(it) }
-                release(given)
-                // The writer of each message given up is told by the core, with a decryption
-                // error among the actions above — and only a writer the server vouched for.
+                actionExecutor.get().execute(outcome.actions)
+                // Lost: the core gave up its queue for the device and marked each message, so a
+                // redelivery does not fail first in line again. The writer of each is told by a
+                // decryption error among the actions above — and only a writer the server vouched for.
                 ProcessingOutcome.Acked
             }
             ReceivingOpenUseCase.Outcome.Unreachable -> ProcessingOutcome.Deferred
         }
     }
 
-    override suspend fun release(messageIds: List<String>) {
-        messageIds.forEach { ackStore.markProcessed(it, "") }
-    }
+    /**
+     * The account [deviceId] is of. A device not on record yet is one whose first message we have:
+     * the app stopped between the open and [SessionManager.recordOpenedDevice]. Its envelope said
+     * the account, and the core opened the session because the server's signature on that held.
+     */
+    private suspend fun accountOf(deviceId: String, envelope: EnvelopeFacts): String =
+        sessionManager.accountIdForDevice(deviceId) ?: envelope.accountId.ifEmpty { deviceId }
 
-    override fun isAckedInDb(messageId: String): Boolean = ackStore.isProcessed(messageId)
+    /** The envelope's time in milliseconds; one it does not give, or in the future, is [now]
+     * (iOS `fromRemoteTimestamp`). */
+    private fun sentAtMs(envelope: EnvelopeFacts, now: Long): Long =
+        if (envelope.sentAt > 0) minOf(envelope.sentAt * 1000, now) else now
+
+    /** The server's place for it, else one at [atMs] for [rowId]. */
+    private fun orderKey(envelope: EnvelopeFacts, rowId: String, atMs: Long): String =
+        envelope.orderKey.ifEmpty { ServerMessageOrder.local(atMs, rowId) }
 
     private suspend fun persistIncoming(
         contactId: String,
@@ -466,10 +441,8 @@ class ProcessorEffectsImpl @Inject constructor(
         readAt: com.construct.messenger.readsync.ReadSync.Boundary? = null,
         contentType: Int = 0,
     ) {
-        val myId = keystoreManager.getUserId() ?: run {
-            Log.e(TAG, "persistIncoming: no local user id — dropping ${messageId.take(8)}…")
-            return
-        }
+        // Thrown, not dropped: the core keeps what this app did not say it handled.
+        val myId = checkNotNull(keystoreManager.getUserId()) { "no local user id to file ${messageId.take(8)}… under" }
         val prior = messages.get(messageId)
         // A later edit already replaced this text. Putting the original back is how a
         // redelivery undoes the peer's correction. A row we sent is not this incoming one.
@@ -521,10 +494,7 @@ class ProcessorEffectsImpl @Inject constructor(
         media: MediaWire.Stored? = null,
         orderKey: String = "",
     ) {
-        val myId = keystoreManager.getUserId() ?: run {
-            Log.e(TAG, "persistOutgoingCopy: no local user id — dropping ${messageId.take(8)}…")
-            return
-        }
+        val myId = checkNotNull(keystoreManager.getUserId()) { "no local user id to file ${messageId.take(8)}… under" }
         val prior = messages.get(messageId)
         if (prior != null && (!prior.isSentByMe || prior.isEdited)) return
         contacts.ensure(partnerUserId)

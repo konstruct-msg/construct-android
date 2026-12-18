@@ -2,6 +2,7 @@ package com.construct.messenger.crypto
 
 import com.construct.messenger.data.local.OrchestratorStateSource
 import com.construct.messenger.service.OrchestratorGateway
+import uniffi.construct_core.LocalStore
 import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
@@ -194,6 +195,25 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
     override fun handleEvent(event: CfeIncomingEvent): List<CfeAction> = synchronized(coreLock) {
         (orchestrator ?: error("orchestrator not ready — setLocalUserId first")).handleEvent(event)
     }
+
+    /** The orchestrator that already keeps its opened messages in the store. */
+    private var keeping: OrchestratorCore? = null
+
+    /**
+     * From now on the core writes every message it opens into [store] before it gives out the
+     * session with the key spent, and answers for itself what was processed (todo 428). Before the
+     * first event, and once per orchestrator: the runtime starts again within a process, and a
+     * second call would drop an answer still waiting for the disk.
+     */
+    fun keepOpenedIn(store: LocalStore) = synchronized(coreLock) {
+        val orch = requireOrchestrator()
+        if (keeping === orch) return@synchronized
+        orch.keepOpenedIn(store)
+        keeping = orch
+    }
+
+    /** What the opened message [messageId] (the envelope's id) asked for is written: the core lets it go. */
+    fun openedHandled(messageId: String) = synchronized(coreLock) { requireOrchestrator().openedHandled(messageId) }
 
     // ── Registration / identity ─────────────────────────────────────────────
 
