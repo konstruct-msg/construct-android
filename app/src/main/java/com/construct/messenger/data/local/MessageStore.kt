@@ -158,10 +158,19 @@ data class ChatMediaItem(
 const val CONTENT_TYPE_CALL = 3
 
 /**
- * Whether a row is shown — in the transcript and as the chat list's line: a regular message
- * (control types are never user-visible), or a call. **Canon:** iOS `MessageRecord.isListed`.
+ * [MessageRecord.contentType] of a message of a type this version does not know (core
+ * `UnsupportedMessage`, 0.106): a row that says so, with no text — the words are the UI's. iOS
+ * `MessageContentType.unsupported`, the same number.
  */
-fun isListedContentType(contentType: Int): Boolean = contentType == 0 || contentType == CONTENT_TYPE_CALL
+const val CONTENT_TYPE_UNSUPPORTED = 4
+
+/**
+ * Whether a row is shown — in the transcript and as the chat list's line: a regular message
+ * (control types are never user-visible), a call, or a message this version cannot show.
+ * **Canon:** iOS `MessageRecord.isListed`.
+ */
+fun isListedContentType(contentType: Int): Boolean =
+    contentType == 0 || contentType == CONTENT_TYPE_CALL || contentType == CONTENT_TYPE_UNSUPPORTED
 
 internal fun MessageRecord.orderKeyOrLocal(): String = orderKey.ifEmpty { ServerMessageOrder.local(timestampMs, id) }
 

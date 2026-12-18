@@ -44,6 +44,9 @@ class MessageProcessorTest {
         }
         override suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray) { calls += "onCallSignal:$messageId" }
         override suspend fun onControlFrame(contactId: String, messageId: String, contentType: Int, body: ByteArray) { calls += "onControlFrame:$contentType:$messageId" }
+        override suspend fun onUnsupported(
+            contactId: String, messageId: String, e2eMessageId: String, contentType: Int, envelopeSeconds: Long, ownDeviceCopy: Boolean,
+        ) { calls += "onUnsupported:$contactId:$messageId:$e2eMessageId:$contentType:$envelopeSeconds:$ownDeviceCopy" }
         override suspend fun sendReceipt(messageId: String, toUserId: String, status: String) { calls += "receipt:$messageId:$status" }
         override suspend fun notifyNewMessage(chatId: String, preview: String) { calls += "notify:$chatId" }
         override suspend fun markDelivered(messageId: String) { calls += "markDelivered:$messageId" }
@@ -122,6 +125,28 @@ class MessageProcessorTest {
         assertEquals(ProcessingOutcome.Processed, outcome)
         assertTrue(effects.calls.contains("onControlFrame:14:m1"))
         assertTrue(effects.calls.none { it.startsWith("receipt:") })
+    }
+
+    /**
+     * A message this version cannot show (core 0.106) goes to its placeholder with the frame's id
+     * and the envelope's time; a copy that came as SENDER_SYNC says it is our own. Mutation: leave
+     * it to the "no routing decision" branch, or lose the envelope — this reddens.
+     */
+    @Test
+    fun `a message this version cannot show goes to its placeholder`() = runBlocking {
+        val effects = RecordingEffects()
+        val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
+        val action = CfeAction.UnsupportedMessage("alice", "m1", "e2e-1", 31u)
+
+        assertEquals(ProcessingOutcome.Processed, processor.route(listOf(action), incoming()))
+        val own = incoming().copy(contentType = ContentType.CONTENT_TYPE_SENDER_SYNC)
+        assertEquals(ProcessingOutcome.Processed, processor.route(listOf(action), own))
+
+        assertEquals(
+            listOf("onUnsupported:alice:m1:e2e-1:31:1000:false", "onUnsupported:alice:m1:e2e-1:31:1000:true"),
+            effects.calls.filter { it.startsWith("onUnsupported:") },
+        )
+        assertTrue(effects.calls.none { it.startsWith("receipt:") || it.startsWith("onDecrypted:") })
     }
 
     @Test

@@ -193,6 +193,8 @@ class CfeTimerBridge @Inject constructor(
                     held.take(action.messageId)
                     effects.onCallSignal(action.contactId, action.messageId, action.protoBytes)
                 }
+                // A message this version cannot show, drained behind an open: routed by its envelope.
+                is CfeAction.UnsupportedMessage -> effects.deliverUnsupported(action, held.take(action.messageId))
                 // A control frame that waited behind an open: handled like one that did not.
                 is CfeAction.ControlFrameDecrypted -> {
                     held.take(action.messageId)

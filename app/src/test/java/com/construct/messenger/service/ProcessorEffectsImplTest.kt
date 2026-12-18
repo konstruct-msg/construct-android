@@ -270,6 +270,48 @@ class ProcessorEffectsImplTest {
         assertEquals(listOf(peer, peer), alerts.raised)
     }
 
+    /**
+     * A message of a type this version does not know is one row saying so (todo 427): no text,
+     * counted unread and announced once for all its parts, receipted like a message — it arrived.
+     * Mutation: store it as a regular row, write a row per part, or drop the receipt — this reddens.
+     */
+    @Test
+    fun `a message this version cannot show is one placeholder row`() = runTest {
+        val inbox = Inbox(alerts, myId)
+        val id = "11111111-1111-4111-8111-111111111111"
+        inbox.effects.onUnsupported(peer, "env-1", id, 31, 1_000, ownDeviceCopy = false)
+        inbox.effects.onUnsupported(peer, "env-2", id, 31, 1_000, ownDeviceCopy = false)
+
+        val row = inbox.messages.rows[id]
+        assertEquals(com.construct.messenger.data.local.CONTENT_TYPE_UNSUPPORTED, row?.contentType)
+        assertEquals("", row?.text)
+        assertEquals(false, row?.isSentByMe)
+        assertEquals(1, inbox.messages.rows.size)
+        assertEquals(1, inbox.chats.rows[ConversationId.direct(myId, peer)]?.unreadCount)
+        assertEquals(listOf(peer), alerts.raised)
+        assertTrue("shown in the transcript and the chat list", com.construct.messenger.data.local.isListedContentType(row!!.contentType))
+        assertTrue(inbox.acks.isProcessed("env-1"))
+        assertTrue(inbox.acks.isProcessed("env-2"))
+        verifyBlocking(inbox.receipts, org.mockito.kotlin.atLeastOnce()) { owe(peer, id) }
+    }
+
+    /**
+     * A blocked sender's placeholder is dropped as their messages are, and one from our own other
+     * device names no chat: no row, no receipt, recorded. Mutation: drop either check — this reddens.
+     */
+    @Test
+    fun `a placeholder from a blocked sender or our own device is not written`() = runTest {
+        val inbox = Inbox(alerts, myId)
+        inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "p", isContact = true, isBlocked = true)
+        inbox.effects.onUnsupported(peer, "env-1", "11111111-1111-4111-8111-111111111111", 31, 0, ownDeviceCopy = false)
+        inbox.effects.onUnsupported("dev-own", "env-2", "22222222-2222-4222-8222-222222222222", 31, 0, ownDeviceCopy = true)
+
+        assertTrue(inbox.messages.rows.isEmpty())
+        assertTrue(inbox.acks.isProcessed("env-1"))
+        assertTrue(inbox.acks.isProcessed("env-2"))
+        org.mockito.kotlin.verifyNoInteractions(inbox.receipts)
+    }
+
     @Test
     fun `a redelivered message is neither counted nor announced twice`() = runTest {
         val inbox = Inbox(alerts, myId)
