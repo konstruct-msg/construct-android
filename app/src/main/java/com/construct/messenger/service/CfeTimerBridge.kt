@@ -173,7 +173,7 @@ class CfeTimerBridge @Inject constructor(
      * it). One executor, so a drained message is persisted exactly as a timer-driven one is.
      */
     suspend fun execute(actions: List<CfeAction>) {
-        for (action in actions) {
+        for (action in actions.marksLast()) {
             when (action) {
                 is CfeAction.ScheduleTimer -> schedule(action.timerId, action.delayMs)
                 is CfeAction.SaveToSecureStore -> effects.saveSecureStore(action.slot, action.data)
@@ -208,7 +208,7 @@ class CfeTimerBridge @Inject constructor(
                 is CfeAction.CheckAckInDb -> answerAckCheck(action.messageId)
                 is CfeAction.DuplicateDropped -> {
                     held.take(action.messageId)
-                    effects.markProcessed(action.messageId, "")
+                    effects.recordDuplicate(action.messageId, "")
                 }
                 is CfeAction.MalformedDropped -> effects.markProcessed(action.messageId, "")
                 is CfeAction.MarkMessageDelivered -> effects.markDelivered(action.messageId)

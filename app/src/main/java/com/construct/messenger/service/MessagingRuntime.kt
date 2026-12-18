@@ -254,8 +254,9 @@ class MessagingRuntime @Inject constructor(
     private suspend fun collectRouted() {
         router.routed.collect { event ->
             when (event) {
-                // A throw leaves the entry pending: the cursor stalls and the server re-delivers,
-                // which is safe. Advancing on a failure would be the loss the tracker prevents.
+                // A throw leaves the entry pending: the cursor stalls and the server re-delivers. It
+                // saves a message the core had not opened yet; one whose key was already spent comes
+                // back as a duplicate, counted by `recordDuplicate` (todo 428).
                 is MessageRouter.RoutedEvent.Incoming ->
                     runCatching { processor.process(event.message) }
                         .onSuccess { reportCursor(event.message.messageId, it) }
