@@ -8,6 +8,7 @@ import javax.inject.Singleton
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
+import uniffi.construct_core.ControlType
 import uniffi.construct_core.MessagePart
 
 /**
@@ -266,7 +267,7 @@ class MessageProcessor @Inject constructor(
                     effects.onCallSignal(action.contactId, action.messageId, action.protoBytes)
                 is CfeAction.ControlFrameDecrypted -> {
                     if (action.messageId != incoming.messageId) held.take(action.messageId)
-                    effects.onControlFrame(action.contactId, action.messageId, action.contentType.toInt(), action.body)
+                    effects.onControlFrame(action.contactId, action.messageId, action.control, action.body)
                 }
                 is CfeAction.UnsupportedMessage -> effects.deliverUnsupported(
                     action,
@@ -355,7 +356,7 @@ interface ProcessorEffects {
     /** [envelopeSeconds]: the envelope's time, as for [onDecrypted]. */
     suspend fun onSenderSync(contactId: String, messageId: String, part: MessagePart, envelopeSeconds: Long) = Unit
     suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray)
-    suspend fun onControlFrame(contactId: String, messageId: String, contentType: Int, body: ByteArray)
+    suspend fun onControlFrame(contactId: String, messageId: String, control: ControlType, body: ByteArray)
 
     /**
      * A message [contactId] wrote in a type this version does not know ([contentType], for the log):

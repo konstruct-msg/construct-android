@@ -17,16 +17,15 @@ import java.util.UUID
 
 class IncomingPlaintextTest {
 
-    /** As the effects read it: the body, type and id the core hands over. */
-    private fun decode(body: ByteArray, type: Int = KnstFrame.TYPE_E2EE_SIGNAL, id: UUID = UUID.randomUUID()) =
-        IncomingPlaintext.decode(body, type, id.toString())
+    /** As the effects read it: the body and id the core hands over. */
+    private fun decode(body: ByteArray, id: UUID = UUID.randomUUID()) =
+        IncomingPlaintext.decode(body, id.toString())
 
     @Test
     fun `a text message is its text`() {
         val decoded = decode(MessageContent.newBuilder().setText(TextMessage.newBuilder().setText("keys rotated")).build().toByteArray())
         assertEquals("keys rotated", decoded.text)
         assertTrue(decoded.isUserVisible)
-        assertEquals(KnstFrame.TYPE_E2EE_SIGNAL, decoded.knstContentType)
     }
 
     /** Mutation: keep the nil id — every such message would be stored in one row. */
@@ -139,13 +138,6 @@ class IncomingPlaintextTest {
         assertEquals("", decoded.text)
         assertNull(decoded.edit)
         assertNull(decoded.delete)
-    }
-
-    @Test
-    fun `a control type is never a bubble, whatever it carries`() {
-        val decoded = decode(TextWire.encode("hi"), type = ContentType.CONTENT_TYPE_HEARTBEAT_VALUE)
-        assertFalse(decoded.isUserVisible)
-        assertEquals(ContentType.CONTENT_TYPE_HEARTBEAT_VALUE, decoded.knstContentType)
     }
 
     /**

@@ -34,7 +34,6 @@ class CallSignalWireTest {
         assertEquals(12, frame[5].toInt())
         assertEquals(KnstFrame.TYPE_CALL_SIGNAL, frame[5].toInt())
         assertArrayEquals(signal.toByteArray(), com.construct.messenger.util.SentFrame(frame).payload)
-        assertFalse("a call signal is never a bubble", IncomingPlaintext.decode(signal.toByteArray(), KnstFrame.TYPE_CALL_SIGNAL, id.toString()).isUserVisible)
     }
 
     /**

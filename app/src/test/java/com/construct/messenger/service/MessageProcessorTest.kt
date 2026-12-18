@@ -13,6 +13,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
+import uniffi.construct_core.ControlType
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
 import uniffi.construct_core.CfeSecureStoreSlot
@@ -43,7 +44,7 @@ class MessageProcessorTest {
             calls += "onDecrypted:$contactId:$messageId"
         }
         override suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray) { calls += "onCallSignal:$messageId" }
-        override suspend fun onControlFrame(contactId: String, messageId: String, contentType: Int, body: ByteArray) { calls += "onControlFrame:$contentType:$messageId" }
+        override suspend fun onControlFrame(contactId: String, messageId: String, control: ControlType, body: ByteArray) { calls += "onControlFrame:$control:$messageId" }
         override suspend fun onUnsupported(
             contactId: String, messageId: String, e2eMessageId: String, contentType: Int, envelopeSeconds: Long, ownDeviceCopy: Boolean,
         ) { calls += "onUnsupported:$contactId:$messageId:$e2eMessageId:$contentType:$envelopeSeconds:$ownDeviceCopy" }
@@ -120,10 +121,10 @@ class MessageProcessorTest {
         val effects = RecordingEffects()
         val processor = MessageProcessor(FakeGateway(), effects, sessionManager, timerBridge, cryptoManager, held, mock())
 
-        val outcome = processor.route(listOf(CfeAction.ControlFrameDecrypted("alice", "m1", 14u, byteArrayOf(1))), incoming())
+        val outcome = processor.route(listOf(CfeAction.ControlFrameDecrypted("alice", "m1", ControlType.DeliveryReceipt, byteArrayOf(1))), incoming())
 
         assertEquals(ProcessingOutcome.Processed, outcome)
-        assertTrue(effects.calls.contains("onControlFrame:14:m1"))
+        assertTrue(effects.calls.contains("onControlFrame:${ControlType.DeliveryReceipt}:m1"))
         assertTrue(effects.calls.none { it.startsWith("receipt:") })
     }
 

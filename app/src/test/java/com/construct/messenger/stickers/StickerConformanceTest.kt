@@ -116,7 +116,7 @@ class StickerConformanceTest {
 
     @Test fun `a received sticker is a bubble, a corrupt one is nothing`() {
         val ok = MessageContent.parseFrom(hex("5a2a0a2082e2106ca3d8e72c910c003c0ce8ce9fa8a5a2d3ad41d021ea35d34d21a1a8c410041a04f09f9880"))
-        val decoded = IncomingPlaintext.decode(ok.toByteArray(), KnstFrame.TYPE_E2EE_SIGNAL, "11111111-1111-4111-8111-111111111111")
+        val decoded = IncomingPlaintext.decode(ok.toByteArray(), "11111111-1111-4111-8111-111111111111")
         assertTrue(decoded.isUserVisible)
         assertEquals(MediaWire.KIND_STICKER, decoded.media?.kind)
         val stored = MediaWire.decode(decoded.media!!.kind, decoded.media!!.bytes) as com.construct.messenger.data.model.MessageMedia.Sticker
@@ -125,8 +125,8 @@ class StickerConformanceTest {
         val shortPack = MessageContent.newBuilder().setSticker(
             ok.sticker.toBuilder().setPackId(com.google.protobuf.ByteString.copyFrom(ByteArray(31))),
         ).build()
-        assertFalse(IncomingPlaintext.decode(shortPack.toByteArray(), KnstFrame.TYPE_E2EE_SIGNAL, "11111111-1111-4111-8111-111111111111").isUserVisible)
+        assertFalse(IncomingPlaintext.decode(shortPack.toByteArray(), "11111111-1111-4111-8111-111111111111").isUserVisible)
         val longEmoji = MessageContent.newBuilder().setSticker(ok.sticker.toBuilder().setEmoji("x".repeat(33))).build()
-        assertNull(IncomingPlaintext.decode(longEmoji.toByteArray(), KnstFrame.TYPE_E2EE_SIGNAL, "11111111-1111-4111-8111-111111111111").media)
+        assertNull(IncomingPlaintext.decode(longEmoji.toByteArray(), "11111111-1111-4111-8111-111111111111").media)
     }
 }

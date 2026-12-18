@@ -27,14 +27,13 @@ import com.construct.messenger.invite.AccountAddressBook
 import com.construct.messenger.stealth.IntakeCredentials
 import com.construct.messenger.domain.usecase.SessionControlUseCase
 import com.construct.messenger.util.IncomingPlaintext
-import com.construct.messenger.util.KnstFrame
 import com.construct.messenger.util.MediaWire
 import com.construct.messenger.util.IncomingReceipt
 import com.construct.messenger.util.SenderSyncRouting
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
-import shared.proto.core.v1.EnvelopeOuterClass.ContentType
+import uniffi.construct_core.ControlType
 import uniffi.construct_core.CfeSecureStoreSlot
 import uniffi.construct_core.sharedProfileRead
 import uniffi.construct_core.AddressSource
@@ -100,20 +99,11 @@ class ProcessorEffectsImpl @Inject constructor(
             ackStore.markProcessed(messageId, accountId)
             return
         }
-        if (part.contentType.toInt() in CORE_NAMED_CONTROL_TYPES) {
-            // The core names every silent control frame itself (`ControlFrameDecrypted`,
-            // `CallSignalDecrypted`), and nobody sends one in parts. One here is either a peer's
-            // mistake or the core and this app disagreeing about the types: never kept, never a
-            // bubble. iOS `MessageRouter`, the body path.
-            Log.e(TAG, "control type=${part.contentType} ${messageId.take(8)}… reached the message path — dropped")
-            ackStore.markProcessed(messageId, accountId)
-            return
-        }
         val body = parts.accept(accountId, part) ?: run {
             ackStore.markProcessed(messageId, accountId)
             return
         }
-        val decoded = IncomingPlaintext.decode(body, part.contentType.toInt(), part.e2eMessageId)
+        val decoded = IncomingPlaintext.decode(body, part.e2eMessageId)
         decoded.edit?.let { edit ->
             applyEdit(edit, sentByMe = false)
             ackStore.markProcessed(messageId, accountId)
@@ -130,7 +120,7 @@ class ProcessorEffectsImpl @Inject constructor(
             return
         }
         if (!decoded.isUserVisible) {
-            Log.d(TAG, "decrypted non-visible ${messageId.take(8)}… type=${decoded.knstContentType}")
+            Log.d(TAG, "decrypted non-visible ${messageId.take(8)}… ")
             ackStore.markProcessed(messageId, accountId)
             return
         }
@@ -246,7 +236,7 @@ class ProcessorEffectsImpl @Inject constructor(
             ackStore.markProcessed(messageId, accountId)
             return
         }
-        val decoded = IncomingPlaintext.decode(routed.payload, KnstFrame.TYPE_E2EE_SIGNAL, part.e2eMessageId)
+        val decoded = IncomingPlaintext.decode(routed.payload, part.e2eMessageId)
         decoded.edit?.let { edit ->
             applyEdit(edit, sentByMe = true)
             ackStore.markProcessed(messageId, accountId)
@@ -264,7 +254,7 @@ class ProcessorEffectsImpl @Inject constructor(
             return
         }
         if (!decoded.isUserVisible) {
-            Log.d(TAG, "sender-sync non-visible ${messageId.take(8)}… type=${decoded.knstContentType}")
+            Log.d(TAG, "sender-sync non-visible ${messageId.take(8)}… ")
             ackStore.markProcessed(messageId, accountId)
             return
         }
@@ -289,18 +279,19 @@ class ProcessorEffectsImpl @Inject constructor(
      * receipt, the card's intake key and address and the profile are all kept by account. A blocked
      * contact's frames are dropped as its messages are. Recorded processed either way.
      */
-    override suspend fun onControlFrame(contactId: String, messageId: String, contentType: Int, body: ByteArray) {
+    override suspend fun onControlFrame(contactId: String, messageId: String, control: ControlType, body: ByteArray) {
         val accountId = sessionManager.accountIdForDevice(contactId) ?: contactId
         if (isBlocked(accountId)) {
             Log.i(TAG, "SECURITY[block_drop]: suppressed control frame ${messageId.take(8)}… from blocked ${accountId.take(8)}…")
             ackStore.markProcessed(messageId, accountId)
             return
         }
-        Log.d(TAG, "control frame type=$contentType ${messageId.take(8)}… from ${accountId.take(8)}…")
-        when (contentType) {
-            ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE ->
+        Log.d(TAG, "control frame ${control.logName()} ${messageId.take(8)}… from ${accountId.take(8)}…")
+        // Every type the core names has its branch: a new one does not build until it is given one.
+        when (control) {
+            ControlType.DeliveryReceipt ->
                 messages.recordDeliveryReceipt(accountId, IncomingReceipt.messageIds(body))
-            ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE -> {
+            ControlType.ContactCard -> {
                 // A contact's card: the key our envelopes to them present instead of a token, and
                 // the address they are named by. One from our own device: the account's key.
                 val card = contactCardRead(body)
@@ -318,7 +309,7 @@ class ProcessorEffectsImpl @Inject constructor(
                     }
                 }
             }
-            ContentType.CONTENT_TYPE_PROFILE_VALUE -> {
+            ControlType.Profile -> {
                 // Applied only if newer than the one held ([ContactProfiles]).
                 val profile = sharedProfileRead(body)
                 if (profile == null) {
@@ -327,7 +318,7 @@ class ProcessorEffectsImpl @Inject constructor(
                     applyProfile(accountId) { row, now -> ContactProfiles.typed(row, profile, now) }
                 }
             }
-            ContentType.CONTENT_TYPE_READ_SYNC_VALUE -> {
+            ControlType.ReadSync -> {
                 // Only another device of this account may move what is read here: the session that
                 // opened it is with a device the registry holds for our own account (TODO 153).
                 val myId = keystoreManager.getUserId()
@@ -335,13 +326,13 @@ class ProcessorEffectsImpl @Inject constructor(
                 if (myId != null) readState.markers(body, fromOwnAccount, myId)
             }
             // A liveness probe: decrypting it exercised the ratchet, which was the point.
-            ContentType.CONTENT_TYPE_HEARTBEAT_VALUE -> Log.d(TAG, "heartbeat from ${accountId.take(8)}…")
+            ControlType.Heartbeat -> Log.d(TAG, "heartbeat from ${accountId.take(8)}…")
             // Ping / ready from a build before 2026-09-27: they closed a confirm window that no
             // longer exists.
-            ContentType.CONTENT_TYPE_SESSION_PING_VALUE, ContentType.CONTENT_TYPE_SESSION_READY_VALUE ->
-                Log.i(TAG, "session control type=$contentType from ${accountId.take(8)}… discarded — nothing waits for it")
-            // The core hands a call signal over as `CallSignalDecrypted`, never as a control frame.
-            else -> Log.e(TAG, "control frame type=$contentType from ${accountId.take(8)}… has no handler — dropped")
+            ControlType.SessionPing, ControlType.SessionReady ->
+                Log.i(TAG, "session control ${control.logName()} from ${accountId.take(8)}… discarded — nothing waits for it")
+            // From a newer version: this one has nothing to do with it.
+            is ControlType.Unknown -> Log.w(TAG, "control frame type=${control.number} from ${accountId.take(8)}… unknown to this version — dropped")
         }
         ackStore.markProcessed(messageId, accountId)
     }
@@ -623,21 +614,6 @@ class ProcessorEffectsImpl @Inject constructor(
     private companion object {
         const val TAG = "ProcessorEffects"
 
-        /**
-         * The frame types the core names itself — `CallSignalDecrypted` (12, core 0.29) and
-         * `ControlFrameDecrypted` (the rest, core 0.30) — so none may reach the message path.
-         * construct-protos `knst_content_types.json`, `silent_control`.
-         */
-        val CORE_NAMED_CONTROL_TYPES = setOf(
-            ContentType.CONTENT_TYPE_CALL_SIGNAL_VALUE,
-            ContentType.CONTENT_TYPE_HEARTBEAT_VALUE,
-            ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE,
-            ContentType.CONTENT_TYPE_SESSION_PING_VALUE,
-            ContentType.CONTENT_TYPE_SESSION_READY_VALUE,
-            ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE,
-            ContentType.CONTENT_TYPE_PROFILE_VALUE,
-            ContentType.CONTENT_TYPE_READ_SYNC_VALUE,
-        )
     }
 }
 
@@ -660,3 +636,8 @@ internal enum class CardRoute {
     }
 }
 
+/** A control type's name for the log: the number only an unknown one still carries. */
+private fun ControlType.logName(): String = when (this) {
+    is ControlType.Unknown -> "type=$number"
+    else -> this::class.simpleName ?: "?"
+}

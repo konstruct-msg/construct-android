@@ -35,7 +35,7 @@ class ReactionWireTest {
 
     @Test fun `a received reaction decodes as one, not as a bubble`() {
         val plan = reactionSendPlan("abc-1", null, "😂", 77)!!
-        val decoded = IncomingPlaintext.decode(ReactionWire.encode(plan), KnstFrame.TYPE_E2EE_SIGNAL, java.util.UUID.randomUUID().toString())
+        val decoded = IncomingPlaintext.decode(ReactionWire.encode(plan), java.util.UUID.randomUUID().toString())
         assertFalse(decoded.isUserVisible)
         assertEquals(IncomingPlaintext.Reaction("abc-1", 1, "😂", 77), decoded.reaction)
     }
