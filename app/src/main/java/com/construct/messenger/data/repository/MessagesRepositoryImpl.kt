@@ -313,4 +313,5 @@ private fun MessageRecord.toModel(): Message = Message(
     } else {
         null
     },
+    isUnsupported = contentType == com.construct.messenger.data.local.CONTENT_TYPE_UNSUPPORTED,
 )

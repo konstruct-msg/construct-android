@@ -2,6 +2,7 @@ package com.construct.messenger.service
 
 import android.content.Context
 import com.construct.messenger.R
+import com.construct.messenger.data.local.CONTENT_TYPE_UNSUPPORTED
 import com.construct.messenger.data.local.MessageRecord
 import com.construct.messenger.data.model.MessageMedia
 import com.construct.messenger.util.MediaWire
@@ -16,10 +17,14 @@ import javax.inject.Inject
  */
 fun interface MediaPreviewText {
     fun of(media: MediaWire.Stored): String
+
+    /** The line for a message this version cannot show ([CONTENT_TYPE_UNSUPPORTED]). */
+    fun unsupportedMessage(): String = ""
 }
 
 /** The chat list's line for a stored message: its media's, or its text. */
 fun MediaPreviewText.of(row: MessageRecord): String {
+    if (row.contentType == CONTENT_TYPE_UNSUPPORTED) return unsupportedMessage()
     val kind = row.mediaType ?: return row.text
     val bytes = row.mediaPayload ?: return row.text
     return of(MediaWire.Stored(kind, bytes, row.text))
@@ -28,6 +33,8 @@ fun MediaPreviewText.of(row: MessageRecord): String {
 class AndroidMediaPreviewText @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : MediaPreviewText {
+    override fun unsupportedMessage(): String = context.getString(R.string.unsupported_message_row)
+
     override fun of(media: MediaWire.Stored): String {
         if (media.caption.isNotBlank()) return media.caption
         return when (val decoded = MediaWire.decode(media.kind, media.bytes)) {

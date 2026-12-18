@@ -30,6 +30,18 @@ class MediaPreviewTextTest {
         return preview.of(MediaWire.stored(MessageContent.newBuilder().setMediaAlbum(album).build())!!)
     }
 
+    /** A message this version cannot show reads as its placeholder, whatever its row holds (todo 427). */
+    @Test
+    fun aMessageThisVersionCannotShowReadsAsItsPlaceholder() {
+        val row = com.construct.messenger.data.local.MessageRecord(
+            id = "u1", chatId = "c", text = "", isSentByMe = false, timestampMs = 1,
+            deliveryStatus = com.construct.messenger.data.model.DeliveryStatus.DELIVERED,
+            contentType = com.construct.messenger.data.local.CONTENT_TYPE_UNSUPPORTED,
+        )
+        assertEquals("A message from a newer version of Konstruct. Update the app to see it.", preview.of(row))
+        assertEquals("hi", preview.of(row.copy(text = "hi", contentType = 0)))
+    }
+
     /** Until 2026-10-13 a sent mp3 read "Photo" here. */
     @Test
     fun aTrackIsAudio() = assertEquals("Audio", of("audio/mpeg" to "song.mp3"))

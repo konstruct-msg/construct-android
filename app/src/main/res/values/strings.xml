@@ -99,6 +99,7 @@
     <string name="nav_synaps">Synaps</string>
     <string name="profile_calls">Calls</string>
     <!-- A call in the conversation (CallTranscript) -->
+    <string name="unsupported_message_row">A message from a newer version of Konstruct. Update the app to see it.</string>
     <string name="call_row_missed">Missed call</string>
     <string name="call_row_unanswered">No answer</string>
     <string name="call_row_declined">Declined call</string>

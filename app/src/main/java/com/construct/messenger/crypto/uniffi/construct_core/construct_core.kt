@@ -24042,15 +24042,35 @@ sealed class CfeAction {
     }
     
     /**
-     * A silent control frame other than a call signal (13, 14, 25, 26, 27, 29, 30), named by byte 5
-     * of its KNST frame; `body` is without the header. Never a chat message: handle by
-     * `content_type` and record the message processed.
+     * A silent control frame other than a call signal (13, 14, 25, 26, 27, 29, 30, or one from 128
+     * up this build does not know), named by byte 5 of its KNST frame; `body` is without the
+     * header. Never a chat message: handle by `content_type`, drop a type you have no handler for,
+     * and record the message processed.
      */
     data class ControlFrameDecrypted(
         val `contactId`: kotlin.String, 
         val `messageId`: kotlin.String, 
         val `contentType`: kotlin.UByte, 
         val `body`: kotlin.ByteArray) : CfeAction()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * A message of a type this build does not know (below 128; one from 128 up is silent and comes
+     * as `ControlFrameDecrypted`): from a newer version, or a peer that is wrong. Show a placeholder
+     * saying a message came that this version cannot show — one per `e2e_message_id`, which every
+     * part of a split message repeats — and record the message processed. No body: nothing reads
+     * it. `content_type` is for the log. Since 0.106.
+     */
+    data class UnsupportedMessage(
+        val `contactId`: kotlin.String, 
+        val `messageId`: kotlin.String, 
+        val `e2eMessageId`: kotlin.String, 
+        val `contentType`: kotlin.UByte) : CfeAction()
         
     {
         
@@ -24171,7 +24191,13 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 FfiConverterUByte.read(buf),
                 FfiConverterByteArray.read(buf),
                 )
-            24 -> CfeAction.CheckAckInDb(
+            24 -> CfeAction.UnsupportedMessage(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterUByte.read(buf),
+                )
+            25 -> CfeAction.CheckAckInDb(
                 FfiConverterString.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -24361,6 +24387,16 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 + FfiConverterByteArray.allocationSize(value.`body`)
             )
         }
+        is CfeAction.UnsupportedMessage -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`contactId`)
+                + FfiConverterString.allocationSize(value.`messageId`)
+                + FfiConverterString.allocationSize(value.`e2eMessageId`)
+                + FfiConverterUByte.allocationSize(value.`contentType`)
+            )
+        }
         is CfeAction.CheckAckInDb -> {
             // Add the size for the Int that specifies the variant plus the size needed for all fields
             (
@@ -24508,8 +24544,16 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 FfiConverterByteArray.write(value.`body`, buf)
                 Unit
             }
-            is CfeAction.CheckAckInDb -> {
+            is CfeAction.UnsupportedMessage -> {
                 buf.putInt(24)
+                FfiConverterString.write(value.`contactId`, buf)
+                FfiConverterString.write(value.`messageId`, buf)
+                FfiConverterString.write(value.`e2eMessageId`, buf)
+                FfiConverterUByte.write(value.`contentType`, buf)
+                Unit
+            }
+            is CfeAction.CheckAckInDb -> {
+                buf.putInt(25)
                 FfiConverterString.write(value.`messageId`, buf)
                 Unit
             }

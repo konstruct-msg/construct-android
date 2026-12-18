@@ -180,6 +180,12 @@ class MessageProcessor @Inject constructor(
                     executeSideEffects(actions, incoming)
                     return ProcessingOutcome.Processed
                 }
+                // A message of a type this version does not know (core 0.106): a row saying so,
+                // never its bytes as text.
+                is CfeAction.UnsupportedMessage -> {
+                    executeSideEffects(actions, incoming)
+                    return ProcessingOutcome.Processed
+                }
                 is CfeAction.MessageQueuedPendingInit -> {
                     // The core queued it behind an open already under way; the open's drain
                     // decrypts it, and routes it by the envelope kept here.
@@ -262,6 +268,10 @@ class MessageProcessor @Inject constructor(
                     if (action.messageId != incoming.messageId) held.take(action.messageId)
                     effects.onControlFrame(action.contactId, action.messageId, action.contentType.toInt(), action.body)
                 }
+                is CfeAction.UnsupportedMessage -> effects.deliverUnsupported(
+                    action,
+                    if (action.messageId == incoming.messageId) incoming else held.take(action.messageId),
+                )
                 is CfeAction.NotifyNewMessage -> effects.notifyNewMessage(action.chatId, action.preview)
                 is CfeAction.MarkMessageDelivered -> effects.markDelivered(action.messageId)
                 is CfeAction.PersistAck -> effects.markProcessed(action.messageId, incoming.senderId)
@@ -346,6 +356,20 @@ interface ProcessorEffects {
     suspend fun onSenderSync(contactId: String, messageId: String, part: MessagePart, envelopeSeconds: Long) = Unit
     suspend fun onCallSignal(contactId: String, messageId: String, protoBytes: ByteArray)
     suspend fun onControlFrame(contactId: String, messageId: String, contentType: Int, body: ByteArray)
+
+    /**
+     * A message [contactId] wrote in a type this version does not know ([contentType], for the log):
+     * a placeholder row under [e2eMessageId], the message's own id, which every part repeats.
+     * [ownDeviceCopy]: it came from another device of ours, and names no chat to stand in.
+     */
+    suspend fun onUnsupported(
+        contactId: String,
+        messageId: String,
+        e2eMessageId: String,
+        contentType: Int,
+        envelopeSeconds: Long,
+        ownDeviceCopy: Boolean,
+    ) = Unit
     suspend fun sendReceipt(messageId: String, toUserId: String, status: String)
     suspend fun notifyNewMessage(chatId: String, preview: String)
     suspend fun markDelivered(messageId: String)
@@ -396,6 +420,23 @@ interface ProcessorEffects {
  * `open_receiving` comes back as an ordinary decrypt, and its plaintext — a `$<uuid>` nonce — was
  * saved as a bubble on both sides. Seen here on the Android↔iOS stand, 2026-09-27.
  */
+/** A message this version cannot show, routed by its envelope as [deliverDecrypted] routes a message. */
+internal suspend fun ProcessorEffects.deliverUnsupported(
+    action: CfeAction.UnsupportedMessage,
+    envelope: MessageRouter.IncomingMessage?,
+) {
+    if (action.contactId.isNotEmpty()) heardFrom(action.contactId)
+    onUnsupported(
+        action.contactId.ifEmpty { envelope?.senderId.orEmpty() },
+        action.messageId,
+        action.e2eMessageId,
+        action.contentType.toInt(),
+        // `IncomingMessage.timestampMs` is the envelope's field as sent: seconds (see MessagingRuntime).
+        envelope?.timestampMs ?: 0,
+        ownDeviceCopy = envelope?.contentType == ContentType.CONTENT_TYPE_SENDER_SYNC,
+    )
+}
+
 internal suspend fun ProcessorEffects.deliverDecrypted(
     action: CfeAction.MessageDecrypted,
     envelope: MessageRouter.IncomingMessage?,

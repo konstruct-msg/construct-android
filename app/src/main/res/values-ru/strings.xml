@@ -96,6 +96,7 @@
     <string name="nav_synaps">Синапсы</string>
     <string name="profile_calls">Звонки</string>
     <!-- A call in the conversation (CallTranscript) -->
+    <string name="unsupported_message_row">Сообщение из более новой версии Konstruct. Обновите приложение, чтобы его увидеть.</string>
     <string name="call_row_missed">Пропущенный звонок</string>
     <string name="call_row_unanswered">Без ответа</string>
     <string name="call_row_declined">Отклонённый звонок</string>

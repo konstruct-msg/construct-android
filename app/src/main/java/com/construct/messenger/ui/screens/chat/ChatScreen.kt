@@ -431,6 +431,11 @@ fun ChatScreen(
             verticalArrangement = TranscriptArrangement,
         ) {
             itemsIndexed(visible, key = { _, message -> message.id }) { index, message ->
+                // A message of a type this version does not know: the row says so (todo 427).
+                if (message.isUnsupported) {
+                    UnsupportedMessageRow(message)
+                    return@itemsIndexed
+                }
                 // A call stands in its conversation (`CallTranscript`); the log says what it was.
                 if (message.callId != null) {
                     CallTranscriptRow(message, entry = callsById[message.callId], onCallBack = callBack)

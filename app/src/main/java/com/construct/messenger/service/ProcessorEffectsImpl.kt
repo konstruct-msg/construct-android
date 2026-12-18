@@ -7,6 +7,7 @@ import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.local.ReactionStore
 import com.construct.messenger.data.local.applyIncoming
 import com.construct.messenger.data.local.AckStore
+import com.construct.messenger.data.local.CONTENT_TYPE_UNSUPPORTED
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
 import com.construct.messenger.data.local.ChatStore
@@ -151,6 +152,47 @@ class ProcessorEffectsImpl @Inject constructor(
         runCatching { sendContactCard.sendIfOwed(accountId) }
             .onFailure { Log.w(TAG, "contact card send failed", it) }
         runCatching { sessionManager.fetchIdentityKey(contactId) }
+    }
+
+    /**
+     * A message of a type this version does not know: one row per message saying so, counted unread
+     * and receipted like a message — it did arrive. iOS `MessageRouter.writeUnsupportedMessage`.
+     * A blocked sender's is dropped as their messages are; a copy from our own other device names no
+     * chat (the partner is inside the body the core does not hand over), so it is logged and dropped.
+     */
+    override suspend fun onUnsupported(
+        contactId: String,
+        messageId: String,
+        e2eMessageId: String,
+        contentType: Int,
+        envelopeSeconds: Long,
+        ownDeviceCopy: Boolean,
+    ) {
+        val accountId = sessionManager.accountIdForDevice(contactId) ?: contactId
+        val what = "message ${e2eMessageId.take(8)}… of type $contentType from ${accountId.take(8)}…"
+        if (ownDeviceCopy || accountId.equals(keystoreManager.getUserId(), ignoreCase = true)) {
+            Log.i(TAG, "own-device copy of a $what this version cannot show — no chat to place it in, dropped")
+            ackStore.markProcessed(messageId, accountId)
+            return
+        }
+        if (isBlocked(accountId)) {
+            Log.i(TAG, "SECURITY[block_drop]: suppressed $what")
+            ackStore.markProcessed(messageId, accountId)
+            return
+        }
+        val rowId = storageId(e2eMessageId, messageId, sentByMe = false)
+        val now = System.currentTimeMillis()
+        val sentAtMs = if (envelopeSeconds > 0) minOf(envelopeSeconds * 1000, now) else now
+        persistIncoming(
+            accountId, rowId, text = "", timestampMs = now, reply = null,
+            orderKey = orderBook.keyFor(messageId, rowId, now),
+            readAt = com.construct.messenger.readsync.ReadSync.Boundary.of(sentAtMs, rowId),
+            contentType = CONTENT_TYPE_UNSUPPORTED,
+        )
+        Log.i(TAG, "a $what this version cannot show — placeholder kept")
+        ackStore.markProcessed(messageId, accountId)
+        runCatching { receipts.owe(accountId, rowId) }
+            .onFailure { Log.w(TAG, "e2e receipt not kept", it) }
     }
 
     /**
@@ -431,6 +473,7 @@ class ProcessorEffectsImpl @Inject constructor(
         orderKey: String = "",
         /** Its place for read sync; null where it has none. */
         readAt: com.construct.messenger.readsync.ReadSync.Boundary? = null,
+        contentType: Int = 0,
     ) {
         val myId = keystoreManager.getUserId() ?: run {
             Log.e(TAG, "persistIncoming: no local user id — dropping ${messageId.take(8)}…")
@@ -460,6 +503,7 @@ class ProcessorEffectsImpl @Inject constructor(
                 mediaType = media?.kind,
                 mediaPayload = media?.bytes,
                 orderKey = orderKey,
+                contentType = contentType,
             ),
         )
         if (firstSight && media != null) mediaArrivals.onArrived(media.kind, media.bytes)

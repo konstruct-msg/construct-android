@@ -23,6 +23,8 @@ data class Message(
     val transcript: String? = null,
     /** The call this row stands for (`CallTranscript`); null for a message. */
     val callId: String? = null,
+    /** A message of a type this version does not know: the row says so ([CONTENT_TYPE_UNSUPPORTED]). */
+    val isUnsupported: Boolean = false,
 ) {
     /** The emoji this account has on it, if any — what a repeat tap takes off. */
     val myReaction: String? get() = reactions.firstOrNull { it.isMine }?.emoji

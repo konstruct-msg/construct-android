@@ -68,7 +68,7 @@ internal class FakeMessageStore(
         change(id) { it.copy(mediaType = mediaType, mediaPayload = mediaPayload) }
 
     override suspend fun latestVisible(chatId: String): MessageRecord? =
-        rows.values.filter { it.chatId == chatId && it.contentType == 0 }.maxWithOrNull(compareBy({ it.orderKey }, { it.id }))
+        rows.values.filter { it.chatId == chatId && isListedContentType(it.contentType) }.maxWithOrNull(compareBy({ it.orderKey }, { it.id }))
 
     override suspend fun ownInStatus(status: DeliveryStatus, limit: Int): List<MessageRecord> =
         rows.values.filter { it.isSentByMe && it.deliveryStatus == status }
