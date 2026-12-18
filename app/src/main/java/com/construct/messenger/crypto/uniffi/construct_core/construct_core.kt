@@ -24042,15 +24042,15 @@ sealed class CfeAction {
     }
     
     /**
-     * A silent control frame other than a call signal (13, 14, 25, 26, 27, 29, 30, or one from 128
-     * up this build does not know), named by byte 5 of its KNST frame; `body` is without the
-     * header. Never a chat message: handle by `content_type`, drop a type you have no handler for,
-     * and record the message processed.
+     * A silent control frame other than a call signal, sent whole, named by `control`; `body` is
+     * without the header. Never a chat message: handle by `control`, drop one you have no handler
+     * for (`Unknown` always), and record the message processed. A part of a silent frame never
+     * comes: the core drops it (`MalformedDropped`). Since 0.107 a `ControlType`, not a number.
      */
     data class ControlFrameDecrypted(
         val `contactId`: kotlin.String, 
         val `messageId`: kotlin.String, 
-        val `contentType`: kotlin.UByte, 
+        val `control`: ControlType, 
         val `body`: kotlin.ByteArray) : CfeAction()
         
     {
@@ -24188,7 +24188,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
             23 -> CfeAction.ControlFrameDecrypted(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
-                FfiConverterUByte.read(buf),
+                FfiConverterTypeControlType.read(buf),
                 FfiConverterByteArray.read(buf),
                 )
             24 -> CfeAction.UnsupportedMessage(
@@ -24383,7 +24383,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 4UL
                 + FfiConverterString.allocationSize(value.`contactId`)
                 + FfiConverterString.allocationSize(value.`messageId`)
-                + FfiConverterUByte.allocationSize(value.`contentType`)
+                + FfiConverterTypeControlType.allocationSize(value.`control`)
                 + FfiConverterByteArray.allocationSize(value.`body`)
             )
         }
@@ -24540,7 +24540,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 buf.putInt(23)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
-                FfiConverterUByte.write(value.`contentType`, buf)
+                FfiConverterTypeControlType.write(value.`control`, buf)
                 FfiConverterByteArray.write(value.`body`, buf)
                 Unit
             }
@@ -25086,6 +25086,171 @@ public object FfiConverterTypeCfeSecureStoreSlot : FfiConverterRustBuffer<CfeSec
             }
             is CfeSecureStoreSlot.OrchestratorState -> {
                 buf.putInt(2)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * A silent frame other than a call signal (`ControlFrameDecrypted`), by KNST byte 5. Switch over
+ * it; a client keeps no list of numbers of its own (todo 427).
+ */
+sealed class ControlType {
+    
+    object Heartbeat : ControlType()
+    
+    
+    object DeliveryReceipt : ControlType()
+    
+    
+    /**
+     * Retired; still read from older builds.
+     */
+    object SessionPing : ControlType()
+    
+    
+    /**
+     * Retired; still read from older builds.
+     */
+    object SessionReady : ControlType()
+    
+    
+    object ContactCard : ControlType()
+    
+    
+    object Profile : ControlType()
+    
+    
+    object ReadSync : ControlType()
+    
+    
+    /**
+     * A number from the silent range (128 up) this build does not know: from a newer version. Drop it.
+     */
+    data class Unknown(
+        val `number`: kotlin.UByte) : ControlType()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeControlType : FfiConverterRustBuffer<ControlType>{
+    override fun read(buf: ByteBuffer): ControlType {
+        return when(buf.getInt()) {
+            1 -> ControlType.Heartbeat
+            2 -> ControlType.DeliveryReceipt
+            3 -> ControlType.SessionPing
+            4 -> ControlType.SessionReady
+            5 -> ControlType.ContactCard
+            6 -> ControlType.Profile
+            7 -> ControlType.ReadSync
+            8 -> ControlType.Unknown(
+                FfiConverterUByte.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: ControlType) = when(value) {
+        is ControlType.Heartbeat -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ControlType.DeliveryReceipt -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ControlType.SessionPing -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ControlType.SessionReady -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ControlType.ContactCard -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ControlType.Profile -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ControlType.ReadSync -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ControlType.Unknown -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUByte.allocationSize(value.`number`)
+            )
+        }
+    }
+
+    override fun write(value: ControlType, buf: ByteBuffer) {
+        when(value) {
+            is ControlType.Heartbeat -> {
+                buf.putInt(1)
+                Unit
+            }
+            is ControlType.DeliveryReceipt -> {
+                buf.putInt(2)
+                Unit
+            }
+            is ControlType.SessionPing -> {
+                buf.putInt(3)
+                Unit
+            }
+            is ControlType.SessionReady -> {
+                buf.putInt(4)
+                Unit
+            }
+            is ControlType.ContactCard -> {
+                buf.putInt(5)
+                Unit
+            }
+            is ControlType.Profile -> {
+                buf.putInt(6)
+                Unit
+            }
+            is ControlType.ReadSync -> {
+                buf.putInt(7)
+                Unit
+            }
+            is ControlType.Unknown -> {
+                buf.putInt(8)
+                FfiConverterUByte.write(value.`number`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }

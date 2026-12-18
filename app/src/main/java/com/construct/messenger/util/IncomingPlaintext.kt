@@ -2,7 +2,6 @@ package com.construct.messenger.util
 
 import com.construct.messenger.data.model.ReplyRef
 import com.construct.messenger.stickers.StickerReference
-import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import shared.proto.messaging.v1.Content.DeleteScope
 import shared.proto.messaging.v1.Content.MediaType
 import shared.proto.messaging.v1.Content.MessageContent
@@ -32,7 +31,6 @@ object IncomingPlaintext {
 
     data class Decoded(
         val text: String,
-        val knstContentType: Int,
         val isUserVisible: Boolean,
         /** Set when the plaintext text message quotes another. Absent for bare UTF-8. */
         val reply: ReplyRef? = null,
@@ -46,16 +44,18 @@ object IncomingPlaintext {
         val media: MediaWire.Stored? = null,
     )
 
-    /** [body] of a message of type [contentType], sent under [e2eMessageId]. */
-    fun decode(body: ByteArray, contentType: Int, e2eMessageId: String): Decoded {
+    /**
+     * [body] of a message sent under [e2eMessageId]. Only a message reaches here: the core names a
+     * control frame itself and drops a part of one (core 0.107), so no type is checked here.
+     */
+    fun decode(body: ByteArray, e2eMessageId: String): Decoded {
         // The nil id is not an identity: a sender that never set one leaves the envelope's.
         val e2e = e2eMessageId.takeUnless { it == NIL_MESSAGE_ID }
-        if (contentType.isControlType()) return hidden(contentType, e2e)
         // iOS `decodeAssembled`: MessageContent, then text. (The untyped profile layout that came
         // between them is not read since 2026-12-04: profiles are content type 29.)
-        return decodePayload(body, contentType, e2e)
-            ?: framedText(body, contentType, e2e)
-            ?: hidden(contentType, e2e)
+        return decodePayload(body, e2e)
+            ?: framedText(body, e2e)
+            ?: hidden(e2e)
     }
 
     /**
@@ -64,15 +64,15 @@ object IncomingPlaintext {
      * is). iOS reads it (`decodeAssembled` ends in the same fallback); Android hid it, so the one
      * message a peer resent because this device had lost its state was lost a second time.
      */
-    private fun framedText(payload: ByteArray, type: Int, e2e: String?): Decoded? {
+    private fun framedText(payload: ByteArray, e2e: String?): Decoded? {
         val text = runCatching {
             Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(payload)).toString()
         }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
-        return Decoded(text = text, knstContentType = type, isUserVisible = true, e2eMessageId = e2e)
+        return Decoded(text = text, isUserVisible = true, e2eMessageId = e2e)
     }
 
-    private fun hidden(type: Int, e2e: String?) =
-        Decoded(text = "", knstContentType = type, isUserVisible = false, e2eMessageId = e2e)
+    private fun hidden(e2e: String?) =
+        Decoded(text = "", isUserVisible = false, e2eMessageId = e2e)
 
     /**
      * Null when these bytes are not a `MessageContent` we recognise, so a bare
@@ -80,29 +80,29 @@ object IncomingPlaintext {
      * (edit, reaction, sticker) returns a non-visible [Decoded] instead, so it is
      * never shown as mojibake.
      */
-    private fun decodePayload(payload: ByteArray, knstContentType: Int, e2eMessageId: String?): Decoded? =
+    private fun decodePayload(payload: ByteArray, e2eMessageId: String?): Decoded? =
         try {
             val content = MessageContent.parseFrom(payload)
             when {
                 content.hasEdit() -> {
                     val target = content.edit.targetMessageId.trim()
                     if (target.isEmpty()) {
-                        hidden(knstContentType, e2eMessageId)
+                        hidden(e2eMessageId)
                     } else {
                         val newText = if (content.edit.hasNewText()) content.edit.newText.text else ""
-                        hidden(knstContentType, e2eMessageId).copy(edit = Edit(target, newText))
+                        hidden(e2eMessageId).copy(edit = Edit(target, newText))
                     }
                 }
                 content.hasDelete() -> {
                     val target = content.delete.targetMessageId.trim()
                     val everyone = content.delete.scope == DeleteScope.DELETE_SCOPE_EVERYONE
                     if (target.isEmpty() || !everyone) {
-                        hidden(knstContentType, e2eMessageId)
+                        hidden(e2eMessageId)
                     } else {
-                        hidden(knstContentType, e2eMessageId).copy(delete = Delete(target))
+                        hidden(e2eMessageId).copy(delete = Delete(target))
                     }
                 }
-                content.hasReaction() -> hidden(knstContentType, e2eMessageId).copy(
+                content.hasReaction() -> hidden(e2eMessageId).copy(
                     reaction = content.reaction.let {
                         Reaction(it.targetMessageId, it.actionValue, it.emoji, it.timestampMs)
                     },
@@ -112,15 +112,13 @@ object IncomingPlaintext {
                 content.hasSticker() -> StickerReference.fromWire(content.sticker)?.let { ref ->
                     Decoded(
                         text = "",
-                        knstContentType = knstContentType,
                         isUserVisible = true,
                         e2eMessageId = e2eMessageId,
                         media = MediaWire.sticker(ref),
                     )
-                } ?: hidden(knstContentType, e2eMessageId)
+                } ?: hidden(e2eMessageId)
                 content.hasText() && content.text.text.isNotEmpty() -> Decoded(
                     text = content.text.text,
-                    knstContentType = knstContentType,
                     isUserVisible = true,
                     reply = replyOf(content.text),
                     e2eMessageId = e2eMessageId,
@@ -129,7 +127,6 @@ object IncomingPlaintext {
                     val media = MediaWire.stored(content)!!
                     Decoded(
                         text = media.caption,
-                        knstContentType = knstContentType,
                         isUserVisible = true,
                         reply = MediaWire.mediaQuote(content)?.let(::replyOf),
                         e2eMessageId = e2eMessageId,
@@ -139,7 +136,7 @@ object IncomingPlaintext {
                 // Empty text is not a message. Unknown fields on a legacy string are not one either:
                 // protobuf will parse "hi" and report a size, and that must stay the word hi.
                 content.hasText() || content.contentCase == ContentCase.CONTENT_NOT_SET -> null
-                else -> hidden(knstContentType, e2eMessageId)
+                else -> hidden(e2eMessageId)
             }
         } catch (_: Exception) {
             null
@@ -162,25 +159,6 @@ object IncomingPlaintext {
         }
         val preview = if (quoted.hasTextPreview()) quoted.textPreview else ""
         return ReplyRef.of(quoted.messageId, preview, media)
-    }
-
-    private fun Int.isControlType(): Boolean = when (this) {
-        ContentType.CONTENT_TYPE_CALL_SIGNAL_VALUE,
-        ContentType.CONTENT_TYPE_HEARTBEAT_VALUE,
-        ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE,
-        ContentType.CONTENT_TYPE_KEY_EXCHANGE_VALUE,
-        ContentType.CONTENT_TYPE_SESSION_RESET_VALUE,
-        ContentType.CONTENT_TYPE_KEY_SYNC_VALUE,
-        ContentType.CONTENT_TYPE_SENDER_SYNC_VALUE,
-        ContentType.CONTENT_TYPE_SESSION_RESET_INIT_VALUE,
-        ContentType.CONTENT_TYPE_SESSION_PING_VALUE,
-        ContentType.CONTENT_TYPE_SESSION_READY_VALUE,
-        // A `ProfileShare`, read where it is applied — never as a message's content.
-        ContentType.CONTENT_TYPE_PROFILE_VALUE,
-        // Read markers, applied where they arrive (TODO 153) — never a bubble.
-        ContentType.CONTENT_TYPE_READ_SYNC_VALUE,
-        -> true
-        else -> false
     }
 
     private const val NIL_MESSAGE_ID = "00000000-0000-0000-0000-000000000000"

@@ -1,5 +1,6 @@
 package com.construct.messenger.service
 
+import uniffi.construct_core.ControlType
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.local.AckStore
 import com.construct.messenger.data.local.KeystoreManager
@@ -132,9 +133,9 @@ class ProcessorEffectsImplTest {
         val theirs = "dev-peer"
         wheneverBlocking { inbox.sessionManager.accountIdForDevice(sibling) }.thenReturn(myId)
         wheneverBlocking { inbox.sessionManager.accountIdForDevice(theirs) }.thenReturn(peer)
-        inbox.effects.onControlFrame(sibling, "r1", ContentType.CONTENT_TYPE_READ_SYNC_VALUE, ByteArray(0))
-        inbox.effects.onControlFrame(theirs, "r2", ContentType.CONTENT_TYPE_READ_SYNC_VALUE, ByteArray(0))
-        inbox.effects.onControlFrame("dev-unknown", "r3", ContentType.CONTENT_TYPE_READ_SYNC_VALUE, ByteArray(0))
+        inbox.effects.onControlFrame(sibling, "r1", ControlType.ReadSync, ByteArray(0))
+        inbox.effects.onControlFrame(theirs, "r2", ControlType.ReadSync, ByteArray(0))
+        inbox.effects.onControlFrame("dev-unknown", "r3", ControlType.ReadSync, ByteArray(0))
         assertEquals(listOf(true, false, false), inbox.readState.markers)
     }
 
@@ -214,7 +215,7 @@ class ProcessorEffectsImplTest {
         )
         val address = ByteArray(32) { 0x5A }
         val card = uniffi.construct_core.contactCardEncode(uniffi.construct_core.ContactCard(intakeKey = null, accountAddress = address, intakeGeneration = 0u))
-        effects.onControlFrame(peer, "card-1", shared.proto.core.v1.EnvelopeOuterClass.ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE, card)
+        effects.onControlFrame(peer, "card-1", ControlType.ContactCard, card)
         org.junit.Assert.assertArrayEquals(address, users.rows[peer]?.accountAddress)
         org.junit.Assert.assertTrue("a card is not a bubble", messages.rows.isEmpty())
     }
@@ -256,7 +257,7 @@ class ProcessorEffectsImplTest {
         )
         val address = ByteArray(32) { 0x5A }
         val card = uniffi.construct_core.contactCardEncode(uniffi.construct_core.ContactCard(intakeKey = ByteArray(32) { 7 }, accountAddress = address, intakeGeneration = 0u))
-        effects.onControlFrame(peer, "card-1", shared.proto.core.v1.EnvelopeOuterClass.ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE, card)
+        effects.onControlFrame(peer, "card-1", ControlType.ContactCard, card)
         org.mockito.kotlin.verify(intake).recordPeerKey(org.mockito.kotlin.eq(peer), org.mockito.kotlin.argThat { key.size == 32 && key.all { it == 7.toByte() } && generation == 0u })
     }
 
@@ -509,7 +510,7 @@ class ProcessorEffectsImplTest {
 
     /** A profile as the core names it (core 0.30): `ControlFrameDecrypted`, body without the header. */
     private suspend fun Inbox.profile(messageId: String, name: String, editedAtMs: Long, avatar: ProfileAvatar) =
-        effects.onControlFrame(peer, messageId, ContentType.CONTENT_TYPE_PROFILE_VALUE, sharedProfileEncode(SharedProfile(name, editedAtMs.toULong(), avatar)))
+        effects.onControlFrame(peer, messageId, ControlType.Profile, sharedProfileEncode(SharedProfile(name, editedAtMs.toULong(), avatar)))
 
     private val avatarRef = AvatarRef("m-1", "https://media.example/m-1", ByteArray(32) { 3 }, "image/jpeg")
 
@@ -627,42 +628,6 @@ class ProcessorEffectsImplTest {
     }
 
     /**
-     * The core names every silent control frame itself, so one arriving as a decrypted message is
-     * dropped and acknowledged — never rung, never applied, never kept, never a bubble. Mutation:
-     * drop the type check in `onDecrypted` — the part of one stays in the store.
-     */
-    @Test
-    fun `a control frame in a decrypted message is dropped, not handled`() = runTest {
-        val inbox = Inbox(alerts, myId)
-        inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "before", isContact = true)
-        val got = mutableListOf<com.construct.messenger.calls.CallSignalInbox.Incoming>()
-        val job = backgroundScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { inbox.callSignals.signals.collect { got += it } }
-        val signal = wholePart(
-            com.construct.messenger.calls.CallSignalWire.ringing("call-1", "dev", 1).toByteArray(),
-            KnstFrame.TYPE_CALL_SIGNAL,
-            UUID.fromString("22222222-2222-4222-8222-222222222222"),
-        )
-        val profile = wholePart(
-            sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)), ContentType.CONTENT_TYPE_PROFILE_VALUE, UUID.randomUUID(),
-        )
-
-        inbox.effects.onDecrypted(peer, "env-1", signal)
-        inbox.effects.onDecrypted(peer, "env-2", profile)
-        // Nobody sends a control message in parts: one is not kept to wait for the others.
-        val oversized = splitParts(ByteArray(5000), ContentType.CONTENT_TYPE_PROFILE_VALUE, UUID.randomUUID())
-        inbox.effects.onDecrypted(peer, "env-3", oversized[0])
-        assertTrue(inbox.partStore.giveUp(Long.MAX_VALUE).isEmpty())
-        assertTrue(inbox.acks.isProcessed("env-3"))
-
-        assertTrue(got.isEmpty())
-        assertEquals("before", inbox.users.rows[peer]?.displayName)
-        assertTrue(inbox.acks.isProcessed("env-1"))
-        assertTrue(inbox.acks.isProcessed("env-2"))
-        assertTrue(inbox.messages.rows.isEmpty())
-        job.cancel()
-    }
-
-    /**
      * The core names the peer of a control frame by the device whose session opened it; the
      * profile lands on the account. Mutation: file it under the action's contact id — no row
      * matches the device, nothing is renamed, this reddens (iOS lost every call signal this way
@@ -675,7 +640,7 @@ class ProcessorEffectsImplTest {
         val device = "dddddddd-dddd-dddd-dddd-dddddddddddd"
         org.mockito.kotlin.wheneverBlocking { inbox.sessionManager.accountIdForDevice(device) }.thenReturn(peer)
 
-        inbox.effects.onControlFrame(device, "p1", ContentType.CONTENT_TYPE_PROFILE_VALUE, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)))
+        inbox.effects.onControlFrame(device, "p1", ControlType.Profile, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)))
 
         assertEquals("after", inbox.users.rows[peer]?.displayName)
         assertTrue(inbox.acks.isProcessed("p1"))
@@ -691,7 +656,7 @@ class ProcessorEffectsImplTest {
         val inbox = Inbox(alerts, myId)
         inbox.users.rows[peer] = ContactRecord(id = peer, displayName = "before", isContact = true, isBlocked = true)
 
-        inbox.effects.onControlFrame(peer, "p1", ContentType.CONTENT_TYPE_PROFILE_VALUE, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)))
+        inbox.effects.onControlFrame(peer, "p1", ControlType.Profile, sharedProfileEncode(SharedProfile("after", 9u, ProfileAvatar.Removed)))
         inbox.effects.onDecrypted(peer, "m1", textPart("hi"))
 
         assertEquals("before", inbox.users.rows[peer]?.displayName)
@@ -713,7 +678,7 @@ class ProcessorEffectsImplTest {
             .setDirect(shared.proto.signaling.v1.Presence.DirectReceipt.newBuilder().addMessageIds("ours-1"))
             .build().toByteArray()
 
-        inbox.effects.onControlFrame(peer, "r1", ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE, receipt)
+        inbox.effects.onControlFrame(peer, "r1", ControlType.DeliveryReceipt, receipt)
 
         assertEquals(com.construct.messenger.data.model.DeliveryStatus.DELIVERED, inbox.messages.rows["ours-1"]?.deliveryStatus)
         assertTrue(inbox.acks.isProcessed("r1"))
@@ -731,7 +696,7 @@ class ProcessorEffectsImplTest {
             .setDirect(shared.proto.signaling.v1.Presence.DirectReceipt.newBuilder().addMessageIds("theirs-1"))
             .build().toByteArray()
 
-        inbox.effects.onControlFrame(peer, "r2", ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE, receipt)
+        inbox.effects.onControlFrame(peer, "r2", ControlType.DeliveryReceipt, receipt)
 
         assertEquals(com.construct.messenger.data.model.DeliveryStatus.SENT, inbox.messages.rows["theirs-1"]?.deliveryStatus)
         assertTrue(inbox.acks.isProcessed("r2"))
@@ -755,7 +720,7 @@ class ProcessorEffectsImplTest {
             .setDirect(shared.proto.signaling.v1.Presence.DirectReceipt.newBuilder().addMessageIds(ours))
             .build().toByteArray()
 
-        inbox.effects.onControlFrame(device, "r4", ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE, receipt)
+        inbox.effects.onControlFrame(device, "r4", ControlType.DeliveryReceipt, receipt)
 
         assertEquals(DeliveryStatus.DELIVERED, inbox.messages.get(ours)?.deliveryStatus)
     }
@@ -772,7 +737,7 @@ class ProcessorEffectsImplTest {
             .setDirect(shared.proto.signaling.v1.Presence.DirectReceipt.newBuilder().addMessageIds("OURS-2"))
             .build().toByteArray()
 
-        inbox.effects.onControlFrame(peer, "r3", ContentType.CONTENT_TYPE_DELIVERY_RECEIPT_VALUE, receipt)
+        inbox.effects.onControlFrame(peer, "r3", ControlType.DeliveryReceipt, receipt)
 
         assertEquals(com.construct.messenger.data.model.DeliveryStatus.DELIVERED, inbox.messages.rows["ours-2"]?.deliveryStatus)
     }

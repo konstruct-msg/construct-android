@@ -198,7 +198,7 @@ class CfeTimerBridge @Inject constructor(
                 // A control frame that waited behind an open: handled like one that did not.
                 is CfeAction.ControlFrameDecrypted -> {
                     held.take(action.messageId)
-                    effects.onControlFrame(action.contactId, action.messageId, action.contentType.toInt(), action.body)
+                    effects.onControlFrame(action.contactId, action.messageId, action.control, action.body)
                 }
                 // A message drained behind a receiving open, asked about before it is routed —
                 // always after a launch, when the core remembers no processed id. Answered as the
