@@ -42,7 +42,22 @@ jobs:
       - name: Core from the lock
         run: scripts/fetch_core.sh
 
+      # whisper.cpp is pinned by version and SHA-256 in the script, so its libraries change only
+      # with the script, the JNI wrapper or the NDK: built on every run they cost 78 s of 6.5 min
+      # (run 50321575759). Keyed on those three; a miss builds as before.
+      - name: NDK on this runner
+        id: ndk
+        run: echo "version=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache speech recognition libraries
+        id: whisper
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/jniLibs/*/libconstruct_whisper.so
+          key: whisper-${{ runner.os }}-ndk${{ steps.ndk.outputs.version }}-${{ hashFiles('scripts/build_whisper.sh', 'native/whisper/**') }}
+
       - name: Speech recognition (whisper.cpp, TODO 116)
+        if: steps.whisper.outputs.cache-hit != 'true'
         run: scripts/build_whisper.sh
 
       - name: Verify
