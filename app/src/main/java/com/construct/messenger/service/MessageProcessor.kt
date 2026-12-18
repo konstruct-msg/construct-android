@@ -213,10 +213,10 @@ class MessageProcessor @Inject constructor(
                 }
                 is CfeAction.DuplicateDropped -> {
                     // Already in the ACK cache, our DB, or a ratchet position whose key was used.
-                    // Record it so the next copy stops here, and move the cursor past it. A
-                    // delivered receipt per copy is the storm a redelivery used to raise.
+                    // Recorded ([recordDuplicate]) so the next copy stops here, and the cursor
+                    // moves past it. A delivered receipt per copy is the storm a redelivery used
+                    // to raise.
                     executeSideEffects(actions, incoming)
-                    effects.markProcessed(incoming.messageId, incoming.senderId)
                     return ProcessingOutcome.Acked
                 }
                 is CfeAction.MalformedDropped -> {
@@ -257,7 +257,7 @@ class MessageProcessor @Inject constructor(
      * Unknown actions are logged loudly, never silently dropped, so a new Rust
      * action surfaces here instead of vanishing. */
     private suspend fun executeSideEffects(actions: List<CfeAction>, incoming: MessageRouter.IncomingMessage) {
-        for (action in actions) {
+        for (action in actions.marksLast()) {
             when (action) {
                 is CfeAction.MessageDecrypted -> effects.deliverDecrypted(
                     action,
@@ -285,8 +285,7 @@ class MessageProcessor @Inject constructor(
                     effects.sessionRetired(action.contactId, action.withoutOneTimePrekey)
                 is CfeAction.ResendMessage ->
                     effects.resendMessage(action.contactId, action.messageId)
-                is CfeAction.DuplicateDropped ->
-                    Log.d(TAG, "duplicate ${action.messageId.take(8)}… — routing records it")
+                is CfeAction.DuplicateDropped -> effects.recordDuplicate(action.messageId, incoming.senderId)
                 is CfeAction.MalformedDropped ->
                     Log.d(TAG, "malformed ${action.messageId.take(8)}… — routing records it")
                 is CfeAction.NotifySessionCreated ->
@@ -453,4 +452,28 @@ internal suspend fun ProcessorEffects.deliverDecrypted(
         // `IncomingMessage.timestampMs` is the envelope's field as sent: seconds (see MessagingRuntime).
         onDecrypted(contactId, action.messageId, action.part, envelope?.timestampMs ?: 0)
     }
+}
+
+/**
+ * The core's actions with its processed marks ([CfeAction.PersistAck]) after everything else.
+ *
+ * The core puts the mark first. Written first, it was durable before the row: a crash or a throw in
+ * between left a message marked and not stored, and its redelivery was passed without a word
+ * (`MessageRouter.arrival`). It is not dropped: a message the core gives up has no other mark.
+ */
+internal fun List<CfeAction>.marksLast(): List<CfeAction> = sortedBy { it is CfeAction.PersistAck }
+
+/**
+ * The core named [messageId] a duplicate: recorded, so the next copy stops at our own check.
+ *
+ * A key spent with no mark of ours is the sign of a message lost between the two (todo 428,
+ * `decisions/opened-message-is-stored-before-its-key-is-spent.md`) — a sign, not a proof: a crash
+ * after the row and before the mark looks the same, and so does one payload under two envelope
+ * ids. The line is the counter: how many of these a tester's log holds.
+ */
+internal suspend fun ProcessorEffects.recordDuplicate(messageId: String, senderId: String) {
+    if (!isAckedInDb(messageId)) {
+        Log.e("MessageProcessor", "DUPLICATE_WITHOUT_MARK ${messageId.take(8)}… — its key is spent and nothing records it handled: possibly lost")
+    }
+    markProcessed(messageId, senderId)
 }
