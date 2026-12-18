@@ -81,6 +81,7 @@ class MessagingRuntime @Inject constructor(
     private val transportRouter: TransportRouter,
     private val pendingResends: PendingResends,
     private val fanoutRetries: FanoutRetries,
+    private val receipts: DeliveryReceipts,
     private val deviceMetadata: DeviceMetadataPublisher,
     private val contactAvatars: ContactAvatars,
     // Lazy: the profile is sent through the send path, which reaches back into the runtime.
@@ -271,6 +272,7 @@ class MessagingRuntime @Inject constructor(
                         pendingResends.drainSoon()
                         // Copies a recipient device refused (TODO 155); they also go by their own due time.
                         fanoutRetries.drainSoon()
+                        receipts.pathIsBack()
                         // Sends a previous process left on their way (todo 321); once a process.
                         scope.launch { runCatching { messagesRepository.get().resumeOrphanedSends() }.onFailure { Log.w(TAG, "resuming orphaned sends failed", it) } }
                         // Profiles: avatars that did not arrive, and a rebroadcast whose avatar did not upload.

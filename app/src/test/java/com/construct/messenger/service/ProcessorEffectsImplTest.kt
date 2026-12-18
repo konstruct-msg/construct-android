@@ -76,7 +76,7 @@ class ProcessorEffectsImplTest {
         val arrived = mutableListOf<String?>()
         val avatars = RecordingAvatars()
         val sessionManager = mock<SessionManager>()
-        val sendReceipt = mock<com.construct.messenger.domain.usecase.SendReceiptUseCase>()
+        val receipts = mock<DeliveryReceipts>()
         /** What read sync was told: markers (and from whom), and arrivals. */
         val readState = RecordingReadState()
         val effects = ProcessorEffectsImpl(
@@ -89,7 +89,7 @@ class ProcessorEffectsImplTest {
             sessionStateStore = mock(),
             sessionManager = sessionManager,
             sessionControl = mock(),
-            sendReceiptUseCase = sendReceipt,
+            receipts = receipts,
             sendContactCard = mock(),
             addressBook = mock(),
             intake = mock(),
@@ -149,7 +149,7 @@ class ProcessorEffectsImplTest {
         inbox.effects.onDecrypted("dev-us", "self1", textPart("hi"), envelopeSeconds = 1_700_000_000)
         assertTrue(inbox.messages.rows.isEmpty())
         assertTrue(inbox.chats.rows.isEmpty())
-        verifyBlocking(inbox.sendReceipt, never()) { delivered(any(), any()) }
+        verifyBlocking(inbox.receipts, never()) { owe(any(), any()) }
         assertTrue(inbox.acks.isProcessed("self1"))
     }
 
@@ -193,7 +193,7 @@ class ProcessorEffectsImplTest {
             sessionStateStore = mock(),
             sessionManager = mock(),
             sessionControl = mock(),
-            sendReceiptUseCase = mock(),
+            receipts = mock(),
             sendContactCard = mock(),
             addressBook = com.construct.messenger.invite.AccountAddressBook(
                 users,
@@ -235,7 +235,7 @@ class ProcessorEffectsImplTest {
             sessionStateStore = mock(),
             sessionManager = mock(),
             sessionControl = mock(),
-            sendReceiptUseCase = mock(),
+            receipts = mock(),
             sendContactCard = mock(),
             addressBook = com.construct.messenger.invite.AccountAddressBook(
                 users,
@@ -314,7 +314,7 @@ class ProcessorEffectsImplTest {
             sessionStateStore = mock(),
             sessionManager = mock(),
             sessionControl = mock(),
-            sendReceiptUseCase = mock(),
+            receipts = mock(),
             sendContactCard = mock(),
             addressBook = mock(),
             intake = mock(),
@@ -362,7 +362,7 @@ class ProcessorEffectsImplTest {
             sessionStateStore = mock(),
             sessionManager = mock(),
             sessionControl = mock(),
-            sendReceiptUseCase = mock(),
+            receipts = mock(),
             sendContactCard = mock(),
             addressBook = mock(),
             intake = mock(),
@@ -405,7 +405,7 @@ class ProcessorEffectsImplTest {
             sessionStateStore = mock(),
             sessionManager = mock(),
             sessionControl = mock(),
-            sendReceiptUseCase = mock(),
+            receipts = mock(),
             sendContactCard = mock(),
             addressBook = mock(),
             intake = mock(),
@@ -531,6 +531,8 @@ class ProcessorEffectsImplTest {
 
         assertEquals("hi", inbox.messages.rows[id.toString()]?.text)
         assertNull(inbox.messages.rows["envelope-rewritten"])
+        // Their phone knows the message by that id too. Mutations: owe nothing; owe the envelope id.
+        verifyBlocking(inbox.receipts) { owe(peer, inbox.messages.rows.keys.single()) }
     }
 
     @Test
@@ -654,7 +656,7 @@ class ProcessorEffectsImplTest {
         assertTrue(inbox.messages.rows.isEmpty())
         assertTrue(inbox.acks.isProcessed("p1"))
         assertTrue(inbox.acks.isProcessed("m1"))
-        org.mockito.kotlin.verifyNoInteractions(inbox.sendReceipt)
+        org.mockito.kotlin.verifyNoInteractions(inbox.receipts)
     }
 
     /** A receipt the core named marks our message delivered. */
@@ -994,7 +996,7 @@ class ProcessorEffectsImplTest {
             sessionStateStore = mock(),
             sessionManager = mock(),
             sessionControl = control,
-            sendReceiptUseCase = mock(),
+            receipts = mock(),
             sendContactCard = mock(),
             addressBook = mock(),
             intake = mock(),

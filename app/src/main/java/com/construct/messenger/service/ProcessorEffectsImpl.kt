@@ -22,7 +22,6 @@ import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.model.ReplyRef
 import com.construct.messenger.domain.usecase.ReceivingOpenUseCase
 import com.construct.messenger.domain.usecase.SendContactCardUseCase
-import com.construct.messenger.domain.usecase.SendReceiptUseCase
 import com.construct.messenger.invite.AccountAddressBook
 import com.construct.messenger.stealth.IntakeCredentials
 import com.construct.messenger.domain.usecase.SessionControlUseCase
@@ -56,7 +55,7 @@ class ProcessorEffectsImpl @Inject constructor(
     private val sessionStateStore: SessionStateStore,
     private val sessionManager: SessionManager,
     private val sessionControl: SessionControlUseCase,
-    private val sendReceiptUseCase: SendReceiptUseCase,
+    private val receipts: DeliveryReceipts,
     private val sendContactCard: SendContactCardUseCase,
     private val addressBook: AccountAddressBook,
     private val intake: IntakeCredentials,
@@ -146,8 +145,8 @@ class ProcessorEffectsImpl @Inject constructor(
             readAt = com.construct.messenger.readsync.ReadSync.Boundary.of(sentAtMs, rowId),
         )
         ackStore.markProcessed(messageId, accountId)
-        runCatching { sendReceiptUseCase.delivered(accountId, listOf(rowId)) }
-            .onFailure { Log.w(TAG, "e2e receipt send failed", it) }
+        runCatching { receipts.owe(accountId, rowId) }
+            .onFailure { Log.w(TAG, "e2e receipt not kept", it) }
         // We heard from them: hand them our card if their device lacks it.
         runCatching { sendContactCard.sendIfOwed(accountId) }
             .onFailure { Log.w(TAG, "contact card send failed", it) }

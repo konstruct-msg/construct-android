@@ -42,6 +42,7 @@ class ReactingTest {
         presence = mock(),
         alerts = mock(),
         sendContactCard = mock(),
+        receipts = mock(),
         sendMedia = mock(),
         media = mock(),
         pickedFiles = mock(),

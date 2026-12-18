@@ -50,6 +50,7 @@ class MessagesRepositoryImpl @Inject constructor(
     private val presence: ChatPresence,
     private val alerts: IncomingAlerts,
     private val sendContactCard: SendContactCardUseCase,
+    private val receipts: com.construct.messenger.service.DeliveryReceipts,
     private val sendMedia: SendMediaUseCase,
     private val media: MediaRepository,
     private val pickedFiles: com.construct.messenger.media.PickedFiles,
@@ -77,10 +78,16 @@ class MessagesRepositoryImpl @Inject constructor(
         }
     }
 
+    /** What goes beside a message of ours: the receipts its person is owed, and our card if it was never handed over. */
+    private suspend fun afterSent(contactId: String) {
+        receipts.goWith(contactId)
+        runCatching { sendContactCard.sendIfOwed(contactId) }
+    }
+
     override suspend fun sendSticker(contactId: String, ref: com.construct.messenger.stickers.StickerReference): SendOutcome {
         stickers.recordUsed(ref)
         val outcome = lanes.inOrder(contactId, ChatSendLanes.Lane.TEXT) { sendMessage.sendSticker(contactId, ref, it) }
-        if (outcome is SendOutcome.Sent) runCatching { sendContactCard.sendIfOwed(contactId) }
+        if (outcome is SendOutcome.Sent) afterSent(contactId)
         return outcome
     }
 
@@ -207,7 +214,7 @@ class MessagesRepositoryImpl @Inject constructor(
             // The first time we write to a device, it gets our card too (the other trigger is
             // hearing from it). After the message, so a control envelope never delays the bubble.
             if (outcome is SendOutcome.Sent) {
-                runCatching { sendContactCard.sendIfOwed(contactId) }
+                afterSent(contactId)
             }
             outcome
         }.await()
@@ -223,7 +230,7 @@ class MessagesRepositoryImpl @Inject constructor(
         scope.async {
             val outcome = lanes.inOrder(contactId, ChatSendLanes.Lane.MEDIA) { sendMedia.photos(contactId, uris, caption, reply, quality, it) }
             if (outcome is SendOutcome.Sent) {
-                runCatching { sendContactCard.sendIfOwed(contactId) }
+                afterSent(contactId)
             }
             outcome
         }.await()
