@@ -29598,6 +29598,7 @@ enum class RouteRpcFailure {
      */
     STALE_LOCAL_PROXY,
     STREAM_TIMEOUT,
+    WENT_SILENT,
     TRANSPORT_UNKNOWN;
     companion object
 }
