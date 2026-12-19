@@ -2,36 +2,33 @@ package com.construct.messenger.domain.usecase
 
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.MessagingService
-import com.construct.messenger.data.local.KeystoreManager
-import com.construct.messenger.data.local.SessionStateStore
-import com.construct.messenger.data.local.FakeChatStore
 import com.construct.messenger.data.local.ChatRecord
-import com.construct.messenger.data.local.FakeMessageStore
-import com.construct.messenger.data.local.MessageRecord
-import com.construct.messenger.data.local.FakeContactStore
 import com.construct.messenger.data.local.ContactRecord
-import com.construct.messenger.data.model.DeliveryStatus
+import com.construct.messenger.data.local.FakeChatStore
+import com.construct.messenger.data.local.FakeContactStore
+import com.construct.messenger.data.local.FakeMessageStore
 import com.construct.messenger.data.local.FakeServerMessageIdStore
+import com.construct.messenger.data.local.KeystoreManager
+import com.construct.messenger.data.local.MessageRecord
+import com.construct.messenger.data.local.SessionStateStore
+import com.construct.messenger.data.model.DeliveryStatus
+import com.construct.messenger.service.DeviceSetAnswers
 import com.construct.messenger.service.OrchestratorGateway
 import com.construct.messenger.service.OwedCopies
 import com.construct.messenger.service.ServerMessageIds
+import com.construct.messenger.service.SessionManager
+import com.construct.messenger.stealth.SealedSend
+import com.construct.messenger.stealth.StealthPolicy
+import com.construct.messenger.stealth.StealthSenderService
 import com.construct.messenger.util.IncomingPlaintext
 import com.construct.messenger.util.KnstFrame
 import com.construct.messenger.util.SenderSyncRouting
 import com.construct.messenger.util.SentFrame
 import com.construct.messenger.util.TextWire
-import uniffi.construct_core.AvatarRef
-import uniffi.construct_core.ProfileAvatar
-import uniffi.construct_core.SharedProfile
-import uniffi.construct_core.avatarRefEncode
-import uniffi.construct_core.avatarRefRead
-import uniffi.construct_core.sharedProfileEncode
-import uniffi.construct_core.sharedProfileRead
-import com.construct.messenger.service.SessionManager
-import com.construct.messenger.service.DeviceSetAnswers
-import com.construct.messenger.stealth.SealedSend
-import com.construct.messenger.stealth.StealthPolicy
-import com.construct.messenger.stealth.StealthSenderService
+import io.grpc.Status
+import io.grpc.StatusException
+import java.util.UUID
+import kotlin.random.Random
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.currentTime
@@ -40,22 +37,29 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import io.grpc.Status
-import io.grpc.StatusException
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import shared.proto.core.v1.EnvelopeOuterClass.SealedInner
+import uniffi.construct_core.AvatarRef
 import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeSecureStoreSlot
 import uniffi.construct_core.DeliveryAudience
 import uniffi.construct_core.DeliveryTarget
+import uniffi.construct_core.ProfileAvatar
+import uniffi.construct_core.SharedProfile
+import uniffi.construct_core.avatarRefEncode
+import uniffi.construct_core.avatarRefRead
+import uniffi.construct_core.sharedProfileEncode
+import uniffi.construct_core.sharedProfileRead
 
 /**
  * The send path after §B item 1 of `decisions/a-peer-is-a-set-of-devices`.
@@ -98,7 +102,7 @@ class SendMessageUseCaseTest {
         val policy: StealthPolicy = mock()
         val stealthSender: StealthSenderService = mock()
         val owed = RecordingOwedCopies()
-        val sealedSend: SealedSend = mock()
+        var sealedSend: SealedSend = mock()
         val deviceSets = DeviceSetAnswers()
 
         fun useCase() = SendMessageUseCase(
@@ -1096,6 +1100,44 @@ class SendMessageUseCaseTest {
         assertTrue(h.useCase()(peer, "hello") is SendOutcome.Sent)
 
         verify(h.sessionManager, times(0)).discoverPeerBundles(any(), any())
+    }
+
+    /**
+     * The server took the copy and its answer was lost: the connection froze (vault todo 435). The
+     * copy is sent again. The server here is the real one's rule: a delivery tag seen before is a
+     * repeat, answered as a delivery and not stored.
+     *
+     * The recipient confirms the id it received, so that id has to lead to our row, or the message
+     * never shows as delivered.
+     */
+    @Test
+    fun `a copy sent again after a lost answer is one message, and its receipt finds it`() = runTest {
+        val h = harness(devices = listOf(pinnedDevice))
+        whenever(h.policy.shouldUseSealedSender()).thenReturn(true)
+        whenever(h.crypto.deriveDeviceIdFromIdentity(any())).thenReturn(pinnedDevice)
+        whenever(h.crypto.sealEnvelope(any(), any())).thenAnswer { Random.nextBytes(64) }
+        val stored = linkedMapOf<String, String>()
+        var requests = 0
+        whenever(h.messaging.sendSealedMessage(any())).thenAnswer {
+            val tag = SealedInner.parseFrom(it.arguments[0] as ByteArray).deliveryTag.toByteArray().toHexString()
+            val id = UUID.randomUUID().toString()
+            stored.putIfAbsent(tag, id)
+            if (++requests == 1) throw StatusException(Status.UNAVAILABLE.withDescription("Keepalive failed. The connection is likely gone"))
+            MessagingService.SendResult(id, true, "", false, 0, "a")
+        }
+        val stealth = StealthSenderService(
+            mock { on { getSharedPreferences(any(), any()) } doReturn mock() },
+            mock(), mock(), h.crypto, mock(), mock(), mock(), mock(), mock(), mock(), mock(),
+        )
+        h.sealedSend = SealedSend(stealth, h.messaging, mock(), mock())
+
+        val outcome = h.useCase()(peer, "hello")
+
+        assertTrue(outcome is SendOutcome.Sent)
+        assertEquals(2, requests)
+        assertEquals("one message at the server", 1, stored.size)
+        val row = h.messages.rows.keys.single()
+        assertEquals("the receipt finds our row", row, ServerMessageIds(h.serverIds).localId(stored.values.first()))
     }
 
     /** Stealth on, every sealed copy answering with [named] as the recipient's devices. */
