@@ -1006,6 +1006,8 @@ external fun uniffi_construct_core_checksum_func_seal_media(
 ): Short
 external fun uniffi_construct_core_checksum_func_seal_to_device_key(
 ): Short
+external fun uniffi_construct_core_checksum_func_sealed_copy_name(
+): Short
 external fun uniffi_construct_core_checksum_func_sealed_seal_sender_cert(
 ): Short
 external fun uniffi_construct_core_checksum_func_sealed_verify_sender_cert(
@@ -1299,6 +1301,12 @@ external fun uniffi_construct_core_checksum_method_localstore_forget_server_mess
 external fun uniffi_construct_core_checksum_method_localstore_get(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_give_up_message_parts(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_held_copy(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_held_frame_taken(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_hold_copy(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_identity_key_pins(
 ): Short
@@ -2099,6 +2107,12 @@ external fun uniffi_construct_core_fn_method_localstore_get(`ptr`: Long,`key`: R
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_give_up_message_parts(`ptr`: Long,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_held_copy(`ptr`: Long,`messageId`: RustBuffer.ByValue,`deviceId`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_held_frame_taken(`ptr`: Long,`messageId`: RustBuffer.ByValue,`deviceId`: RustBuffer.ByValue,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_method_localstore_hold_copy(`ptr`: Long,`messageId`: RustBuffer.ByValue,`deviceId`: RustBuffer.ByValue,`frames`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_construct_core_fn_method_localstore_identity_key_pins(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_increment_retry_count(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2893,6 +2907,8 @@ external fun uniffi_construct_core_fn_func_seal_media(`plaintext`: RustBuffer.By
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_seal_to_device_key(`plaintext`: RustBuffer.ByValue,`deviceIdentityPublic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_sealed_copy_name(`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sealed_seal_sender_cert(`certBytes`: RustBuffer.ByValue,`recipientIdentityKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sealed_verify_sender_cert(`userId`: RustBuffer.ByValue,`domain`: RustBuffer.ByValue,`identityKey`: RustBuffer.ByValue,`deviceId`: RustBuffer.ByValue,`issuedAt`: Long,`expiresAt`: Long,`signature`: RustBuffer.ByValue,`serverVerifyingKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3516,6 +3532,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_seal_to_device_key() != 27604.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_func_sealed_copy_name() != 18434.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_sealed_seal_sender_cert() != 23474.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3955,6 +3974,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_give_up_message_parts() != 15257.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_held_copy() != 12154.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_held_frame_taken() != 48142.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_hold_copy() != 56706.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_identity_key_pins() != 6243.toShort()) {
@@ -9377,6 +9405,26 @@ public interface LocalStoreInterface {
     fun `giveUpMessageParts`(`now`: kotlin.Long): List<LocalLostMessage>
     
     /**
+     * The frames of that copy the server has not taken, in order: a retry sends these, not the
+     * message encrypted again. Empty: encrypt it. A DECRYPTION_ERROR does not ask here — the
+     * message is encrypted again and held anew.
+     */
+    fun `heldCopy`(`messageId`: kotlin.String, `deviceId`: kotlin.String, `now`: kotlin.Long): List<LocalHeldFrame>
+    
+    /**
+     * The server took this frame.
+     */
+    fun `heldFrameTaken`(`messageId`: kotlin.String, `deviceId`: kotlin.String, `index`: kotlin.UInt)
+    
+    /**
+     * Hold the copy of our message for one device before it is sent: every frame of it, as
+     * encrypted, in order. Also records the id the server will store each frame under
+     * (`sealed_copy_name`), so no answer is needed to know them. Replaces a copy held before.
+     * Since 0.113.
+     */
+    fun `holdCopy`(`messageId`: kotlin.String, `deviceId`: kotlin.String, `frames`: List<kotlin.ByteArray>, `now`: kotlin.Long)
+    
+    /**
      * An empty key pins nothing.
      */
     fun `identityKeyPins`(): List<LocalIdentityKeyPin>
@@ -10460,6 +10508,60 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * The frames of that copy the server has not taken, in order: a retry sends these, not the
+     * message encrypted again. Empty: encrypt it. A DECRYPTION_ERROR does not ask here — the
+     * message is encrypted again and held anew.
+     */
+    @Throws(LocalStoreException::class)override fun `heldCopy`(`messageId`: kotlin.String, `deviceId`: kotlin.String, `now`: kotlin.Long): List<LocalHeldFrame> {
+            return FfiConverterSequenceTypeLocalHeldFrame.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_held_copy(
+        it,
+        FfiConverterString.lower(`messageId`),FfiConverterString.lower(`deviceId`),FfiConverterLong.lower(`now`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The server took this frame.
+     */
+    @Throws(LocalStoreException::class)override fun `heldFrameTaken`(`messageId`: kotlin.String, `deviceId`: kotlin.String, `index`: kotlin.UInt)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_held_frame_taken(
+        it,
+        FfiConverterString.lower(`messageId`),FfiConverterString.lower(`deviceId`),FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Hold the copy of our message for one device before it is sent: every frame of it, as
+     * encrypted, in order. Also records the id the server will store each frame under
+     * (`sealed_copy_name`), so no answer is needed to know them. Replaces a copy held before.
+     * Since 0.113.
+     */
+    @Throws(LocalStoreException::class)override fun `holdCopy`(`messageId`: kotlin.String, `deviceId`: kotlin.String, `frames`: List<kotlin.ByteArray>, `now`: kotlin.Long)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_hold_copy(
+        it,
+        FfiConverterString.lower(`messageId`),FfiConverterString.lower(`deviceId`),FfiConverterSequenceByteArray.lower(`frames`),FfiConverterLong.lower(`now`),_status)
+}
+    }
+    
     
 
     
@@ -19361,6 +19463,46 @@ public object FfiConverterTypeLocalContact: FfiConverterRustBuffer<LocalContact>
 
 
 
+/**
+ * A message given up for want of its other parts: the person never sees it.
+ * See `LocalStore.held_copy`.
+ */
+data class LocalHeldFrame (
+    var `index`: kotlin.UInt
+    , 
+    var `payload`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLocalHeldFrame: FfiConverterRustBuffer<LocalHeldFrame> {
+    override fun read(buf: ByteBuffer): LocalHeldFrame {
+        return LocalHeldFrame(
+            FfiConverterUInt.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LocalHeldFrame) = (
+            FfiConverterUInt.allocationSize(value.`index`) +
+            FfiConverterByteArray.allocationSize(value.`payload`)
+    )
+
+    override fun write(value: LocalHeldFrame, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`index`, buf)
+            FfiConverterByteArray.write(value.`payload`, buf)
+    }
+}
+
+
+
 data class LocalIdentityKeyPin (
     var `contactId`: kotlin.String
     , 
@@ -19487,9 +19629,6 @@ public object FfiConverterTypeLocalKvEntry: FfiConverterRustBuffer<LocalKvEntry>
 
 
 
-/**
- * A message given up for want of its other parts: the person never sees it.
- */
 data class LocalLostMessage (
     var `senderId`: kotlin.String
     , 
@@ -21348,6 +21487,52 @@ public object FfiConverterTypeRouteSoftFails: FfiConverterRustBuffer<RouteSoftFa
     override fun write(value: RouteSoftFails, buf: ByteBuffer) {
             FfiConverterUInt.write(value.`auth`, buf)
             FfiConverterUInt.write(value.`sealed`, buf)
+    }
+}
+
+
+
+/**
+ * What one sealed copy is called, known before it is sent. See `sealed_copy_name`.
+ */
+data class SealedCopyName (
+    /**
+     * Goes in `SealedInner.delivery_tag`.
+     */
+    var `deliveryTag`: kotlin.ByteArray
+    , 
+    /**
+     * The id the recipient's server stores the copy under: what a receipt and a
+     * DECRYPTION_ERROR name.
+     */
+    var `messageId`: kotlin.String
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSealedCopyName: FfiConverterRustBuffer<SealedCopyName> {
+    override fun read(buf: ByteBuffer): SealedCopyName {
+        return SealedCopyName(
+            FfiConverterByteArray.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SealedCopyName) = (
+            FfiConverterByteArray.allocationSize(value.`deliveryTag`) +
+            FfiConverterString.allocationSize(value.`messageId`)
+    )
+
+    override fun write(value: SealedCopyName, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`deliveryTag`, buf)
+            FfiConverterString.write(value.`messageId`, buf)
     }
 }
 
@@ -32516,6 +32701,34 @@ public object FfiConverterSequenceTypeLocalContact: FfiConverterRustBuffer<List<
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeLocalHeldFrame: FfiConverterRustBuffer<List<LocalHeldFrame>> {
+    override fun read(buf: ByteBuffer): List<LocalHeldFrame> {
+        val len = buf.getInt()
+        return List<LocalHeldFrame>(len) {
+            FfiConverterTypeLocalHeldFrame.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LocalHeldFrame>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeLocalHeldFrame.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LocalHeldFrame>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeLocalHeldFrame.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeLocalIdentityKeyPin: FfiConverterRustBuffer<List<LocalIdentityKeyPin>> {
     override fun read(buf: ByteBuffer): List<LocalIdentityKeyPin> {
         val len = buf.getInt()
@@ -35243,6 +35456,25 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_seal_to_device_key(
     
         FfiConverterByteArray.lower(`plaintext`),FfiConverterByteArray.lower(`deviceIdentityPublic`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Name the sealed copy that carries `message`: the bytes the core produced for one device (a
+         * wire payload, or a DECRYPTION_ERROR), before `seal_envelope` or `seal_first_flight`. The
+         * same bytes always get the same name, so a copy sent again after a lost answer is the same
+         * message to the server. Record `message_id` as this message's id there BEFORE sending: the
+         * answer may never come, and the server answers a repeat with the same id. Throws for no
+         * bytes. Vectors: construct-protos/conformance/knst_sealed_copy.json. Since 0.112.
+         */
+    @Throws(CryptoException::class) fun `sealedCopyName`(`message`: kotlin.ByteArray): SealedCopyName {
+            return FfiConverterTypeSealedCopyName.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_sealed_copy_name(
+    
+        FfiConverterByteArray.lower(`message`),_status)
 }
     )
     }

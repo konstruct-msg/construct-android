@@ -1,0 +1,114 @@
+[
+  {
+    "name": "tag-is-random",
+    "file": "app/src/main/java/com/construct/messenger/stealth/StealthSenderService.kt",
+    "tests": "HeldCopyTest",
+    "find": "        ).deliveryTag\n",
+    "replace": "        ).deliveryTag.let { java.security.SecureRandom().generateSeed(32) }\n"
+  },
+  {
+    "name": "tag-from-the-envelope",
+    "file": "app/src/main/java/com/construct/messenger/stealth/StealthSenderService.kt",
+    "tests": "HeldCopyTest",
+    "find": "if (encryptedPayload.isEmpty() && sessionEnvelope != null) sessionEnvelope else",
+    "replace": "if (sessionEnvelope != null) sessionEnvelope else"
+  },
+  {
+    "name": "envelope-only-answer-named-by-nothing",
+    "file": "app/src/main/java/com/construct/messenger/stealth/StealthSenderService.kt",
+    "tests": "SealedInnerRecipientDeviceTest",
+    "find": "if (encryptedPayload.isEmpty() && sessionEnvelope != null) sessionEnvelope else encryptedPayload",
+    "replace": "encryptedPayload"
+  },
+  {
+    "name": "not-held",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "HeldCopyTest",
+    "find": "        if (heldAs != null) heldCopies.hold(heldAs, deviceId",
+    "replace": "        if (heldAs != null && deviceId.isEmpty()) heldCopies.hold(heldAs, deviceId"
+  },
+  {
+    "name": "retry-encrypts-again",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "HeldCopyTest",
+    "find": "if (heldAs == null || encryptAgain) emptyList()",
+    "replace": "if (heldAs == null || !encryptAgain) emptyList()"
+  },
+  {
+    "name": "resend-sends-the-held",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "HeldCopyTest",
+    "find": "messageId, encryptAgain = true)",
+    "replace": "messageId, encryptAgain = false)"
+  },
+  {
+    "name": "owed-encrypts-again",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "HeldCopyTest",
+    "find": "messageId, encryptAgain = false)",
+    "replace": "messageId, encryptAgain = true)"
+  },
+  {
+    "name": "taken-frame-kept",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "HeldCopyTest",
+    "find": "if (heldAs != null) heldCopies.taken(heldAs, deviceId, frame.index)",
+    "replace": "if (heldAs != null) heldCopies.taken(heldAs, deviceId, frame.index + 1u)"
+  },
+  {
+    "name": "unsealable-stands",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "HeldCopyTest",
+    "find": "            try {\n                return send(held)\n            } catch (e: FirstFlightNotSealed) {",
+    "replace": "            try {\n                return send(held)\n            } catch (e: IllegalMonitorStateException) {"
+  },
+  {
+    "name": "refusal-unnamed",
+    "file": "app/src/main/java/com/construct/messenger/stealth/StealthSenderService.kt",
+    "tests": "HeldCopyTest",
+    "find": ".getOrElse { throw FirstFlightNotSealed(it) }",
+    "replace": ".getOrElse { throw it }"
+  },
+  {
+    "name": "rowless-held",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "HeldCopyTest",
+    "find": "localId?.takeIf { hasRow }",
+    "replace": "localId"
+  },
+  {
+    "name": "first-send-not-held",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "HeldCopyTest",
+    "find": "content, pinned, hasRow = true)",
+    "replace": "content, pinned)"
+  },
+  {
+    "name": "row-resend-not-held",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "HeldCopyTest",
+    "find": "                hasRow = true,\n                encryptAgain",
+    "replace": "                hasRow = false,\n                encryptAgain"
+  },
+  {
+    "name": "answered-id-dropped",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "SendMessageUseCaseTest",
+    "find": "            if (localId != null) serverMessageIds.record(result.messageId, localId)\n",
+    "replace": ""
+  },
+  {
+    "name": "queue-encrypts-again",
+    "file": "app/src/main/java/com/construct/messenger/service/FanoutRetries.kt",
+    "tests": "FanoutRetriesTest",
+    "find": "when (send().sendOwed(",
+    "replace": "when (send().resend("
+  },
+  {
+    "name": "opened-session-encrypts-again",
+    "file": "app/src/main/java/com/construct/messenger/service/FanoutRetries.kt",
+    "tests": "FanoutRetriesTest",
+    "find": "if (send().sendOwed(",
+    "replace": "if (send().resend("
+  }
+]
