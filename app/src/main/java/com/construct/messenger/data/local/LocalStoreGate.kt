@@ -114,6 +114,13 @@ class GatedServerMessageIdStore(private val gate: LocalStoreGate) : ServerMessag
     override suspend fun forgetBefore(cutoffMs: Long) = s().forgetBefore(cutoffMs)
 }
 
+class GatedHeldCopyStore(private val gate: LocalStoreGate) : HeldCopyStore {
+    private suspend fun s() = gate.backing().heldCopies
+    override suspend fun hold(messageId: String, deviceId: String, frames: List<ByteArray>, nowMs: Long) = s().hold(messageId, deviceId, frames, nowMs)
+    override suspend fun held(messageId: String, deviceId: String, nowMs: Long) = s().held(messageId, deviceId, nowMs)
+    override suspend fun taken(messageId: String, deviceId: String, index: UInt) = s().taken(messageId, deviceId, index)
+}
+
 class GatedPendingResendStore(private val gate: LocalStoreGate) : PendingResendStore {
     private suspend fun s() = gate.backing().pendingResends
     override suspend fun queue(resend: PendingResend) = s().queue(resend)

@@ -41,9 +41,8 @@ interface OwedCopies {
  *
  * Until now a copy one of the recipient's devices refused was never sent again: the row said sent
  * once another device took it, a receipt from any of them said delivered, and the second device
- * never saw the message. Each owed device now gets the same copy [SendMessageUseCase.resend] sends
- * after a DECRYPTION_ERROR — rebuilt from the row, sealed to that device, under the name its
- * first copy had — and only the owed ones.
+ * never saw the message. Each owed device now gets its copy ([SendMessageUseCase.sendOwed]), and
+ * only the owed ones: the very bytes of the first attempt, which the server knows if it took them.
  *
  * One pass is scheduled for the nearest due time, when an entry is queued and after every pass;
  * iOS drained only on a network change until #236, and a copy lost to anything else waited
@@ -127,7 +126,7 @@ class FanoutRetries internal constructor(
         draining.withLock {
             for (entry in queue.all()) {
                 if (deviceId !in entry.owedDeviceIds) continue
-                if (send().resend(entry.recipientUserId, deviceId, entry.baseMessageId) == ResendOutcome.SENT) {
+                if (send().sendOwed(entry.recipientUserId, deviceId, entry.baseMessageId) == ResendOutcome.SENT) {
                     queue.replaceOwed(entry.key, entry.owedDeviceIds - deviceId)
                     Log.i(TAG, "${entry.baseMessageId.take(8)}… sent to ${deviceId.take(8)}… once its session opened")
                 }
@@ -170,7 +169,7 @@ class FanoutRetries internal constructor(
         }
         val lost = mutableListOf<String>()
         for (device in entry.owedDeviceIds) {
-            when (send().resend(entry.recipientUserId, device, entry.baseMessageId)) {
+            when (send().sendOwed(entry.recipientUserId, device, entry.baseMessageId)) {
                 ResendOutcome.SENT -> Unit
                 ResendOutcome.FAILED -> lost += device
                 ResendOutcome.NOT_OURS -> {

@@ -13,7 +13,7 @@ import javax.inject.Singleton
  *
  * Under `MSG_STEALTH_TOKEN_POLICY=enforce` the server refuses an envelope whose token (or intake
  * credential) did not redeem with FAILED_PRECONDITION `privacy_pass:<label>`. The answer is to top
- * up the wallet, rebuild — fresh token, fresh delivery tag, same ratchet payload — and send once
+ * up the wallet, rebuild — fresh token, same ratchet payload and so the same delivery tag — and send once
  * more, paying with a token: an envelope that presented a credential carried no token by choice, and presenting
  * the same credential again buys the same refusal (iOS measured that loop on 2026-09-14).
  *
