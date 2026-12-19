@@ -2,36 +2,33 @@ package com.construct.messenger.domain.usecase
 
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.MessagingService
-import com.construct.messenger.data.local.KeystoreManager
-import com.construct.messenger.data.local.SessionStateStore
-import com.construct.messenger.data.local.FakeChatStore
 import com.construct.messenger.data.local.ChatRecord
-import com.construct.messenger.data.local.FakeMessageStore
-import com.construct.messenger.data.local.MessageRecord
-import com.construct.messenger.data.local.FakeContactStore
 import com.construct.messenger.data.local.ContactRecord
-import com.construct.messenger.data.model.DeliveryStatus
+import com.construct.messenger.data.local.CoreHeldCopyStore
+import com.construct.messenger.data.local.FakeChatStore
+import com.construct.messenger.data.local.FakeContactStore
+import com.construct.messenger.data.local.FakeMessageStore
 import com.construct.messenger.data.local.FakeServerMessageIdStore
+import com.construct.messenger.data.local.KeystoreManager
+import com.construct.messenger.data.local.MessageRecord
+import com.construct.messenger.data.local.SessionStateStore
+import com.construct.messenger.data.model.DeliveryStatus
+import com.construct.messenger.service.DeviceSetAnswers
 import com.construct.messenger.service.OrchestratorGateway
 import com.construct.messenger.service.OwedCopies
 import com.construct.messenger.service.ServerMessageIds
+import com.construct.messenger.service.SessionManager
+import com.construct.messenger.stealth.SealedSend
+import com.construct.messenger.stealth.StealthPolicy
+import com.construct.messenger.stealth.StealthSenderService
 import com.construct.messenger.util.IncomingPlaintext
 import com.construct.messenger.util.KnstFrame
 import com.construct.messenger.util.SenderSyncRouting
 import com.construct.messenger.util.SentFrame
 import com.construct.messenger.util.TextWire
-import uniffi.construct_core.AvatarRef
-import uniffi.construct_core.ProfileAvatar
-import uniffi.construct_core.SharedProfile
-import uniffi.construct_core.avatarRefEncode
-import uniffi.construct_core.avatarRefRead
-import uniffi.construct_core.sharedProfileEncode
-import uniffi.construct_core.sharedProfileRead
-import com.construct.messenger.service.SessionManager
-import com.construct.messenger.service.DeviceSetAnswers
-import com.construct.messenger.stealth.SealedSend
-import com.construct.messenger.stealth.StealthPolicy
-import com.construct.messenger.stealth.StealthSenderService
+import io.grpc.Status
+import io.grpc.StatusException
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.currentTime
@@ -40,8 +37,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import io.grpc.Status
-import io.grpc.StatusException
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -51,11 +46,19 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import uniffi.construct_core.AvatarRef
 import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeSecureStoreSlot
 import uniffi.construct_core.DeliveryAudience
 import uniffi.construct_core.DeliveryTarget
+import uniffi.construct_core.LocalStore
+import uniffi.construct_core.ProfileAvatar
+import uniffi.construct_core.SharedProfile
+import uniffi.construct_core.avatarRefEncode
+import uniffi.construct_core.avatarRefRead
+import uniffi.construct_core.sharedProfileEncode
+import uniffi.construct_core.sharedProfileRead
 
 /**
  * The send path after §B item 1 of `decisions/a-peer-is-a-set-of-devices`.
@@ -115,6 +118,7 @@ class SendMessageUseCaseTest {
             contacts = users,
             sessionStateStore = sessions,
             serverMessageIds = ServerMessageIds(serverIds),
+            heldCopies = CoreHeldCopyStore(LocalStore.inMemory(ByteArray(32) { 1 })),
             mediaPreview = { "Photo" },
             owedCopies = owed,
             deviceSets = deviceSets,

@@ -17,6 +17,7 @@ import com.construct.messenger.data.local.GatedMessageStore
 import com.construct.messenger.data.local.GatedPeerDeviceStore
 import com.construct.messenger.data.local.GatedPendingResendStore
 import com.construct.messenger.data.local.GatedReactionStore
+import com.construct.messenger.data.local.GatedHeldCopyStore
 import com.construct.messenger.data.local.GatedServerMessageIdStore
 import com.construct.messenger.data.local.GatedSessionBlobStore
 import com.construct.messenger.data.local.IssuedInviteStore
@@ -28,6 +29,7 @@ import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.data.local.PeerDeviceStore
 import com.construct.messenger.data.local.PendingResendStore
 import com.construct.messenger.data.local.ReactionStore
+import com.construct.messenger.data.local.HeldCopyStore
 import com.construct.messenger.data.local.ServerMessageIdStore
 import com.construct.messenger.data.local.SessionBlobStore
 import dagger.Module
@@ -90,6 +92,10 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideServerMessageIdStore(stores: LocalStores): ServerMessageIdStore = GatedServerMessageIdStore(stores)
+
+    @Provides
+    @Singleton
+    fun provideHeldCopyStore(stores: LocalStores): HeldCopyStore = GatedHeldCopyStore(stores)
 
     @Provides
     @Singleton

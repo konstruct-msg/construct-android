@@ -5,6 +5,7 @@ import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.MessagingService
 import com.construct.messenger.data.api.SendFailureReading
+import com.construct.messenger.data.local.HeldCopyStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
 import com.construct.messenger.data.local.ChatStore
@@ -22,6 +23,7 @@ import com.construct.messenger.service.DeviceSetAnswers
 import com.construct.messenger.service.OwedCopies
 import com.construct.messenger.service.ServerMessageIds
 import com.construct.messenger.service.SessionManager
+import com.construct.messenger.stealth.FirstFlightNotSealed
 import com.construct.messenger.stealth.OwnDeviceCopy
 import com.construct.messenger.stealth.StealthPolicy
 import com.construct.messenger.stealth.SealedEnvelopeType
@@ -45,6 +47,7 @@ import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
 import uniffi.construct_core.DeliveryAudience
 import uniffi.construct_core.DeliveryTarget
+import uniffi.construct_core.LocalHeldFrame
 
 sealed interface SendOutcome {
     data class Sent(val messageId: String) : SendOutcome
@@ -72,7 +75,7 @@ sealed interface SendOutcome {
  *    is on.
  * 7. The row's status is a fold: SENT once any copy is accepted, FAILED when none is.
  */
-/** What [SendMessageUseCase.resend] did: [FAILED] is worth another try, [NOT_OURS] is not. */
+/** What [SendMessageUseCase.resend] or [SendMessageUseCase.sendOwed] did: [FAILED] is worth another try, [NOT_OURS] is not. */
 enum class ResendOutcome { SENT, NOT_OURS, FAILED }
 
 class SendMessageUseCase @Inject constructor(
@@ -89,6 +92,7 @@ class SendMessageUseCase @Inject constructor(
     private val contacts: ContactStore,
     private val sessionStateStore: SessionStateStore,
     private val serverMessageIds: ServerMessageIds,
+    private val heldCopies: HeldCopyStore,
     private val mediaPreview: MediaPreviewText,
     private val owedCopies: OwedCopies,
     private val deviceSets: DeviceSetAnswers = DeviceSetAnswers(),
@@ -254,7 +258,7 @@ class SendMessageUseCase @Inject constructor(
             // here, account-wide, before either knew the other (todo 305). The pinned device is
             // only the offline answer for the set when the key server cannot be reached.
             val pinned = sessionManager.resolveTarget(contactId)
-            val tally = deliverCopies(myId, contactId, messageId, timestampMs, content, pinned)
+            val tally = deliverCopies(myId, contactId, messageId, timestampMs, content, pinned, hasRow = true)
             if (tally.recipientAccepted > 0) {
                 // `sent` has always meant "in the person's mailbox", and one accepted copy puts
                 // it there. Devices that refused are named in the log, not in the row — a per
@@ -307,8 +311,8 @@ class SendMessageUseCase @Inject constructor(
     /**
      * Send one of our own messages again, to one device of [contactId] — the answer to the core's
      * `ResendMessage`: that device could not read [messageId] (a DECRYPTION_ERROR named it). If
-     * the core retired our state with the device, the copy opens a new one on the way. Also how
-     * [com.construct.messenger.service.FanoutRetries] sends a copy a device refused (TODO 155).
+     * the core retired our state with the device, the copy opens a new one on the way. Always
+     * encrypted again: the bytes that device has are the ones it could not read.
      *
      * The same per-device path as a send, and only to [deviceId]: the account's other devices
      * read their copies. Text, and media from the wire message its row keeps — iOS resends text
@@ -317,7 +321,19 @@ class SendMessageUseCase @Inject constructor(
      * lost (`decisions/sessions-renew-by-sending.md`). Canon: iOS
      * `SessionCoordinator.resendAfterDecryptionError`.
      */
-    suspend fun resend(contactId: String, deviceId: String, messageId: String): ResendOutcome {
+    suspend fun resend(contactId: String, deviceId: String, messageId: String): ResendOutcome =
+        sendRow(contactId, deviceId, messageId, encryptAgain = true)
+
+    /**
+     * Send the copy of [messageId] one device of [contactId] is still owed
+     * ([com.construct.messenger.service.FanoutRetries], TODO 155): what is held of it, as it was
+     * encrypted — the server may have taken it and only the answer was lost. Encrypted here when
+     * nothing is held: the copy waited for a session and was never written.
+     */
+    suspend fun sendOwed(contactId: String, deviceId: String, messageId: String): ResendOutcome =
+        sendRow(contactId, deviceId, messageId, encryptAgain = false)
+
+    private suspend fun sendRow(contactId: String, deviceId: String, messageId: String, encryptAgain: Boolean): ResendOutcome {
         val myId = keystoreManager.getUserId() ?: return ResendOutcome.FAILED
         // The peer names the id it received, which for a sealed copy is the server's.
         val localId = serverMessageIds.localId(messageId)
@@ -340,6 +356,8 @@ class SendMessageUseCase @Inject constructor(
                 myId = myId,
                 accountId = contactId,
                 localId = row.id,
+                hasRow = true,
+                encryptAgain = encryptAgain,
                 timestampMs = row.timestampMs,
                 identityPublic = peer.identityPublic,
             )
@@ -563,6 +581,8 @@ class SendMessageUseCase @Inject constructor(
         replicaContentType: Int = KnstFrame.TYPE_SENDER_SYNC,
         /** Own devices that already have this (lowercase ids); not sent again. */
         skipOwn: Set<String> = emptySet(),
+        /** [baseMessageId] is a stored message: the recipients' copies are held until taken. */
+        hasRow: Boolean = false,
     ): DeliveryTally {
         val ourDeviceId = cryptoManager.currentDeviceId()
             ?: return DeliveryTally(0, 0, "no device id")
@@ -662,6 +682,7 @@ class SendMessageUseCase @Inject constructor(
                 myId = myId,
                 accountId = accountId,
                 localId = if (isOwnReplica) null else baseMessageId,
+                hasRow = hasRow,
                 timestampMs = timestampMs,
                 identityPublic = identity,
                 ownCopyCertificate = ownCopyCertificate,
@@ -833,6 +854,9 @@ class SendMessageUseCase @Inject constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: FirstFlightNotSealed) {
+                // The same bytes cannot do better on the next attempt.
+                throw e
             } catch (e: Exception) {
                 if (attempt == MAX_ATTEMPTS - 1) {
                     Log.w(TAG, "copy send threw ${wireMessageId.takeLast(16)}", e)
@@ -956,12 +980,12 @@ class SendMessageUseCase @Inject constructor(
     }
 
     /**
-     * Every frame of one copy to one device, in order: `<base>` alone, else `<base>-c<n>` (iOS
-     * `DeviceDeliveryPlan.wireId`). Stops at the first frame not taken — a partial set never
-     * reassembles, and the frames after it would advance the ratchet for nothing — and returns
-     * that answer; otherwise the last one. A sealed frame gets its own id from the server, and a
-     * decryption error names that id, so each is recorded against [localId]; the frames of
-     * [localId] to the account are one spend unit, paid by one token.
+     * One copy to one device, every frame of it ([transmit]).
+     *
+     * The copy of a stored message ([hasRow]) is held before it is sent and sent again as the same
+     * bytes: an attempt whose answer was lost may have arrived, and encrypted again it would be a
+     * second message there. It is encrypted anew when the device could not read the bytes it got
+     * ([encryptAgain]), and when they can no longer go ([FirstFlightNotSealed]).
      */
     private suspend fun sendFrames(
         frames: List<ByteArray>,
@@ -973,23 +997,72 @@ class SendMessageUseCase @Inject constructor(
         timestampMs: Long,
         identityPublic: ByteArray,
         ownCopyCertificate: EnvelopeOuterClass.SenderCertificate? = null,
+        hasRow: Boolean = false,
+        encryptAgain: Boolean = false,
     ): MessagingService.SendResult? {
+        val heldAs = localId?.takeIf { hasRow }
+        suspend fun send(copy: List<LocalHeldFrame>) =
+            transmit(copy, wireIdBase, deviceId, myId, accountId, localId, heldAs, timestampMs, identityPublic, ownCopyCertificate)
+
+        val held = if (heldAs == null || encryptAgain) emptyList() else heldCopies.held(heldAs, deviceId, System.currentTimeMillis())
+        if (held.isNotEmpty()) {
+            Log.i(TAG, "${wireIdBase.take(8)}… to ${deviceId.take(8)}… — ${held.size} held frame(s) sent again")
+            try {
+                return send(held)
+            } catch (e: FirstFlightNotSealed) {
+                Log.w(TAG, "${wireIdBase.take(8)}… to ${deviceId.take(8)}… — held on a session since replaced, encrypted again", e)
+            }
+        }
+        val copy = frames.mapIndexed { index, frame ->
+            val payload = encryptFor(deviceId, wireId(wireIdBase, index, frames.size), frame) ?: return null
+            LocalHeldFrame(index.toUInt(), payload)
+        }
+        if (heldAs != null) heldCopies.hold(heldAs, deviceId, copy.map { it.payload }, System.currentTimeMillis())
+        return try {
+            send(copy)
+        } catch (e: FirstFlightNotSealed) {
+            Log.w(TAG, "${wireIdBase.take(8)}… to ${deviceId.take(8)}… — not sealed", e)
+            MessagingService.SendResult(wireIdBase, success = false, errorCode = "NOT_SEALED", retryable = false, retryAfterMs = 0, attemptId = "")
+        }
+    }
+
+    /** `<base>` for a copy of one frame, else `<base>-c<n>` (iOS `DeviceDeliveryPlan.wireId`). */
+    private fun wireId(base: String, index: Int, of: Int): String = if (of <= 1) base else "$base-c$index"
+
+    /**
+     * [copy], in order. Stops at the first frame not taken — a partial set never reassembles — and
+     * returns that answer; otherwise the last one. A frame of a held copy ([heldAs]) is crossed off
+     * once taken. The frames of [localId] to the account are one spend unit, paid by one token.
+     */
+    private suspend fun transmit(
+        copy: List<LocalHeldFrame>,
+        wireIdBase: String,
+        deviceId: String,
+        myId: String,
+        accountId: String,
+        localId: String?,
+        heldAs: String?,
+        timestampMs: Long,
+        identityPublic: ByteArray,
+        ownCopyCertificate: EnvelopeOuterClass.SenderCertificate?,
+    ): MessagingService.SendResult? {
+        // What is left of a held copy ends with its last frame, so this is how many it had.
+        val frames = copy.last().index.toInt() + 1
         var last: MessagingService.SendResult? = null
-        frames.forEachIndexed { index, frame ->
-            if (index > 0) delay(Random.nextLong(CHUNK_JITTER_MIN_MS, CHUNK_JITTER_MAX_MS + 1))
-            val wireMessageId = if (frames.size <= 1) wireIdBase else "$wireIdBase-c$index"
-            val encrypted = encryptFor(deviceId, wireMessageId, frame) ?: return null
+        copy.forEachIndexed { position, frame ->
+            if (position > 0) delay(Random.nextLong(CHUNK_JITTER_MIN_MS, CHUNK_JITTER_MAX_MS + 1))
             val result = sendOneCopy(
                 myId = myId,
                 accountId = accountId,
-                wireMessageId = wireMessageId,
+                wireMessageId = wireId(wireIdBase, frame.index.toInt(), frames),
                 timestampMs = timestampMs,
-                encrypted = encrypted,
+                encrypted = frame.payload,
                 identityPublic = identityPublic,
                 ownCopyCertificate = ownCopyCertificate,
                 spendUnit = localId,
             )
             if (result?.success != true) return result
+            if (heldAs != null) heldCopies.taken(heldAs, deviceId, frame.index)
             if (localId != null) serverMessageIds.record(result.messageId, localId)
             last = result
         }
