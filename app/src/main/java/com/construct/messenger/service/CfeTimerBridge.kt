@@ -251,11 +251,6 @@ class CfeTimerBridge @Inject constructor(
             // The core opened from a stale bundle (no session held, the peer away longer
             // than a rotation takes): marked until the peer is heard from.
             is CfeAction.SessionOpenedAtRisk -> sessionManager.openedAtRisk(action.contactId)
-            // Between the core and its store since `keepOpenedIn`; here only if that was not called.
-            is CfeAction.CheckAckInDb,
-            is CfeAction.PersistAck,
-            is CfeAction.PruneAckStore,
-            -> Log.e(TAG, "${action::class.simpleName} — the core was given no store to keep messages in")
         }
     }
 

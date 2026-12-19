@@ -1478,10 +1478,6 @@ external fun uniffi_construct_core_checksum_method_mlsstore_remove_member(
 ): Short
 external fun uniffi_construct_core_checksum_method_notificationpeek_peek(
 ): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_ack_is_processed(
-): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_ack_mark_processed(
-): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_admit_server_delegations(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_begin_kyber_spk_rotation(
@@ -1678,14 +1674,6 @@ external fun uniffi_construct_core_checksum_method_readmarkerstate_take_pending(
 ): Short
 external fun uniffi_construct_core_checksum_method_readmarkerstate_to_bytes(
 ): Short
-external fun uniffi_construct_core_checksum_method_rustackstore_cache_len(
-): Short
-external fun uniffi_construct_core_checksum_method_rustackstore_is_processed(
-): Short
-external fun uniffi_construct_core_checksum_method_rustackstore_mark_processed(
-): Short
-external fun uniffi_construct_core_checksum_method_rustackstore_prune_expired(
-): Short
 external fun uniffi_construct_core_checksum_method_streamcursorstate_head_blocker(
 ): Short
 external fun uniffi_construct_core_checksum_method_streamcursorstate_in_flight(
@@ -1763,8 +1751,6 @@ external fun uniffi_construct_core_checksum_constructor_owedreceiptsstate_new(
 external fun uniffi_construct_core_checksum_constructor_readmarkerstate_from_bytes(
 ): Short
 external fun uniffi_construct_core_checksum_constructor_readmarkerstate_new(
-): Short
-external fun uniffi_construct_core_checksum_constructor_rustackstore_new(
 ): Short
 external fun uniffi_construct_core_checksum_constructor_streamcursorstate_new(
 ): Short
@@ -2313,10 +2299,6 @@ external fun uniffi_construct_core_fn_clone_orchestratorcore(`handle`: Long,unif
 ): Long
 external fun uniffi_construct_core_fn_free_orchestratorcore(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-external fun uniffi_construct_core_fn_method_orchestratorcore_ack_is_processed(`ptr`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_orchestratorcore_ack_mark_processed(`ptr`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
 external fun uniffi_construct_core_fn_method_orchestratorcore_admit_server_delegations(`ptr`: Long,`delegations`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_construct_core_fn_method_orchestratorcore_begin_kyber_spk_rotation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2529,20 +2511,6 @@ external fun uniffi_construct_core_fn_method_readmarkerstate_take_pending(`ptr`:
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_readmarkerstate_to_bytes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_clone_rustackstore(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Long
-external fun uniffi_construct_core_fn_free_rustackstore(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
-external fun uniffi_construct_core_fn_constructor_rustackstore_new(uniffi_out_err: UniffiRustCallStatus, 
-): Long
-external fun uniffi_construct_core_fn_method_rustackstore_cache_len(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Long
-external fun uniffi_construct_core_fn_method_rustackstore_is_processed(`ptr`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_rustackstore_mark_processed(`ptr`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
-external fun uniffi_construct_core_fn_method_rustackstore_prune_expired(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
 external fun uniffi_construct_core_fn_clone_streamcursorstate(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_free_streamcursorstate(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -4244,12 +4212,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_notificationpeek_peek() != 41718.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_ack_is_processed() != 63134.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_ack_mark_processed() != 13454.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_admit_server_delegations() != 9633.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4544,18 +4506,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_readmarkerstate_to_bytes() != 28818.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_rustackstore_cache_len() != 41894.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_rustackstore_is_processed() != 16063.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_rustackstore_mark_processed() != 36744.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_rustackstore_prune_expired() != 19780.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_method_streamcursorstate_head_blocker() != 49075.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4671,9 +4621,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_constructor_readmarkerstate_new() != 44161.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_constructor_rustackstore_new() != 64675.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_constructor_streamcursorstate_new() != 13541.toShort()) {
@@ -13027,21 +12974,8 @@ public object FfiConverterTypeNotificationPeek: FfiConverter<NotificationPeek, L
  * Swift / Kotlin call `handle_event_json` with a JSON-encoded `IncomingEvent`
  * and receive a JSON-encoded `Vec<Action>`. All I/O is delegated back to the
  * platform via these `Action` values.
- *
- * Replaces: CryptoManager + MessageRouter + SessionCoordinator + SessionHealingService
- *           + PersistentACKStore + PQCKeyManager + SessionInitializationService.
  */
 public interface OrchestratorCoreInterface {
-    
-    /**
-     * Check if a message ID is in the in-memory ACK cache.
-     */
-    fun `ackIsProcessed`(`messageId`: kotlin.String): AckCheckResult
-    
-    /**
-     * Mark a message as processed in the ACK cache.
-     */
-    fun `ackMarkProcessed`(`messageId`: kotlin.String)
     
     fun `admitServerDelegations`(`delegations`: List<kotlin.ByteArray>): kotlin.UInt
     
@@ -13225,10 +13159,10 @@ public interface OrchestratorCoreInterface {
     
     /**
      * Keep every opened message in `store` until the platform says it handled it, and remember
-     * there what was processed. Called once, before the first event. From then on:
+     * there what was processed. Called once, before the first event: without a store
+     * `MessageReceived` is refused (`StoreUnavailable`) and its key is not spent. From then on:
      *
-     * - a message is written before the session with its key spent is given out, so `handle_event`
-     *   answers `CheckAckInDb`, `PersistAck` and `PruneAckStore` itself and never returns them;
+     * - a message is written before the session with its key spent is given out;
      * - the platform calls `opened_handled` once it has written what the message asks for;
      * - one it did not confirm comes again: with the answer to `AppLaunched`, or in place of
      *   `DuplicateDropped` when the server sends it again. So handling it twice must do what once
@@ -13382,9 +13316,6 @@ public interface OrchestratorCoreInterface {
  * Swift / Kotlin call `handle_event_json` with a JSON-encoded `IncomingEvent`
  * and receive a JSON-encoded `Vec<Action>`. All I/O is delegated back to the
  * platform via these `Action` values.
- *
- * Replaces: CryptoManager + MessageRouter + SessionCoordinator + SessionHealingService
- *           + PersistentACKStore + PQCKeyManager + SessionInitializationService.
  */
 open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterface
 {
@@ -13481,37 +13412,6 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
             UniffiLib.uniffi_construct_core_fn_clone_orchestratorcore(handle, status)
         }
     }
-
-    
-    /**
-     * Check if a message ID is in the in-memory ACK cache.
-     */override fun `ackIsProcessed`(`messageId`: kotlin.String): AckCheckResult {
-            return FfiConverterTypeAckCheckResult.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_ack_is_processed(
-        it,
-        FfiConverterString.lower(`messageId`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Mark a message as processed in the ACK cache.
-     */override fun `ackMarkProcessed`(`messageId`: kotlin.String)
-        = 
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_ack_mark_processed(
-        it,
-        FfiConverterString.lower(`messageId`),_status)
-}
-    }
-    
-    
 
     override fun `admitServerDelegations`(`delegations`: List<kotlin.ByteArray>): kotlin.UInt {
             return FfiConverterUInt.lift(
@@ -14205,10 +14105,10 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     
     /**
      * Keep every opened message in `store` until the platform says it handled it, and remember
-     * there what was processed. Called once, before the first event. From then on:
+     * there what was processed. Called once, before the first event: without a store
+     * `MessageReceived` is refused (`StoreUnavailable`) and its key is not spent. From then on:
      *
-     * - a message is written before the session with its key spent is given out, so `handle_event`
-     *   answers `CheckAckInDb`, `PersistAck` and `PruneAckStore` itself and never returns them;
+     * - a message is written before the session with its key spent is given out;
      * - the platform calls `opened_handled` once it has written what the message asks for;
      * - one it did not confirm comes again: with the answer to `AppLaunched`, or in place of
      *   `DuplicateDropped` when the server sends it again. So handling it twice must do what once
@@ -15665,344 +15565,6 @@ public object FfiConverterTypeReadMarkerState: FfiConverter<ReadMarkerState, Lon
     override fun allocationSize(value: ReadMarkerState) = 8UL
 
     override fun write(value: ReadMarkerState, buf: ByteBuffer) {
-        buf.putLong(lower(value))
-    }
-}
-
-
-// This template implements a class for working with a Rust struct via a handle
-// to the live Rust struct on the other side of the FFI.
-//
-// There's some subtlety here, because we have to be careful not to operate on a Rust
-// struct after it has been dropped, and because we must expose a public API for freeing
-// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
-//
-//   * Each instance holds an opaque handle to the underlying Rust struct.
-//     Method calls need to read this handle from the object's state and pass it in to
-//     the Rust FFI.
-//
-//   * When an instance is no longer needed, its handle should be passed to a
-//     special destructor function provided by the Rust FFI, which will drop the
-//     underlying Rust struct.
-//
-//   * Given an instance, calling code is expected to call the special
-//     `destroy` method in order to free it after use, either by calling it explicitly
-//     or by using a higher-level helper like the `use` method. Failing to do so risks
-//     leaking the underlying Rust struct.
-//
-//   * We can't assume that calling code will do the right thing, and must be prepared
-//     to handle Kotlin method calls executing concurrently with or even after a call to
-//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
-//
-//   * We must never allow Rust code to operate on the underlying Rust struct after
-//     the destructor has been called, and must never call the destructor more than once.
-//     Doing so may trigger memory unsafety.
-//
-//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
-//     is implemented to call the destructor when the Kotlin object becomes unreachable.
-//     This is done in a background thread. This is not a panacea, and client code should be aware that
-//      1. the thread may starve if some there are objects that have poorly performing
-//     `drop` methods or do significant work in their `drop` methods.
-//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
-//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
-//
-// If we try to implement this with mutual exclusion on access to the handle, there is the
-// possibility of a race between a method call and a concurrent call to `destroy`:
-//
-//    * Thread A starts a method call, reads the value of the handle, but is interrupted
-//      before it can pass the handle over the FFI to Rust.
-//    * Thread B calls `destroy` and frees the underlying Rust struct.
-//    * Thread A resumes, passing the already-read handle value to Rust and triggering
-//      a use-after-free.
-//
-// One possible solution would be to use a `ReadWriteLock`, with each method call taking
-// a read lock (and thus allowed to run concurrently) and the special `destroy` method
-// taking a write lock (and thus blocking on live method calls). However, we aim not to
-// generate methods with any hidden blocking semantics, and a `destroy` method that might
-// block if called incorrectly seems to meet that bar.
-//
-// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
-// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
-// has been called. These are updated according to the following rules:
-//
-//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
-//      The initial value for the flag is false.
-//
-//    * At the start of each method call, we atomically check the counter.
-//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
-//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
-//
-//    * At the end of each method call, we atomically decrement and check the counter.
-//      If it has reached zero then we destroy the underlying Rust struct.
-//
-//    * When `destroy` is called, we atomically flip the flag from false to true.
-//      If the flag was already true we silently fail.
-//      Otherwise we atomically decrement and check the counter.
-//      If it has reached zero then we destroy the underlying Rust struct.
-//
-// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
-// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
-//
-// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
-// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
-// of the underlying Rust code.
-//
-// This makes a cleaner a better alternative to _not_ calling `destroy()` as
-// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
-// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
-// thread may be starved, and the app will leak memory.
-//
-// In this case, `destroy`ing manually may be a better solution.
-//
-// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
-// with Rust peers are reclaimed:
-//
-// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
-// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
-// 3. The memory is reclaimed when the process terminates.
-//
-// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
-//
-
-
-//
-/**
- * Thread-safe ACK deduplication store.
- *
- * Replaces Swift `PersistentACKStore`. The in-memory `HashSet` lives here;
- * CoreData / Room persistence is handled by the orchestrator CFE state.
- */
-public interface RustAckStoreInterface {
-    
-    /**
-     * Current in-memory cache size (diagnostic).
-     */
-    fun `cacheLen`(): kotlin.ULong
-    
-    /**
-     * Returns `InCache` if the hot-path cache contains `message_id`, else `NeedDbCheck`.
-     */
-    fun `isProcessed`(`messageId`: kotlin.String): AckCheckResult
-    
-    /**
-     * Mark `message_id` as processed in the in-memory cache.
-     */
-    fun `markProcessed`(`messageId`: kotlin.String)
-    
-    /**
-     * Evict expired entries from the in-memory cache.
-     */
-    fun `pruneExpired`()
-    
-    companion object
-}
-
-/**
- * Thread-safe ACK deduplication store.
- *
- * Replaces Swift `PersistentACKStore`. The in-memory `HashSet` lives here;
- * CoreData / Room persistence is handled by the orchestrator CFE state.
- */
-open class RustAckStore: Disposable, AutoCloseable, RustAckStoreInterface
-{
-
-    @Suppress("UNUSED_PARAMETER")
-    /**
-     * @suppress
-     */
-    constructor(withHandle: UniffiWithHandle, handle: Long) {
-        this.handle = handle
-        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
-    }
-
-    /**
-     * @suppress
-     *
-     * This constructor can be used to instantiate a fake object. Only used for tests. Any
-     * attempt to actually use an object constructed this way will fail as there is no
-     * connected Rust object.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    constructor(noHandle: NoHandle) {
-        this.handle = 0
-        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
-    }
-    constructor() :
-        this(UniffiWithHandle, 
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_constructor_rustackstore_new(
-    
-        _status)
-}
-    )
-
-    protected val handle: Long
-    protected val cleanable: UniffiCleaner.Cleanable
-
-    private val wasDestroyed = AtomicBoolean(false)
-    private val callCounter = AtomicLong(1)
-
-    override fun destroy() {
-        // Only allow a single call to this method.
-        // TODO: maybe we should log a warning if called more than once?
-        if (this.wasDestroyed.compareAndSet(false, true)) {
-            // This decrement always matches the initial count of 1 given at creation time.
-            if (this.callCounter.decrementAndGet() == 0L) {
-                cleanable.clean()
-            }
-        }
-    }
-
-    @Synchronized
-    override fun close() {
-        this.destroy()
-    }
-
-    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
-        // Check and increment the call counter, to keep the object alive.
-        // This needs a compare-and-set retry loop in case of concurrent updates.
-        do {
-            val c = this.callCounter.get()
-            if (c == 0L) {
-                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
-            }
-            if (c == Long.MAX_VALUE) {
-                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
-            }
-        } while (! this.callCounter.compareAndSet(c, c + 1L))
-        // Now we can safely do the method call without the handle being freed concurrently.
-        try {
-            return block(this.uniffiCloneHandle())
-        } finally {
-            // This decrement always matches the increment we performed above.
-            if (this.callCounter.decrementAndGet() == 0L) {
-                cleanable.clean()
-            }
-        }
-    }
-
-    // Use a static inner class instead of a closure so as not to accidentally
-    // capture `this` as part of the cleanable's action.
-    private class UniffiCleanAction(private val handle: Long) : Runnable {
-        override fun run() {
-            if (handle == 0.toLong()) {
-                // Fake object created with `NoHandle`, don't try to free.
-                return;
-            }
-            uniffiRustCall { status ->
-                UniffiLib.uniffi_construct_core_fn_free_rustackstore(handle, status)
-            }
-        }
-    }
-
-    /**
-     * @suppress
-     */
-    fun uniffiCloneHandle(): Long {
-        if (handle == 0.toLong()) {
-            throw InternalException("uniffiCloneHandle() called on NoHandle object");
-        }
-        return uniffiRustCall() { status ->
-            UniffiLib.uniffi_construct_core_fn_clone_rustackstore(handle, status)
-        }
-    }
-
-    
-    /**
-     * Current in-memory cache size (diagnostic).
-     */override fun `cacheLen`(): kotlin.ULong {
-            return FfiConverterULong.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_rustackstore_cache_len(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Returns `InCache` if the hot-path cache contains `message_id`, else `NeedDbCheck`.
-     */override fun `isProcessed`(`messageId`: kotlin.String): AckCheckResult {
-            return FfiConverterTypeAckCheckResult.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_rustackstore_is_processed(
-        it,
-        FfiConverterString.lower(`messageId`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Mark `message_id` as processed in the in-memory cache.
-     */override fun `markProcessed`(`messageId`: kotlin.String)
-        = 
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_rustackstore_mark_processed(
-        it,
-        FfiConverterString.lower(`messageId`),_status)
-}
-    }
-    
-    
-
-    
-    /**
-     * Evict expired entries from the in-memory cache.
-     */override fun `pruneExpired`()
-        = 
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_rustackstore_prune_expired(
-        it,
-        _status)
-}
-    }
-    
-    
-
-    
-
-    
-
-
-    
-    
-    /**
-     * @suppress
-     */
-    companion object
-    
-}
-
-
-/**
- * @suppress
- */
-public object FfiConverterTypeRustAckStore: FfiConverter<RustAckStore, Long> {
-    override fun lower(value: RustAckStore): Long {
-        return value.uniffiCloneHandle()
-    }
-
-    override fun lift(value: Long): RustAckStore {
-        return RustAckStore(UniffiWithHandle, value)
-    }
-
-    override fun read(buf: ByteBuffer): RustAckStore {
-        return lift(buf.getLong())
-    }
-
-    override fun allocationSize(value: RustAckStore) = 8UL
-
-    override fun write(value: RustAckStore, buf: ByteBuffer) {
         buf.putLong(lower(value))
     }
 }
@@ -22552,46 +22114,6 @@ public object FfiConverterTypeAccessSignInOutcome : FfiConverterRustBuffer<Acces
 
 
 
-enum class AckCheckResult {
-    
-    /**
-     * Definitely a duplicate — found in the in-memory cache.
-     */
-    IN_CACHE,
-    /**
-     * Not in cache; caller must query the persistent store before deciding.
-     */
-    NEED_DB_CHECK,
-    /**
-     * Confirmed not a duplicate (after DB check returned nothing).
-     */
-    NOT_PROCESSED;
-    companion object
-}
-
-
-/**
- * @suppress
- */
-public object FfiConverterTypeAckCheckResult: FfiConverterRustBuffer<AckCheckResult> {
-    override fun read(buf: ByteBuffer) = try {
-        AckCheckResult.values()[buf.getInt() - 1]
-    } catch (e: IndexOutOfBoundsException) {
-        throw RuntimeException("invalid enum value, something is very wrong!!", e)
-    }
-
-    override fun allocationSize(value: AckCheckResult) = 4UL
-
-    override fun write(value: AckCheckResult, buf: ByteBuffer) {
-        buf.putInt(value.ordinal + 1)
-    }
-}
-
-
-
-
-
-
 enum class AddressPin {
     
     PINNED,
@@ -24016,25 +23538,6 @@ sealed class CfeAction {
         companion object
     }
     
-    data class PersistAck(
-        val `messageId`: kotlin.String, 
-        val `timestamp`: kotlin.ULong) : CfeAction()
-        
-    {
-        
-
-        companion object
-    }
-    
-    data class PruneAckStore(
-        val `cutoffTs`: kotlin.ULong) : CfeAction()
-        
-    {
-        
-
-        companion object
-    }
-    
     data class MarkMessageDelivered(
         val `messageId`: kotlin.String) : CfeAction()
         
@@ -24045,7 +23548,7 @@ sealed class CfeAction {
     }
     
     /**
-     * A message already handled (ACK cache, platform DB, or its ratchet key already used).
+     * A message already handled: recorded as processed, or its ratchet key already used.
      * Terminal: advance the stream cursor past it. `recorded` false: its key was used and nothing
      * says what for — the sign of a message lost, or the same payload under another envelope id.
      * Log it, and do not tell the sender it arrived.
@@ -24062,7 +23565,7 @@ sealed class CfeAction {
     
     /**
      * A message whose payload does not parse (garbage, or a retired suite): it can never open.
-     * Terminal: record it as processed and advance the stream cursor past it. Nothing is sent.
+     * Terminal: advance the stream cursor past it. Nothing is sent.
      */
     data class MalformedDropped(
         val `messageId`: kotlin.String) : CfeAction()
@@ -24232,18 +23735,6 @@ sealed class CfeAction {
         companion object
     }
     
-    /**
-     * Platform must query its persistent ACK store for `message_id` and reply with `AckDbResult`.
-     */
-    data class CheckAckInDb(
-        val `messageId`: kotlin.String) : CfeAction()
-        
-    {
-        
-
-        companion object
-    }
-    
 
     
     companion object
@@ -24281,83 +23772,73 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 FfiConverterTypeCfeSecureStoreSlot.read(buf),
                 FfiConverterByteArray.read(buf),
                 )
-            8 -> CfeAction.PersistAck(
-                FfiConverterString.read(buf),
-                FfiConverterULong.read(buf),
-                )
-            9 -> CfeAction.PruneAckStore(
-                FfiConverterULong.read(buf),
-                )
-            10 -> CfeAction.MarkMessageDelivered(
+            8 -> CfeAction.MarkMessageDelivered(
                 FfiConverterString.read(buf),
                 )
-            11 -> CfeAction.DuplicateDropped(
+            9 -> CfeAction.DuplicateDropped(
                 FfiConverterString.read(buf),
                 FfiConverterBoolean.read(buf),
                 )
-            12 -> CfeAction.MalformedDropped(
+            10 -> CfeAction.MalformedDropped(
                 FfiConverterString.read(buf),
                 )
-            13 -> CfeAction.OpenReceiving(
+            11 -> CfeAction.OpenReceiving(
                 FfiConverterString.read(buf),
                 )
-            14 -> CfeAction.SendEncryptedMessage(
+            12 -> CfeAction.SendEncryptedMessage(
                 FfiConverterString.read(buf),
                 FfiConverterByteArray.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterUByte.read(buf),
                 )
-            15 -> CfeAction.SendDecryptionError(
+            13 -> CfeAction.SendDecryptionError(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterByteArray.read(buf),
                 FfiConverterBoolean.read(buf),
                 )
-            16 -> CfeAction.SessionRetired(
+            14 -> CfeAction.SessionRetired(
                 FfiConverterString.read(buf),
                 FfiConverterBoolean.read(buf),
                 )
-            17 -> CfeAction.ResendMessage(
+            15 -> CfeAction.ResendMessage(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 )
-            18 -> CfeAction.NotifyNewMessage(
+            16 -> CfeAction.NotifyNewMessage(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 )
-            19 -> CfeAction.NotifySessionCreated(
+            17 -> CfeAction.NotifySessionCreated(
                 FfiConverterString.read(buf),
                 )
-            20 -> CfeAction.NotifyError(
+            18 -> CfeAction.NotifyError(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 )
-            21 -> CfeAction.ScheduleTimer(
+            19 -> CfeAction.ScheduleTimer(
                 FfiConverterString.read(buf),
                 FfiConverterULong.read(buf),
                 )
-            22 -> CfeAction.CallSignalDecrypted(
+            20 -> CfeAction.CallSignalDecrypted(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterByteArray.read(buf),
                 FfiConverterTypeEnvelopeFacts.read(buf),
                 )
-            23 -> CfeAction.ControlFrameDecrypted(
+            21 -> CfeAction.ControlFrameDecrypted(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterTypeControlType.read(buf),
                 FfiConverterByteArray.read(buf),
                 FfiConverterTypeEnvelopeFacts.read(buf),
                 )
-            24 -> CfeAction.UnsupportedMessage(
+            22 -> CfeAction.UnsupportedMessage(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterUByte.read(buf),
                 FfiConverterTypeEnvelopeFacts.read(buf),
-                )
-            25 -> CfeAction.CheckAckInDb(
-                FfiConverterString.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
         }
@@ -24416,21 +23897,6 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 4UL
                 + FfiConverterTypeCfeSecureStoreSlot.allocationSize(value.`slot`)
                 + FfiConverterByteArray.allocationSize(value.`data`)
-            )
-        }
-        is CfeAction.PersistAck -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterString.allocationSize(value.`messageId`)
-                + FfiConverterULong.allocationSize(value.`timestamp`)
-            )
-        }
-        is CfeAction.PruneAckStore -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterULong.allocationSize(value.`cutoffTs`)
             )
         }
         is CfeAction.MarkMessageDelivered -> {
@@ -24561,13 +24027,6 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 + FfiConverterTypeEnvelopeFacts.allocationSize(value.`envelope`)
             )
         }
-        is CfeAction.CheckAckInDb -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterString.allocationSize(value.`messageId`)
-            )
-        }
     }
 
     override fun write(value: CfeAction, buf: ByteBuffer) {
@@ -24612,40 +24071,29 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 FfiConverterByteArray.write(value.`data`, buf)
                 Unit
             }
-            is CfeAction.PersistAck -> {
-                buf.putInt(8)
-                FfiConverterString.write(value.`messageId`, buf)
-                FfiConverterULong.write(value.`timestamp`, buf)
-                Unit
-            }
-            is CfeAction.PruneAckStore -> {
-                buf.putInt(9)
-                FfiConverterULong.write(value.`cutoffTs`, buf)
-                Unit
-            }
             is CfeAction.MarkMessageDelivered -> {
-                buf.putInt(10)
+                buf.putInt(8)
                 FfiConverterString.write(value.`messageId`, buf)
                 Unit
             }
             is CfeAction.DuplicateDropped -> {
-                buf.putInt(11)
+                buf.putInt(9)
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterBoolean.write(value.`recorded`, buf)
                 Unit
             }
             is CfeAction.MalformedDropped -> {
-                buf.putInt(12)
+                buf.putInt(10)
                 FfiConverterString.write(value.`messageId`, buf)
                 Unit
             }
             is CfeAction.OpenReceiving -> {
-                buf.putInt(13)
+                buf.putInt(11)
                 FfiConverterString.write(value.`contactId`, buf)
                 Unit
             }
             is CfeAction.SendEncryptedMessage -> {
-                buf.putInt(14)
+                buf.putInt(12)
                 FfiConverterString.write(value.`to`, buf)
                 FfiConverterByteArray.write(value.`payload`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
@@ -24653,7 +24101,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 Unit
             }
             is CfeAction.SendDecryptionError -> {
-                buf.putInt(15)
+                buf.putInt(13)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterByteArray.write(value.`payload`, buf)
@@ -24661,42 +24109,42 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 Unit
             }
             is CfeAction.SessionRetired -> {
-                buf.putInt(16)
+                buf.putInt(14)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterBoolean.write(value.`withoutOneTimePrekey`, buf)
                 Unit
             }
             is CfeAction.ResendMessage -> {
-                buf.putInt(17)
+                buf.putInt(15)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
                 Unit
             }
             is CfeAction.NotifyNewMessage -> {
-                buf.putInt(18)
+                buf.putInt(16)
                 FfiConverterString.write(value.`chatId`, buf)
                 FfiConverterString.write(value.`preview`, buf)
                 Unit
             }
             is CfeAction.NotifySessionCreated -> {
-                buf.putInt(19)
+                buf.putInt(17)
                 FfiConverterString.write(value.`contactId`, buf)
                 Unit
             }
             is CfeAction.NotifyError -> {
-                buf.putInt(20)
+                buf.putInt(18)
                 FfiConverterString.write(value.`code`, buf)
                 FfiConverterString.write(value.`message`, buf)
                 Unit
             }
             is CfeAction.ScheduleTimer -> {
-                buf.putInt(21)
+                buf.putInt(19)
                 FfiConverterString.write(value.`timerId`, buf)
                 FfiConverterULong.write(value.`delayMs`, buf)
                 Unit
             }
             is CfeAction.CallSignalDecrypted -> {
-                buf.putInt(22)
+                buf.putInt(20)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterByteArray.write(value.`protoBytes`, buf)
@@ -24704,7 +24152,7 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 Unit
             }
             is CfeAction.ControlFrameDecrypted -> {
-                buf.putInt(23)
+                buf.putInt(21)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterTypeControlType.write(value.`control`, buf)
@@ -24713,17 +24161,12 @@ public object FfiConverterTypeCfeAction : FfiConverterRustBuffer<CfeAction>{
                 Unit
             }
             is CfeAction.UnsupportedMessage -> {
-                buf.putInt(24)
+                buf.putInt(22)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterString.write(value.`e2eMessageId`, buf)
                 FfiConverterUByte.write(value.`contentType`, buf)
                 FfiConverterTypeEnvelopeFacts.write(value.`envelope`, buf)
-                Unit
-            }
-            is CfeAction.CheckAckInDb -> {
-                buf.putInt(25)
-                FfiConverterString.write(value.`messageId`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -24864,19 +24307,6 @@ sealed class CfeIncomingEvent {
     }
     
     /**
-     * Platform ACK DB lookup result — response to `CheckAckInDb` action.
-     */
-    data class AckDbResult(
-        val `messageId`: kotlin.String, 
-        val `isProcessed`: kotlin.Boolean) : CfeIncomingEvent()
-        
-    {
-        
-
-        companion object
-    }
-    
-    /**
      * A heartbeat message was received from the peer.
      */
     data class HeartbeatReceived(
@@ -24959,16 +24389,12 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
             11 -> CfeIncomingEvent.TimerFired(
                 FfiConverterString.read(buf),
                 )
-            12 -> CfeIncomingEvent.AckDbResult(
-                FfiConverterString.read(buf),
-                FfiConverterBoolean.read(buf),
-                )
-            13 -> CfeIncomingEvent.HeartbeatReceived(
+            12 -> CfeIncomingEvent.HeartbeatReceived(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterByteArray.read(buf),
                 )
-            14 -> CfeIncomingEvent.DecryptionErrorReceived(
+            13 -> CfeIncomingEvent.DecryptionErrorReceived(
                 FfiConverterString.read(buf),
                 FfiConverterByteArray.read(buf),
                 FfiConverterBoolean.read(buf),
@@ -25065,14 +24491,6 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
                 + FfiConverterString.allocationSize(value.`timerId`)
             )
         }
-        is CfeIncomingEvent.AckDbResult -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterString.allocationSize(value.`messageId`)
-                + FfiConverterBoolean.allocationSize(value.`isProcessed`)
-            )
-        }
         is CfeIncomingEvent.HeartbeatReceived -> {
             // Add the size for the Int that specifies the variant plus the size needed for all fields
             (
@@ -25160,21 +24578,15 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
                 FfiConverterString.write(value.`timerId`, buf)
                 Unit
             }
-            is CfeIncomingEvent.AckDbResult -> {
-                buf.putInt(12)
-                FfiConverterString.write(value.`messageId`, buf)
-                FfiConverterBoolean.write(value.`isProcessed`, buf)
-                Unit
-            }
             is CfeIncomingEvent.HeartbeatReceived -> {
-                buf.putInt(13)
+                buf.putInt(12)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterString.write(value.`messageId`, buf)
                 FfiConverterByteArray.write(value.`data`, buf)
                 Unit
             }
             is CfeIncomingEvent.DecryptionErrorReceived -> {
-                buf.putInt(14)
+                buf.putInt(13)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterByteArray.write(value.`payload`, buf)
                 FfiConverterBoolean.write(value.`opened`, buf)
@@ -25747,7 +25159,6 @@ public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoExcepti
 
 
 /**
- * Result of checking whether a message has already been processed.
  * Whose device an outgoing copy is for. A copy to our own device is the pair (me, me), which the
  * relay already knows; a copy to a peer's device is not, and must be sealed to that device's key.
  */
