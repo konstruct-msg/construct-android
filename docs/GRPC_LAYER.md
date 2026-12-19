@@ -21,8 +21,8 @@ data/auth/
 │                            # retry (single), permanent→re-auth
 data/local/
 ├── KeystoreManager.kt       # токены + private keys (CFE)      [РАБОТАЕТ]
-├── AckStore.kt              # durable dedup (store + in-memory   [ГОТОВ+тесты]
-│                            # mirror, hydrate() до стрима!)
+├── AckStore.kt              # «уже обработано»: ответ ядра и     [ГОТОВ+тесты]
+│                            # отметка о том, что до ядра не дошло
 ├── SessionStateStore.kt     # typed CFE slots [ГОТОВ+тесты]
 ├── PeerDeviceRegistry.kt    # durable account→device mapping [ГОТОВ]
 ├── Core*Store.kt            # хранилище ядра: chats/messages/users/ [ГОТОВ]
@@ -80,7 +80,7 @@ domain/usecase/SendMessageUseCase.kt                            [РАБОТАЕ�
 
 1. **Приём.** `AuthRepository.restoreSession()` / `initializeIdentity()` поднимает
    `MessagingRuntime`: restore orchestrator/PQ snapshots → import only `Session`
-   slots → hydrate ACK → drain `GetPendingMessages` → `MessageRouter` +
+   slots → `AppLaunched` (открытое и не записанное) → drain `GetPendingMessages` → `MessageRouter` +
    `MessageProcessor` + стрим. `ProcessorEffectsImpl` пишет в хранилище and applies
    every typed secure-store action. Подписки `direct:<sorted ids>` из `ChatDao`.
    Решение по основе: `construct-docs/decisions/android-receive-path-cfe-not-component.md`.

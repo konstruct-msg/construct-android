@@ -124,6 +124,7 @@ class CryptoManagerInstrumentedTest {
         assertTrue("the first message carries the ML-KEM-1024 ciphertext (${wire.size} bytes)", wire.size > 1568)
         val server = TestCertificateServer()
         val certificate = server.certify(aliceId, aliceFields.identityPublic.let { key -> ByteArray(key.size) { key[it].toByte() } })
+        bob.keepOpenedIn(uniffi.construct_core.LocalStore.inMemory(ByteArray(32) { 1 }))
         val received = bob.handleEvent(
             CfeIncomingEvent.MessageReceived(
                 messageId = "first-1",
@@ -131,13 +132,10 @@ class CryptoManagerInstrumentedTest {
                 data = wire,
                 senderCertificate = certificate,
                 envelopeSession = null,
+                envelope = uniffi.construct_core.EnvelopeFacts("alice", 1_000, "", false),
             ),
         )
-        // A fresh core has no ACK cache and asks the database first, as after any restart.
-        val asked = (received.singleOrNull() as? CfeAction.CheckAckInDb)
-            ?.let { bob.handleEvent(CfeIncomingEvent.AckDbResult(it.messageId, false)) }
-            ?: received
-        assertTrue("no session: the core asks for an open", asked.any { it is CfeAction.OpenReceiving && it.contactId == aliceId })
+        assertTrue("no session: the core asks for an open", received.any { it is CfeAction.OpenReceiving && it.contactId == aliceId })
 
         val opened = bob.openReceiving(aliceId, ServerTrust(listOf(server.verifyingKey), emptyList()))
         assertEquals(aliceId, opened.openedDevice)

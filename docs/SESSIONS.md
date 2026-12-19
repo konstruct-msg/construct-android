@@ -68,9 +68,13 @@ certificate names (`CfeAction.OpenReceiving`). Android never fetches the sender'
 and never guesses which device wrote.
 
 Messages that arrive before their session is open wait **in the core** (`MessageQueuedPendingInit`);
-Android keeps only what the core's answers name by id and cannot carry — the envelope's content
-type and timestamp (`HeldEnvelopes`, in memory). Nothing there decides what waits or what drains;
-do not grow it into a second queue beside the core's.
+what only the envelope says (the account, the server's time and order, whether it is our own copy)
+goes in with the message as `EnvelopeFacts` and comes back when it opens. Android keeps nothing
+beside the core's queue; do not start.
+
+An opened message is in the store before its key is spent, and stays there until Android says its
+effect is written (`openedHandled`). One that was not handled comes again on the next launch or
+redelivery (vault `decisions/opened-message-is-stored-before-its-key-is-spent.md`).
 
 ### The responder learns who opened — post-quantum
 

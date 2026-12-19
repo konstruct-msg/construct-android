@@ -87,24 +87,22 @@ if bash scripts/check_product_name.sh > "$OUT/product-name.txt" 2>&1; then pass 
 else fail "product name" "see $OUT/product-name.txt"; fi
 
 # ── 3. Every core action has an executor ───────────────────────────────────────
-# The two `when`s over CfeAction must stay exhaustive: a new core action should fail to
+# The `when` over CfeAction must stay exhaustive: a new core action should fail to
 # compile, not fall into `else ->` and vanish. A branch that only warns "not acted on" is a
 # known gap, reported so it is not mistaken for wired.
 step "CfeAction executors"
-# The executors are MessageProcessor.executeSideEffects and CfeTimerBridge.execute; `route()`
-# above them stops at the first action it recognises and is allowed an `else`.
+# One executor, CfeTimerBridge.carryOut; `verdictOn` in MessageProcessor only reads the answer and
+# is allowed an `else`.
 BINDING=$(find app/src/main/java -name construct_core.kt | head -1)
 variants=$(awk '/^sealed class CfeAction/,/^}/' "$BINDING" | grep -oE '^    (data )?(class|object) [A-Za-z]+' | awk '{print $NF}')
-executor_mp=$(awk '/fun executeSideEffects/{f=1} f' "$SERVICE_DIR/MessageProcessor.kt")
-executor_tb=$(awk '/fun execute\(/{f=1} f' "$SERVICE_DIR/CfeTimerBridge.kt")
-elses=$( { echo "$executor_mp"; echo "$executor_tb"; } | grep -nE '^\s*else *->' || true)
+executor=$(awk '/fun carryOut\(/{f=1} f' "$SERVICE_DIR/CfeTimerBridge.kt")
+elses=$(echo "$executor" | grep -nE '^\s*else *->' || true)
 absent=""
 for v in $variants; do
-  echo "$executor_mp" | grep -q "CfeAction\.$v\b" || absent="$absent MessageProcessor:$v"
-  echo "$executor_tb" | grep -q "CfeAction\.$v\b" || absent="$absent CfeTimerBridge:$v"
+  echo "$executor" | grep -q "CfeAction\.$v\b" || absent="$absent $v"
 done
 nv=$(echo "$variants" | wc -w | tr -d ' ')
-if [ -z "$elses" ] && [ -z "$absent" ]; then pass "every CfeAction ($nv) has a branch in both executors, no else ->"
+if [ -z "$elses" ] && [ -z "$absent" ]; then pass "every CfeAction ($nv) has a branch in the executor, no else ->"
 else fail "CfeAction executors" "${elses:+else -> present; }${absent:+missing:$absent}"; fi
 unwired=$(grep -rn 'not acted on' "$SERVICE_DIR" | wc -l | tr -d ' ')
 [ "$unwired" = 0 ] && pass "no core action left unwired" || info "$unwired core action branch(es) still only log 'not acted on'"

@@ -76,17 +76,15 @@ class UnopenedSealedTest {
     // --- through the router: what the cursor does ---
 
     private val ackStore = object : AckStore {
-        override suspend fun hydrate() = Unit
         override fun isProcessed(messageId: String) = false
         override suspend fun markProcessed(messageId: String, senderId: String) = Unit
-        override suspend fun prune(olderThanMs: Long) = 0
     }
     private val tracker = StreamCursorTracker(mock<StreamCursorStore>(), ackStore)
     private val stealth: StealthSenderService = mock() // resolveSender → null: nothing opens
     private val crypto: CryptoManager = mock { on { currentDeviceId() } doReturn ours }
     private val keystore: KeystoreManager = mock { on { getUserId() } doReturn "me" }
     private val registry: PeerDeviceRegistry = mock()
-    private val router = MessageRouter(mock(), stealth, ServerOrderBook(), tracker, crypto, keystore, registry, HeldEnvelopes(), ackStore)
+    private val router = MessageRouter(mock(), stealth, tracker, crypto, keystore, registry, ackStore)
 
     private fun sealed(id: String, inner: ByteArray) = Envelope.newBuilder()
         .setMessageId(id)

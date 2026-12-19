@@ -10,6 +10,7 @@ import com.construct.messenger.data.api.MessageStreamService
 import com.construct.messenger.data.api.MessagingService
 import com.construct.messenger.data.api.StreamCursorTracker
 import com.construct.messenger.data.local.AckStore
+import com.construct.messenger.data.local.LocalStores
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
 import com.construct.messenger.data.model.IdentityIds
@@ -22,6 +23,7 @@ import com.construct.messenger.stealth.ServerKeysProvider
 import com.construct.messenger.ui.components.ConnectionStatus
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +43,7 @@ import shared.proto.core.v1.EnvelopeOuterClass.SealedSenderEnvelope
 import shared.proto.core.v1.Identity.UserId
 import shared.proto.services.v1.MessagingServiceOuterClass.PendingMessage
 import uniffi.construct_core.CfeIncomingEvent
+import uniffi.construct_core.CryptoException
 
 /**
  * Process-scoped messaging lifecycle. Owns session restore, the receive pipeline,
@@ -51,7 +54,7 @@ import uniffi.construct_core.CfeIncomingEvent
  *
  * Pipeline:
  * ```
- * import CFE sessions → hydrate ACK store → drain GetPendingMessages
+ * give the core the store → import CFE sessions → AppLaunched → drain GetPendingMessages
  *   → MessageRouter.start + MessageProcessor collect
  *   → MessageStreamService.start
  *   → subscribe direct:<sorted ids> from the store
@@ -64,6 +67,7 @@ class MessagingRuntime @Inject constructor(
     private val sessionManager: SessionManager,
     private val sessionStateStore: SessionStateStore,
     private val ackStore: AckStore,
+    private val stores: LocalStores,
     private val stream: MessageStreamService,
     private val router: MessageRouter,
     private val processor: MessageProcessor,
@@ -123,8 +127,12 @@ class MessagingRuntime @Inject constructor(
             return
         }
 
+        // Before the first event: from here the core writes each message it opens before it gives
+        // out the session with the key spent (todo 428).
+        cryptoManager.keepOpenedIn(stores.backing().core)
         restoreSessions()
-        ackStore.hydrate()
+        // Before anything is received; see there.
+        timerBridge.start()
         // Every RPC below carries the stored token; one that expired overnight was refused
         // across the board (device log 2026-09-29).
         // Forced, once per start: a removed device hears it now, not when its 24-hour token ends.
@@ -145,7 +153,6 @@ class MessagingRuntime @Inject constructor(
         drainPending()
         router.start(scope)
         stream.start(scope)
-        timerBridge.start()
         if (subscriptionJob?.isActive != true) {
             subscriptionJob = scope.launch {
                 chats.observeAll().collect { rows ->
@@ -254,9 +261,8 @@ class MessagingRuntime @Inject constructor(
     private suspend fun collectRouted() {
         router.routed.collect { event ->
             when (event) {
-                // A throw leaves the entry pending: the cursor stalls and the server re-delivers. It
-                // saves a message the core had not opened yet; one whose key was already spent comes
-                // back as a duplicate, counted by `recordDuplicate` (todo 428).
+                // A throw leaves the entry pending: the cursor stalls and the server re-delivers.
+                // It is about a message the core has not taken; one it has opened is in its store.
                 is MessageRouter.RoutedEvent.Incoming ->
                     runCatching { processor.process(event.message) }
                         .onSuccess { reportCursor(event.message.messageId, it) }
@@ -290,8 +296,8 @@ class MessagingRuntime @Inject constructor(
         }
     }
 
-    private suspend fun handleControl(message: MessageRouter.IncomingMessage): ProcessingOutcome =
-        when (message.contentType) {
+    private suspend fun handleControl(message: MessageRouter.IncomingMessage): ProcessingOutcome {
+        return when (message.contentType) {
             // END_SESSION (21) from a build before 2026-09-27: acknowledged and nothing else. It
             // named no state, so nothing here could tell whether it was about the one we hold —
             // which is what archived the session opened after it, on every start, on the stand
@@ -313,12 +319,19 @@ class MessagingRuntime @Inject constructor(
                     Log.i(TAG, "DECRYPTION_ERROR ${message.messageId.take(8)}… names no device — ignored")
                 } else {
                     val device = event.contactId
-                    runCatching {
-                        cryptoManager.handleEvent(event)
-                    }.onSuccess { actions ->
+                    try {
+                        val actions = cryptoManager.handleEvent(event)
                         Log.i(TAG, "DECRYPTION_ERROR from ${device.take(8)}… — ${if (actions.isEmpty()) "stale, nothing to do" else "${actions.size} action(s)"}")
                         timerBridge.execute(actions)
-                    }.onFailure { Log.e(TAG, "DECRYPTION_ERROR from ${device.take(8)}… not delivered to the core", it) }
+                    } catch (e: CryptoException.StoreUnavailable) {
+                        // Not read yet: passed now, the state it names would stay in use.
+                        Log.e(TAG, "the store took nothing for DECRYPTION_ERROR from ${device.take(8)}… — left to its redelivery", e)
+                        return ProcessingOutcome.Deferred
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "DECRYPTION_ERROR from ${device.take(8)}… not delivered to the core", e)
+                    }
                 }
                 ackStore.markProcessed(message.messageId, message.senderId)
                 ProcessingOutcome.Acked
@@ -333,6 +346,7 @@ class MessagingRuntime @Inject constructor(
                 ProcessingOutcome.Acked
             }
         }
+    }
 
     private fun reportCursor(messageId: String, outcome: ProcessingOutcome) {
         // Through the router: a deferred message's redelivery must get past its in-flight check.
@@ -382,17 +396,23 @@ class MessagingRuntime @Inject constructor(
     }
 }
 
-private fun PendingMessage.toEnvelope(): Envelope = Envelope.newBuilder().apply {
-    setMessageId(messageId)
-    setTimestamp(timestamp)
-    setContentType(contentType)
+/**
+ * A message pulled at launch, as the envelope the stream would have brought.
+ *
+ * `this@toEnvelope` is not decoration: the builder has `messageId`, `timestamp`, `contentType` and
+ * `encryptedPayload` of its own, and inside `apply` the bare name is the builder's, which is empty.
+ */
+internal fun PendingMessage.toEnvelope(): Envelope = Envelope.newBuilder().apply {
+    setMessageId(this@toEnvelope.messageId)
+    setTimestamp(this@toEnvelope.timestamp)
+    setContentType(this@toEnvelope.contentType)
     if (sealedInnerData.size() > 0) {
         sealedSender = SealedSenderEnvelope.newBuilder()
             .setSealedInner(sealedInnerData)
             .build()
     } else {
         sender = UserId.newBuilder().setUserId(senderId).build()
-        setEncryptedPayload(encryptedPayload)
+        setEncryptedPayload(this@toEnvelope.encryptedPayload)
     }
 }.build()
 

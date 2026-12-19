@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import uniffi.construct_core.LocalStore
 import java.io.File
 
 /**
@@ -40,11 +41,12 @@ class LocalStores(
 ) : LocalStoreGate {
 
     class Backing(
+        /** The store itself, for the core to keep opened messages in (`CryptoManager.keepOpenedIn`). */
+        val core: LocalStore,
         val chats: ChatStore,
         val messages: MessageStore,
         val reactions: ReactionStore,
         val contacts: ContactStore,
-        val processed: ProcessedStore,
         val sessionBlobs: SessionBlobStore,
         val issuedInvites: IssuedInviteStore,
         val peerDevices: PeerDeviceStore,
@@ -59,11 +61,11 @@ class LocalStores(
                 val feed = session.feed
                 val store = session.store
                 return Backing(
+                    core = store,
                     chats = CoreChatStore(feed, myUserId),
                     messages = CoreMessageStore(feed, myUserId),
                     reactions = CoreReactionStore(feed),
                     contacts = CoreContactStore(feed, myUserId),
-                    processed = CoreProcessedStore(store),
                     sessionBlobs = CoreSessionBlobStore(store),
                     issuedInvites = CoreIssuedInviteStore(feed),
                     peerDevices = CorePeerDeviceStore(store),
@@ -95,6 +97,9 @@ class LocalStores(
     init {
         scope.launch { decide() }
     }
+
+    /** The open store, null until it is. */
+    val opened: LocalStore? get() = installed.value?.core
 
     override suspend fun backing(): Backing = installed.filterNotNull().first()
 
