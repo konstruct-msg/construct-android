@@ -1,13 +1,9 @@
 package com.construct.messenger.transport
 
-import com.construct.messenger.transport.TransportRoute.Effect
+import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.transport.TransportRoute.Event
-import com.construct.messenger.transport.TransportRoute.Mode
-import com.construct.messenger.transport.TransportRoute.State
-import com.construct.messenger.transport.TransportRoute.StreamFailure
 import com.construct.messenger.transport.TransportRoute.StreamMethod
 import com.construct.messenger.transport.TransportRoute.Target
-import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.veil.VeilMode
 import com.construct.messenger.veil.VeilProxy
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +14,10 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import uniffi.construct_core.RouteEffect
+import uniffi.construct_core.RouteMode
+import uniffi.construct_core.RouteState
+import uniffi.construct_core.RouteStreamFailure
 
 class DirectStreamRecoveryTest {
     /**
@@ -27,22 +27,22 @@ class DirectStreamRecoveryTest {
      */
     @Test
     fun aSilentDirectStreamUnderVpnGetsAFreshChannelWithoutStartingVeil() {
-        for ((failure, fails) in listOf(StreamFailure.MID_SESSION_TIMEOUT to 2, StreamFailure.OPEN_TIMEOUT to 1)) {
+        for ((failure, fails) in listOf(RouteStreamFailure.MID_SESSION_TIMEOUT to 2u, RouteStreamFailure.OPEN_TIMEOUT to 1u)) {
             val event = Event.StreamFailed(StreamMethod.H2, failure, Target.Direct)
-            val outcome = routeOutcome(State.Direct(0), event, Mode.AUTO, underVpn = true, nowMs = 0)
+            val outcome = routeOutcome(RouteState.Direct(0u), event, RouteMode.AUTO, underVpn = true, nowMs = 0)
 
-            assertEquals(State.Direct(fails), outcome.state)
-            assertEquals(listOf(Effect.InvalidateGrpcClient), outcome.effects)
+            assertEquals(RouteState.Direct(fails), outcome.state)
+            assertEquals(listOf(RouteEffect.InvalidateGrpcClient), outcome.effects)
         }
     }
 
     @Test
     fun offAlsoReplacesASilentDirectConnection() {
-        val event = Event.StreamFailed(StreamMethod.H2, StreamFailure.MID_SESSION_TIMEOUT, Target.Direct)
-        val outcome = routeOutcome(State.Direct(0), event, Mode.OFF, underVpn = false, nowMs = 0)
+        val event = Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.MID_SESSION_TIMEOUT, Target.Direct)
+        val outcome = routeOutcome(RouteState.Direct(0u), event, RouteMode.OFF, underVpn = false, nowMs = 0)
 
-        assertEquals(State.Direct(2), outcome.state)
-        assertEquals(listOf(Effect.InvalidateGrpcClient), outcome.effects)
+        assertEquals(RouteState.Direct(2u), outcome.state)
+        assertEquals(listOf(RouteEffect.InvalidateGrpcClient), outcome.effects)
     }
 
     @Test
@@ -52,40 +52,40 @@ class DirectStreamRecoveryTest {
         val grpc: GrpcClient = mock()
         val router = TransportRouter(mock(), veil, grpc, TransportEvents())
 
-        router.send(Event.StreamFailed(StreamMethod.H2, StreamFailure.MID_SESSION_TIMEOUT, Target.Direct))
+        router.send(Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.MID_SESSION_TIMEOUT, Target.Direct))
 
-        assertEquals(State.Direct(2), router.route.value)
+        assertEquals(RouteState.Direct(2u), router.route.value)
         verify(grpc).reconnect()
         verify(veil, never()).start()
     }
 
     @Test
     fun withoutVpnTheSameTimeoutStillStartsVeilAndInvalidatesOnlyOnce() {
-        val event = Event.StreamFailed(StreamMethod.H2, StreamFailure.MID_SESSION_TIMEOUT, Target.Direct)
-        val outcome = routeOutcome(State.Direct(0), event, Mode.AUTO, underVpn = false, nowMs = 0)
+        val event = Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.MID_SESSION_TIMEOUT, Target.Direct)
+        val outcome = routeOutcome(RouteState.Direct(0u), event, RouteMode.AUTO, underVpn = false, nowMs = 0)
 
-        assertEquals(State.VeilProbing, outcome.state)
-        assertEquals(listOf(Effect.RequestProxyStart, Effect.InvalidateGrpcClient), outcome.effects)
+        assertEquals(RouteState.VeilProbing, outcome.state)
+        assertEquals(listOf(RouteEffect.RequestProxyStart, RouteEffect.InvalidateGrpcClient), outcome.effects)
     }
 
     @Test
     fun closedStreamsAndOldVeilFailuresDoNotReplaceADirectConnection() {
         for (event in listOf(
-            Event.StreamFailed(StreamMethod.H2, StreamFailure.MID_SESSION_CLOSED, Target.Direct),
-            Event.StreamFailed(StreamMethod.VEIL, StreamFailure.OPEN_TIMEOUT, Target.Veil(40000, "front")),
+            Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.MID_SESSION_CLOSED, Target.Direct),
+            Event.StreamFailed(StreamMethod.VEIL, RouteStreamFailure.OPEN_TIMEOUT, Target.Veil(40000, "front")),
         )) {
-            val outcome = routeOutcome(State.Direct(0), event, Mode.AUTO, underVpn = true, nowMs = 0)
-            assertEquals(emptyList<Effect>(), outcome.effects)
+            val outcome = routeOutcome(RouteState.Direct(0u), event, RouteMode.AUTO, underVpn = true, nowMs = 0)
+            assertEquals(emptyList<RouteEffect>(), outcome.effects)
         }
     }
 
     @Test
     fun lateDirectTimeoutDoesNotRestartAProbeOrAnOfflineRoute() {
-        val event = Event.StreamFailed(StreamMethod.H2, StreamFailure.MID_SESSION_TIMEOUT, Target.Direct)
-        for (state in listOf(State.VeilProbing, State.Offline)) {
-            val outcome = routeOutcome(state, event, Mode.AUTO, underVpn = true, nowMs = 0)
+        val event = Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.MID_SESSION_TIMEOUT, Target.Direct)
+        for (state in listOf(RouteState.VeilProbing, RouteState.Offline)) {
+            val outcome = routeOutcome(state, event, RouteMode.AUTO, underVpn = true, nowMs = 0)
             assertEquals(state, outcome.state)
-            assertEquals(emptyList<Effect>(), outcome.effects)
+            assertEquals(emptyList<RouteEffect>(), outcome.effects)
         }
     }
 }

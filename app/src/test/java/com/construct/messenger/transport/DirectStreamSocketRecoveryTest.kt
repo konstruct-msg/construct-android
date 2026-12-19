@@ -1,10 +1,6 @@
 package com.construct.messenger.transport
 
-import com.construct.messenger.transport.TransportRoute.Effect
 import com.construct.messenger.transport.TransportRoute.Event
-import com.construct.messenger.transport.TransportRoute.Mode
-import com.construct.messenger.transport.TransportRoute.State
-import com.construct.messenger.transport.TransportRoute.StreamFailure
 import com.construct.messenger.transport.TransportRoute.StreamMethod
 import com.construct.messenger.transport.TransportRoute.Target
 import io.grpc.CallOptions
@@ -33,6 +29,10 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import uniffi.construct_core.RouteEffect
+import uniffi.construct_core.RouteMode
+import uniffi.construct_core.RouteState
+import uniffi.construct_core.RouteStreamFailure
 
 /** Real OkHttp HTTP/2 sockets; the proxy swallows packets on the old TCP connection only. */
 class DirectStreamSocketRecoveryTest {
@@ -72,13 +72,13 @@ class DirectStreamSocketRecoveryTest {
                     assertEquals(Status.Code.DEADLINE_EXCEEDED, failed)
                     assertEquals("a new gRPC stream reused the blackholed TCP connection", 1, proxy.connections.get())
 
-                    val timeout = Event.StreamFailed(StreamMethod.H2, StreamFailure.OPEN_TIMEOUT, Target.Direct)
-                    val outcome = routeOutcome(State.Direct(2), timeout, Mode.AUTO, underVpn = true, nowMs = 0)
-                    assertTrue(outcome.state is State.Direct)
-                    assertEquals(listOf(Effect.InvalidateGrpcClient), outcome.effects)
+                    val timeout = Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.OPEN_TIMEOUT, Target.Direct)
+                    val outcome = routeOutcome(RouteState.Direct(2u), timeout, RouteMode.AUTO, underVpn = true, nowMs = 0)
+                    assertTrue(outcome.state is RouteState.Direct)
+                    assertEquals(listOf(RouteEffect.InvalidateGrpcClient), outcome.effects)
                     // TransportRouter applies this effect by replacing GrpcClient's channels.
                     for (effect in outcome.effects) {
-                        if (effect == Effect.InvalidateGrpcClient) {
+                        if (effect == RouteEffect.InvalidateGrpcClient) {
                             channel.shutdownNow()
                             channel = connect()
                         }

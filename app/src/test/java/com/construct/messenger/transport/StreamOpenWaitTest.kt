@@ -2,7 +2,6 @@ package com.construct.messenger.transport
 
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.transport.TransportRoute.Event
-import com.construct.messenger.transport.TransportRoute.Mode
 import com.construct.messenger.transport.TransportRoute.Target
 import com.construct.messenger.veil.VeilMode
 import com.construct.messenger.veil.VeilProxy
@@ -13,6 +12,8 @@ import org.junit.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import uniffi.construct_core.HeldFront
+import uniffi.construct_core.RouteMode
+import uniffi.construct_core.RouteStreamFailure
 
 /**
  * The rule itself is tested in the core (`stream_open`). Here: that this app gives it the right
@@ -22,11 +23,11 @@ class StreamOpenWaitTest {
     private val wait = StreamOpenWait { 1_000_000 }
     private val veil = Target.Veil(40_000, "a:443")
     private val directFailed =
-        Event.StreamFailed(TransportRoute.StreamMethod.H2, TransportRoute.StreamFailure.OPEN_TIMEOUT, Target.Direct)
+        Event.StreamFailed(TransportRoute.StreamMethod.H2, RouteStreamFailure.OPEN_TIMEOUT, Target.Direct)
 
     private fun front(untilS: Long = 2_000) = HeldFront("a:443", untilS, null, inUse = false, failing = false, unknown = false, askedInVain = 0u)
 
-    private fun direct(mode: Mode = Mode.AUTO, mayEscalate: Boolean = true, front: HeldFront = front()) =
+    private fun direct(mode: RouteMode = RouteMode.AUTO, mayEscalate: Boolean = true, front: HeldFront = front()) =
         wait.millis(Target.Direct, mode, mayEscalate) { listOf(front) }
 
     @Test
@@ -39,10 +40,10 @@ class StreamOpenWaitTest {
     @Test
     fun withNowhereToGoItIsTheWholeWait() {
         wait.note(directFailed)
-        assertEquals("VEIL is off", 20_000, direct(mode = Mode.OFF))
+        assertEquals("VEIL is off", 20_000, direct(mode = RouteMode.OFF))
         assertEquals("under a VPN", 20_000, direct(mayEscalate = false))
         assertEquals("the ticket has ended", 20_000, direct(front = front(untilS = 999)))
-        assertEquals("the tunnel itself", 20_000, wait.millis(veil, Mode.ON, true) { listOf(front()) })
+        assertEquals("the tunnel itself", 20_000, wait.millis(veil, RouteMode.ON, true) { listOf(front()) })
     }
 
     /** Each front costs a keystore read. */
@@ -50,18 +51,18 @@ class StreamOpenWaitTest {
     fun theFrontsAreReadOnlyWhereTheyDecide() {
         var reads = 0
         val fronts = { reads++; listOf(front()) }
-        wait.millis(veil, Mode.AUTO, true, fronts)
-        wait.millis(Target.Direct, Mode.OFF, true, fronts)
-        wait.millis(Target.Direct, Mode.AUTO, false, fronts)
+        wait.millis(veil, RouteMode.AUTO, true, fronts)
+        wait.millis(Target.Direct, RouteMode.OFF, true, fronts)
+        wait.millis(Target.Direct, RouteMode.AUTO, false, fronts)
         assertEquals(0, reads)
-        wait.millis(Target.Direct, Mode.AUTO, true, fronts)
+        wait.millis(Target.Direct, RouteMode.AUTO, true, fronts)
         assertEquals(1, reads)
     }
 
     /** A stream that failed inside the tunnel says nothing of the direct path. */
     @Test
     fun whatBecameOfTheTwoWaysIsRemembered() {
-        wait.note(Event.StreamFailed(TransportRoute.StreamMethod.VEIL, TransportRoute.StreamFailure.OPEN_TIMEOUT, veil))
+        wait.note(Event.StreamFailed(TransportRoute.StreamMethod.VEIL, RouteStreamFailure.OPEN_TIMEOUT, veil))
         assertEquals(2_000, direct())
         wait.note(Event.ProxyStartFailed("a:443", "test"))
         assertEquals("no front came up", 20_000, direct())
@@ -69,7 +70,7 @@ class StreamOpenWaitTest {
         assertEquals(2_000, direct())
         wait.note(directFailed)
         assertEquals(800, direct())
-        wait.note(Event.NetworkPathChanged(reachable = true, censored = false))
+        wait.note(Event.NetworkPathChanged(reachable = true))
         assertEquals("another network starts afresh", 2_000, direct())
     }
 

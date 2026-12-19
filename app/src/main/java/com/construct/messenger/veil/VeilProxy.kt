@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import uniffi.construct_core.HeldFront
+import uniffi.construct_core.RouteRpcFailure
 
 /** What the last start did, for the Network screen. Which path is in use is the router's state. */
 data class VeilStartInfo(
@@ -51,7 +52,7 @@ class VeilProxy @Inject constructor(
         // The same verdict a refused loopback connection gets: the proxy is gone, replace it.
         events.post(
             TransportRoute.Event.RpcFailed(
-                TransportRoute.RpcFailure.STALE_LOCAL_PROXY, TransportRoute.Target.Veil(port, relay), foreground = true,
+                RouteRpcFailure.STALE_LOCAL_PROXY, TransportRoute.Target.Veil(port, relay), foreground = true,
             ),
         )
     })

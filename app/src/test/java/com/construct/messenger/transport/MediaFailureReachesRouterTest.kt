@@ -31,6 +31,8 @@ import org.mockito.kotlin.mock
 import shared.proto.services.v1.MediaServiceGrpcKt
 import shared.proto.services.v1.MediaServiceOuterClass.DownloadMediaRequest
 import shared.proto.services.v1.MediaServiceOuterClass.DownloadMediaResponse
+import uniffi.construct_core.RouteLane
+import uniffi.construct_core.RouteRpcFailure
 
 /**
  * A download is a server stream, and until 2026-12-10 the router heard nothing about it: the
@@ -82,8 +84,8 @@ class MediaFailureReachesRouterTest {
         download(server.port)
         withTimeout(5_000) { while (seen.none { it is TransportRoute.Event.RpcFailed }) delay(10) }
         val failed = seen.filterIsInstance<TransportRoute.Event.RpcFailed>().single()
-        assertEquals(TransportRoute.RpcFailure.TRANSPORT_UNKNOWN, failed.failure)
-        assertEquals(TransportRoute.Lane.SEALED, failed.lane)
+        assertEquals(RouteRpcFailure.TRANSPORT_UNKNOWN, failed.failure)
+        assertEquals(RouteLane.SEALED, failed.lane)
         assertEquals(TransportRoute.Target.Veil(server.port, ""), failed.via)
     }
 
@@ -94,7 +96,7 @@ class MediaFailureReachesRouterTest {
         client.routeThrough(server.port)
         download(server.port)
         withTimeout(5_000) { while (seen.none { it is TransportRoute.Event.RpcSucceeded }) delay(10) }
-        assertTrue(seen.filterIsInstance<TransportRoute.Event.RpcSucceeded>().any { it.lane == TransportRoute.Lane.SEALED })
+        assertTrue(seen.filterIsInstance<TransportRoute.Event.RpcSucceeded>().any { it.lane == RouteLane.SEALED })
         // The failure line's "call N" comes from here. Mutation: drop `usage?.callStarted()`. 
         assertTrue("no call counted: ${client.mediaDownLink()}", client.mediaDownLink().contains("call 1"))
     }
@@ -152,6 +154,6 @@ class MediaFailureReachesRouterTest {
         val failed = seen.filterIsInstance<TransportRoute.Event.RpcFailed>().single()
         // CANCELLED is read as a transient cancellation; under load the same cancel can surface as
         // a bare UNKNOWN, which is an application error. Neither is transport evidence.
-        assertTrue("a cancel must not count as a transport failure: ${failed.failure}", !failed.failure.isTransport)
+        assertTrue("a cancel must not count as a transport failure: ${failed.failure}", failed.failure.isAnswer)
     }
 }

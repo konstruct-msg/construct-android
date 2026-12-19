@@ -3,6 +3,7 @@ package com.construct.messenger.data.api
 import com.construct.messenger.data.auth.AuthInterceptor
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.transport.TransportEvents
+import com.construct.messenger.transport.TransportRoute
 import com.construct.messenger.veil.VeilMode
 import com.construct.messenger.veil.VeilModeStore
 import io.grpc.InsecureServerCredentials
@@ -16,8 +17,15 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,6 +36,7 @@ import org.mockito.kotlin.mock
 import shared.proto.services.v1.MessagingServiceGrpcKt
 import shared.proto.services.v1.MessagingServiceOuterClass.SendMessageResponse
 import shared.proto.services.v1.MessagingServiceOuterClass.SendSealedMessageRequest
+import uniffi.construct_core.RouteRpcFailure
 
 /**
  * A network that freezes a connection once it has answered a few calls: no reset, both ends still
@@ -45,18 +54,23 @@ class FrozenConnectionTest {
     private lateinit var server: Server
     private lateinit var path: FreezingPath
     private lateinit var client: GrpcClient
+    private val events = TransportEvents()
+    private val seen = CopyOnWriteArrayList<TransportRoute.Event>()
+    private val watching = CoroutineScope(Dispatchers.IO)
 
     @Before
     fun setUp() {
         server = OkHttpServerBuilder.forPort(0, InsecureServerCredentials.create()).addService(service).build().start()
         path = FreezingPath(server.port)
-        client = GrpcClient(AuthInterceptor(mock<KeystoreManager>()), TransportEvents(), veilModes)
+        watching.launch(start = CoroutineStart.UNDISPATCHED) { events.events.collect { seen += it } }
+        client = GrpcClient(AuthInterceptor(mock<KeystoreManager>()), events, veilModes)
         // The one plaintext loopback address the client dials.
         client.routeThrough(path.port)
     }
 
     @After
     fun tearDown() {
+        watching.cancel()
         client.shutdown()
         path.close()
         server.shutdownNow().awaitTermination(3, TimeUnit.SECONDS)
@@ -80,6 +94,10 @@ class FrozenConnectionTest {
 
         assertEquals(status.toString(), Status.Code.UNAVAILABLE, status.code)
         assertTrue("$ms ms", ms < 23_000)
+        // The router hears that the path answered and went silent: it leaves it at once. Mutation:
+        // report the plain failure, or count the answers on the link that replaced this one.
+        withTimeout(5_000) { while (seen.none { it is TransportRoute.Event.RpcFailed }) delay(10) }
+        assertEquals(RouteRpcFailure.WENT_SILENT, seen.filterIsInstance<TransportRoute.Event.RpcFailed>().single().failure)
         assertTrue(send().success)
         assertEquals(2, path.accepted)
     }

@@ -16,12 +16,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import uniffi.construct_core.RouteState
 
 data class NetworkUiState(
     val connection: ConnectionStatus = ConnectionStatus.UNKNOWN,
     val lastHeartbeatAt: Long? = null,
     val mode: VeilMode = VeilMode.AUTO,
-    val route: TransportRoute.State = TransportRoute.State.Direct(0),
+    val route: RouteState = RouteState.Direct(0u),
     val info: VeilStartInfo = VeilStartInfo(),
 )
 

@@ -4,14 +4,18 @@ import com.construct.messenger.data.auth.AuthInterceptor
 import com.construct.messenger.transport.DirectPathGuard
 import com.construct.messenger.transport.LinkUsage
 import com.construct.messenger.transport.RouteObservingInterceptor
-import com.construct.messenger.transport.UnaryDeadline
 import com.construct.messenger.transport.TransportEvents
 import com.construct.messenger.transport.TransportRoute
+import com.construct.messenger.transport.UnaryDeadline
 import com.construct.messenger.veil.VeilModeStore
 import io.grpc.ClientInterceptor
 import io.grpc.ConnectivityState
 import io.grpc.ManagedChannel
 import io.grpc.okhttp.OkHttpChannelBuilder
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,15 +27,12 @@ import shared.proto.services.v1.InviteServiceGrpcKt.InviteServiceCoroutineStub
 import shared.proto.services.v1.KeyServiceGrpcKt.KeyServiceCoroutineStub
 import shared.proto.services.v1.MediaServiceGrpcKt.MediaServiceCoroutineStub
 import shared.proto.services.v1.MessagingServiceGrpcKt.MessagingServiceCoroutineStub
-import shared.proto.services.v1.StickerServiceGrpcKt.StickerServiceCoroutineStub
-import shared.proto.signaling.v1.SignalingServiceGrpcKt.SignalingServiceCoroutineStub
 import shared.proto.services.v1.NotificationServiceGrpcKt.NotificationServiceCoroutineStub
+import shared.proto.services.v1.StickerServiceGrpcKt.StickerServiceCoroutineStub
 import shared.proto.services.v1.UserServiceGrpcKt.UserServiceCoroutineStub
 import shared.proto.services.v1.VeilServiceGrpcKt.VeilServiceCoroutineStub
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import javax.inject.Inject
-import javax.inject.Singleton
+import shared.proto.signaling.v1.SignalingServiceGrpcKt.SignalingServiceCoroutineStub
+import uniffi.construct_core.RouteLane
 
 /**
  * Owns the [ManagedChannel] instances to the Konstrukt backend and exposes a grpc-kotlin
@@ -157,6 +158,8 @@ class GrpcClient @Inject constructor(
         val stopping = AtomicBoolean(false)
         val upUsage = LinkUsage()
         val downUsage = LinkUsage()
+        val authUsage = LinkUsage()
+        val sealedUsage = LinkUsage()
         fun base(): OkHttpChannelBuilder =
             if (veilPort == null) {
                 OkHttpChannelBuilder.forAddress(HOST, PORT)
@@ -167,7 +170,7 @@ class GrpcClient @Inject constructor(
         val via = veilPort?.let { TransportRoute.Target.Veil(it, "") } ?: TransportRoute.Target.Direct
         // Every unary outcome is evidence for Auto mode (TransportRouter), per channel: the sealed
         // one is its own connection and can be dead while the authenticated one carries on.
-        fun observer(lane: TransportRoute.Lane, usage: LinkUsage? = null) =
+        fun observer(lane: RouteLane, usage: LinkUsage) =
             RouteObservingInterceptor(via, transportEvents, lane, { stopping.get() }, usage)
         // The last interceptor runs first: with VEIL On a direct channel refuses before anything
         // else is asked. Through the tunnel there is nothing to guard.
@@ -184,12 +187,12 @@ class GrpcClient @Inject constructor(
         return Channels(
             media = keep ?: MediaChannels(
                 up = media()
-                    .intercept(listOf(UnaryDeadline(), authInterceptor, observer(TransportRoute.Lane.AUTH, upUsage)) + guard)
+                    .intercept(listOf(UnaryDeadline(), authInterceptor, observer(RouteLane.AUTH, upUsage)) + guard)
                     .build(),
                 // grpc-okhttp's window is 65 535 bytes and never grows: at 100 ms to the server
                 // that is 370 KB/s on any network (`MediaChannelTest`).
                 down = media().flowControlWindow(DOWNLOAD_WINDOW)
-                    .intercept(listOf(UnaryDeadline(), observer(TransportRoute.Lane.SEALED, downUsage)) + guard).build(),
+                    .intercept(listOf(UnaryDeadline(), observer(RouteLane.SEALED, downUsage)) + guard).build(),
                 stopping = stopping,
                 upUsage = upUsage,
                 downUsage = downUsage,
@@ -199,7 +202,7 @@ class GrpcClient @Inject constructor(
             auth = base()
                 .keepAliveTime(STREAM_KEEPALIVE_S, TimeUnit.SECONDS)
                 .keepAliveTimeout(ANSWER_S, TimeUnit.SECONDS)
-                .intercept(listOf(UnaryDeadline(), authInterceptor, observer(TransportRoute.Lane.AUTH)) + guard).build(),
+                .intercept(listOf(UnaryDeadline(), authInterceptor, observer(RouteLane.AUTH, authUsage)) + guard).build(),
             // No AuthInterceptor — sealed sender RPCs must not carry sender identity
             // on the transport layer. The `SendSealedMessage` method is also in the
             // interceptor's unauthenticated whitelist as defence-in-depth.
@@ -210,13 +213,15 @@ class GrpcClient @Inject constructor(
             sealed = base()
                 .keepAliveTime(SEND_KEEPALIVE_S, TimeUnit.SECONDS)
                 .keepAliveTimeout(ANSWER_S, TimeUnit.SECONDS)
-                .intercept(listOf(UnaryDeadline(), observer(TransportRoute.Lane.SEALED)) + guard).build(),
+                .intercept(listOf(UnaryDeadline(), observer(RouteLane.SEALED, sealedUsage)) + guard).build(),
             veilPort = veilPort,
             generation = ++built,
             stopping = stopping,
         ).also { built ->
             // An age that starts at READY is what separates "a dead socket opened long ago" from
             // "a fresh dial that carried nothing" in a failure line.
+            watch(built.auth, authUsage)
+            watch(built.sealed, sealedUsage)
             if (keep == null) {
                 watch(built.media.up, upUsage)
                 watch(built.media.down, downUsage)
@@ -333,7 +338,7 @@ class GrpcClient @Inject constructor(
         private const val STREAM_KEEPALIVE_S = 35L
 
         /** How long a ping may go unanswered; any frame is an answer. */
-        private const val ANSWER_S = 8L
+        internal const val ANSWER_S = 8L
 
         /** One server message (4 MiB) in flight. iOS has 8 MiB, grpc-swift's default. */
         private const val DOWNLOAD_WINDOW = 4 * 1024 * 1024

@@ -9,6 +9,23 @@ import android.os.SystemClock
  * "our client reused a dead connection" from "the network carried nothing on any connection".
  */
 class LinkUsage(private val now: () -> Long = SystemClock::elapsedRealtime) {
+    /** One connection, for the calls that started on it: they still hold it when it is replaced. */
+    class Link(private val now: () -> Long) {
+        @Volatile private var lastAnswerAt: Long? = null
+
+        /** Headers, a message or a refusal came. */
+        fun answered() {
+            lastAnswerAt = now()
+        }
+
+        /** How long nothing has come on it; null when nothing ever did. */
+        fun quietMs(): Long? = lastAnswerAt?.let { now() - it }
+    }
+
+    /** The connection the next call goes on. */
+    @Volatile var link = Link(now)
+        private set
+
     @Volatile private var readyAt: Long? = null
     @Volatile private var calls = 0
 
@@ -27,6 +44,7 @@ class LinkUsage(private val now: () -> Long = SystemClock::elapsedRealtime) {
     fun idle() {
         readyAt = null
         calls = 0
+        link = Link(now)
     }
 
     /** A call started on the current connection; returns its place in the count. */

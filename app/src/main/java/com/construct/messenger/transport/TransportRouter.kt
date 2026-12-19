@@ -6,9 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.diagnostics.Log
-import com.construct.messenger.transport.TransportRoute.Effect
 import com.construct.messenger.transport.TransportRoute.Event
-import com.construct.messenger.transport.TransportRoute.State
 import com.construct.messenger.veil.VeilMode
 import com.construct.messenger.veil.VeilProxy
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,9 +23,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import uniffi.construct_core.RouteConfig
+import uniffi.construct_core.RouteEffect
+import uniffi.construct_core.RouteMode
+import uniffi.construct_core.RouteOutcome
+import uniffi.construct_core.RouteState
+import uniffi.construct_core.RouteStreamFailure
+import uniffi.construct_core.routeDefaultConfig
+import uniffi.construct_core.routeInitial
 
 /**
- * Owns the route: feeds [TransportRoute] what the wire shows and applies what it answers — the
+ * Owns the route: feeds the core's rule ([TransportRoute]) what the wire shows and applies what it answers — the
  * proxy up or down, gRPC pointed at a port or the server, a fresh client, the end of a cooldown.
  * **Canon:** iOS `TransportRouter` (actor): serial `send`, the proxy start off the lock so the
  * machine keeps answering during a probe, and a generation so a superseded start is not adopted.
@@ -41,8 +47,8 @@ class TransportRouter @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
-    private val state = MutableStateFlow(TransportRoute.initial(veil.modeState.value.toRouteMode(), censored = false, reachable = true))
-    val route: StateFlow<State> = state.asStateFlow()
+    private val state = MutableStateFlow(routeInitial(veil.modeState.value.toRouteMode(), reachable = true))
+    val route: StateFlow<RouteState> = state.asStateFlow()
 
     private var started = false
     private var generation = 0L
@@ -65,8 +71,8 @@ class TransportRouter @Inject constructor(
         }
         scope.launch { events.events.collect { send(it) } }
         watchNetwork()
-        Log.i(TAG, "route starts ${state.value} (mode ${veil.modeState.value}, vpn $underVpn)")
-        if (state.value == State.VeilProbing) {
+        Log.i(TAG, "route starts ${state.value.label()} (mode ${veil.modeState.value}, vpn $underVpn)")
+        if (state.value == RouteState.VeilProbing) {
             scope.launch { mutex.withLock { beginProxyStart() } }
         } else {
             // While the direct path still works, so VEIL has a front when it is needed.
@@ -76,7 +82,7 @@ class TransportRouter @Inject constructor(
 
     suspend fun setMode(mode: VeilMode) {
         veil.saveMode(mode)
-        send(Event.VeilModeChanged(censored = false))
+        send(Event.VeilModeChanged)
     }
 
     suspend fun send(event: Event) = mutex.withLock {
@@ -84,14 +90,14 @@ class TransportRouter @Inject constructor(
         val outcome = routeOutcome(from, event, veil.modeState.value.toRouteMode(), underVpn, System.currentTimeMillis())
         state.value = outcome.state
         if (from != outcome.state || outcome.effects.isNotEmpty()) {
-            Log.i(TAG, "$from → ${outcome.state} | $event | ${outcome.effects}")
+            Log.i(TAG, "${from.label()} → ${outcome.state.label()} | $event | ${outcome.effects.map { it.label() }}")
         }
         for (effect in outcome.effects) apply(effect)
         openWait.note(event)
         when {
-            event is Event.VeilModeChanged && veil.modeState.value == VeilMode.OFF -> ticketJob?.cancel()
+            event == Event.VeilModeChanged && veil.modeState.value == VeilMode.OFF -> ticketJob?.cancel()
             // A path carries calls: what is due can be asked over it. Through a fresh tunnel at once.
-            outcome.state is State.VeilActive && from !is State.VeilActive -> keepTickets()
+            outcome.state is RouteState.VeilActive && from !is RouteState.VeilActive -> keepTickets()
             event is Event.RpcSucceeded || event is Event.StreamOpened -> {
                 val now = System.currentTimeMillis()
                 if (now - lastTicketLookMs >= TICKET_LOOK_INTERVAL_MS) {
@@ -112,11 +118,11 @@ class TransportRouter @Inject constructor(
         ticketJob = scope.launch { veil.keepTickets() }
     }
 
-    private fun apply(effect: Effect) {
+    private fun apply(effect: RouteEffect) {
         when (effect) {
-            Effect.InvalidateGrpcClient -> grpcClient.reconnect()
-            is Effect.SetVeilPort -> grpcClient.routeThrough(effect.port)
-            Effect.RequestProxyStop -> {
+            RouteEffect.InvalidateGrpcClient -> grpcClient.reconnect()
+            is RouteEffect.SetVeilPort -> grpcClient.routeThrough(effect.port?.toInt())
+            RouteEffect.RequestProxyStop -> {
                 cooldownJob?.cancel()
                 // An in-flight start is superseded: its result, if it comes, is torn down.
                 generation++
@@ -124,9 +130,9 @@ class TransportRouter @Inject constructor(
                 startJob = null
                 veil.stop()
             }
-            Effect.RequestProxyStart -> beginProxyStart()
-            is Effect.DemoteRelay -> veil.demote(effect.relay)
-            is Effect.ScheduleCooldownEnd -> {
+            RouteEffect.RequestProxyStart -> beginProxyStart()
+            is RouteEffect.DemoteRelay -> veil.demote(effect.relay)
+            is RouteEffect.ScheduleCooldownEnd -> {
                 cooldownJob?.cancel()
                 cooldownJob = scope.launch {
                     delay((effect.atMs - System.currentTimeMillis()).coerceAtLeast(0))
@@ -169,14 +175,14 @@ class TransportRouter @Inject constructor(
                 if (network == last) return
                 last = network
                 veil.onNetworkChanged() // old failure counts say nothing about the new path
-                events.post(Event.NetworkPathChanged(reachable = true, censored = false))
+                events.post(Event.NetworkPathChanged(reachable = true))
             }
 
             override fun onLost(network: Network) {
                 if (network != last) return
                 last = null
                 veil.onNetworkChanged()
-                events.post(Event.NetworkPathChanged(reachable = false, censored = false))
+                events.post(Event.NetworkPathChanged(reachable = false))
             }
 
             // Follows every onAvailable (API 26+), and the default callback hears only the
@@ -191,9 +197,9 @@ class TransportRouter @Inject constructor(
     }
 
     private fun VeilMode.toRouteMode() = when (this) {
-        VeilMode.OFF -> TransportRoute.Mode.OFF
-        VeilMode.AUTO -> TransportRoute.Mode.AUTO
-        VeilMode.ON -> TransportRoute.Mode.ON
+        VeilMode.OFF -> RouteMode.OFF
+        VeilMode.AUTO -> RouteMode.AUTO
+        VeilMode.ON -> RouteMode.ON
     }
 
     private companion object {
@@ -211,7 +217,7 @@ class TransportRouter @Inject constructor(
  * OnePlus, 2026-10-18..20, 27 escalations and a reconnect every few minutes for hours. On is
  * untouched — it never reaches the direct state this switch governs.
  */
-internal fun routeConfig(underVpn: Boolean) = TransportRoute.Config(allowDirectToVeilEscalation = !underVpn)
+internal fun routeConfig(underVpn: Boolean) = routeDefaultConfig().copy(allowDirectToVeilEscalation = !underVpn)
 
 /**
  * Android's channel recovery around the shared route decision. Cancelling a silent gRPC call
@@ -220,15 +226,15 @@ internal fun routeConfig(underVpn: Boolean) = TransportRoute.Config(allowDirectT
  * replace the channels before retrying. The route decision and its failure count stay intact.
  */
 internal fun routeOutcome(
-    state: State,
+    state: RouteState,
     event: Event,
-    mode: TransportRoute.Mode,
+    mode: RouteMode,
     underVpn: Boolean,
     nowMs: Long,
-): TransportRoute.Outcome {
+): RouteOutcome {
     val outcome = TransportRoute.reduce(state, event, mode, routeConfig(underVpn), nowMs)
     val silentDirectStream = event is Event.StreamFailed && event.via == TransportRoute.Target.Direct &&
-        (event.failure == TransportRoute.StreamFailure.OPEN_TIMEOUT || event.failure == TransportRoute.StreamFailure.MID_SESSION_TIMEOUT)
-    if (outcome.state !is State.Direct || !silentDirectStream) return outcome
-    return outcome.copy(effects = (outcome.effects + Effect.InvalidateGrpcClient).distinct())
+        (event.failure == RouteStreamFailure.OPEN_TIMEOUT || event.failure == RouteStreamFailure.MID_SESSION_TIMEOUT)
+    if (outcome.state !is RouteState.Direct || !silentDirectStream) return outcome
+    return outcome.copy(effects = (outcome.effects + RouteEffect.InvalidateGrpcClient).distinct())
 }

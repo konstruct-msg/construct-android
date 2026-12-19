@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import uniffi.construct_core.OwedReceipt
 import uniffi.construct_core.OwedReceiptsState
+import uniffi.construct_core.RouteState
 
 /**
  * The delivery receipts this phone owes (todo 426). What goes into one receipt, when it leaves and
@@ -63,7 +64,7 @@ class DeliveryReceipts internal constructor(
         { settings.sendsDeliveryReceipts.value },
         { contacts.get(it)?.isBlocked == true },
         { crypto.isMessagingReady && stream.get().isConnected.value },
-        { router.route.value is TransportRoute.State.VeilActive },
+        { router.route.value is RouteState.VeilActive },
         CoroutineScope(SupervisorJob() + Dispatchers.IO),
         System::currentTimeMillis,
     )
