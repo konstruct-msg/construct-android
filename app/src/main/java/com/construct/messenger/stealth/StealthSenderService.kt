@@ -13,7 +13,6 @@ import com.construct.messenger.invite.AccountAddress
 import com.construct.messenger.invite.AccountAddressBook
 import com.google.protobuf.ByteString
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.security.SecureRandom
 import javax.inject.Inject
 import javax.inject.Singleton
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
@@ -23,6 +22,7 @@ import uniffi.construct_core.EnvelopeKind
 import uniffi.construct_core.OpenedSealed
 import uniffi.construct_core.PrivacyPassPayment
 import uniffi.construct_core.privacyPassPayment
+import uniffi.construct_core.sealedCopyName
 import uniffi.construct_core.sealedSealSenderCert
 import uniffi.construct_core.accountAddressRecipient
 
@@ -59,7 +59,6 @@ class StealthSenderService @Inject constructor(
 ) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_FILE_NAME, Context.MODE_PRIVATE)
-    private val random = SecureRandom()
 
     /** Resolved sender identity + the real content type and E2EE payload carried
      * inside SealedInner (the outer envelope's payload is empty for sealed sends).
@@ -134,7 +133,13 @@ class StealthSenderService @Inject constructor(
         /** The logical message this envelope is a frame of ([SpendUnits]); `null` pays alone. */
         spendUnit: String? = null,
     ): ByteArray {
-        val deliveryTag = ByteArray(32).also(random::nextBytes)
+        // Named by the bytes it carries, so a copy sent again after a lost answer is the same message
+        // to the server (vault `decisions/a-sealed-copy-has-one-id-known-before-it-is-sent.md`). By
+        // what was encrypted, not by the envelope around it, which is sealed anew each time; only a
+        // DECRYPTION_ERROR the core sealed arrives as an envelope and nothing else.
+        val deliveryTag = sealedCopyName(
+            if (encryptedPayload.isEmpty() && sessionEnvelope != null) sessionEnvelope else encryptedPayload,
+        ).deliveryTag
         val builder = SealedInner.newBuilder()
             // By their address when this device knows it, by the server's id otherwise. Only this
             // field: the token below stays keyed by the account id, because the server resolves
@@ -210,12 +215,14 @@ class StealthSenderService @Inject constructor(
      * [recipientIdentityKey] names — `null` when it is not a first flight and goes with a
      * certificate. Its PQXDH header carries our ML-KEM identity key, the same on every first
      * flight, and beside a certificate box it let the server tie that key to the account (FF-1).
-     * Throws for a first flight the core cannot seal: that one is not sent at all.
+     * Throws [FirstFlightNotSealed] for a first flight the core cannot seal: that one is not sent at all.
      * **Canon:** iOS `StealthSenderService.buildSealedInner` (the static bridge).
      */
     suspend fun firstFlight(recipientIdentityKey: ByteArray, wirePayload: ByteArray): ByteArray? {
         val device = cryptoManager.deriveDeviceIdFromIdentity(recipientIdentityKey)
-        return cryptoManager.sealFirstFlight(device, recipientIdentityKey, wirePayload, getSenderCertificate())
+        val certificate = getSenderCertificate()
+        return runCatching { cryptoManager.sealFirstFlight(device, recipientIdentityKey, wirePayload, certificate) }
+            .getOrElse { throw FirstFlightNotSealed(it) }
             ?.also { Log.d(TAG, "first flight to ${device.take(8)}… sealed whole (${it.size}B)") }
     }
 
@@ -286,6 +293,12 @@ class StealthSenderService @Inject constructor(
         const val CERT_EXPIRY_LEEWAY_S = 300L
     }
 }
+
+/**
+ * The core cannot seal this first flight: the session it was written on is no longer the one held
+ * with the device. These bytes can never go; the message is encrypted again.
+ */
+class FirstFlightNotSealed(cause: Throwable) : Exception(cause.message, cause)
 
 /**
  * A DECRYPTION_ERROR is labelled from the envelope; what a ratchet body is, is known only once it

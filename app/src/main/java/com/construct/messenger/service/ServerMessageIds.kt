@@ -11,7 +11,9 @@ import javax.inject.Singleton
  * A sealed copy does not keep the id we send it under (`<base>-fd-<tag>`): the server assigns its
  * own, so the relay cannot link the copies of one message. The recipient sees only that id, and
  * when it cannot read the copy its DECRYPTION_ERROR names it — so `ResendMessage` names an id no
- * row here has. The send response is the one place the pair is visible.
+ * row here has. Since todo 435 the server names a copy by its bytes, so the pair is known before
+ * the copy is sent and [com.construct.messenger.data.local.HeldCopyStore] writes it then; the id in
+ * the answer is recorded too, for a server that still makes up its own.
  *
  * Stored since 2026-09-30. It was in memory, like iOS `ServerMessageIdMap`, and an error that
  * arrived after we restarted — the ordinary case: the recipient reads its queue whenever it next

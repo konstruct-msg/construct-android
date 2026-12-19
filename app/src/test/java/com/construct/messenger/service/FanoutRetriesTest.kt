@@ -39,7 +39,7 @@ class FanoutRetriesTest {
 
     private suspend fun ready() {
         whenever(send.isReady()).thenReturn(true)
-        whenever(send.resend(any(), any(), any())).thenReturn(ResendOutcome.SENT)
+        whenever(send.sendOwed(any(), any(), any())).thenReturn(ResendOutcome.SENT)
     }
 
     /** Mutation: retry every device the entry ever named, or the recipient's whole set — this reddens. */
@@ -52,8 +52,8 @@ class FanoutRetriesTest {
         advanceTimeBy(FanoutRetryQueue.BASE_BACKOFF_MS + 2_000)
         runCurrent()
 
-        verify(send).resend("peer", "dev-2", "m-1")
-        verify(send, never()).resend(any(), eq("dev-1"), any())
+        verify(send).sendOwed("peer", "dev-2", "m-1")
+        verify(send, never()).sendOwed(any(), eq("dev-1"), any())
         assertTrue(queue().all().isEmpty())
     }
 
@@ -66,18 +66,18 @@ class FanoutRetriesTest {
 
         advanceTimeBy(FanoutRetryQueue.BASE_BACKOFF_MS - 1_000)
         runCurrent()
-        verify(send, never()).resend(any(), any(), any())
+        verify(send, never()).sendOwed(any(), any(), any())
 
         advanceTimeBy(3_000)
         runCurrent()
-        verify(send).resend("peer", "dev-2", "m-1")
+        verify(send).sendOwed("peer", "dev-2", "m-1")
     }
 
     /** Mutation: union the devices lost into the entry instead of replacing — the reached one is sent twice. */
     @Test
     fun `a pass that reaches one device and loses another owes only the lost one`() = runTest {
         ready()
-        whenever(send.resend("peer", "dev-2", "m-1")).thenReturn(ResendOutcome.FAILED)
+        whenever(send.sendOwed("peer", "dev-2", "m-1")).thenReturn(ResendOutcome.FAILED)
         val q = queue()
         val r = retries(q)
         r.owed("m-1", "peer", "me", listOf("dev-2", "dev-3"))
@@ -94,7 +94,7 @@ class FanoutRetriesTest {
     @Test
     fun `after five attempts the entry is dropped`() = runTest {
         ready()
-        whenever(send.resend(any(), any(), any())).thenReturn(ResendOutcome.FAILED)
+        whenever(send.sendOwed(any(), any(), any())).thenReturn(ResendOutcome.FAILED)
         val q = queue()
         val r = retries(q)
         r.owed("m-1", "peer", "me", listOf("dev-2"))
@@ -102,7 +102,7 @@ class FanoutRetriesTest {
         advanceTimeBy(FanoutRetryQueue.ENTRY_TTL_MS - 60_000)
         runCurrent()
 
-        verify(send, times(FanoutRetryQueue.MAX_ATTEMPTS - 1)).resend("peer", "dev-2", "m-1")
+        verify(send, times(FanoutRetryQueue.MAX_ATTEMPTS - 1)).sendOwed("peer", "dev-2", "m-1")
         assertTrue(q.all().isEmpty())
         // A message that waited for a session nobody opened is said to be not sent (todo 305).
         verify(send).givenUp("m-1")
@@ -125,9 +125,9 @@ class FanoutRetriesTest {
         r.openAnswered("dev-2")
         runCurrent()
 
-        verify(send).resend("peer", "dev-2", "m-1")
-        verify(send, never()).resend(any(), eq("dev-3"), any())
-        verify(send, never()).resend(any(), any(), eq("m-2"))
+        verify(send).sendOwed("peer", "dev-2", "m-1")
+        verify(send, never()).sendOwed(any(), eq("dev-3"), any())
+        verify(send, never()).sendOwed(any(), any(), eq("m-2"))
         assertEquals(listOf(listOf("dev-3"), listOf("dev-3")), q.all().map { it.owedDeviceIds })
         assertEquals(listOf(0, 0), q.all().map { it.attempts })
     }
@@ -185,7 +185,7 @@ class FanoutRetriesTest {
         ready()
         advanceTimeBy(FanoutRetryQueue.BASE_BACKOFF_MS + 2_000)
         runCurrent()
-        verify(send).resend("peer", "dev-2", "m-1")
+        verify(send).sendOwed("peer", "dev-2", "m-1")
         assertTrue(q.all().isEmpty())
     }
 
@@ -205,11 +205,11 @@ class FanoutRetriesTest {
         advanceTimeBy(4 * FanoutRetryQueue.BASE_BACKOFF_MS)
         runCurrent()
         assertEquals(0, q.all().single().attempts)
-        verify(send, never()).resend(any(), any(), any())
+        verify(send, never()).sendOwed(any(), any(), any())
 
         path = true
         r.drain()
-        verify(send).resend("peer", "dev-2", "m-1")
+        verify(send).sendOwed("peer", "dev-2", "m-1")
         assertTrue(q.all().isEmpty())
     }
 
@@ -229,7 +229,7 @@ class FanoutRetriesTest {
     @Test
     fun `a message no longer ours to send is dropped`() = runTest {
         ready()
-        whenever(send.resend(any(), any(), any())).thenReturn(ResendOutcome.NOT_OURS)
+        whenever(send.sendOwed(any(), any(), any())).thenReturn(ResendOutcome.NOT_OURS)
         val q = queue()
         retries(q).owed("m-1", "peer", "me", listOf("dev-2", "dev-3"))
 
@@ -237,7 +237,7 @@ class FanoutRetriesTest {
         runCurrent()
 
         assertTrue(q.all().isEmpty())
-        verify(send, times(1)).resend(any(), any(), any())
+        verify(send, times(1)).sendOwed(any(), any(), any())
     }
 
     @Test
