@@ -291,7 +291,7 @@ fun handleEvent(event: CfeIncomingEvent): List<CfeAction>
 **Входящие события** (`CfeIncomingEvent`):
 
 `MessageReceived`, `OutgoingMessage`, `OutgoingCallSignal`, `SessionInitCompleted`,
-`AckReceived`, `KeyBundleFetched`, `TimerFired`, `AckDbResult`, `HeartbeatReceived`,
+`AckReceived`, `KeyBundleFetched`, `TimerFired`, `HeartbeatReceived`,
 `NetworkReconnected`, `AppLaunched`, `DecryptionErrorReceived`. `ActiveChatChanged` ядро больше не принимает,
 и Android его не слал.
 
@@ -299,7 +299,8 @@ fun handleEvent(event: CfeIncomingEvent): List<CfeAction>
 
 - сетевые: `SendEncryptedMessage`, `SendDecryptionError` (готовый
   запечатанный payload типа 28 — отправить как есть);
-- хранилище: `SaveToSecureStore`, `PersistAck`, `PruneAckStore`, `CheckAckInDb`.
+- хранилище: `SaveToSecureStore`. Что уже обработано, ядро помнит само (`keepOpenedIn`, с 0.109.0
+  и не спрашивает);
   `PersistMessage` ядро убрало: расшифрованный текст пишет `onDecrypted`;
 - маршрутизация: `DuplicateDropped` — сообщение уже обработано, пометить и сдвинуть
   курсор, квитанцию `delivered` не слать; `MalformedDropped` — то же для нечитаемого;

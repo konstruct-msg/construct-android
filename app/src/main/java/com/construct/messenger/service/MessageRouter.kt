@@ -116,8 +116,8 @@ class MessageRouter @Inject constructor(
      * The messages routed and not yet settled ([settle], [abandon]): a second copy of one of them,
      * from the stream and the pending drain at once, goes no further. Until 2026-11-08 this was a
      * window of every id seen, left only by a sealed message that did not open: a message the
-     * processor deferred for a redelivery (an open that could not reach the server, a failed
-     * `AckDbResult`), or one whose processing threw, had that redelivery dropped here unreported,
+     * processor deferred for a redelivery (an open that could not reach the server, a store
+     * that did not answer), or one whose processing threw, had that redelivery dropped here unreported,
      * and the cursor stood on it until the process died (vault todo 282). Bounded like the window
      * was, so an id whose event never reached the processor (the routed flow drops the oldest when
      * full) ages out. Guarded by itself: the stream, the drain and the processor's reports touch it.
