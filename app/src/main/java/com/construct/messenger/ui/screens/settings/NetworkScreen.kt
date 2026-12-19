@@ -50,6 +50,7 @@ import com.construct.messenger.veil.VeilProxy
 import com.construct.messenger.viewmodel.NetworkUiState
 import com.construct.messenger.viewmodel.NetworkViewModel
 import kotlinx.coroutines.delay
+import uniffi.construct_core.RouteState
 
 /**
  * Internal builds only, as iOS's `DEBUG || INTERNAL_TOOLS`: the server, path, front, latency and
@@ -80,7 +81,7 @@ fun NetworkScreen(
 private fun NetworkContent(ui: NetworkUiState, onNavigateBack: () -> Unit, onMode: (VeilMode) -> Unit) {
     val route = ui.route
     val connecting = ui.connection == ConnectionStatus.CONNECTING ||
-        route == TransportRoute.State.VeilProbing || route is TransportRoute.State.VeilCooldown
+        route == RouteState.VeilProbing || route is RouteState.VeilCooldown
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -190,7 +191,7 @@ private fun NetworkContent(ui: NetworkUiState, onNavigateBack: () -> Unit, onMod
                         // this is the one place that says why. The rest of the app stays neutral
                         // ("Connecting…"). Canon: iOS `veil_footer_on_no_front`.
                         VeilMode.ON ->
-                            if (ui.route is TransportRoute.State.VeilCooldown) R.string.censorship_protection_footer_on_no_front
+                            if (ui.route is RouteState.VeilCooldown) R.string.censorship_protection_footer_on_no_front
                             else R.string.censorship_protection_footer_on
                     },
                 ),
@@ -208,7 +209,7 @@ private fun NetworkContent(ui: NetworkUiState, onNavigateBack: () -> Unit, onMod
 @Composable
 private fun TransportDetail(ui: NetworkUiState) {
     val route = ui.route
-    val onVeil = route is TransportRoute.State.VeilActive
+    val onVeil = route is RouteState.VeilActive
     SettingsHeading(title = "TRAFFIC PROTECTION (INTERNAL)", color = CTColor.warning)
     SettingsRows {
         CTSettingsRow(
@@ -225,7 +226,7 @@ private fun TransportDetail(ui: NetworkUiState) {
             icon = Icons.Default.VpnLock,
             status = if (onVeil) CTStatus.OK else null,
         )
-        if (route is TransportRoute.State.VeilActive) {
+        if (route is RouteState.VeilActive) {
             SettingsDivider()
             CTSettingsRow(
                 label = stringResource(R.string.veil_front).uppercase(),
@@ -260,10 +261,10 @@ private fun TransportDetail(ui: NetworkUiState) {
 }
 
 /** Internal builds: iOS `VeilTrafficPath.displayDetail`. */
-private fun technicalPath(route: TransportRoute.State): String = when (route) {
-    is TransportRoute.State.VeilActive -> "TLS 1.3 → veil-front → ${route.relay}"
-    TransportRoute.State.VeilProbing -> "Establishing veil-front tunnel…"
-    is TransportRoute.State.VeilCooldown -> "Reconnecting via VEIL…"
+private fun technicalPath(route: RouteState): String = when (route) {
+    is RouteState.VeilActive -> "TLS 1.3 → veil-front → ${route.relay}"
+    RouteState.VeilProbing -> "Establishing veil-front tunnel…"
+    is RouteState.VeilCooldown -> "Reconnecting via VEIL…"
     else -> "TLS 1.3 ${GrpcClient.HOST}:${GrpcClient.PORT}"
 }
 

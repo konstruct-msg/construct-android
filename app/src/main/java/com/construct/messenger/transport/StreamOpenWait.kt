@@ -23,16 +23,11 @@ internal class StreamOpenWait(private val nowMs: () -> Long = System::currentTim
     }
 
     /** [fronts] is read only where it decides: it costs a keystore read for each front. */
-    fun millis(via: TransportRoute.Target, mode: TransportRoute.Mode, mayEscalate: Boolean, fronts: () -> List<HeldFront>): Long {
+    fun millis(via: TransportRoute.Target, mode: RouteMode, mayEscalate: Boolean, fronts: () -> List<HeldFront>): Long {
         val direct = via == TransportRoute.Target.Direct
-        val held = if (direct && mode == TransportRoute.Mode.AUTO && mayEscalate) fronts() else emptyList()
-        val coreMode = when (mode) {
-            TransportRoute.Mode.OFF -> RouteMode.OFF
-            TransportRoute.Mode.AUTO -> RouteMode.AUTO
-            TransportRoute.Mode.ON -> RouteMode.ON
-        }
+        val held = if (direct && mode == RouteMode.AUTO && mayEscalate) fronts() else emptyList()
         val path = if (direct) StreamOpenPath.DIRECT else StreamOpenPath.VEIL
-        return streamOpenDeadlineMs(path, coreMode, mayEscalate, synchronized(this) { memory }, held, nowMs() / 1000).toLong()
+        return streamOpenDeadlineMs(path, mode, mayEscalate, synchronized(this) { memory }, held, nowMs() / 1000).toLong()
     }
 }
 

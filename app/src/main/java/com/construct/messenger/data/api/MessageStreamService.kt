@@ -1,15 +1,17 @@
 package com.construct.messenger.data.api
 
-import io.grpc.Status
-import com.construct.messenger.diagnostics.ConnectionSummary
-import com.construct.messenger.transport.TransportRoute
-import com.construct.messenger.transport.TransportRouter
-import com.construct.messenger.transport.TransportEvents
-import com.construct.messenger.transport.RouteObservingInterceptor
-import com.construct.messenger.veil.VeilProxy
-import com.construct.messenger.data.auth.AuthSessionManager
 import android.os.SystemClock
+import com.construct.messenger.data.auth.AuthSessionManager
+import com.construct.messenger.data.repository.MailboxGap
+import com.construct.messenger.diagnostics.ConnectionSummary
 import com.construct.messenger.diagnostics.Log
+import com.construct.messenger.transport.RouteObservingInterceptor
+import com.construct.messenger.transport.TransportEvents
+import com.construct.messenger.transport.TransportRoute
+import com.construct.messenger.transport.isAnswer
+import com.construct.messenger.transport.TransportRouter
+import com.construct.messenger.veil.VeilProxy
+import io.grpc.Status
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.min
@@ -29,12 +31,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import shared.proto.core.v1.EnvelopeOuterClass.Envelope
-import com.construct.messenger.data.repository.MailboxGap
 import shared.proto.services.v1.MessagingServiceOuterClass.Heartbeat
 import shared.proto.services.v1.MessagingServiceOuterClass.MessageStreamRequest
 import shared.proto.services.v1.MessagingServiceOuterClass.SubscribeRequest
 import shared.proto.signaling.v1.Presence.DeliveryReceipt
 import shared.proto.signaling.v1.Presence.TypingIndicator
+import uniffi.construct_core.RouteRpcFailure
+import uniffi.construct_core.RouteStreamFailure
 
 /**
  * Bidi `MessageStream` — the live receive path. Mirrors iOS
@@ -177,19 +180,19 @@ class MessageStreamService @Inject constructor(
         if (grpcClient.generation != generation) return
         val midSession = framesThisConnection > 0
         val kind = when {
-            failure == null -> if (midSession) TransportRoute.StreamFailure.MID_SESSION_CLOSED else TransportRoute.StreamFailure.CLOSED
+            failure == null -> if (midSession) RouteStreamFailure.MID_SESSION_CLOSED else RouteStreamFailure.CLOSED
             failure is StaleStreamException ->
-                if (midSession) TransportRoute.StreamFailure.MID_SESSION_TIMEOUT else TransportRoute.StreamFailure.OPEN_TIMEOUT
+                if (midSession) RouteStreamFailure.MID_SESSION_TIMEOUT else RouteStreamFailure.OPEN_TIMEOUT
             else -> {
                 // An answer from the server (auth, application) says the path works.
                 val status = Status.fromThrowable(failure)
-                if (!RouteObservingInterceptor.classify(status, via).isTransport) return
-                if (midSession) TransportRoute.StreamFailure.MID_SESSION_UNKNOWN else TransportRoute.StreamFailure.TRANSPORT_UNKNOWN
+                if (RouteObservingInterceptor.classify(status, via).isAnswer) return
+                if (midSession) RouteStreamFailure.MID_SESSION_UNKNOWN else RouteStreamFailure.TRANSPORT_UNKNOWN
             }
         }
         if (localProxyGone(failure, via, veil::isAlive)) {
             // The local proxy is gone: that is a hard relay failure, and it rotates.
-            transportEvents.post(TransportRoute.Event.RpcFailed(TransportRoute.RpcFailure.STALE_LOCAL_PROXY, via, foreground = true))
+            transportEvents.post(TransportRoute.Event.RpcFailed(RouteRpcFailure.STALE_LOCAL_PROXY, via, foreground = true))
             return
         }
         val method = if (via is TransportRoute.Target.Veil) TransportRoute.StreamMethod.VEIL else TransportRoute.StreamMethod.H2
@@ -359,7 +362,7 @@ class MessageStreamService @Inject constructor(
 internal fun localProxyGone(failure: Throwable?, via: TransportRoute.Target, proxyAlive: () -> Boolean): Boolean {
     if (via !is TransportRoute.Target.Veil) return false
     if (failure != null &&
-        RouteObservingInterceptor.classify(Status.fromThrowable(failure), via) == TransportRoute.RpcFailure.STALE_LOCAL_PROXY
+        RouteObservingInterceptor.classify(Status.fromThrowable(failure), via) == RouteRpcFailure.STALE_LOCAL_PROXY
     ) return true
     return !proxyAlive()
 }
