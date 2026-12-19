@@ -4,6 +4,7 @@ import com.google.crypto.tink.subtle.Ed25519Sign
 import java.util.Base64
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,6 +31,9 @@ class VeilEntryPointsTest {
     private fun offer(relay: String = "front.example:443", sni: String = "cdn/front.example", spki: String = pin, exp: Long = now + 3600) =
         OfferedFront(relay, sni, spki, exp, sign(relay, sni, spki, exp), capability, 1)
 
+    private fun accept(offer: OfferedFront, known: LearnedFront? = null, veilPk: ByteArray? = null) =
+        VeilEntryPoints.accept(offer, known, veilPk, key, now)
+
     @Test
     fun `the signed tuple is the server's canonical JSON`() {
         val tuple = JSONObject().put("spki", "deadbeef").put("sni", "cdn/front.example").put("relay", "front.example:443").put("exp", 1_770_000_000L)
@@ -41,7 +45,8 @@ class VeilEntryPointsTest {
 
     @Test
     fun `signed coordinates teach the front and its capability`() {
-        val (front, notAfter) = VeilEntryPoints.accept(offer(), known = null, keyHex = key, nowSeconds = now).getOrThrow()
+        val (front, keyBound, notAfter) = VeilEntryPoints.accept(offer(), known = null, keyHex = key, nowSeconds = now).getOrThrow()
+        assertFalse(keyBound)
         assertEquals(VeilRelay("front.example:443", "cdn/front.example", pin), front.relay)
         assertEquals(VeilConfigLinkTest.EXP, notAfter)
     }
@@ -50,29 +55,48 @@ class VeilEntryPointsTest {
     @Test
     fun `a pin the signature does not cover is refused`() {
         val forged = offer().copy(spki = "cd".repeat(32))
-        assertTrue(VeilEntryPoints.accept(forged, null, key, now).isFailure)
-        assertTrue(VeilEntryPoints.accept(offer().copy(signature = ""), null, key, now).isFailure)
+        assertTrue(accept(forged).isFailure)
+        assertTrue(accept(offer().copy(signature = "")).isFailure)
         // Signed, but by another key: the real one.
         assertTrue(VeilEntryPoints.accept(offer(), null, nowSeconds = now).isFailure)
     }
 
     @Test
     fun `expired coordinates are refused`() {
-        assertTrue(VeilEntryPoints.accept(offer(exp = now - 1), null, key, now).isFailure)
+        assertTrue(accept(offer(exp = now - 1)).isFailure)
     }
 
     /** Mutation: let a signature win over a held pin — the server could move a known front. */
     @Test
     fun `a held front is not re-pointed by a signature`() {
         val held = VeilFrontRules.normalize("front.example:443", "cdn/front.example", "cd".repeat(32), 1)!!
-        assertTrue(VeilEntryPoints.accept(offer(), held, key, now).isFailure)
+        assertTrue(accept(offer(), held).isFailure)
         val same = VeilFrontRules.normalize("front.example:443", "cdn/front.example", pin, 1)!!
-        assertEquals(same, VeilEntryPoints.accept(offer().copy(signature = ""), same, key, now).getOrThrow().first)
+        assertEquals(same, accept(offer().copy(signature = ""), same).getOrThrow().front)
     }
 
     @Test
     fun `only a valid bearer capability comes with it`() {
-        assertTrue(VeilEntryPoints.accept(offer().copy(capabilityVersion = 2), null, key, now).isFailure)
-        assertTrue(VeilEntryPoints.accept(offer().copy(capability = capability.copyOf().also { it[0] = (it[0] + 1).toByte() }), null, key, now).isFailure)
+        assertTrue(accept(offer().copy(capabilityVersion = 2)).isFailure)
+        assertTrue(accept(offer().copy(capability = capability.copyOf().also { it[0] = (it[0] + 1).toByte() })).isFailure)
+    }
+
+    /**
+     * Asked with this device's key, the spare fronts come with tickets bound to it. The blob is the
+     * one `VeilCapabilityBlobTest` holds, bound to 0xD4…; its issuer is another test key, so the
+     * front is one already held.
+     *
+     * Mutation: drop the veil_pk comparison — a ticket this device cannot use is stored.
+     */
+    @Test
+    fun `a key-bound ticket is taken only when bound to the key that was sent`() {
+        val held = VeilFrontRules.normalize("front.example:443", "cdn/front.example", pin, 1)!!
+        val offer = offer().copy(capability = VeilCapabilityBlob.hex(VeilCapabilityBlobTest.V2), capabilityVersion = 2)
+        val issuer = VeilCapabilityBlob.run { VeilCapabilityBlobTest.ISSUER.toHex() }
+        fun take(veilPk: ByteArray?) = VeilEntryPoints.accept(offer, held, veilPk, issuer, VeilCapabilityBlobTest.NOW)
+
+        assertTrue(take(ByteArray(32) { 0xD4.toByte() }).getOrThrow().keyBound)
+        assertTrue(take(ByteArray(32) { 1 }).isFailure)
+        assertTrue(take(null).isFailure)
     }
 }
