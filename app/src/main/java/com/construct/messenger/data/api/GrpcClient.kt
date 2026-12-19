@@ -194,11 +194,23 @@ class GrpcClient @Inject constructor(
                 upUsage = upUsage,
                 downUsage = downUsage,
             ),
-            auth = base().intercept(listOf(UnaryDeadline(), authInterceptor, observer(TransportRoute.Lane.AUTH)) + guard).build(),
+            // The server sends a heartbeat down the message stream every 30 s, so on a live connection
+            // this never pings: each ping would wake the radio (testers, battery, 2026-10-03).
+            auth = base()
+                .keepAliveTime(STREAM_KEEPALIVE_S, TimeUnit.SECONDS)
+                .keepAliveTimeout(ANSWER_S, TimeUnit.SECONDS)
+                .intercept(listOf(UnaryDeadline(), authInterceptor, observer(TransportRoute.Lane.AUTH)) + guard).build(),
             // No AuthInterceptor — sealed sender RPCs must not carry sender identity
             // on the transport layer. The `SendSealedMessage` method is also in the
             // interceptor's unauthenticated whitelist as defence-in-depth.
-            sealed = base().intercept(listOf(UnaryDeadline(), observer(TransportRoute.Lane.SEALED)) + guard).build(),
+            // A network that freezes a connection sends no reset: without the ping a message waited out
+            // its 30 s deadline, was sent again on the same connection and waited 30 s more (vault
+            // todo 434, `FrozenConnectionTest`). Closed, the retry goes out on a new one. It pings only
+            // with a send unanswered.
+            sealed = base()
+                .keepAliveTime(SEND_KEEPALIVE_S, TimeUnit.SECONDS)
+                .keepAliveTimeout(ANSWER_S, TimeUnit.SECONDS)
+                .intercept(listOf(UnaryDeadline(), observer(TransportRoute.Lane.SEALED)) + guard).build(),
             veilPort = veilPort,
             generation = ++built,
             stopping = stopping,
@@ -313,6 +325,15 @@ class GrpcClient @Inject constructor(
         private const val KEEPALIVE_S = 15L
         private const val KEEPALIVE_TIMEOUT_S = 20L
         private const val IDLE_S = 60L
+
+        /** grpc-java's least. A send on a connection quiet for longer pings at once. */
+        private const val SEND_KEEPALIVE_S = 10L
+
+        /** Longer than the server's 30 s between heartbeats (`stream_heartbeat_interval_secs`). */
+        private const val STREAM_KEEPALIVE_S = 35L
+
+        /** How long a ping may go unanswered; any frame is an answer. */
+        private const val ANSWER_S = 8L
 
         /** One server message (4 MiB) in flight. iOS has 8 MiB, grpc-swift's default. */
         private const val DOWNLOAD_WINDOW = 4 * 1024 * 1024
