@@ -396,17 +396,23 @@ class MessagingRuntime @Inject constructor(
     }
 }
 
-private fun PendingMessage.toEnvelope(): Envelope = Envelope.newBuilder().apply {
-    setMessageId(messageId)
-    setTimestamp(timestamp)
-    setContentType(contentType)
+/**
+ * A message pulled at launch, as the envelope the stream would have brought.
+ *
+ * `this@toEnvelope` is not decoration: the builder has `messageId`, `timestamp`, `contentType` and
+ * `encryptedPayload` of its own, and inside `apply` the bare name is the builder's, which is empty.
+ */
+internal fun PendingMessage.toEnvelope(): Envelope = Envelope.newBuilder().apply {
+    setMessageId(this@toEnvelope.messageId)
+    setTimestamp(this@toEnvelope.timestamp)
+    setContentType(this@toEnvelope.contentType)
     if (sealedInnerData.size() > 0) {
         sealedSender = SealedSenderEnvelope.newBuilder()
             .setSealedInner(sealedInnerData)
             .build()
     } else {
         sender = UserId.newBuilder().setUserId(senderId).build()
-        setEncryptedPayload(encryptedPayload)
+        setEncryptedPayload(this@toEnvelope.encryptedPayload)
     }
 }.build()
 
