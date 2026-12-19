@@ -49,6 +49,11 @@ class TransportRouter @Inject constructor(
     private var startJob: Job? = null
     private var cooldownJob: Job? = null
 
+    /** The last look at what tickets are due; switching VEIL off ends its request. */
+    @Volatile private var ticketJob: Job? = null
+    private var lastTicketLookMs = 0L
+    private val openWait = StreamOpenWait()
+
     /** The app's default network is a VPN: Auto does not escalate to VEIL ([routeConfig]). */
     @Volatile private var underVpn = false
 
@@ -64,7 +69,8 @@ class TransportRouter @Inject constructor(
         if (state.value == State.VeilProbing) {
             scope.launch { mutex.withLock { beginProxyStart() } }
         } else {
-            scope.launch { veil.prepareFront() }
+            // While the direct path still works, so VEIL has a front when it is needed.
+            keepTickets()
         }
     }
 
@@ -81,8 +87,29 @@ class TransportRouter @Inject constructor(
             Log.i(TAG, "$from → ${outcome.state} | $event | ${outcome.effects}")
         }
         for (effect in outcome.effects) apply(effect)
-        // Routed through a fresh tunnel: the key-bound capability is requested inside it.
-        if (outcome.state is State.VeilActive && from !is State.VeilActive) scope.launch { veil.renewKeyBound() }
+        openWait.note(event)
+        when {
+            event is Event.VeilModeChanged && veil.modeState.value == VeilMode.OFF -> ticketJob?.cancel()
+            // A path carries calls: what is due can be asked over it. Through a fresh tunnel at once.
+            outcome.state is State.VeilActive && from !is State.VeilActive -> keepTickets()
+            event is Event.RpcSucceeded || event is Event.StreamOpened -> {
+                val now = System.currentTimeMillis()
+                if (now - lastTicketLookMs >= TICKET_LOOK_INTERVAL_MS) {
+                    lastTicketLookMs = now
+                    keepTickets()
+                }
+            }
+        }
+    }
+
+    /** How long a message stream opening [via] may go unanswered. */
+    fun streamOpenWaitMs(via: TransportRoute.Target): Long =
+        openWait.millis(via, veil.modeState.value.toRouteMode(), mayEscalate = !underVpn, fronts = veil::heldFronts)
+
+    @Synchronized
+    private fun keepTickets() {
+        if (ticketJob?.isActive == true) return
+        ticketJob = scope.launch { veil.keepTickets() }
     }
 
     private fun apply(effect: Effect) {
@@ -126,9 +153,9 @@ class TransportRouter @Inject constructor(
                     is VeilProxy.StartResult.Failed -> Event.ProxyStartFailed(result.relay, result.reason)
                 },
             )
-            // Keep ≥2 usable fronts: on a failure, fetch a replacement without delaying the event
-            // into cooldown; on success, make sure a spare is on hand for the next block.
-            scope.launch { veil.maintainFloor() }
+            // On a failure, fetch a replacement without delaying the event into cooldown; on
+            // success, make sure a spare is on hand for the next block.
+            keepTickets()
         }
     }
 
@@ -171,6 +198,9 @@ class TransportRouter @Inject constructor(
 
     private companion object {
         const val TAG = "Transport"
+
+        /** A look reads the tickets of every front; calls succeed far more often than one is due. */
+        const val TICKET_LOOK_INTERVAL_MS = 10_000L
     }
 }
 

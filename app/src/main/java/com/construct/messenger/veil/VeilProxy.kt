@@ -1,7 +1,7 @@
 package com.construct.messenger.veil
 
 import android.content.Context
-import com.construct.messenger.data.auth.AuthSessionManager
+import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.transport.TransportEvents
 import com.construct.messenger.transport.TransportRoute
@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import uniffi.construct_core.HeldFront
 
 /** What the last start did, for the Network screen. Which path is in use is the router's state. */
 data class VeilStartInfo(
@@ -32,10 +33,10 @@ data class VeilStartInfo(
 @Singleton
 class VeilProxy @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val capabilities: VeilCapabilities,
-    private val authSession: AuthSessionManager,
     private val fronts: VeilFrontStore,
-    private val provisioner: VeilFrontProvisioner,
+    private val tickets: VeilTicketKeeper,
+    private val keystore: KeystoreManager,
+    private val accessKey: VeilAccessKey,
     private val modes: VeilModeStore,
     private val events: TransportEvents,
     private val scoringKey: VeilScoringKey,
@@ -90,7 +91,7 @@ class VeilProxy @Inject constructor(
     }
 
     /**
-     * Capability, then `veil_start` (which runs the probe race and blocks for it). Does not route
+     * A ticket, then `veil_start` (which runs the probe race and blocks for it). Does not route
      * anything: the router points gRPC at the port when it adopts the result.
      */
     suspend fun start(): StartResult = serialStarts.run { startNow() }
@@ -98,25 +99,21 @@ class VeilProxy @Inject constructor(
     private val serialStarts = SerialStart(::stop)
 
     private suspend fun startNow(): StartResult {
-        // No front is bundled (`VeilFrontStore`). With none learned, ask the server over the path
-        // that works now; failing that there is nothing to dial, said plainly rather than thrown.
-        var candidates = VeilFrontPool.order(fronts.all(), failures)
+        // No front is bundled (`VeilFrontStore`). With none to dial — none learned, or no ticket
+        // alive — ask the server over the path that works now; failing that, say so plainly.
+        var candidates = dialable()
         if (candidates.isEmpty()) {
-            provisioner.ensureFront()
-            candidates = VeilFrontPool.order(fronts.all(), failures)
+            tickets.keep(inUse = null, failing = failingAddresses())
+            candidates = dialable()
         }
-        if (candidates.isEmpty()) return failed(null, NO_FRONT)
-
-        // The capability is issued over whatever path currently carries unary calls; an expired
-        // token would be refused.
-        authSession.ensureFresh()
+        if (candidates.isEmpty()) return failed(null, if (fronts.preferred() == null) NO_FRONT else NO_TICKET)
 
         // Try fronts in order (fewest failures, newest) until one comes up, so a blocked front
         // rotates to the next instead of stranding the device on the direct path. Each failure is
         // recorded so the next attempt — here or on a later start — prefers a different front.
         var lastFailure: StartResult.Failed? = null
         for (front in candidates.take(MAX_DIAL_ATTEMPTS)) {
-            when (val result = dialOne(front.relay)) {
+            when (val result = dialOne(front)) {
                 is StartResult.Up -> {
                     failures.remove(front.address)
                     return result
@@ -128,19 +125,33 @@ class VeilProxy @Inject constructor(
                 }
             }
         }
-        // Every tried front failed. The router fires maintainFloor() fire-and-forget after this,
-        // so a replacement is fetched without delaying the failure event into cooldown.
+        // Every tried front failed. The router asks for tickets after this, so a replacement is
+        // fetched without delaying the failure event into cooldown.
         return lastFailure?.also { info.value = VeilStartInfo(lastError = it.reason) } ?: failed(null, NO_FRONT)
     }
 
-    /** One front: ensure a capability, then dial (native Conscrypt first when enabled, rustls else). */
-    private suspend fun dialOne(relay: VeilRelay): StartResult {
+    /** A front and the tickets alive for it: at least one. */
+    private class Dial(val relay: VeilRelay, val bearerB64: String, val keyBound: KeyBound?) {
+        val address get() = relay.address
+    }
+
+    private class KeyBound(val capabilityB64: String, val veilSkHex: String)
+
+    private fun dialable(nowSeconds: Long = System.currentTimeMillis() / 1000): List<Dial> =
+        VeilFrontPool.order(fronts.all(), failures).mapNotNull { front ->
+            val bearer = keystore.veilCapability(front.address)?.takeIf { it.second > nowSeconds }?.first
+            val keyBound = keystore.veilKeyBoundCapability(front.address)?.takeIf { it.second > nowSeconds }?.first
+            if (bearer == null && keyBound == null) return@mapNotNull null
+            Dial(front.relay, bearer.orEmpty(), keyBound?.let { KeyBound(it, accessKey.get().seedHex) })
+        }
+
+    /** One front: native Conscrypt first when enabled, rustls else. */
+    private suspend fun dialOne(dial: Dial): StartResult {
+        val relay = dial.relay
         // Key-bound when there is one — `veil_start` then signs with `veil_sk` and ignores the
         // bearer field. The bearer one is still what opens the first tunnel on a new device.
-        val keyBound = capabilities.currentKeyBound(relay)
-        val bearer = if (keyBound != null) capabilities.current(relay).orEmpty() else {
-            capabilities.ensure(relay) ?: return StartResult.Failed(relay.address, "no capability for ${relay.address}")
-        }
+        val keyBound = dial.keyBound
+        val bearer = dial.bearerB64
         // Opt-in native-TLS path: Conscrypt terminates TLS to the relay (genuine Android hello),
         // Rust runs the post-TLS ferry. Falls back to rustls (below) if the dial/pin/bind fails.
         if (nativeTlsEnabled()) {
@@ -165,18 +176,17 @@ class VeilProxy @Inject constructor(
         return StartResult.Up(relay.address, outcome.port)
     }
 
-    /** Fronts with a failure recorded this session — treated as currently unavailable for the floor. */
+    /** Fronts with a failure recorded this session: they are no spares now. */
     private fun failingAddresses(): Set<String> = failures.keys.toSet()
 
-    /**
-     * Keep ≥[VeilFrontPool.FLOOR] usable fronts: if losing one has dropped the count, ask a working
-     * front for its signed alternates (adds a replacement without touching the dead one). Fire-and-
-     * forget from the router on a tunnel coming up, a start failure, and front preparation.
-     */
-    suspend fun maintainFloor() {
+    /** Get or renew the tickets this device dials fronts with, if any is due; nothing with VEIL off. */
+    suspend fun keepTickets() {
         if (modes.state.value == VeilMode.OFF) return
-        provisioner.topUpFloorIfNeeded(excluding = failingAddresses())
+        tickets.keep(inUse = info.value.relay, failing = failingAddresses())
     }
+
+    /** The fronts held, for the rule that decides how long a direct stream may take to open. */
+    fun heldFronts(): List<HeldFront> = tickets.heldFronts(inUse = info.value.relay, failing = failingAddresses())
 
     /**
      * The route is leaving this front for its own fault: count it as a failed dial, so the next
@@ -188,26 +198,6 @@ class VeilProxy @Inject constructor(
 
     /** Network path changed: old failures say nothing about the new path — start the counts over. */
     fun onNetworkChanged() = failures.clear()
-
-    /**
-     * Once the router has routed through the tunnel: get or renew the key-bound capability over
-     * it. Throttled in [VeilCapabilities.renewKeyBound].
-     */
-    suspend fun renewKeyBound() {
-        val relay = fronts.preferred() ?: return
-        authSession.ensureFresh()
-        capabilities.renewKeyBound(relay)
-    }
-
-    /**
-     * Learn a front while the direct path still works, so VEIL has one when it is needed. No-op
-     * with VEIL off or a front known; rate-limited in [VeilFrontProvisioner].
-     */
-    suspend fun prepareFront() {
-        if (modes.state.value == VeilMode.OFF) return
-        provisioner.ensureFront()
-        provisioner.topUpFloorIfNeeded(excluding = failingAddresses())
-    }
 
     fun stop() {
         nativeUp = false
@@ -233,7 +223,7 @@ class VeilProxy @Inject constructor(
 
     private class Outcome(val port: Int, val method: VeilMethod?, val latencyMs: Int, val error: String?)
 
-    private fun startNative(relay: VeilRelay, bearerB64: String, keyBound: VeilCapabilities.KeyBound?): Outcome {
+    private fun startNative(relay: VeilRelay, bearerB64: String, keyBound: KeyBound?): Outcome {
         val lib = VeilLib.INSTANCE
         val scoreKey = scoringKey.get()
         val scoreKeyMem = Memory(scoreKey.size.toLong()).also { it.write(0, scoreKey, 0, scoreKey.size) }
@@ -272,6 +262,7 @@ class VeilProxy @Inject constructor(
     companion object {
         /** [StartResult.Failed.reason] when no front has been learned; the Network screen names it. */
         const val NO_FRONT = "no VEIL front: import a veil-config link"
+        private const val NO_TICKET = "no live ticket for any VEIL front"
         private const val TAG = "VEIL"
         private const val PREFS = "veil_prefs"
         private const val KEY_NATIVE_TLS = "native_tls"

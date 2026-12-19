@@ -2,6 +2,7 @@
 """One Android mutation at a time: exact anchors, named test failures, SHA-256 restoration.
 
 Usage: python3 scripts/mutation_battery.py scripts/mutations/block_sync.json
+A mutation may name its test class in "tests" (default: *BlockSync*Test).
 Runs the real host core through Gradle. JSON is human-edited test configuration.
 Commit mutation targets first; no concurrent edits to Kotlin sources during a run.
 """
@@ -26,15 +27,19 @@ def snapshot():
     return {p: digest(p.read_bytes()) for p in SOURCES.rglob('*.kt')}
 
 
-def run():
+def reports_of(tests):
+    return [p for name in tests for p in RESULTS.glob(f'TEST-*{name}.xml')]
+
+
+def run(tests):
     # A compiler failure must not look like the preceding mutation's failed test.
-    for path in RESULTS.glob('TEST-*BlockSync*Test.xml'):
+    for path in reports_of(tests):
         path.unlink()
     result = subprocess.run(
-        ['./gradlew', '-q', '--console=plain', ':app:testDebugUnitTest', '--tests', '*BlockSync*Test'],
+        ['./gradlew', '-q', '--console=plain', ':app:testDebugUnitTest', *(a for name in tests for a in ('--tests', f'*{name}'))],
         cwd=ROOT, capture_output=True, text=True, timeout=300,
     )
-    reports = [ET.parse(p).getroot() for p in RESULTS.glob('TEST-*BlockSync*Test.xml')]
+    reports = [ET.parse(p).getroot() for p in reports_of(tests)]
     failures = [case.attrib['name'] for report in reports for case in report.findall('testcase')
                 if case.find('failure') is not None or case.find('error') is not None]
     count = sum(int(r.attrib['tests']) - int(r.attrib.get('skipped', 0)) for r in reports)
@@ -47,6 +52,8 @@ def main():
     mutations = json.loads((ROOT / sys.argv[1]).read_text())
     if not mutations or len({m['name'] for m in mutations}) != len(mutations):
         raise RuntimeError('empty spec or duplicate names')
+    tests_of = [m.get('tests', 'BlockSync*Test') for m in mutations]
+    every = sorted(set(tests_of))
     originals = {}
     for mutation in mutations:
         path = (ROOT / mutation['file']).resolve()
@@ -60,10 +67,10 @@ def main():
             raise RuntimeError(f'unapplied mutation: {mutation["name"]}')
     watched = snapshot()
     print('baseline', flush=True)
-    if run() or snapshot() != watched:
+    if run(every) or snapshot() != watched:
         raise RuntimeError('baseline is red or sources changed')
     outcomes = []
-    for mutation in mutations:
+    for mutation, tests in zip(mutations, tests_of):
         path = ROOT / mutation['file']
         original = originals[path]
         if digest(path.read_bytes()) != digest(original):
@@ -71,7 +78,7 @@ def main():
         print(f'mutation: {mutation["name"]}', flush=True)
         try:
             path.write_bytes(original.decode().replace(mutation['find'], mutation['replace'], 1).encode())
-            failures = run()
+            failures = run([tests])
         finally:
             path.write_bytes(original)
             if digest(path.read_bytes()) != digest(original):
@@ -81,7 +88,7 @@ def main():
         outcomes.append(bool(failures))
         print(('KILLED: ' + ', '.join(failures)) if failures else 'SURVIVED', flush=True)
     print('final baseline on restored sources', flush=True)
-    if run() or snapshot() != watched:
+    if run(every) or snapshot() != watched:
         raise RuntimeError('restored baseline did not pass')
     print(f'BATTERY: {sum(outcomes)}/{len(outcomes)} killed; baseline and restored tree PASS', flush=True)
     return 0 if all(outcomes) else 1

@@ -1,0 +1,121 @@
+[
+  {
+    "name": "not-found-forgotten",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "unknown += ask.address",
+    "replace": "Unit"
+  },
+  {
+    "name": "any-failure-is-not-found",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "if (Status.fromThrowable(e).code == Status.Code.NOT_FOUND) ",
+    "replace": ""
+  },
+  {
+    "name": "failed-ask-not-counted",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "            inVain(ask.address)\n            if (Status",
+    "replace": "            if (Status"
+  },
+  {
+    "name": "own-stop-counts",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "            currentCoroutineContext().ensureActive()\n",
+    "replace": ""
+  },
+  {
+    "name": "unkept-answer-not-in-vain",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "if (ask.address !in stored) inVain(ask.address)",
+    "replace": ""
+  },
+  {
+    "name": "stored-ticket-leaves-mark",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "        unknown -= addresses.toSet()\n",
+    "replace": ""
+  },
+  {
+    "name": "no-interval",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "if (now - it < intervalMs) return",
+    "replace": "if (now < it) return"
+  },
+  {
+    "name": "spares-as-due",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "Kind.SPARES to SPARE_INTERVAL_MS",
+    "replace": "Kind.DUE to DUE_INTERVAL_MS"
+  },
+  {
+    "name": "session-not-checked",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "if (!source.isSignedIn() || !lock.tryLock()) return",
+    "replace": "if (!lock.tryLock()) return"
+  },
+  {
+    "name": "first-front-waits-eight-hours",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "if (held.isEmpty()) FIRST_FRONT_INTERVAL_MS else UNNAMED_INTERVAL_MS",
+    "replace": "UNNAMED_INTERVAL_MS"
+  },
+  {
+    "name": "retired-fronts-ask-every-ten-minutes",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "if (held.isEmpty()) FIRST_FRONT_INTERVAL_MS else UNNAMED_INTERVAL_MS",
+    "replace": "FIRST_FRONT_INTERVAL_MS"
+  },
+  {
+    "name": "ticket-of-another-key",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilEntryPoints.kt",
+    "tests": "VeilEntryPointsTest",
+    "find": "if (!bound.veilPk.contentEquals(veilPk))",
+    "replace": "if (false)"
+  },
+  {
+    "name": "tunnel-failure-blames-direct",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamOpenWait.kt",
+    "tests": "StreamOpenWaitTest",
+    "find": "StreamOpenEvent.DIRECT_STREAM_FAILED.takeIf { event.via == TransportRoute.Target.Direct }",
+    "replace": "StreamOpenEvent.DIRECT_STREAM_FAILED"
+  },
+  {
+    "name": "fronts-read-for-every-path",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamOpenWait.kt",
+    "tests": "StreamOpenWaitTest",
+    "find": "if (direct && mode == TransportRoute.Mode.AUTO && mayEscalate) fronts() else emptyList()",
+    "replace": "fronts()"
+  },
+  {
+    "name": "router-does-not-tell",
+    "file": "app/src/main/java/com/construct/messenger/transport/TransportRouter.kt",
+    "tests": "StreamOpenWaitTest",
+    "find": "        openWait.note(event)\n",
+    "replace": ""
+  },
+  {
+    "name": "a-look-for-every-call",
+    "file": "app/src/main/java/com/construct/messenger/transport/TransportRouter.kt",
+    "tests": "RouterKeepsTicketsTest",
+    "find": "if (now - lastTicketLookMs >= TICKET_LOOK_INTERVAL_MS) {",
+    "replace": "if (now >= lastTicketLookMs) {"
+  },
+  {
+    "name": "off-leaves-the-request",
+    "file": "app/src/main/java/com/construct/messenger/transport/TransportRouter.kt",
+    "tests": "RouterKeepsTicketsTest",
+    "find": "-> ticketJob?.cancel()",
+    "replace": "-> Unit"
+  }
+]

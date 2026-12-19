@@ -928,6 +928,8 @@ external fun uniffi_construct_core_checksum_func_mnemonic_to_seed(
 ): Short
 external fun uniffi_construct_core_checksum_func_new_device_link_secret(
 ): Short
+external fun uniffi_construct_core_checksum_func_next_front_ask(
+): Short
 external fun uniffi_construct_core_checksum_func_open_local_media(
 ): Short
 external fun uniffi_construct_core_checksum_func_open_media(
@@ -1035,6 +1037,10 @@ external fun uniffi_construct_core_checksum_func_sr_create_recovery_shares(
 external fun uniffi_construct_core_checksum_func_sr_generate_vault_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_sr_reconstruct_vault_key(
+): Short
+external fun uniffi_construct_core_checksum_func_stream_open_after(
+): Short
+external fun uniffi_construct_core_checksum_func_stream_open_deadline_ms(
 ): Short
 external fun uniffi_construct_core_checksum_func_transcript_local_key(
 ): Short
@@ -2809,6 +2815,8 @@ external fun uniffi_construct_core_fn_func_mnemonic_to_seed(`mnemonic`: RustBuff
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_new_device_link_secret(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_next_front_ask(`fronts`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_open_local_media(`databaseDir`: RustBuffer.ByValue,`mediaId`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`forbiddenCache`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_open_media(`key`: RustBuffer.ByValue,`blob`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2917,6 +2925,10 @@ external fun uniffi_construct_core_fn_func_sr_generate_vault_key(uniffi_out_err:
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sr_reconstruct_vault_key(`mnemonics`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_stream_open_after(`memory`: RustBuffer.ByValue,`event`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_stream_open_deadline_ms(`path`: RustBuffer.ByValue,`mode`: RustBuffer.ByValue,`mayEscalate`: Byte,`memory`: RustBuffer.ByValue,`fronts`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Int
 external fun uniffi_construct_core_fn_func_transcript_local_key(`timestampMs`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_transcript_pending_key(`composedAtMs`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3387,6 +3399,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_new_device_link_secret() != 40860.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_func_next_front_ask() != 55818.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_open_local_media() != 11853.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3547,6 +3562,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_sr_reconstruct_vault_key() != 55657.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_stream_open_after() != 53953.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_stream_open_deadline_ms() != 27146.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_transcript_local_key() != 16629.toShort()) {
@@ -18106,6 +18127,89 @@ public object FfiConverterTypeFrontHeldPin: FfiConverterRustBuffer<FrontHeldPin>
 
 
 /**
+ * A front this device holds, and what it knows of it. Times are Unix seconds.
+ */
+data class HeldFront (
+    var `address`: kotlin.String
+    , 
+    /**
+     * When the bearer ticket ends; null when none is held or it does not read.
+     */
+    var `bearerUntilS`: kotlin.Long?
+    , 
+    /**
+     * The same of the ticket bound to this device's key.
+     */
+    var `keyBoundUntilS`: kotlin.Long?
+    , 
+    /**
+     * It carries the traffic now.
+     */
+    var `inUse`: kotlin.Boolean
+    , 
+    /**
+     * The last dial to it failed, or met another key.
+     */
+    var `failing`: kotlin.Boolean
+    , 
+    /**
+     * The server answered NOT_FOUND for it, and has issued no ticket for it since. Kept for the
+     * life of the process and never written down; it does not keep the front from being dialled.
+     */
+    var `unknown`: kotlin.Boolean
+    , 
+    /**
+     * Asks by it since the last that brought a ticket, whatever the reason. Of this process.
+     */
+    var `askedInVain`: kotlin.UInt
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeldFront: FfiConverterRustBuffer<HeldFront> {
+    override fun read(buf: ByteBuffer): HeldFront {
+        return HeldFront(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HeldFront) = (
+            FfiConverterString.allocationSize(value.`address`) +
+            FfiConverterOptionalLong.allocationSize(value.`bearerUntilS`) +
+            FfiConverterOptionalLong.allocationSize(value.`keyBoundUntilS`) +
+            FfiConverterBoolean.allocationSize(value.`inUse`) +
+            FfiConverterBoolean.allocationSize(value.`failing`) +
+            FfiConverterBoolean.allocationSize(value.`unknown`) +
+            FfiConverterUInt.allocationSize(value.`askedInVain`)
+    )
+
+    override fun write(value: HeldFront, buf: ByteBuffer) {
+            FfiConverterString.write(value.`address`, buf)
+            FfiConverterOptionalLong.write(value.`bearerUntilS`, buf)
+            FfiConverterOptionalLong.write(value.`keyBoundUntilS`, buf)
+            FfiConverterBoolean.write(value.`inUse`, buf)
+            FfiConverterBoolean.write(value.`failing`, buf)
+            FfiConverterBoolean.write(value.`unknown`, buf)
+            FfiConverterUInt.write(value.`askedInVain`, buf)
+    }
+}
+
+
+
+/**
  * What a chat record asks of the receiver's chat with `peer_id`: that it exist, pinned if `pin`
  * (never unpinned), its unread count cleared.
  */
@@ -21793,6 +21897,46 @@ public object FfiConverterTypeStreamCursorSkip: FfiConverterRustBuffer<StreamCur
             FfiConverterString.write(value.`cursor`, buf)
             FfiConverterUInt.write(value.`held`, buf)
             FfiConverterOptionalTypeStreamCursorBlocker.write(value.`head`, buf)
+    }
+}
+
+
+
+/**
+ * What this process has seen on this network; a fresh process starts from `false`, `false`.
+ * Never written down.
+ */
+data class StreamOpenMemory (
+    var `directFailed`: kotlin.Boolean
+    , 
+    var `veilFailed`: kotlin.Boolean
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStreamOpenMemory: FfiConverterRustBuffer<StreamOpenMemory> {
+    override fun read(buf: ByteBuffer): StreamOpenMemory {
+        return StreamOpenMemory(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StreamOpenMemory) = (
+            FfiConverterBoolean.allocationSize(value.`directFailed`) +
+            FfiConverterBoolean.allocationSize(value.`veilFailed`)
+    )
+
+    override fun write(value: StreamOpenMemory, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`directFailed`, buf)
+            FfiConverterBoolean.write(value.`veilFailed`, buf)
     }
 }
 
@@ -25706,6 +25850,98 @@ public object FfiConverterTypeEnvelopeKind: FfiConverterRustBuffer<EnvelopeKind>
 
 
 
+sealed class FrontAsk {
+    
+    data class By(
+        val `address`: kotlin.String, 
+        val `ticket`: FrontTicket) : FrontAsk()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * No front to name: do what a device that holds none does.
+     */
+    object Unnamed : FrontAsk()
+    
+    
+    /**
+     * Nothing to ask for now.
+     */
+    object NoneDue : FrontAsk()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFrontAsk : FfiConverterRustBuffer<FrontAsk>{
+    override fun read(buf: ByteBuffer): FrontAsk {
+        return when(buf.getInt()) {
+            1 -> FrontAsk.By(
+                FfiConverterString.read(buf),
+                FfiConverterTypeFrontTicket.read(buf),
+                )
+            2 -> FrontAsk.Unnamed
+            3 -> FrontAsk.NoneDue
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: FrontAsk) = when(value) {
+        is FrontAsk.By -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`address`)
+                + FfiConverterTypeFrontTicket.allocationSize(value.`ticket`)
+            )
+        }
+        is FrontAsk.Unnamed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is FrontAsk.NoneDue -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: FrontAsk, buf: ByteBuffer) {
+        when(value) {
+            is FrontAsk.By -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`address`, buf)
+                FfiConverterTypeFrontTicket.write(value.`ticket`, buf)
+                Unit
+            }
+            is FrontAsk.Unnamed -> {
+                buf.putInt(2)
+                Unit
+            }
+            is FrontAsk.NoneDue -> {
+                buf.putInt(3)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
 /**
  * What an offered pin means for a front.
  */
@@ -25754,6 +25990,46 @@ public object FfiConverterTypeFrontPinVerdict: FfiConverterRustBuffer<FrontPinVe
     override fun allocationSize(value: FrontPinVerdict) = 4UL
 
     override fun write(value: FrontPinVerdict, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class FrontTicket {
+    
+    /**
+     * No ticket of any kind lives.
+     */
+    BEARER,
+    /**
+     * The one bound to this device's key is missing or ends soon.
+     */
+    KEY_BOUND,
+    /**
+     * Nothing is due; the others that come with the answer are what is wanted.
+     */
+    SPARES;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFrontTicket: FfiConverterRustBuffer<FrontTicket> {
+    override fun read(buf: ByteBuffer) = try {
+        FrontTicket.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FrontTicket) = 4UL
+
+    override fun write(value: FrontTicket, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -29788,6 +30064,84 @@ public object FfiConverterTypeStreamCursorOutcome: FfiConverterRustBuffer<Stream
 
 
 
+enum class StreamOpenEvent {
+    
+    /**
+     * A stream failed on the direct path, over QUIC or H2.
+     */
+    DIRECT_STREAM_FAILED,
+    VEIL_STARTED,
+    /**
+     * Every front was tried. A start the client stopped itself is not one.
+     */
+    VEIL_START_FAILED,
+    NETWORK_CHANGED;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStreamOpenEvent: FfiConverterRustBuffer<StreamOpenEvent> {
+    override fun read(buf: ByteBuffer) = try {
+        StreamOpenEvent.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: StreamOpenEvent) = 4UL
+
+    override fun write(value: StreamOpenEvent, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * What a message stream is about to open over.
+ */
+
+enum class StreamOpenPath {
+    
+    /**
+     * The server directly, over QUIC.
+     */
+    FAST_UDP,
+    /**
+     * The server directly, over H2.
+     */
+    DIRECT,
+    VEIL;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStreamOpenPath: FfiConverterRustBuffer<StreamOpenPath> {
+    override fun read(buf: ByteBuffer) = try {
+        StreamOpenPath.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: StreamOpenPath) = 4UL
+
+    override fun write(value: StreamOpenPath, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 
 /**
  * A batch `TokenWallet.deposit_batch` does not finalize; the rule reads it as `Rejected`.
@@ -31899,6 +32253,34 @@ public object FfiConverterSequenceTypeDeliveryTarget: FfiConverterRustBuffer<Lis
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeDeliveryTarget.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeHeldFront: FfiConverterRustBuffer<List<HeldFront>> {
+    override fun read(buf: ByteBuffer): List<HeldFront> {
+        val len = buf.getInt()
+        return List<HeldFront>(len) {
+            FfiConverterTypeHeldFront.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<HeldFront>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeHeldFront.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<HeldFront>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeHeldFront.write(it, buf)
         }
     }
 }
@@ -34306,6 +34688,20 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
+         * Which front to ask the server by now, and for which ticket. `fronts`: newest first. How
+         * often to ask is the client's.
+         */ fun `nextFrontAsk`(`fronts`: List<HeldFront>, `nowS`: kotlin.Long): FrontAsk {
+            return FfiConverterTypeFrontAsk.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_next_front_ask(
+    
+        FfiConverterSequenceTypeHeldFront.lower(`fronts`),FfiConverterLong.lower(`nowS`),_status)
+}
+    )
+    }
+    
+
+        /**
          * The sealed copy beside the database, one chunk at a time, or nothing when this device has
          * no such file. Does not delete the file. Throws rather than reading `forbidden_cache`.
          */
@@ -35072,6 +35468,34 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_sr_reconstruct_vault_key(
     
         FfiConverterSequenceString.lower(`mnemonics`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What is remembered after an event, for `stream_open_deadline_ms`.
+         */ fun `streamOpenAfter`(`memory`: StreamOpenMemory, `event`: StreamOpenEvent): StreamOpenMemory {
+            return FfiConverterTypeStreamOpenMemory.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_stream_open_after(
+    
+        FfiConverterTypeStreamOpenMemory.lower(`memory`),FfiConverterTypeStreamOpenEvent.lower(`event`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * How long a message stream may take to open. Short only when the next attempt takes another
+         * way: VEIL is in Auto, `may_escalate` (no VPN), a front has a live ticket, and the last
+         * start of VEIL did not fail on every one.
+         */ fun `streamOpenDeadlineMs`(`path`: StreamOpenPath, `mode`: RouteMode, `mayEscalate`: kotlin.Boolean, `memory`: StreamOpenMemory, `fronts`: List<HeldFront>, `nowS`: kotlin.Long): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_stream_open_deadline_ms(
+    
+        FfiConverterTypeStreamOpenPath.lower(`path`),FfiConverterTypeRouteMode.lower(`mode`),FfiConverterBoolean.lower(`mayEscalate`),FfiConverterTypeStreamOpenMemory.lower(`memory`),FfiConverterSequenceTypeHeldFront.lower(`fronts`),FfiConverterLong.lower(`nowS`),_status)
 }
     )
     }

@@ -3,6 +3,7 @@ package com.construct.messenger.data.api
 import io.grpc.Status
 import com.construct.messenger.diagnostics.ConnectionSummary
 import com.construct.messenger.transport.TransportRoute
+import com.construct.messenger.transport.TransportRouter
 import com.construct.messenger.transport.TransportEvents
 import com.construct.messenger.transport.RouteObservingInterceptor
 import com.construct.messenger.veil.VeilProxy
@@ -64,6 +65,7 @@ class MessageStreamService @Inject constructor(
     private val cursorTracker: StreamCursorTracker,
     private val authSession: AuthSessionManager,
     private val veil: VeilProxy,
+    private val router: TransportRouter,
     private val transportEvents: TransportEvents,
     private val mailboxGap: com.construct.messenger.data.repository.MailboxGapNotice,
     private val summary: com.construct.messenger.diagnostics.ConnectionSummary,
@@ -132,7 +134,7 @@ class MessageStreamService @Inject constructor(
             framesThisConnection = 0
             var failure: Throwable? = null
             try {
-                runStreamOnce(attempt)
+                runStreamOnce(attempt, via)
             } catch (e: Exception) {
                 failure = e
                 _isConnected.value = false
@@ -208,7 +210,7 @@ class MessageStreamService @Inject constructor(
         probes.tryEmit(Unit)
     }
 
-    private suspend fun runStreamOnce(attempt: Int) {
+    private suspend fun runStreamOnce(attempt: Int, via: TransportRoute.Target) {
         val outbound = MutableSharedFlow<MessageStreamRequest>(
             replay = 1,
             extraBufferCapacity = 64,
@@ -232,6 +234,10 @@ class MessageStreamService @Inject constructor(
         // A new connection replays from the committed cursor; whatever was tracked on the last one
         // is re-tracked from that replay.
         cursorTracker.reset()
+        // The server answers Subscribe at once (an initial HeartbeatAck, messaging-service
+        // `grpc.rs`), so a connection that has not answered yet is given less time than one that
+        // was working: how much is the core's rule.
+        val openWaitMs = router.streamOpenWaitMs(via)
         var lastInboundAt = SystemClock.elapsedRealtime()
         try {
             coroutineScope {
@@ -254,7 +260,7 @@ class MessageStreamService @Inject constructor(
                     // Sleeps until the stream would turn stale, not on a short tick: a wake-up
                     // every few seconds for nothing is what the battery pays for.
                     while (isActive) {
-                        val limitMs = silenceLimitMs(framesThisConnection)
+                        val limitMs = if (framesThisConnection == 0) openWaitMs else STALE_AFTER_MS
                         val silentMs = SystemClock.elapsedRealtime() - lastInboundAt
                         if (silentMs > limitMs) throw StaleStreamException(silentMs)
                         delay(limitMs - silentMs + 1)
@@ -331,16 +337,6 @@ class MessageStreamService @Inject constructor(
         private const val TAG = "MessageStream"
         const val STALE_AFTER_MS = 60_000L
 
-        /**
-         * How long a new connection may stay silent before it counts as not opened. The server
-         * answers Subscribe at once (an initial HeartbeatAck, messaging-service `grpc.rs`), so a
-         * minute — the heartbeat wait, which is for a stream that was working — only left a
-         * connection a tunnel had swallowed on screen as "connecting". Under a whitelist-bypass
-         * VPN (Portal WG, 2026-10-22) every drop cost two or three such minutes before a
-         * connection took. iOS waits 20 s for a stream over VEIL (`streamOpenAcceptTimeoutVEIL`).
-         */
-        const val OPEN_DEADLINE_MS = 20_000L
-
         /** A watchdog this late fired after the phone woke, not on time: the phone was asleep. */
         private const val ASLEEP_SLACK_MS = 15_000L
 
@@ -360,10 +356,6 @@ class MessageStreamService @Inject constructor(
  * after a suspension (TODO 102). Trusted alone, a dead proxy would be reconnected to forever rather
  * than replaced. Unary RPCs already rotate on a refused connection (`RouteObservingInterceptor`).
  */
-/** How long the stream may go without an inbound frame: shorter until its first one arrives. */
-internal fun silenceLimitMs(framesThisConnection: Int): Long =
-    if (framesThisConnection == 0) MessageStreamService.OPEN_DEADLINE_MS else MessageStreamService.STALE_AFTER_MS
-
 internal fun localProxyGone(failure: Throwable?, via: TransportRoute.Target, proxyAlive: () -> Boolean): Boolean {
     if (via !is TransportRoute.Target.Veil) return false
     if (failure != null &&

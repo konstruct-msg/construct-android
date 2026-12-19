@@ -11,9 +11,9 @@ import shared.proto.services.v1.VeilServiceOuterClass.IssueVeilCapabilityRespons
 /**
  * The capability answer arrives over a path a censor may sit on; only the front asked about, with
  * the pin it was learned with, is accepted, and only a blob the issuer signed. Canon: the pin half of iOS
- * `VeilRelayTrust`, and iOS `VeilCapabilityV2Bootstrapper` for the key-bound checks.
+ * `VeilRelayTrust`, and iOS `VeilTicketIssue` for the key-bound checks.
  */
-class VeilCapabilitiesTest {
+class VeilTicketIssueTest {
 
     /** A learned front — any well-formed one; none is bundled. */
     private val seed = VeilRelay("front.example.test:443", "front.example.test", "ab".repeat(32))
@@ -29,7 +29,7 @@ class VeilCapabilitiesTest {
             .build()
 
     private fun rejection(response: IssueVeilCapabilityResponse) =
-        VeilCapabilities.rejectionOf(seed, response, VeilCapabilityBlobTest.ISSUER, VeilCapabilityBlobTest.NOW)
+        VeilTicketIssue.rejectionOf(seed, response, VeilCapabilityBlobTest.ISSUER, VeilCapabilityBlobTest.NOW)
 
     private val ourPk = ByteArray(32) { 0xD4.toByte() }
 
@@ -40,7 +40,7 @@ class VeilCapabilitiesTest {
     }
 
     private fun keyBoundRejection(response: IssueVeilCapabilityResponse, pk: ByteArray = ourPk) =
-        VeilCapabilities.keyBoundRejectionOf(seed, response, pk, VeilCapabilityBlobTest.ISSUER, VeilCapabilityBlobTest.NOW)
+        VeilTicketIssue.keyBoundRejectionOf(seed, response, pk, VeilCapabilityBlobTest.ISSUER, VeilCapabilityBlobTest.NOW)
 
     @Test
     fun `the front with its pin is accepted`() {
