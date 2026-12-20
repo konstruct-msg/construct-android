@@ -14,7 +14,6 @@ import com.construct.messenger.data.local.LocalStores
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
 import com.construct.messenger.data.model.IdentityIds
-import com.construct.messenger.data.local.ChatStore
 import com.construct.messenger.domain.usecase.RotateSignedPreKeyUseCase
 import com.construct.messenger.domain.usecase.UploadPreKeysUseCase
 import com.construct.messenger.stealth.BlindTokenService
@@ -37,7 +36,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import shared.proto.core.v1.EnvelopeOuterClass.Envelope
 import shared.proto.core.v1.EnvelopeOuterClass.SealedSenderEnvelope
@@ -55,10 +53,9 @@ import uniffi.construct_core.CryptoException
  *
  * Pipeline:
  * ```
- * give the core the store → import CFE sessions → AppLaunched → drain GetPendingMessages (a head start)
+ * give the core the store → import CFE sessions → AppLaunched
  *   → MessageRouter.start + MessageProcessor collect
- *   → MessageStreamService.start
- *   → subscribe direct:<sorted ids> from the store
+ *   → MessageStreamService.start (which asks for a page of pending messages when no stream opens)
  * ```
  */
 @Singleton
@@ -73,7 +70,6 @@ class MessagingRuntime @Inject constructor(
     private val router: MessageRouter,
     private val processor: MessageProcessor,
     private val messagingService: MessagingService,
-    private val chats: ChatStore,
     private val uploadPreKeys: UploadPreKeysUseCase,
     private val serverKeys: ServerKeysProvider,
     private val blindTokens: BlindTokenService,
@@ -109,8 +105,6 @@ class MessagingRuntime @Inject constructor(
         private set
 
     private var processorJob: Job? = null
-    private var drainJob: Job? = null
-    private var subscriptionJob: Job? = null
 
     val lastHeartbeatAt: StateFlow<Long?> get() = stream.lastHeartbeatAt
 
@@ -135,16 +129,14 @@ class MessagingRuntime @Inject constructor(
         restoreSessions()
         // Before anything is received; see there.
         timerBridge.start()
-        // Every RPC below carries the stored token; one that expired overnight was refused
-        // across the board (device log 2026-09-29).
-        // Forced, once per start: a removed device hears it now, not when its 24-hour token ends.
-        // With VEIL on it fails here, before the tunnel; keepFresh then owes it (TODO 174).
-        val forced = authSession.ensureFresh(force = true)
-        if (refreshJob?.isActive != true) refreshJob = scope.launch { authSession.keepFresh(forceOwed = !forced) }
-        // Before the first RPC: with VEIL on, the route machine starts the proxy now.
         transportRouter.start()
+        // Forced, once per start: a removed device hears it now, not when its 24-hour token ends. Not
+        // waited for: on a network that freezes the direct path that sign-in took 11 s, and a stored
+        // token that still lives opens the stream without it (Redmi, 2026-12-20). One that has
+        // ended the stream renews itself.
+        if (refreshJob?.isActive != true) refreshJob = scope.launch { authSession.keepFresh(forceOwed = true) }
 
-        // The collector must be subscribed before drainPending(): MessageRouter.routed is a
+        // The collector must be subscribed before anything is received: MessageRouter.routed is a
         // SharedFlow with no replay, and tryEmit with no subscriber drops the event. Drained
         // first, every message queued while offline was fetched and discarded without a trace
         // (seen on a device, 2026-09-24: "drained 2 pending message(s)", no chat). UNDISPATCHED
@@ -152,17 +144,8 @@ class MessagingRuntime @Inject constructor(
         if (processorJob?.isActive != true) {
             processorJob = scope.launch(start = CoroutineStart.UNDISPATCHED) { collectRouted() }
         }
-        val drain = drainJob?.takeIf { it.isActive } ?: scope.launch { drainPending() }.also { drainJob = it }
-        headStart(drain, DRAIN_HEAD_START_MS)
         router.start(scope)
-        stream.start(scope)
-        if (subscriptionJob?.isActive != true) {
-            subscriptionJob = scope.launch {
-                chats.observeAll().collect { rows ->
-                    stream.updateSubscriptions(rows.map { it.id })
-                }
-            }
-        }
+        stream.start(scope, ::drainPending)
 
         if (reorderJob?.isActive != true) {
             reorderJob = scope.launch {
@@ -197,12 +180,8 @@ class MessagingRuntime @Inject constructor(
         stream.stop()
         timerBridge.stop()
         router.stop()
-        drainJob?.cancel()
-        drainJob = null
         processorJob?.cancel()
         processorJob = null
-        subscriptionJob?.cancel()
-        subscriptionJob = null
         reorderJob?.cancel()
         reorderJob = null
         intakeJob?.cancel()
@@ -241,6 +220,7 @@ class MessagingRuntime @Inject constructor(
         Log.i(TAG, "restored ${sessions.size - refused.size} of ${sessions.size} session blob(s) and core snapshots")
     }
 
+    /** Beside a stream that does not open: where one does not pass at all, this short call does. */
     private suspend fun drainPending() {
         runCatching {
             // From the committed cursor, one page, and nothing committed from the answer: the
@@ -369,6 +349,9 @@ class MessagingRuntime @Inject constructor(
 
     private fun launchBackgroundBootstrap() {
         scope.launch {
+            // What follows carries the stored token; ended overnight, it was refused across the board
+            // (device log 2026-09-29).
+            authSession.ensureFresh()
             runCatching { serverKeys.prefetch() }
                 .onFailure { Log.w(TAG, "stealth key prefetch failed", it) }
             runCatching { blindTokens.bootstrapInitialBatch() }
@@ -398,8 +381,6 @@ class MessagingRuntime @Inject constructor(
         /** iOS `RuntimeDiagnostics.Config.sampleInterval`. */
         const val REORDER_SAMPLE_MS = 30_000L
         const val INTAKE_CHECK_MS = 60 * 60 * 1000L
-        /** iOS `fetchMissedMessagesWallClockCap`. A page from a server in reach takes under 0.2 s. */
-        const val DRAIN_HEAD_START_MS = 1_000L
     }
 }
 
@@ -422,16 +403,6 @@ internal fun PendingMessage.toEnvelope(): Envelope = Envelope.newBuilder().apply
         setEncryptedPayload(this@toEnvelope.encryptedPayload)
     }
 }.build()
-
-/**
- * Waits for [work] no longer than [ms]; it goes on after. The pending messages are fetched before the
- * stream opens, and on a network that freezes the direct connection the stream waited for that
- * fetch's own deadline: 20 s at every launch, before anything could find the path bad (Redmi,
- * 2026-12-20). Not cancelled: where the stream cannot open at all, the page is all that arrives.
- */
-internal suspend fun headStart(work: Job, ms: Long) {
-    withTimeoutOrNull(ms) { work.join() }
-}
 
 /**
  * What the core is handed for a DECRYPTION_ERROR, or null when nothing names the device it is

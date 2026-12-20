@@ -80,15 +80,16 @@ domain/usecase/SendMessageUseCase.kt                            [РАБОТАЕ�
 
 1. **Приём.** `AuthRepository.restoreSession()` / `initializeIdentity()` поднимает
    `MessagingRuntime`: restore orchestrator/PQ snapshots → import only `Session`
-   slots → `AppLaunched` (открытое и не записанное) → drain `GetPendingMessages` → `MessageRouter` +
+   slots → `AppLaunched` (открытое и не записанное) → `MessageRouter` +
    `MessageProcessor` + стрим. `ProcessorEffectsImpl` пишет в хранилище and applies
-   every typed secure-store action. Подписки `direct:<sorted ids>` из `ChatDao`.
+   every typed secure-store action.
    Решение по основе: `construct-docs/decisions/android-receive-path-cfe-not-component.md`.
 2. **Отправка.** `ChatViewModel` → `MessagesRepository.send` →
    `SendMessageUseCase` (KNST + CFE `OutgoingMessage` + fail-closed stealth).
    Не `encryptMessage` на сыром UTF-8. Identified конверт без `conversation_id`.
-3. **Догон.** `MessagingService.getPendingMessages(cursor)` на холодном старте
-   до открытия стрима; курсор стрима персистится самим `MessageStreamService`.
+3. **Догон.** На подписку сервер сам присылает всё после курсора. `MessagingService.getPendingMessages(cursor)`
+   просят, только когда стрим не открывается. Когда открывать стрим и что делать после обрыва, решает ядро
+   (`StreamLink`, исполняет `StreamLinkRunner`; `construct-docs/decisions/one-connection-loop-in-the-core.md`).
 4. **Stealth-бутстрап.** После логина: `ServerKeysProvider.prefetch()` +
    `BlindTokenService.bootstrapInitialBatch()` (см. §5).
 

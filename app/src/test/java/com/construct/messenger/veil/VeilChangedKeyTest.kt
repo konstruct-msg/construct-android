@@ -5,8 +5,6 @@ import com.construct.messenger.data.local.KeystoreManager
 import com.google.crypto.tink.subtle.Ed25519Sign
 import com.google.protobuf.ByteString
 import java.io.IOException
-import java.security.MessageDigest
-import java.security.PublicKey
 import java.security.cert.X509Certificate
 import java.util.Base64
 import javax.net.ssl.SSLHandshakeException
@@ -146,22 +144,34 @@ class VeilChangedKeyTest {
     /** Mutations: do not say what was met; throw a plain CertificateException. */
     @Test
     fun `the dial says which key it met`() {
-        val der = ByteArray(91) { it.toByte() }
         val leaf = mock<X509Certificate>()
-        val publicKey = mock<PublicKey>()
-        whenever(publicKey.encoded).thenReturn(der)
-        whenever(leaf.publicKey).thenReturn(publicKey)
-        val pin = MessageDigest.getInstance("SHA-256").digest(der).joinToString("") { "%02x".format(it) }
+        whenever(leaf.encoded).thenReturn(Base64.getDecoder().decode(CERTIFICATE))
         val met = mutableListOf<Boolean>()
 
-        SpkiPinTrustManager(pin.uppercase()) { met += it }.checkServerTrusted(arrayOf(leaf), "ECDSA")
+        SpkiPinTrustManager(ITS_PIN.uppercase()) { met += it }.checkServerTrusted(arrayOf(leaf), "ECDSA")
         val refused = assertThrows(AnotherKeyException::class.java) {
             SpkiPinTrustManager(old) { met += it }.checkServerTrusted(arrayOf(leaf), "ECDSA")
         }
 
-        assertEquals(listOf(true, false), met)
+        assertEquals("$refused", true, ITS_PIN in refused.message!!)
+        whenever(leaf.encoded).thenReturn(byteArrayOf(1, 2, 3))
+        assertThrows(AnotherKeyException::class.java) {
+            SpkiPinTrustManager(ITS_PIN) { met += it }.checkServerTrusted(arrayOf(leaf), "ECDSA")
+        }
+
+        assertEquals(listOf(true, false, false), met)
         // As Conscrypt hands it over.
         assertNotNull(AnotherKeyException.behind(SSLHandshakeException("handshake").apply { initCause(refused) }))
         assertNull(AnotherKeyException.behind(SSLHandshakeException("handshake").apply { initCause(IOException("reset")) }))
+    }
+
+    private companion object {
+        /** `openssl req -x509` with a P-256 key, and `openssl x509 -pubkey | openssl pkey -pubin -outform der | shasum -a 256`. */
+        const val CERTIFICATE = "MIIBYDCCAQagAwIBAgIUapTSxgO6HKFbEPjZgRtTNW6NcTcwCgYIKoZIzj0EAwIwFTETMBEGA1UEAwwKZnJvbnQudGVzdDAgFw0yNjEyMjAxMT" +
+            "M0MzRaGA8yMTI2MTEyNjExMzQzNFowFTETMBEGA1UEAwwKZnJvbnQudGVzdDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABHSosuHT1IUpUsc+" +
+            "EUlmLF9TJew2rv+aEoZ1Gl6xhD7FvJG9m4kVoUMXOJfC2/eyhZFgsZHDZn/faPAIlb4kGtWjMjAwMB0GA1UdDgQWBBR6jIb6qwhLYgl8dE/ewB" +
+            "0j/ZIvvTAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCIEiExVWF3zihGB1LEJ3dNeXnITupAOLqa8+YVaBzessZAiEArzBMW74R" +
+            "arOx/iyQyQ+9i+8IobJzorei+ZQlZK+k4j0="
+        const val ITS_PIN = "d1d0396bee80b96599073d6dba618b1d9c8ba5563b17eee0165fb92e921a7a8c"
     }
 }

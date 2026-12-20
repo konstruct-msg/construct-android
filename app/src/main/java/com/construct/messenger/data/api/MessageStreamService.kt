@@ -6,50 +6,52 @@ import com.construct.messenger.data.repository.MailboxGap
 import com.construct.messenger.diagnostics.ConnectionSummary
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.transport.RouteObservingInterceptor
-import com.construct.messenger.transport.TransportEvents
+import com.construct.messenger.transport.StreamEnd
+import com.construct.messenger.transport.StreamLinkRunner
+import com.construct.messenger.transport.StreamLinkWork
+import com.construct.messenger.transport.StreamRoute
 import com.construct.messenger.transport.TransportRoute
-import com.construct.messenger.transport.isAnswer
 import com.construct.messenger.transport.TransportRouter
+import com.construct.messenger.transport.isAnswer
 import com.construct.messenger.veil.VeilProxy
 import io.grpc.Status
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.min
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import shared.proto.core.v1.EnvelopeOuterClass.Envelope
 import shared.proto.services.v1.MessagingServiceOuterClass.Heartbeat
 import shared.proto.services.v1.MessagingServiceOuterClass.MessageStreamRequest
+import shared.proto.services.v1.MessagingServiceOuterClass.MessageStreamResponse
 import shared.proto.services.v1.MessagingServiceOuterClass.SubscribeRequest
 import shared.proto.signaling.v1.Presence.DeliveryReceipt
 import shared.proto.signaling.v1.Presence.TypingIndicator
+import uniffi.construct_core.RouteEvent
 import uniffi.construct_core.RouteRpcFailure
-import uniffi.construct_core.RouteStreamFailure
+import uniffi.construct_core.StreamCloseReason
+import uniffi.construct_core.StreamLinkNow
+import uniffi.construct_core.StreamOpenPath
+import uniffi.construct_core.StreamStanding
 
 /**
- * Bidi `MessageStream` — the live receive path. Mirrors iOS
- * `MessageStreamManager` in miniature: one persistent stream, subscribe on
- * open, heartbeats, cursor-based resume, reconnect with capped backoff.
+ * Bidi `MessageStream`: the live receive path. When it is opened, how long it is waited for and what
+ * follows its end is the core's ([StreamLinkRunner]); one stream, its frames and its cursor are here.
  *
  * ## Lifecycle
  *
- * [start] opens the stream on the injected [scope]; [stop] cancels it.
- * On every (re)connect the service sends a [SubscribeRequest] with the current
- * conversation ids ([updateSubscriptions]) and the persisted `since_cursor`,
- * so the server replays only unseen messages.
+ * [start] keeps a stream open on the given scope until [stop]. Each one subscribes from the
+ * committed cursor, and the server replays everything after it, receipts included.
  *
  * ## Consuming
  *
@@ -69,7 +71,6 @@ class MessageStreamService @Inject constructor(
     private val authSession: AuthSessionManager,
     private val veil: VeilProxy,
     private val router: TransportRouter,
-    private val transportEvents: TransportEvents,
     private val mailboxGap: com.construct.messenger.data.repository.MailboxGapNotice,
     private val summary: com.construct.messenger.diagnostics.ConnectionSummary,
 ) {
@@ -78,8 +79,8 @@ class MessageStreamService @Inject constructor(
         data class Message(val envelope: Envelope, val cursor: String? = null) : StreamEvent
         data class Receipt(val receipt: DeliveryReceipt) : StreamEvent
         data class Typing(val typing: TypingIndicator) : StreamEvent
-        data class Connected(val attempt: Int) : StreamEvent
-        data class Disconnected(val cause: Throwable?) : StreamEvent
+        data object Connected : StreamEvent
+        data object Disconnected : StreamEvent
     }
 
     private val _events = MutableSharedFlow<StreamEvent>(
@@ -97,258 +98,195 @@ class MessageStreamService @Inject constructor(
     private val _lastHeartbeatAt = MutableStateFlow<Long?>(null)
     val lastHeartbeatAt: StateFlow<Long?> = _lastHeartbeatAt.asStateFlow()
 
-    private val subscriptions = MutableStateFlow<List<String>>(emptyList())
     private var connectJob: Job? = null
+    private val work = Work()
+    private val runner = StreamLinkRunner(work)
 
-    /** Replace the subscribed conversation set (applied on next (re)connect;
-     * live re-subscribe is a follow-up — reconnect is cheap for now). */
-    fun updateSubscriptions(conversationIds: List<String>) {
-        subscriptions.value = conversationIds
-    }
-
-    /** Opens the stream and keeps it alive until [stop]. Idempotent. */
-    fun start(scope: CoroutineScope) {
+    /** Keeps a stream open until [stop]. Idempotent. [fetchPage]: one page of the messages missed. */
+    fun start(scope: CoroutineScope, fetchPage: suspend () -> Unit) {
         if (connectJob?.isActive == true) return
-        connectJob = scope.launch { connectLoop() }
+        work.page = fetchPage
+        connectJob = scope.launch { runner.run(router.streamRoute) }
     }
 
     fun stop() {
         connectJob?.cancel()
         connectJob = null
-        _isConnected.value = false
     }
-
-    private suspend fun connectLoop() {
-        var attempt = 0
-        // The loop's own coroutine, not `connectJob`: on `Dispatchers.IO` the launched coroutine can
-        // start before `start` has assigned the field, read null, and leave the loop before its
-        // first attempt — the stream then never opens and nothing logs why. Seen on the emulator
-        // 2026-09-27, every launch, once the pool had free threads at start-up.
-        while (currentCoroutineContext().isActive) {
-            try {
-                // A stream opened on an expired token is accepted and then hears nothing; the
-                // stale check only notices after a minute of silence.
-                authSession.ensureFresh()
-            } catch (e: Exception) {
-                Log.w(TAG, "token refresh before the stream failed", e)
-            }
-            val generation = grpcClient.generation
-            val via = grpcClient.target
-            framesThisConnection = 0
-            var failure: Throwable? = null
-            try {
-                runStreamOnce(attempt, via)
-            } catch (e: Exception) {
-                failure = e
-                _isConnected.value = false
-                _events.tryEmit(StreamEvent.Disconnected(e))
-                Log.w(TAG, "stream error (attempt ${attempt + 1})", e)
-            }
-            reportToRouter(failure, generation, via)
-            val viaVeil = via is TransportRoute.Target.Veil
-            if (framesThisConnection > 0) summary.ended(endOf(failure, generation), viaVeil) else summary.failedToOpen(viaVeil)
-            // A connection that carried frames was a working one: the next retry is not the
-            // (attempt + 1)-th in a row.
-            if (framesThisConnection > 0) attempt = 0
-            attempt += 1
-            val backoffMs = min(INITIAL_BACKOFF_MS shl min(attempt, 6), MAX_BACKOFF_MS)
-            delay(backoffMs)
-        }
-    }
-
-    /** How a connection that had opened ended, for the hourly `CONN` line. */
-    private fun endOf(failure: Throwable?, generation: Long): ConnectionSummary.End = when {
-        grpcClient.generation != generation -> ConnectionSummary.End.ROUTE_SWITCH
-        failure == null -> ConnectionSummary.End.CLOSED
-        failure is StaleStreamException ->
-            if (failure.silentMs > STALE_AFTER_MS + ASLEEP_SLACK_MS) ConnectionSummary.End.SILENT_ASLEEP else ConnectionSummary.End.SILENT
-        Status.fromThrowable(failure).code in NETWORK_CODES -> ConnectionSummary.End.NETWORK
-        else -> ConnectionSummary.End.OTHER
-    }
-
-    /** Frames received on the current connection; 0 means it never reached the data plane. */
-    @Volatile
-    private var framesThisConnection = 0
 
     /**
-     * Tell the route machine how this connection ended. Canon: iOS `MessageStreamManager` posting
-     * `streamFailed` — a stream that reached the data plane and then died is a different claim
-     * from one that never opened, and on a censored network it is the one that happens.
+     * Prove the stream is alive now rather than when its silence would be noticed. For a moment that
+     * cannot wait a minute: a call whose media just dropped, where the peer's HANGUP is about to be
+     * sent down this stream. Seen 2026-10-03: a direct stream swallowed mid-call, the HANGUP arrived
+     * 51 s late, the call hung until ICE gave up.
      */
-    private fun reportToRouter(failure: Throwable?, generation: Long, via: TransportRoute.Target) {
-        // Cut by our own route switch or a fresh client — not about the network.
-        if (grpcClient.generation != generation) return
-        val midSession = framesThisConnection > 0
-        val kind = when {
-            failure == null -> if (midSession) RouteStreamFailure.MID_SESSION_CLOSED else RouteStreamFailure.CLOSED
-            failure is StaleStreamException ->
-                if (midSession) RouteStreamFailure.MID_SESSION_TIMEOUT else RouteStreamFailure.OPEN_TIMEOUT
-            else -> {
-                // An answer from the server (auth, application) says the path works.
-                val status = Status.fromThrowable(failure)
-                if (RouteObservingInterceptor.classify(status, via).isAnswer) return
-                if (midSession) RouteStreamFailure.MID_SESSION_UNKNOWN else RouteStreamFailure.TRANSPORT_UNKNOWN
-            }
-        }
-        if (localProxyGone(failure, via, veil::isAlive)) {
-            // The local proxy is gone: that is a hard relay failure, and it rotates.
-            transportEvents.post(TransportRoute.Event.RpcFailed(RouteRpcFailure.STALE_LOCAL_PROXY, via, foreground = true))
-            return
-        }
-        val method = if (via is TransportRoute.Target.Veil) TransportRoute.StreamMethod.VEIL else TransportRoute.StreamMethod.H2
-        transportEvents.post(TransportRoute.Event.StreamFailed(method, kind, via))
+    fun probe() = runner.check()
+
+    /** One stream, as the hourly `CONN` line and the log need it. */
+    private class Connection(val attempt: ULong, val via: TransportRoute.Target) {
+        val placedAt = SystemClock.elapsedRealtime()
+
+        @Volatile var openedAt: Long? = null
+
+        @Volatile var lastFrameAt = placedAt
+        val viaVeil get() = via is TransportRoute.Target.Veil
     }
 
-    private val probes = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private inner class Work : StreamLinkWork {
+        @Volatile var page: suspend () -> Unit = {}
+
+        @Volatile private var connection: Connection? = null
+
+        /** What the last stream carried: a refusal names it. Null: there was none that lives. */
+        @Volatile private var carried: String? = null
+
+        override suspend fun stream(attempt: ULong, over: StreamOpenPath, channel: Long, probes: Channel<Unit>, onFrame: () -> Unit): StreamEnd {
+            val here = Connection(attempt, if (over == StreamOpenPath.VEIL) grpcClient.target else TransportRoute.Target.Direct)
+            connection = here
+            if (grpcClient.generation != channel) return StreamEnd.Superseded
+            carried = authSession.liveToken()
+            if (carried == null) {
+                Log.i(TAG, "attempt $attempt: the token has ended")
+                return StreamEnd.Over(RouteRpcFailure.AUTH_REJECTED)
+            }
+            Log.i(TAG, "attempt $attempt: opening over ${over.name}")
+            // Its replay tracks anew whatever was tracked on the last one.
+            cursorTracker.reset()
+            val failure = try {
+                grpcClient.messaging.messageStream(requests(probes)).collect { frame ->
+                    val at = SystemClock.elapsedRealtime()
+                    here.lastFrameAt = at
+                    onFrame()
+                    if (here.openedAt == null) {
+                        here.openedAt = at
+                        summary.opened(here.viaVeil)
+                        Log.i(TAG, "attempt $attempt: stream connected in ${at - here.placedAt}ms")
+                    }
+                    received(frame)
+                }
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e
+            }
+            // Bumped before the old channels are stopped, so a stream cut by that is never read as the path's end.
+            if (grpcClient.generation != channel) return StreamEnd.Superseded
+            Log.w(TAG, "attempt $attempt: stream ended after ${here.livedMs()}ms", failure)
+            count(here, if (failure == null) ConnectionSummary.End.CLOSED else endOf(failure))
+            return StreamEnd.Over(failureOf(failure, here.via))
+        }
+
+        private fun failureOf(failure: Throwable?, via: TransportRoute.Target): RouteRpcFailure? {
+            val kind = failure?.let { RouteObservingInterceptor.classify(Status.fromThrowable(it), via) }
+            if (kind != null && kind.isAnswer) return kind
+            return if (localProxyGone(failure, via, veil::isAlive)) RouteRpcFailure.STALE_LOCAL_PROXY else kind
+        }
+
+        override fun closed(attempt: ULong, why: StreamCloseReason) {
+            val here = connection?.takeIf { it.attempt == attempt } ?: return
+            Log.i(TAG, "attempt $attempt: closed after ${here.livedMs()}ms ($why)")
+            val silentMs = SystemClock.elapsedRealtime() - here.lastFrameAt
+            when (why) {
+                StreamCloseReason.OPEN_TIMEOUT -> summary.failedToOpen(here.viaVeil)
+                StreamCloseReason.SILENT ->
+                    count(here, if (silentMs > STALE_AFTER_MS + ASLEEP_SLACK_MS) ConnectionSummary.End.SILENT_ASLEEP else ConnectionSummary.End.SILENT)
+                StreamCloseReason.ROUTE_CHANGED -> if (here.openedAt != null) count(here, ConnectionSummary.End.ROUTE_SWITCH)
+                StreamCloseReason.STOPPED -> if (here.openedAt != null) count(here, ConnectionSummary.End.OTHER)
+            }
+        }
+
+        private fun count(here: Connection, end: ConnectionSummary.End) =
+            if (here.openedAt == null) summary.failedToOpen(here.viaVeil) else summary.ended(end, here.viaVeil)
+
+        private fun Connection.livedMs() = SystemClock.elapsedRealtime() - (openedAt ?: placedAt)
+
+        override suspend fun fetchPage() = page()
+
+        override suspend fun renewToken(): Boolean = authSession.renewForStream(carried)
+
+        override suspend fun report(event: RouteEvent) =
+            router.streamReports(event, connection?.via ?: TransportRoute.Target.Direct)
+
+        override fun route(): StreamRoute = router.streamRoute.value
+
+        override fun now(): StreamLinkNow = router.streamLinkNow()
+
+        override fun nowMs(): Long = SystemClock.elapsedRealtime()
+
+        override fun stands(standing: StreamStanding) {
+            Log.i(TAG, "stream: $standing")
+            val open = standing == StreamStanding.OPEN
+            if (open == _isConnected.value) return
+            _isConnected.value = open
+            _events.tryEmit(if (open) StreamEvent.Connected else StreamEvent.Disconnected)
+        }
+    }
 
     /**
-     * Prove the stream is alive now rather than when the watchdog would notice: send a heartbeat,
-     * which the server answers at once, and end the stream as stale if nothing arrives within
-     * [PROBE_TIMEOUT_MS]. For a moment that cannot wait a minute — a call whose media just
-     * dropped, where the peer's HANGUP is about to be sent down this stream. Seen 2026-10-03: a
-     * direct stream swallowed mid-call, the HANGUP arrived 51 s late, the call hung until ICE
-     * gave up. A probe on a dead stream reconnects it, and Auto moves to VEIL on the way.
+     * What we send: the subscription, and a heartbeat when asked to prove the stream. No others: the
+     * server sends one about every 30 s on every stream and answers ours with nothing more than an
+     * ack, so ours only doubled the radio's wake-ups (testers, battery, 2026-10-03).
      */
-    fun probe() {
-        probes.tryEmit(Unit)
-    }
-
-    private suspend fun runStreamOnce(attempt: Int, via: TransportRoute.Target) {
-        val outbound = MutableSharedFlow<MessageStreamRequest>(
-            replay = 1,
-            extraBufferCapacity = 64,
-        )
-
-        // Subscribe frame goes first on every connection (replay = 1 above
-        // guarantees the server sees it even if collection starts late).
-        outbound.tryEmit(subscribeFrame())
-
-        // No heartbeat from this side: the server sends one every 30 s on every stream
-        // (messaging-service `stream_heartbeat_interval_secs`) and answers ours with nothing more
-        // than an ack, so ours only doubled the radio's wake-ups — on a mobile network each keeps
-        // the radio up for seconds after it (testers, battery, 2026-10-03). Its arrival is what the
-        // watchdog below waits for. iOS still sends its own; it holds no stream in the background.
-        //
-        // A stream with no inbound frame for STALE_AFTER_MS is dead even though TCP still calls it
-        // established — a censoring middlebox or a dropped NAT mapping swallows the traffic and no
-        // RST ever arrives. Without this the stream sat on such a socket indefinitely (seen on a RU
-        // network, 2026-09-24). Canon: iOS heartbeat watchdog, NetworkTiming.swift
-        // ("heartbeatInterval × multiplier = ~60s").
-        // A new connection replays from the committed cursor; whatever was tracked on the last one
-        // is re-tracked from that replay.
-        cursorTracker.reset()
-        // The server answers Subscribe at once (an initial HeartbeatAck, messaging-service
-        // `grpc.rs`), so a connection that has not answered yet is given less time than one that
-        // was working: how much is the core's rule.
-        val openWaitMs = router.streamOpenWaitMs(via)
-        var lastInboundAt = SystemClock.elapsedRealtime()
-        try {
-            coroutineScope {
-                launch {
-                    probes.collect {
-                        val sentAt = SystemClock.elapsedRealtime()
-                        outbound.tryEmit(
-                            MessageStreamRequest.newBuilder()
-                                .setHeartbeat(Heartbeat.newBuilder().setTimestamp(System.currentTimeMillis()))
-                                .build(),
-                        )
-                        delay(PROBE_TIMEOUT_MS)
-                        if (lastInboundAt < sentAt) {
-                            Log.w(TAG, "probe unanswered for ${PROBE_TIMEOUT_MS}ms — stream is dead")
-                            throw StaleStreamException(SystemClock.elapsedRealtime() - lastInboundAt)
-                        }
-                    }
-                }
-                launch {
-                    // Sleeps until the stream would turn stale, not on a short tick: a wake-up
-                    // every few seconds for nothing is what the battery pays for.
-                    while (isActive) {
-                        val limitMs = if (framesThisConnection == 0) openWaitMs else STALE_AFTER_MS
-                        val silentMs = SystemClock.elapsedRealtime() - lastInboundAt
-                        if (silentMs > limitMs) throw StaleStreamException(silentMs)
-                        delay(limitMs - silentMs + 1)
-                    }
-                }
-                collectStream(outbound, attempt) { lastInboundAt = SystemClock.elapsedRealtime() }
-                // The server ended the call cleanly; stop the watchdog so this scope can return.
-                coroutineContext.cancelChildren()
-            }
-        } finally {
-            _isConnected.value = false
+    private fun requests(probes: Channel<Unit>) = flow {
+        emit(subscribeFrame())
+        for (probe in probes) {
+            emit(MessageStreamRequest.newBuilder().setHeartbeat(Heartbeat.newBuilder().setTimestamp(System.currentTimeMillis())).build())
         }
     }
 
-    private suspend fun collectStream(
-        outbound: MutableSharedFlow<MessageStreamRequest>,
-        attempt: Int,
-        onInbound: () -> Unit,
-    ) {
-        val via = grpcClient.target
-        grpcClient.messaging
-            .messageStream(outbound)
-            .collect { response ->
-                onInbound()
-                // Connected means the server answered, not that the call was placed: the stream
-                // that opened and heard nothing on 2026-09-29 was logged "connected" for a minute.
-                if (framesThisConnection++ == 0) {
-                    _isConnected.value = true
-                    _events.tryEmit(StreamEvent.Connected(attempt))
-                    Log.i(TAG, "stream connected (attempt $attempt)")
-                    summary.opened(via is TransportRoute.Target.Veil)
-                    val method = if (via is TransportRoute.Target.Veil) TransportRoute.StreamMethod.VEIL else TransportRoute.StreamMethod.H2
-                    transportEvents.post(TransportRoute.Event.StreamOpened(method, via))
-                }
-                // Never committed here: the cursor tells the server what it may delete, so it
-                // moves only when the message reaches a durable end (StreamCursorTracker).
-                val cursor = response.streamCursor.takeIf { response.hasStreamCursor() && it.isNotEmpty() }
-                if (cursor != null) {
-                    if (response.hasMessage()) {
-                        cursorTracker.track(response.message.messageId, cursor)
-                    } else {
-                        cursorTracker.trackResolved(cursor)
-                    }
-                }
-                if (!response.hasHeartbeatAck()) summary.frame()
-                when {
-                    response.hasMessage() -> _events.tryEmit(StreamEvent.Message(response.message, cursor))
-                    response.hasReceipt() -> _events.tryEmit(StreamEvent.Receipt(response.receipt))
-                    response.hasTyping() -> _events.tryEmit(StreamEvent.Typing(response.typing))
-                    response.hasHeartbeatAck() -> {
-                        _lastHeartbeatAt.value = System.currentTimeMillis()
-                        summary.heartbeat()
-                    }
-                    // The mailbox trimmed messages after our cursor: told to the person, not refetched (TODO 79).
-                    response.hasMailboxGap() -> mailboxGap.record(MailboxGap.of(response))
-                    // acks/errors/presence: no consumer yet — extend StreamEvent when needed.
-                    else -> Log.d(TAG, "unhandled stream frame: ${response.responseCase}")
-                }
+    private suspend fun received(response: MessageStreamResponse) {
+        // Never committed here: the cursor tells the server what it may delete, so it
+        // moves only when the message reaches a durable end (StreamCursorTracker).
+        val cursor = response.streamCursor.takeIf { response.hasStreamCursor() && it.isNotEmpty() }
+        if (cursor != null) {
+            if (response.hasMessage()) {
+                cursorTracker.track(response.message.messageId, cursor)
+            } else {
+                cursorTracker.trackResolved(cursor)
             }
+        }
+        if (!response.hasHeartbeatAck()) summary.frame()
+        when {
+            response.hasMessage() -> _events.tryEmit(StreamEvent.Message(response.message, cursor))
+            response.hasReceipt() -> _events.tryEmit(StreamEvent.Receipt(response.receipt))
+            response.hasTyping() -> _events.tryEmit(StreamEvent.Typing(response.typing))
+            response.hasHeartbeatAck() -> {
+                _lastHeartbeatAt.value = System.currentTimeMillis()
+                summary.heartbeat()
+            }
+            // The mailbox trimmed messages after our cursor: told to the person, not refetched (TODO 79).
+            response.hasMailboxGap() -> mailboxGap.record(MailboxGap.of(response))
+            // acks/errors/presence: no consumer yet — extend StreamEvent when needed.
+            else -> Log.d(TAG, "unhandled stream frame: ${response.responseCase}")
+        }
     }
 
-    private class StaleStreamException(val silentMs: Long) :
-        java.io.IOException("no inbound frame for ${silentMs / 1000}s — treating stream as dead")
-
+    /**
+     * The cursor alone. The server reads neither the conversations nor `include_presence`, and which
+     * conversations there are is not its business (messaging-service `stream.rs`, `Subscribe`).
+     */
     private fun subscribeFrame(): MessageStreamRequest {
         val builder = SubscribeRequest.newBuilder()
-            .addAllConversationIds(subscriptions.value)
-            .setIncludePresence(true)
         cursorTracker.committedCursor()?.let(builder::setSinceCursor)
         return MessageStreamRequest.newBuilder().setSubscribe(builder).build()
     }
 
     internal companion object {
         private const val TAG = "MessageStream"
-        const val STALE_AFTER_MS = 60_000L
 
-        /** A watchdog this late fired after the phone woke, not on time: the phone was asleep. */
+        /** The core's `SILENCE_MS`, for the `CONN` line alone. */
+        private const val STALE_AFTER_MS = 60_000L
+
+        /** A silence noticed this late was noticed as the phone woke: it was asleep. */
         private const val ASLEEP_SLACK_MS = 15_000L
 
         private val NETWORK_CODES = setOf(
             Status.Code.UNAVAILABLE, Status.Code.CANCELLED, Status.Code.DEADLINE_EXCEEDED, Status.Code.INTERNAL,
         )
-        const val PROBE_TIMEOUT_MS = 8_000L
-        const val INITIAL_BACKOFF_MS = 1_000L
-        const val MAX_BACKOFF_MS = 30_000L
+
+        private fun endOf(failure: Throwable): ConnectionSummary.End =
+            if (Status.fromThrowable(failure).code in NETWORK_CODES) ConnectionSummary.End.NETWORK else ConnectionSummary.End.OTHER
     }
 }
 

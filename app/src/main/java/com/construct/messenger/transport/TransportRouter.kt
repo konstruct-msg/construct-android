@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.SystemClock
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.transport.TransportRoute.Event
@@ -25,10 +26,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import uniffi.construct_core.RouteConfig
 import uniffi.construct_core.RouteEffect
+import uniffi.construct_core.RouteEvent
 import uniffi.construct_core.RouteMode
 import uniffi.construct_core.RouteOutcome
 import uniffi.construct_core.RouteState
 import uniffi.construct_core.RouteStreamFailure
+import uniffi.construct_core.StreamLinkNow
 import uniffi.construct_core.routeDefaultConfig
 import uniffi.construct_core.routeInitial
 
@@ -58,7 +61,12 @@ class TransportRouter @Inject constructor(
     /** The last look at what tickets are due; switching VEIL off ends its request. */
     @Volatile private var ticketJob: Job? = null
     private var lastTicketLookMs = 0L
-    private val openWait = StreamOpenWait()
+
+    private var networks = 0L
+    private val streamRoutes = MutableStateFlow(StreamRoute(network = 0, channel = grpcClient.generation, state = state.value))
+
+    /** Where the message stream is to go. After [send] returns it is what that event led to. */
+    val streamRoute: StateFlow<StreamRoute> = streamRoutes.asStateFlow()
 
     /** The app's default network is a VPN: Auto does not escalate to VEIL ([routeConfig]). */
     @Volatile private var underVpn = false
@@ -93,7 +101,9 @@ class TransportRouter @Inject constructor(
             Log.i(TAG, "${from.label()} → ${outcome.state.label()} | $event | ${outcome.effects.map { it.label() }}")
         }
         for (effect in outcome.effects) apply(effect)
-        openWait.note(event)
+        if (event is Event.NetworkPathChanged) networks++
+        // Last: the channels are those the effects left.
+        streamRoutes.value = StreamRoute(networks, grpcClient.generation, outcome.state)
         when {
             event == Event.VeilModeChanged && veil.modeState.value == VeilMode.OFF -> ticketJob?.cancel()
             // A path carries calls: what is due can be asked over it. Through a fresh tunnel at once.
@@ -108,9 +118,32 @@ class TransportRouter @Inject constructor(
         }
     }
 
-    /** How long a message stream opening [via] may go unanswered. */
-    fun streamOpenWaitMs(via: TransportRoute.Target): Long =
-        openWait.millis(via, veil.modeState.value.toRouteMode(), mayEscalate = !underVpn, fronts = veil::heldFronts)
+    /** What the stream's machine asks beside an event. The fronts cost a keystore read each, and decide only here. */
+    fun streamLinkNow(): StreamLinkNow {
+        val mode = veil.modeState.value.toRouteMode()
+        val mayEscalate = !underVpn
+        val mayLeave = mode == RouteMode.AUTO && mayEscalate && state.value is RouteState.Direct
+        return StreamLinkNow(
+            ms = SystemClock.elapsedRealtime(),
+            unixS = System.currentTimeMillis() / 1000,
+            mode = mode,
+            mayEscalate = mayEscalate,
+            fronts = if (mayLeave) veil.heldFronts() else emptyList(),
+        )
+    }
+
+    /** What the core says of a stream, as this app's [Event] with the [via] it ran over. */
+    suspend fun streamReports(event: RouteEvent, via: TransportRoute.Target) {
+        val method = if (via is TransportRoute.Target.Veil) TransportRoute.StreamMethod.VEIL else TransportRoute.StreamMethod.H2
+        send(
+            when (event) {
+                is RouteEvent.StreamOpened -> Event.StreamOpened(method, via)
+                is RouteEvent.StreamFailed -> Event.StreamFailed(method, event.failure, via)
+                is RouteEvent.RpcFailed -> Event.RpcFailed(event.failure, via, event.foreground, event.lane)
+                else -> error("the stream's machine reports only what its stream showed, not $event")
+            },
+        )
+    }
 
     @Synchronized
     private fun keepTickets() {
