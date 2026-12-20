@@ -49,6 +49,8 @@ class VeilFrontExternalDialer(
      * the listener fine (TODO 164).
      */
     private val onListenerLost: (port: Int, relay: String) -> Unit = { _, _ -> },
+    /** After each handshake that got as far as the front's key: whether it was the pinned one. */
+    private val onKeyMet: (relay: VeilRelay, itsKey: Boolean) -> Unit = { _, _ -> },
 ) {
 
     @Volatile private var listenFd: FileDescriptor? = null
@@ -67,7 +69,8 @@ class VeilFrontExternalDialer(
 
     /**
      * Validate the relay (reachable + SPKI pin + handshake + exporter), then bind a stable local
-     * listener and start accepting. Returns the local port, or null to fall back to rustls.
+     * listener and start accepting. Returns the local port, or null to fall back to rustls. Throws
+     * [AnotherKeyException] when the front answered with another key: rustls would meet it too.
      */
     fun start(relay: VeilRelay, ticketB64: String, capabilityB64: String, veilSkHex: String): Int? {
         // Up-front dial: proves reachability + pin + TLS before committing the path. A failure here
@@ -75,6 +78,7 @@ class VeilFrontExternalDialer(
         try {
             dial(relay).close()
         } catch (e: Exception) {
+            AnotherKeyException.behind(e)?.let { throw it }
             Log.w(TAG, "native veil-front validation dial failed, falling back: ${e.message}")
             return null
         }
@@ -239,7 +243,7 @@ class VeilFrontExternalDialer(
         val host = r.address.substringBeforeLast(':')
         val port = r.address.substringAfterLast(':').toInt()
         val ctx = SSLContext.getInstance("TLS", Conscrypt.newProvider())
-        ctx.init(null, arrayOf<javax.net.ssl.TrustManager>(SpkiPinTrustManager(r.spkiHex)), SecureRandom())
+        ctx.init(null, arrayOf<javax.net.ssl.TrustManager>(SpkiPinTrustManager(r.spkiHex) { itsKey -> onKeyMet(r, itsKey) }), SecureRandom())
         val ssl = ctx.socketFactory.createSocket() as SSLSocket
         opened(ssl)
         try {
@@ -276,24 +280,6 @@ class VeilFrontExternalDialer(
         }
     }
 
-    /** Verifies the leaf by SPKI pin (SHA-256 of DER SubjectPublicKeyInfo), not CA chain — as the relay does. */
-    private class SpkiPinTrustManager(spkiHexPin: String) : X509TrustManager {
-        private val pin = spkiHexPin.trim().lowercase()
-
-        override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-            val leaf = chain?.firstOrNull() ?: throw CertificateException("empty certificate chain")
-            val spkiDer = leaf.publicKey.encoded // X.509 SubjectPublicKeyInfo DER
-            val got = MessageDigest.getInstance("SHA-256").digest(spkiDer)
-                .joinToString("") { "%02x".format(it) }
-            if (got != pin) throw CertificateException("SPKI pin mismatch (got $got)")
-        }
-
-        override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) =
-            throw CertificateException("client auth not supported")
-
-        override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
-    }
-
     private companion object {
         const val TAG = "VEIL"
         // EXPORTER_LABEL / EXPORTER_LEN — construct-veil-protocol/src/lib.rs. Must match the relay.
@@ -301,6 +287,36 @@ class VeilFrontExternalDialer(
         const val EXPORTER_LEN = 32
         const val BUF = 16384
     }
+}
+
+/** The front showed another key than the one it is pinned to. */
+internal class AnotherKeyException(got: String) : CertificateException("SPKI pin mismatch (got $got)") {
+    companion object {
+        /** The one behind [e]: TLS hands it over wrapped in an exception of its own. */
+        fun behind(e: Throwable): AnotherKeyException? =
+            generateSequence(e) { it.cause }.take(MAX_CAUSES).filterIsInstance<AnotherKeyException>().firstOrNull()
+
+        private const val MAX_CAUSES = 8
+    }
+}
+
+/** Verifies the leaf by SPKI pin (SHA-256 of DER SubjectPublicKeyInfo), not CA chain — as the relay does. */
+internal class SpkiPinTrustManager(spkiHexPin: String, private val met: (itsKey: Boolean) -> Unit) : X509TrustManager {
+    private val pin = spkiHexPin.trim().lowercase()
+
+    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+        val leaf = chain?.firstOrNull() ?: throw CertificateException("empty certificate chain")
+        val spkiDer = leaf.publicKey.encoded // X.509 SubjectPublicKeyInfo DER
+        val got = MessageDigest.getInstance("SHA-256").digest(spkiDer)
+            .joinToString("") { "%02x".format(it) }
+        met(got == pin)
+        if (got != pin) throw AnotherKeyException(got)
+    }
+
+    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) =
+        throw CertificateException("client auth not supported")
+
+    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 }
 
 /**

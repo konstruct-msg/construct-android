@@ -32,7 +32,7 @@ class VeilEntryPointsTest {
         OfferedFront(relay, sni, spki, exp, sign(relay, sni, spki, exp), capability, 1)
 
     private fun accept(offer: OfferedFront, known: LearnedFront? = null, veilPk: ByteArray? = null) =
-        VeilEntryPoints.accept(offer, known, veilPk, key, now)
+        VeilEntryPoints.accept(offer, known, veilPk = veilPk, keyHex = key, nowSeconds = now)
 
     @Test
     fun `the signed tuple is the server's canonical JSON`() {
@@ -93,7 +93,7 @@ class VeilEntryPointsTest {
         val held = VeilFrontRules.normalize("front.example:443", "cdn/front.example", pin, 1)!!
         val offer = offer().copy(capability = VeilCapabilityBlob.hex(VeilCapabilityBlobTest.V2), capabilityVersion = 2)
         val issuer = VeilCapabilityBlob.run { VeilCapabilityBlobTest.ISSUER.toHex() }
-        fun take(veilPk: ByteArray?) = VeilEntryPoints.accept(offer, held, veilPk, issuer, VeilCapabilityBlobTest.NOW)
+        fun take(veilPk: ByteArray?) = VeilEntryPoints.accept(offer, held, veilPk = veilPk, keyHex = issuer, nowSeconds = VeilCapabilityBlobTest.NOW)
 
         assertTrue(take(ByteArray(32) { 0xD4.toByte() }).getOrThrow().keyBound)
         assertTrue(take(ByteArray(32) { 1 }).isFailure)

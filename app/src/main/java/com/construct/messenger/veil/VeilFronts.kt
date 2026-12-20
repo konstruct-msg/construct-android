@@ -81,6 +81,32 @@ object VeilFrontRules {
 @Singleton
 class VeilFrontStore @Inject constructor(private val keystore: KeystoreManager) {
 
+    /**
+     * Address → the pin a dial to it did not meet. Of this process only: whether a network forges
+     * certificates is the network's doing (`decisions/no-client-side-network-learning.md`), and
+     * the next dial finds out again.
+     */
+    private val disputed = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * Whether a dial to [front] met another key than its pin, and none since met this one. Only
+     * then does a signed offer with a new key count (`judgeFrontPin`). The front is not deleted:
+     * whoever can answer for its address with a certificate of their own could otherwise delete
+     * every front a device has.
+     */
+    fun isDisputed(front: LearnedFront): Boolean = disputed[front.address] == front.spki
+
+    /** A handshake with [relay] ended: it showed the pinned key, or another one. */
+    fun met(relay: VeilRelay, itsKey: Boolean) {
+        val address = relay.address.trim().lowercase()
+        val pin = relay.spkiHex.trim().lowercase()
+        if (itsKey) {
+            disputed.remove(address, pin)
+        } else if (disputed.put(address, pin) != pin) {
+            Log.w(TAG, "${relay.address} answers with another key")
+        }
+    }
+
     /** Newest first. */
     @Synchronized
     fun all(): List<LearnedFront> = decode(keystore.veilLearnedFronts())
@@ -109,6 +135,7 @@ class VeilFrontStore @Inject constructor(private val keystore: KeystoreManager) 
     @Synchronized
     fun remove(address: String) {
         val key = address.trim().lowercase()
+        disputed.remove(key)
         keystore.saveVeilLearnedFronts(encode(all().filter { it.address != key }))
     }
 

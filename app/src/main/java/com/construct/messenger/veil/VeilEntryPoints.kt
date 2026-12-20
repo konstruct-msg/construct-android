@@ -3,6 +3,9 @@ package com.construct.messenger.veil
 import com.google.crypto.tink.subtle.Ed25519Verify
 import java.security.GeneralSecurityException
 import org.json.JSONObject
+import uniffi.construct_core.FrontHeldPin
+import uniffi.construct_core.FrontPinVerdict
+import uniffi.construct_core.judgeFrontPin
 
 /**
  * A front offered by the server with its coordinates signed: the primary of an
@@ -43,26 +46,34 @@ object VeilEntryPoints {
 
     /**
      * The front to pin and the capability to keep, or why not. [known] is the pin already held
-     * for this address: a signature never re-points a front this device knows — the server could
-     * otherwise move it by signing a new pin — so a known front must arrive with its own pin.
+     * for this address. What the offered pin means is the core's rule ([judgeFrontPin]): a signature
+     * moves a known front to another key only when it is [disputed], a dial having met another key
+     * on it — the server could otherwise move any front by signing a new pin
+     * (`decisions/a-front-that-does-not-answer-is-left.md`).
      * [veilPk]: the key the request sent, if any; a key-bound capability must be bound to it.
      */
     fun accept(
         offer: OfferedFront,
         known: LearnedFront?,
+        disputed: Boolean = false,
         veilPk: ByteArray? = null,
         keyHex: String = VeilCapabilityBlob.ISSUER_KEY_HEX,
         nowSeconds: Long = System.currentTimeMillis() / 1000,
     ): Result<Accepted> {
         val front = VeilFrontRules.normalize(offer.relay, offer.sni, offer.spki, nowSeconds * 1000)
             ?: return Result.failure(Refused("not a front: address or pin"))
-        if (known != null) {
-            if (known.spki != front.spki) return Result.failure(Refused("pin differs from the one held"))
-        } else {
-            if (offer.notAfter <= nowSeconds) return Result.failure(Refused("signed coordinates expired"))
-            if (!verifySignature(offer.relay, offer.sni, offer.spki, offer.notAfter, offer.signature, keyHex)) {
-                return Result.failure(Refused("coordinates not signed by the relay-config key"))
-            }
+        val vouched = offer.notAfter > nowSeconds &&
+            verifySignature(offer.relay, offer.sni, offer.spki, offer.notAfter, offer.signature, keyHex)
+        val held = known?.let { FrontHeldPin(it.spki, disputed) }
+        val pinned = when (val verdict = judgeFrontPin(null, held, front.spki, vouched)) {
+            FrontPinVerdict.SAME -> known ?: front
+            FrontPinVerdict.LEARN -> front
+            // A front already held keeps its age: the newest is dialled first.
+            FrontPinVerdict.REPIN -> front.copy(learnedAtMs = known?.learnedAtMs ?: front.learnedAtMs)
+            FrontPinVerdict.DIFFERS_FROM_HELD -> return Result.failure(Refused("pin differs from the one held"))
+            FrontPinVerdict.UNSIGNED -> return Result.failure(Refused("no live signature over the coordinates"))
+            FrontPinVerdict.MALFORMED, FrontPinVerdict.DIFFERS_FROM_ANCHOR ->
+                return Result.failure(Refused("pin refused: $verdict"))
         }
         val key = VeilCapabilityBlob.hex(keyHex)
         val notAfter = try {
@@ -78,7 +89,7 @@ object VeilEntryPoints {
         } catch (e: VeilCapabilityBlob.Invalid) {
             return Result.failure(Refused("capability: ${e.message}"))
         }
-        return Result.success(Accepted(known ?: front, keyBound = offer.capabilityVersion == 2, notAfter))
+        return Result.success(Accepted(pinned, keyBound = offer.capabilityVersion == 2, notAfter))
     }
 
     /** [front] to pin, and the kind of its capability with its end. */
