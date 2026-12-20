@@ -31,6 +31,10 @@ import org.mockito.kotlin.mock
 import shared.proto.services.v1.MediaServiceGrpcKt
 import shared.proto.services.v1.MediaServiceOuterClass.DownloadMediaRequest
 import shared.proto.services.v1.MediaServiceOuterClass.DownloadMediaResponse
+import shared.proto.services.v1.MediaServiceOuterClass.GenerateUploadTokenRequest
+import shared.proto.services.v1.MediaServiceOuterClass.GenerateUploadTokenResponse
+import shared.proto.services.v1.MediaServiceOuterClass.UploadMediaRequest
+import shared.proto.services.v1.MediaServiceOuterClass.UploadMediaResponse
 import uniffi.construct_core.RouteLane
 import uniffi.construct_core.RouteRpcFailure
 
@@ -66,6 +70,66 @@ class MediaFailureReachesRouterTest {
         }
         return OkHttpServerBuilder.forPort(0, InsecureServerCredentials.create()).addService(service).build().start()
             .also { servers += it }
+    }
+
+    private fun uploadServer(answer: suspend (kotlinx.coroutines.flow.Flow<UploadMediaRequest>) -> UploadMediaResponse): Server {
+        val service = object : MediaServiceGrpcKt.MediaServiceCoroutineImplBase() {
+            override suspend fun generateUploadToken(request: GenerateUploadTokenRequest): GenerateUploadTokenResponse =
+                GenerateUploadTokenResponse.getDefaultInstance()
+
+            override suspend fun uploadMedia(requests: kotlinx.coroutines.flow.Flow<UploadMediaRequest>): UploadMediaResponse = answer(requests)
+        }
+        return OkHttpServerBuilder.forPort(0, InsecureServerCredentials.create()).addService(service).build().start()
+            .also { servers += it }
+    }
+
+    /** A token, then the blob, on one connection: what `MediaService.upload` does. */
+    private suspend fun upload() = runCatching {
+        client.media.generateUploadToken(GenerateUploadTokenRequest.getDefaultInstance())
+        client.media.uploadMedia(flow { emit(UploadMediaRequest.newBuilder().setChunk(ByteString.copyFrom(ByteArray(64))).build()) })
+    }
+
+    private inline fun <reified E : TransportRoute.Event> seenOf(count: Int): List<E> = runBlocking {
+        withTimeout(5_000) { while (seen.filterIsInstance<E>().size < count) delay(10) }
+        seen.filterIsInstance<E>()
+    }
+
+    /**
+     * Testers, 0.41.0: a voice message was sent three times in 114 s on a direct path that answers a
+     * call and then freezes, and the route did not move (vault todo 443). The token came, so the path
+     * answered and went silent: that leaves it at once. The text is grpc-java's, as in `wentSilent`.
+     */
+    @Test(timeout = 30_000)
+    fun anUploadThatFrozeSaysThePathWentSilent() = runBlocking {
+        val server = uploadServer { throw io.grpc.StatusException(Status.UNAVAILABLE.withDescription("Keepalive failed. The connection is likely gone")) }
+        client.routeThrough(server.port)
+        assertTrue(upload().isFailure)
+        val failed = seenOf<TransportRoute.Event.RpcFailed>(1).single()
+        assertEquals(RouteRpcFailure.WENT_SILENT, failed.failure)
+        assertEquals(RouteLane.AUTH, failed.lane)
+        assertEquals(TransportRoute.Target.Veil(server.port, ""), failed.via)
+    }
+
+    /** The token and the blob: two calls the path carried. */
+    @Test(timeout = 30_000)
+    fun aFinishedUploadSaysThePathWorks() = runBlocking {
+        val server = uploadServer { requests -> requests.collect { }; UploadMediaResponse.getDefaultInstance() }
+        client.routeThrough(server.port)
+        assertTrue(upload().isSuccess)
+        assertTrue(seenOf<TransportRoute.Event.RpcSucceeded>(2).all { it.lane == RouteLane.AUTH })
+        assertTrue("no call counted: ${client.mediaUpLink()}", client.mediaUpLink().contains("call 2"))
+    }
+
+    /** The cancel button of an upload, like that of a download. */
+    @Test(timeout = 30_000)
+    fun anUploadThePersonStoppedIsNotTransportEvidence() = runBlocking {
+        val server = uploadServer { delay(60_000); UploadMediaResponse.getDefaultInstance() }
+        client.routeThrough(server.port)
+        val call = async(Dispatchers.IO) { upload() }
+        delay(500)
+        call.cancel()
+        val failed = seenOf<TransportRoute.Event.RpcFailed>(1).single()
+        assertTrue("a cancel must not count as a transport failure: ${failed.failure}", failed.failure.isAnswer)
     }
 
     private suspend fun download(port: Int) = runCatching {
