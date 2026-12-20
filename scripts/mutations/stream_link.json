@@ -1,0 +1,177 @@
+[
+  {
+    "name": "route-read-when-announced",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "launch { routes.collect { inbox.send(Input.RouteMoved) } }",
+    "replace": "launch { routes.collect { inbox.send(Input.Event(StreamLinkEvent.Route(it.network.toULong(), it.channel.toULong(), it.state))) } }"
+  },
+  {
+    "name": "checks-not-passed",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "inbox.send(Input.Event(StreamLinkEvent.Check))",
+    "replace": "Unit"
+  },
+  {
+    "name": "machine-left-open",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "            link.step(StreamLinkEvent.Stop, work.now())\n",
+    "replace": ""
+  },
+  {
+    "name": "end-not-told",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "            loop.stopped()\n",
+    "replace": ""
+  },
+  {
+    "name": "early-timer-not-reset",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "StreamLinkEvent.Wake -> wake?.cancel().also { wake = null }",
+    "replace": "StreamLinkEvent.Wake -> Unit"
+  },
+  {
+    "name": "ended-stream-kept",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "if (running?.attempt == event.attempt) running = null",
+    "replace": "Unit"
+  },
+  {
+    "name": "route-not-told-after-report",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "                    last = tellRoute()\n                    commands += last.commands\n",
+    "replace": ""
+  },
+  {
+    "name": "commands-after-report-lost",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "                    commands += last.commands\n",
+    "replace": ""
+  },
+  {
+    "name": "page-end-not-told",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "inbox.send(Input.Event(StreamLinkEvent.PageEnded(command.page)))",
+    "replace": "Unit"
+  },
+  {
+    "name": "token-always-renewed",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "StreamLinkEvent.Token(work.renewToken())",
+    "replace": "StreamLinkEvent.Token(work.renewToken() || true)"
+  },
+  {
+    "name": "probe-goes-nowhere",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "?.probes?.trySend(Unit)",
+    "replace": "?.probes?.hashCode()"
+  },
+  {
+    "name": "told-channel-forgotten",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "            channel = route.channel\n",
+    "replace": ""
+  },
+  {
+    "name": "frames-not-passed",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "inbox.trySend(Input.Frame(attempt, work.nowMs()))",
+    "replace": "Unit"
+  },
+  {
+    "name": "frames-of-another-time",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "Input.Frame(attempt, work.nowMs())",
+    "replace": "Input.Frame(attempt, 0)"
+  },
+  {
+    "name": "superseded-is-an-end",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "if (end is StreamEnd.Over) inbox.send(Input.Event(StreamLinkEvent.Ended(attempt, end.failure)))",
+    "replace": "inbox.send(Input.Event(StreamLinkEvent.Ended(attempt, (end as? StreamEnd.Over)?.failure)))"
+  },
+  {
+    "name": "close-not-waited-for",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "stream.job.cancelAndJoin()",
+    "replace": "stream.job.cancel()"
+  },
+  {
+    "name": "no-timer",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "inbox.send(Input.Event(StreamLinkEvent.Wake))",
+    "replace": "Unit"
+  },
+  {
+    "name": "standing-not-told",
+    "file": "app/src/main/java/com/construct/messenger/transport/StreamLinkRunner.kt",
+    "tests": "StreamLinkRunnerTest",
+    "find": "                work.stands(last.standing)\n",
+    "replace": ""
+  },
+  {
+    "name": "ended-token-used",
+    "file": "app/src/main/java/com/construct/messenger/data/api/MessageStreamService.kt",
+    "tests": "MessageStreamServiceTest",
+    "find": "            if (carried == null) {",
+    "replace": "            if (carried == null && attempt > 1000uL) {"
+  },
+  {
+    "name": "own-switch-counts",
+    "file": "app/src/main/java/com/construct/messenger/data/api/MessageStreamService.kt",
+    "tests": "MessageStreamServiceTest",
+    "find": "            if (grpcClient.generation != channel) return StreamEnd.Superseded\n            Log.w",
+    "replace": "            Log.w"
+  },
+  {
+    "name": "refused-token-not-named",
+    "file": "app/src/main/java/com/construct/messenger/data/api/MessageStreamService.kt",
+    "tests": "MessageStreamServiceTest",
+    "find": "authSession.renewForStream(carried)",
+    "replace": "authSession.renewForStream(null)"
+  },
+  {
+    "name": "probe-not-sent",
+    "file": "app/src/main/java/com/construct/messenger/data/api/MessageStreamService.kt",
+    "tests": "MessageStreamServiceTest",
+    "find": "            emit(MessageStreamRequest.newBuilder().setHeartbeat(Heartbeat.newBuilder().setTimestamp(System.currentTimeMillis())).build())\n",
+    "replace": ""
+  },
+  {
+    "name": "presence-asked",
+    "file": "app/src/main/java/com/construct/messenger/data/api/MessageStreamService.kt",
+    "tests": "MessageStreamServiceTest",
+    "find": "val builder = SubscribeRequest.newBuilder()",
+    "replace": "val builder = SubscribeRequest.newBuilder().setIncludePresence(true)"
+  },
+  {
+    "name": "cursor-not-sent",
+    "file": "app/src/main/java/com/construct/messenger/data/api/MessageStreamService.kt",
+    "tests": "MessageStreamServiceTest",
+    "find": "        cursorTracker.committedCursor()?.let(builder::setSinceCursor)\n",
+    "replace": ""
+  },
+  {
+    "name": "unreadable-certificate-passes",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilFrontExternalDialer.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "FrontKeyCheck.Unreadable -> throw AnotherKeyException(\"a certificate that does not read\")",
+    "replace": "FrontKeyCheck.Unreadable -> Unit"
+  }
+]

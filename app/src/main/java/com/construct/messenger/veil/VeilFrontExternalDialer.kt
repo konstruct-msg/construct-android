@@ -9,7 +9,6 @@ import java.io.Closeable
 import java.io.FileDescriptor
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
@@ -22,6 +21,8 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509TrustManager
 import kotlin.concurrent.thread
 import org.conscrypt.Conscrypt
+import uniffi.construct_core.FrontKeyCheck
+import uniffi.construct_core.checkFrontKey
 
 /**
  * Native-TLS veil-front path for Android, mirroring iOS `VeilFrontExternalDialer`. The TLS to the
@@ -303,17 +304,17 @@ internal class AnotherKeyException(got: String) : CertificateException("SPKI pin
     }
 }
 
-/** Verifies the leaf by SPKI pin (SHA-256 of DER SubjectPublicKeyInfo), not CA chain — as the relay does. */
-internal class SpkiPinTrustManager(spkiHexPin: String, private val met: (itsKey: Boolean) -> Unit) : X509TrustManager {
-    private val pin = spkiHexPin.trim().lowercase()
-
+/** Verifies the leaf by its key alone, not a CA chain, as the relay does. Whose key it is says the core ([checkFrontKey]), for iOS too. */
+internal class SpkiPinTrustManager(private val spkiHexPin: String, private val met: (itsKey: Boolean) -> Unit) : X509TrustManager {
     override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
         val leaf = chain?.firstOrNull() ?: throw CertificateException("empty certificate chain")
-        val spkiDer = leaf.publicKey.encoded // X.509 SubjectPublicKeyInfo DER
-        val got = MessageDigest.getInstance("SHA-256").digest(spkiDer)
-            .joinToString("") { "%02x".format(it) }
-        met(got == pin)
-        if (got != pin) throw AnotherKeyException(got)
+        val key = checkFrontKey(leaf.encoded, spkiHexPin)
+        met(key == FrontKeyCheck.Pinned)
+        when (key) {
+            FrontKeyCheck.Pinned -> Unit
+            is FrontKeyCheck.Another -> throw AnotherKeyException(key.spki)
+            FrontKeyCheck.Unreadable -> throw AnotherKeyException("a certificate that does not read")
+        }
     }
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) =

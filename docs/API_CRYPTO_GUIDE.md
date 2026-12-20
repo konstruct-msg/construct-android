@@ -160,12 +160,10 @@ Rust), они разъехались и это вычистили. Android по�
 `MessageStreamService.kt`), не в экране:
 
 ```
-Client → Server: Subscribe(user_id)
-Server → Client: MessageEnvelope (поток)
-Client → Server: Ack(message_id)
+Client → Server: Subscribe(since_cursor)
+Server → Client: всё после курсора, затем новое; heartbeat примерно раз в 30 с
 
-KeepAlive: каждые 30s
-На дисконнект: reconnect → дренаж pending
+Обрыв, паузы, VEIL: решает ядро (StreamLink), исполняет StreamLinkRunner
 ```
 
 ---

@@ -756,6 +756,8 @@ external fun uniffi_construct_core_checksum_func_call_signal_targets(
 ): Short
 external fun uniffi_construct_core_checksum_func_call_timings(
 ): Short
+external fun uniffi_construct_core_checksum_func_check_front_key(
+): Short
 external fun uniffi_construct_core_checksum_func_compute_pow(
 ): Short
 external fun uniffi_construct_core_checksum_func_compute_pow_with_progress(
@@ -1710,6 +1712,10 @@ external fun uniffi_construct_core_checksum_method_streamcursorstate_track(
 ): Short
 external fun uniffi_construct_core_checksum_method_streamcursorstate_track_resolved(
 ): Short
+external fun uniffi_construct_core_checksum_method_streamlink_frame(
+): Short
+external fun uniffi_construct_core_checksum_method_streamlink_step(
+): Short
 external fun uniffi_construct_core_checksum_method_tokenbatch_blinded_points(
 ): Short
 external fun uniffi_construct_core_checksum_method_tokenissuance_bootstrap(
@@ -1773,6 +1779,8 @@ external fun uniffi_construct_core_checksum_constructor_readmarkerstate_from_byt
 external fun uniffi_construct_core_checksum_constructor_readmarkerstate_new(
 ): Short
 external fun uniffi_construct_core_checksum_constructor_streamcursorstate_new(
+): Short
+external fun uniffi_construct_core_checksum_constructor_streamlink_new(
 ): Short
 external fun uniffi_construct_core_checksum_constructor_tokenbatch_new(
 ): Short
@@ -2559,6 +2567,16 @@ external fun uniffi_construct_core_fn_method_streamcursorstate_track(`ptr`: Long
 ): Unit
 external fun uniffi_construct_core_fn_method_streamcursorstate_track_resolved(`ptr`: Long,`cursor`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_clone_streamlink(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_free_streamlink(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_constructor_streamlink_new(uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_method_streamlink_frame(`ptr`: Long,`attempt`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_streamlink_step(`ptr`: Long,`event`: RustBuffer.ByValue,`now`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_clone_tokenbatch(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_free_tokenbatch(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2662,6 +2680,8 @@ external fun uniffi_construct_core_fn_func_call_signal_error_from_wire(`value`: 
 external fun uniffi_construct_core_fn_func_call_signal_targets(`chosen`: RustBuffer.ByValue,`offered`: RustBuffer.ByValue,`pinned`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_call_timings(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_check_front_key(`certificate`: RustBuffer.ByValue,`pin`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_compute_pow(`challenge`: RustBuffer.ByValue,`difficulty`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3167,6 +3187,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_call_timings() != 7056.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_check_front_key() != 61558.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_compute_pow() != 30246.toShort()) {
@@ -4600,6 +4623,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_streamcursorstate_track_resolved() != 7693.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_streamlink_frame() != 38722.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_streamlink_step() != 15193.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_tokenbatch_blinded_points() != 18221.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4694,6 +4723,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_constructor_streamcursorstate_new() != 13541.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_constructor_streamlink_new() != 40998.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_constructor_tokenbatch_new() != 14155.toShort()) {
@@ -16235,6 +16267,298 @@ public object FfiConverterTypeStreamCursorState: FfiConverter<StreamCursorState,
 
 //
 /**
+ * Opens the message stream and keeps it open: when to try, over what, how long to wait, what an
+ * end means and what comes next. The app reports what happened and does what the step says, one
+ * event at a time. A stream is open once its first frame came, not once the call was accepted.
+ * What is reported of an attempt or a page that is over changes nothing.
+ */
+public interface StreamLinkInterface {
+    
+    /**
+     * A frame of any kind came on this attempt. `now_ms`: as in `StreamLinkNow`.
+     */
+    fun `frame`(`attempt`: kotlin.ULong, `nowMs`: kotlin.Long): StreamLinkStep
+    
+    fun `step`(`event`: StreamLinkEvent, `now`: StreamLinkNow): StreamLinkStep
+    
+    companion object
+}
+
+/**
+ * Opens the message stream and keeps it open: when to try, over what, how long to wait, what an
+ * end means and what comes next. The app reports what happened and does what the step says, one
+ * event at a time. A stream is open once its first frame came, not once the call was accepted.
+ * What is reported of an attempt or a page that is over changes nothing.
+ */
+open class StreamLink: Disposable, AutoCloseable, StreamLinkInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+    constructor() :
+        this(UniffiWithHandle, 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_constructor_streamlink_new(
+    
+        _status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_construct_core_fn_free_streamlink(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_construct_core_fn_clone_streamlink(handle, status)
+        }
+    }
+
+    
+    /**
+     * A frame of any kind came on this attempt. `now_ms`: as in `StreamLinkNow`.
+     */override fun `frame`(`attempt`: kotlin.ULong, `nowMs`: kotlin.Long): StreamLinkStep {
+            return FfiConverterTypeStreamLinkStep.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_streamlink_frame(
+        it,
+        FfiConverterULong.lower(`attempt`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `step`(`event`: StreamLinkEvent, `now`: StreamLinkNow): StreamLinkStep {
+            return FfiConverterTypeStreamLinkStep.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_streamlink_step(
+        it,
+        FfiConverterTypeStreamLinkEvent.lower(`event`),FfiConverterTypeStreamLinkNow.lower(`now`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStreamLink: FfiConverter<StreamLink, Long> {
+    override fun lower(value: StreamLink): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): StreamLink {
+        return StreamLink(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): StreamLink {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: StreamLink) = 8UL
+
+    override fun write(value: StreamLink, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+//
+/**
  * The blinded half of one `IssueTokens` call. Single use: `deposit_batch` takes it.
  */
 public interface TokenBatchInterface {
@@ -22268,6 +22592,116 @@ public object FfiConverterTypeStreamCursorSkip: FfiConverterRustBuffer<StreamCur
 
 
 /**
+ * What is so when an event is reported to `StreamLink`.
+ */
+data class StreamLinkNow (
+    /**
+     * Of a clock that does not go back and runs while the phone sleeps.
+     */
+    var `ms`: kotlin.Long
+    , 
+    var `unixS`: kotlin.Long
+    , 
+    var `mode`: RouteMode
+    , 
+    /**
+     * False under a VPN.
+     */
+    var `mayEscalate`: kotlin.Boolean
+    , 
+    /**
+     * Asked only in Auto with `may_escalate`; may be left empty otherwise.
+     */
+    var `fronts`: List<HeldFront>
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStreamLinkNow: FfiConverterRustBuffer<StreamLinkNow> {
+    override fun read(buf: ByteBuffer): StreamLinkNow {
+        return StreamLinkNow(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterTypeRouteMode.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeHeldFront.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StreamLinkNow) = (
+            FfiConverterLong.allocationSize(value.`ms`) +
+            FfiConverterLong.allocationSize(value.`unixS`) +
+            FfiConverterTypeRouteMode.allocationSize(value.`mode`) +
+            FfiConverterBoolean.allocationSize(value.`mayEscalate`) +
+            FfiConverterSequenceTypeHeldFront.allocationSize(value.`fronts`)
+    )
+
+    override fun write(value: StreamLinkNow, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`ms`, buf)
+            FfiConverterLong.write(value.`unixS`, buf)
+            FfiConverterTypeRouteMode.write(value.`mode`, buf)
+            FfiConverterBoolean.write(value.`mayEscalate`, buf)
+            FfiConverterSequenceTypeHeldFront.write(value.`fronts`, buf)
+    }
+}
+
+
+
+data class StreamLinkStep (
+    /**
+     * To be done in this order.
+     */
+    var `commands`: List<StreamLinkCommand>
+    , 
+    /**
+     * Report `Wake` then; it replaces the time given before. Null: no timer.
+     */
+    var `wakeAtMs`: kotlin.Long?
+    , 
+    var `standing`: StreamStanding
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStreamLinkStep: FfiConverterRustBuffer<StreamLinkStep> {
+    override fun read(buf: ByteBuffer): StreamLinkStep {
+        return StreamLinkStep(
+            FfiConverterSequenceTypeStreamLinkCommand.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterTypeStreamStanding.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StreamLinkStep) = (
+            FfiConverterSequenceTypeStreamLinkCommand.allocationSize(value.`commands`) +
+            FfiConverterOptionalLong.allocationSize(value.`wakeAtMs`) +
+            FfiConverterTypeStreamStanding.allocationSize(value.`standing`)
+    )
+
+    override fun write(value: StreamLinkStep, buf: ByteBuffer) {
+            FfiConverterSequenceTypeStreamLinkCommand.write(value.`commands`, buf)
+            FfiConverterOptionalLong.write(value.`wakeAtMs`, buf)
+            FfiConverterTypeStreamStanding.write(value.`standing`, buf)
+    }
+}
+
+
+
+/**
  * What this process has seen on this network; a fresh process starts from `false`, `false`.
  * Never written down.
  */
@@ -26372,6 +26806,97 @@ public object FfiConverterTypeFrontDialWay: FfiConverterRustBuffer<FrontDialWay>
 
     override fun write(value: FrontDialWay, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * The key a front showed against the one it is pinned to.
+ */
+sealed class FrontKeyCheck {
+    
+    object Pinned : FrontKeyCheck()
+    
+    
+    /**
+     * `spki`: the hex SHA-256 of the key met.
+     */
+    data class Another(
+        val `spki`: kotlin.String) : FrontKeyCheck()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Not a certificate: refuse it as another key.
+     */
+    object Unreadable : FrontKeyCheck()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFrontKeyCheck : FfiConverterRustBuffer<FrontKeyCheck>{
+    override fun read(buf: ByteBuffer): FrontKeyCheck {
+        return when(buf.getInt()) {
+            1 -> FrontKeyCheck.Pinned
+            2 -> FrontKeyCheck.Another(
+                FfiConverterString.read(buf),
+                )
+            3 -> FrontKeyCheck.Unreadable
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: FrontKeyCheck) = when(value) {
+        is FrontKeyCheck.Pinned -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is FrontKeyCheck.Another -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`spki`)
+            )
+        }
+        is FrontKeyCheck.Unreadable -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: FrontKeyCheck, buf: ByteBuffer) {
+        when(value) {
+            is FrontKeyCheck.Pinned -> {
+                buf.putInt(1)
+                Unit
+            }
+            is FrontKeyCheck.Another -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`spki`, buf)
+                Unit
+            }
+            is FrontKeyCheck.Unreadable -> {
+                buf.putInt(3)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 }
 
@@ -30608,6 +31133,47 @@ public object FfiConverterTypeStaleSpkPlan: FfiConverterRustBuffer<StaleSpkPlan>
 
 
 
+
+enum class StreamCloseReason {
+    
+    /**
+     * No frame came in the time it had.
+     */
+    OPEN_TIMEOUT,
+    /**
+     * It was open and went silent.
+     */
+    SILENT,
+    /**
+     * It runs on a way calls no longer take.
+     */
+    ROUTE_CHANGED,
+    STOPPED;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStreamCloseReason: FfiConverterRustBuffer<StreamCloseReason> {
+    override fun read(buf: ByteBuffer) = try {
+        StreamCloseReason.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: StreamCloseReason) = 4UL
+
+    override fun write(value: StreamCloseReason, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 /**
  * Why the entry at the front holds the cursor.
  */
@@ -30677,6 +31243,473 @@ public object FfiConverterTypeStreamCursorOutcome: FfiConverterRustBuffer<Stream
 
     override fun write(value: StreamCursorOutcome, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+sealed class StreamLinkCommand {
+    
+    data class Open(
+        val `attempt`: kotlin.ULong, 
+        val `over`: StreamOpenPath) : StreamLinkCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class Close(
+        val `attempt`: kotlin.ULong, 
+        val `why`: StreamCloseReason) : StreamLinkCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Send a heartbeat: the server answers it at once.
+     */
+    data class Probe(
+        val `attempt`: kotlin.ULong) : StreamLinkCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Carry the QUIC connection over to the new network; answer `Migrated`.
+     */
+    data class Migrate(
+        val `attempt`: kotlin.ULong) : StreamLinkCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Ask once for the messages missed, from the kept cursor; answer `PageEnded`.
+     */
+    data class FetchPage(
+        val `page`: kotlin.ULong) : StreamLinkCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Answer `Token`.
+     */
+    object RenewToken : StreamLinkCommand()
+    
+    
+    /**
+     * Give this to the route (`route_step`), then answer `Route`, changed or not.
+     */
+    data class Report(
+        val `event`: RouteEvent) : StreamLinkCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStreamLinkCommand : FfiConverterRustBuffer<StreamLinkCommand>{
+    override fun read(buf: ByteBuffer): StreamLinkCommand {
+        return when(buf.getInt()) {
+            1 -> StreamLinkCommand.Open(
+                FfiConverterULong.read(buf),
+                FfiConverterTypeStreamOpenPath.read(buf),
+                )
+            2 -> StreamLinkCommand.Close(
+                FfiConverterULong.read(buf),
+                FfiConverterTypeStreamCloseReason.read(buf),
+                )
+            3 -> StreamLinkCommand.Probe(
+                FfiConverterULong.read(buf),
+                )
+            4 -> StreamLinkCommand.Migrate(
+                FfiConverterULong.read(buf),
+                )
+            5 -> StreamLinkCommand.FetchPage(
+                FfiConverterULong.read(buf),
+                )
+            6 -> StreamLinkCommand.RenewToken
+            7 -> StreamLinkCommand.Report(
+                FfiConverterTypeRouteEvent.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: StreamLinkCommand) = when(value) {
+        is StreamLinkCommand.Open -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`attempt`)
+                + FfiConverterTypeStreamOpenPath.allocationSize(value.`over`)
+            )
+        }
+        is StreamLinkCommand.Close -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`attempt`)
+                + FfiConverterTypeStreamCloseReason.allocationSize(value.`why`)
+            )
+        }
+        is StreamLinkCommand.Probe -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`attempt`)
+            )
+        }
+        is StreamLinkCommand.Migrate -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`attempt`)
+            )
+        }
+        is StreamLinkCommand.FetchPage -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`page`)
+            )
+        }
+        is StreamLinkCommand.RenewToken -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is StreamLinkCommand.Report -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeRouteEvent.allocationSize(value.`event`)
+            )
+        }
+    }
+
+    override fun write(value: StreamLinkCommand, buf: ByteBuffer) {
+        when(value) {
+            is StreamLinkCommand.Open -> {
+                buf.putInt(1)
+                FfiConverterULong.write(value.`attempt`, buf)
+                FfiConverterTypeStreamOpenPath.write(value.`over`, buf)
+                Unit
+            }
+            is StreamLinkCommand.Close -> {
+                buf.putInt(2)
+                FfiConverterULong.write(value.`attempt`, buf)
+                FfiConverterTypeStreamCloseReason.write(value.`why`, buf)
+                Unit
+            }
+            is StreamLinkCommand.Probe -> {
+                buf.putInt(3)
+                FfiConverterULong.write(value.`attempt`, buf)
+                Unit
+            }
+            is StreamLinkCommand.Migrate -> {
+                buf.putInt(4)
+                FfiConverterULong.write(value.`attempt`, buf)
+                Unit
+            }
+            is StreamLinkCommand.FetchPage -> {
+                buf.putInt(5)
+                FfiConverterULong.write(value.`page`, buf)
+                Unit
+            }
+            is StreamLinkCommand.RenewToken -> {
+                buf.putInt(6)
+                Unit
+            }
+            is StreamLinkCommand.Report -> {
+                buf.putInt(7)
+                FfiConverterTypeRouteEvent.write(value.`event`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+sealed class StreamLinkEvent {
+    
+    /**
+     * Messages are wanted. `fast_udp`: QUIC may be tried; another value starts over.
+     */
+    data class Start(
+        val `fastUdp`: kotlin.Boolean) : StreamLinkEvent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * The app went to the background or signed out.
+     */
+    object Stop : StreamLinkEvent()
+    
+    
+    /**
+     * Where calls go now: at the start, after every change of it, and after every `Report`.
+     * `network` moves with the network the phone is on, `channel` when the connections calls
+     * travel on are replaced.
+     */
+    data class Route(
+        val `network`: kotlin.ULong, 
+        val `channel`: kotlin.ULong, 
+        val `state`: RouteState) : StreamLinkEvent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * The stream is over. `failure`: null when the server ended it without an error;
+     * `AuthRejected` also when it was not begun because the token is known to have expired.
+     */
+    data class Ended(
+        val `attempt`: kotlin.ULong, 
+        val `failure`: RouteRpcFailure?) : StreamLinkEvent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Whether the QUIC connection moved to the new network.
+     */
+    data class Migrated(
+        val `attempt`: kotlin.ULong, 
+        val `kept`: kotlin.Boolean) : StreamLinkEvent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class PageEnded(
+        val `page`: kotlin.ULong) : StreamLinkEvent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class Token(
+        val `renewed`: kotlin.Boolean) : StreamLinkEvent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Something hangs on the stream now: a call whose media dropped, a person who came back.
+     */
+    object Check : StreamLinkEvent()
+    
+    
+    /**
+     * `wake_at_ms` has come.
+     */
+    object Wake : StreamLinkEvent()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStreamLinkEvent : FfiConverterRustBuffer<StreamLinkEvent>{
+    override fun read(buf: ByteBuffer): StreamLinkEvent {
+        return when(buf.getInt()) {
+            1 -> StreamLinkEvent.Start(
+                FfiConverterBoolean.read(buf),
+                )
+            2 -> StreamLinkEvent.Stop
+            3 -> StreamLinkEvent.Route(
+                FfiConverterULong.read(buf),
+                FfiConverterULong.read(buf),
+                FfiConverterTypeRouteState.read(buf),
+                )
+            4 -> StreamLinkEvent.Ended(
+                FfiConverterULong.read(buf),
+                FfiConverterOptionalTypeRouteRpcFailure.read(buf),
+                )
+            5 -> StreamLinkEvent.Migrated(
+                FfiConverterULong.read(buf),
+                FfiConverterBoolean.read(buf),
+                )
+            6 -> StreamLinkEvent.PageEnded(
+                FfiConverterULong.read(buf),
+                )
+            7 -> StreamLinkEvent.Token(
+                FfiConverterBoolean.read(buf),
+                )
+            8 -> StreamLinkEvent.Check
+            9 -> StreamLinkEvent.Wake
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: StreamLinkEvent) = when(value) {
+        is StreamLinkEvent.Start -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterBoolean.allocationSize(value.`fastUdp`)
+            )
+        }
+        is StreamLinkEvent.Stop -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is StreamLinkEvent.Route -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`network`)
+                + FfiConverterULong.allocationSize(value.`channel`)
+                + FfiConverterTypeRouteState.allocationSize(value.`state`)
+            )
+        }
+        is StreamLinkEvent.Ended -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`attempt`)
+                + FfiConverterOptionalTypeRouteRpcFailure.allocationSize(value.`failure`)
+            )
+        }
+        is StreamLinkEvent.Migrated -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`attempt`)
+                + FfiConverterBoolean.allocationSize(value.`kept`)
+            )
+        }
+        is StreamLinkEvent.PageEnded -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`page`)
+            )
+        }
+        is StreamLinkEvent.Token -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterBoolean.allocationSize(value.`renewed`)
+            )
+        }
+        is StreamLinkEvent.Check -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is StreamLinkEvent.Wake -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: StreamLinkEvent, buf: ByteBuffer) {
+        when(value) {
+            is StreamLinkEvent.Start -> {
+                buf.putInt(1)
+                FfiConverterBoolean.write(value.`fastUdp`, buf)
+                Unit
+            }
+            is StreamLinkEvent.Stop -> {
+                buf.putInt(2)
+                Unit
+            }
+            is StreamLinkEvent.Route -> {
+                buf.putInt(3)
+                FfiConverterULong.write(value.`network`, buf)
+                FfiConverterULong.write(value.`channel`, buf)
+                FfiConverterTypeRouteState.write(value.`state`, buf)
+                Unit
+            }
+            is StreamLinkEvent.Ended -> {
+                buf.putInt(4)
+                FfiConverterULong.write(value.`attempt`, buf)
+                FfiConverterOptionalTypeRouteRpcFailure.write(value.`failure`, buf)
+                Unit
+            }
+            is StreamLinkEvent.Migrated -> {
+                buf.putInt(5)
+                FfiConverterULong.write(value.`attempt`, buf)
+                FfiConverterBoolean.write(value.`kept`, buf)
+                Unit
+            }
+            is StreamLinkEvent.PageEnded -> {
+                buf.putInt(6)
+                FfiConverterULong.write(value.`page`, buf)
+                Unit
+            }
+            is StreamLinkEvent.Token -> {
+                buf.putInt(7)
+                FfiConverterBoolean.write(value.`renewed`, buf)
+                Unit
+            }
+            is StreamLinkEvent.Check -> {
+                buf.putInt(8)
+                Unit
+            }
+            is StreamLinkEvent.Wake -> {
+                buf.putInt(9)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 }
 
@@ -30754,6 +31787,50 @@ public object FfiConverterTypeStreamOpenPath: FfiConverterRustBuffer<StreamOpenP
     override fun allocationSize(value: StreamOpenPath) = 4UL
 
     override fun write(value: StreamOpenPath, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * For the screen and the log.
+ */
+
+enum class StreamStanding {
+    
+    STOPPED,
+    /**
+     * No network, or VEIL is On and not up.
+     */
+    NO_WAY,
+    /**
+     * VEIL is coming up.
+     */
+    COMING_UP,
+    OPENING,
+    OPEN,
+    RENEWING_TOKEN,
+    PAUSED;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStreamStanding: FfiConverterRustBuffer<StreamStanding> {
+    override fun read(buf: ByteBuffer) = try {
+        StreamStanding.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: StreamStanding) = 4UL
+
+    override fun write(value: StreamStanding, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -32648,6 +33725,38 @@ public object FfiConverterOptionalTypeReactionIncoming: FfiConverterRustBuffer<R
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeRouteRpcFailure: FfiConverterRustBuffer<RouteRpcFailure?> {
+    override fun read(buf: ByteBuffer): RouteRpcFailure? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeRouteRpcFailure.read(buf)
+    }
+
+    override fun allocationSize(value: RouteRpcFailure?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeRouteRpcFailure.allocationSize(value)
+        }
+    }
+
+    override fun write(value: RouteRpcFailure?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeRouteRpcFailure.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeLocalStoreObserver: FfiConverterRustBuffer<LocalStoreObserver?> {
     override fun read(buf: ByteBuffer): LocalStoreObserver? {
         if (buf.get().toInt() == 0) {
@@ -34008,6 +35117,34 @@ public object FfiConverterSequenceTypeRouteEffect: FfiConverterRustBuffer<List<R
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeStreamLinkCommand: FfiConverterRustBuffer<List<StreamLinkCommand>> {
+    override fun read(buf: ByteBuffer): List<StreamLinkCommand> {
+        val len = buf.getInt()
+        return List<StreamLinkCommand>(len) {
+            FfiConverterTypeStreamLinkCommand.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StreamLinkCommand>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStreamLinkCommand.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StreamLinkCommand>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStreamLinkCommand.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<List<kotlin.String>>> {
     override fun read(buf: ByteBuffer): List<List<kotlin.String>> {
         val len = buf.getInt()
@@ -34347,6 +35484,21 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_call_timings(
     
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Whether this certificate (the first of the chain, DER) carries the key the front is pinned
+         * to, whatever the key's type. `pin`: hex SHA-256 of the SubjectPublicKeyInfo. No authority
+         * and no date is checked: the pin is all a front is known by.
+         */ fun `checkFrontKey`(`certificate`: kotlin.ByteArray, `pin`: kotlin.String): FrontKeyCheck {
+            return FfiConverterTypeFrontKeyCheck.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_check_front_key(
+    
+        FfiConverterByteArray.lower(`certificate`),FfiConverterString.lower(`pin`),_status)
 }
     )
     }

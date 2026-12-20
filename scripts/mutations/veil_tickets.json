@@ -84,27 +84,6 @@
     "replace": "if (false)"
   },
   {
-    "name": "tunnel-failure-blames-direct",
-    "file": "app/src/main/java/com/construct/messenger/transport/StreamOpenWait.kt",
-    "tests": "StreamOpenWaitTest",
-    "find": "StreamOpenEvent.DIRECT_STREAM_FAILED.takeIf { event.via == TransportRoute.Target.Direct }",
-    "replace": "StreamOpenEvent.DIRECT_STREAM_FAILED"
-  },
-  {
-    "name": "fronts-read-for-every-path",
-    "file": "app/src/main/java/com/construct/messenger/transport/StreamOpenWait.kt",
-    "tests": "StreamOpenWaitTest",
-    "find": "if (direct && mode == TransportRoute.Mode.AUTO && mayEscalate) fronts() else emptyList()",
-    "replace": "fronts()"
-  },
-  {
-    "name": "router-does-not-tell",
-    "file": "app/src/main/java/com/construct/messenger/transport/TransportRouter.kt",
-    "tests": "StreamOpenWaitTest",
-    "find": "        openWait.note(event)\n",
-    "replace": ""
-  },
-  {
     "name": "a-look-for-every-call",
     "file": "app/src/main/java/com/construct/messenger/transport/TransportRouter.kt",
     "tests": "RouterKeepsTicketsTest",

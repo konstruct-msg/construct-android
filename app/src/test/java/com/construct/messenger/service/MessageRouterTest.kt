@@ -200,11 +200,11 @@ class MessageRouterTest {
     fun `typing and connection changes pass through`() {
         assertEquals(
             MessageRouter.RoutedEvent.ConnectionChanged(true),
-            passThrough(MessageStreamService.StreamEvent.Connected(attempt = 1)),
+            passThrough(MessageStreamService.StreamEvent.Connected),
         )
         assertEquals(
             MessageRouter.RoutedEvent.ConnectionChanged(false),
-            passThrough(MessageStreamService.StreamEvent.Disconnected(null)),
+            passThrough(MessageStreamService.StreamEvent.Disconnected),
         )
         val typing = TypingIndicator.getDefaultInstance()
         assertEquals(MessageRouter.RoutedEvent.Typing(typing), passThrough(MessageStreamService.StreamEvent.Typing(typing)))

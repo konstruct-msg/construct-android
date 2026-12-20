@@ -175,6 +175,19 @@ class AuthSessionManager @Inject constructor(
         return renew(token)
     }
 
+    /**
+     * The token a stream opened now would carry, or null when there is none or it has ended: a
+     * stream opened on an ended token is accepted and then hears nothing.
+     */
+    fun liveToken(nowSeconds: Long = System.currentTimeMillis() / 1000): String? =
+        keystoreManager.getAccessToken()?.takeUnless { (keystoreManager.getAccessTokenExpiresAt() ?: Long.MAX_VALUE) <= nowSeconds }
+
+    /** The server refused a stream that carried [refused], or it had ended; null: the one in store has. */
+    suspend fun renewForStream(refused: String?): Boolean {
+        val token = refused ?: keystoreManager.getAccessToken()
+        return token != null && renew(token)
+    }
+
     /** Sign in with the device key unless [token] was replaced meanwhile ([DeviceReauth]). */
     private suspend fun renew(token: String?): Boolean {
         if (!deviceReauth.recover(token)) {

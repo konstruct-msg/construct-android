@@ -59,7 +59,7 @@
     "name": "met-key-not-told",
     "file": "app/src/main/java/com/construct/messenger/veil/VeilFrontExternalDialer.kt",
     "tests": "VeilChangedKeyTest",
-    "find": "met(got == pin)",
+    "find": "met(key == FrontKeyCheck.Pinned)",
     "replace": "met(true)"
   },
   {
