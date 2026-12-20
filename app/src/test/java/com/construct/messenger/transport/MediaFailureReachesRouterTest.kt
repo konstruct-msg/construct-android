@@ -35,6 +35,9 @@ import shared.proto.services.v1.MediaServiceOuterClass.GenerateUploadTokenReques
 import shared.proto.services.v1.MediaServiceOuterClass.GenerateUploadTokenResponse
 import shared.proto.services.v1.MediaServiceOuterClass.UploadMediaRequest
 import shared.proto.services.v1.MediaServiceOuterClass.UploadMediaResponse
+import shared.proto.services.v1.MessagingServiceGrpcKt
+import shared.proto.services.v1.MessagingServiceOuterClass.MessageStreamRequest
+import shared.proto.services.v1.MessagingServiceOuterClass.MessageStreamResponse
 import uniffi.construct_core.RouteLane
 import uniffi.construct_core.RouteRpcFailure
 
@@ -130,6 +133,21 @@ class MediaFailureReachesRouterTest {
         call.cancel()
         val failed = seenOf<TransportRoute.Event.RpcFailed>(1).single()
         assertTrue("a cancel must not count as a transport failure: ${failed.failure}", failed.failure.isAnswer)
+    }
+
+    /** The message stream tells the router itself (`StreamLink`); told twice, one death counts as two. */
+    @Test(timeout = 30_000)
+    fun aBrokenMessageStreamIsNotReportedHere() = runBlocking {
+        val service = object : MessagingServiceGrpcKt.MessagingServiceCoroutineImplBase() {
+            override fun messageStream(requests: kotlinx.coroutines.flow.Flow<MessageStreamRequest>): kotlinx.coroutines.flow.Flow<MessageStreamResponse> =
+                flow { throw io.grpc.StatusException(Status.UNAVAILABLE) }
+        }
+        val server = OkHttpServerBuilder.forPort(0, InsecureServerCredentials.create()).addService(service).build().start().also { servers += it }
+        client.routeThrough(server.port)
+        val ended = runCatching { client.messaging.messageStream(flow { emit(MessageStreamRequest.getDefaultInstance()) }).collect { } }
+        assertEquals(Status.Code.UNAVAILABLE, Status.fromThrowable(ended.exceptionOrNull()!!).code)
+        delay(300)
+        assertTrue("reported as a call: $seen", seen.isEmpty())
     }
 
     private suspend fun download(port: Int) = runCatching {
