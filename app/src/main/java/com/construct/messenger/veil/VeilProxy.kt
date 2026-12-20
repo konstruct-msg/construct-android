@@ -48,7 +48,7 @@ class VeilProxy @Inject constructor(
     val startInfo: StateFlow<VeilStartInfo> = info.asStateFlow()
 
     /** Native-TLS veil-front dialer (Conscrypt). Used only when [nativeTlsEnabled]; off by default. */
-    private val externalDialer = VeilFrontExternalDialer(onListenerLost = { port, relay ->
+    private val externalDialer = VeilFrontExternalDialer(onKeyMet = fronts::met, onListenerLost = { port, relay ->
         // The same verdict a refused loopback connection gets: the proxy is gone, replace it.
         events.post(
             TransportRoute.Event.RpcFailed(
@@ -156,9 +156,14 @@ class VeilProxy @Inject constructor(
         // Opt-in native-TLS path: Conscrypt terminates TLS to the relay (genuine Android hello),
         // Rust runs the post-TLS ferry. Falls back to rustls (below) if the dial/pin/bind fails.
         if (nativeTlsEnabled()) {
-            val nativePort = dialKeepingResult({
-                externalDialer.start(relay, bearer, keyBound?.capabilityB64.orEmpty(), keyBound?.veilSkHex.orEmpty())
-            }) { externalDialer.stop() }
+            val nativePort = try {
+                dialKeepingResult({
+                    externalDialer.start(relay, bearer, keyBound?.capabilityB64.orEmpty(), keyBound?.veilSkHex.orEmpty())
+                }) { externalDialer.stop() }
+            } catch (e: AnotherKeyException) {
+                // rustls would meet the same key.
+                return StartResult.Failed(relay.address, e.message ?: "another key")
+            }
             if (nativePort != null) {
                 nativeUp = true
                 info.value = VeilStartInfo(relay.address, VeilMethod.VEIL_FRONT, latencyMs = null, lastError = null)

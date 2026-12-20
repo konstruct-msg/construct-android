@@ -1,0 +1,72 @@
+[
+  {
+    "name": "signature-moves-any-front",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketIssue.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "known != null && fronts.isDisputed(known)",
+    "replace": "known != null"
+  },
+  {
+    "name": "disputed-front-never-learned-again",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketIssue.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "known != null && fronts.isDisputed(known)",
+    "replace": "false"
+  },
+  {
+    "name": "new-pin-not-saved",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketIssue.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "if (front != known && !fronts.save",
+    "replace": "if (known == null && !fronts.save"
+  },
+  {
+    "name": "new-key-of-asked-front-refused",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketIssue.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "if (response.relayAddress == relay.address && response.spki.isNotEmpty()",
+    "replace": "if (false && response.spki.isNotEmpty()"
+  },
+  {
+    "name": "learned-again-is-newest",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilEntryPoints.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "front.copy(learnedAtMs = known?.learnedAtMs ?: front.learnedAtMs)",
+    "replace": "front"
+  },
+  {
+    "name": "unsigned-key-counts",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilEntryPoints.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "judgeFrontPin(null, held, front.spki, vouched)",
+    "replace": "judgeFrontPin(null, held, front.spki, true)"
+  },
+  {
+    "name": "handshake-does-not-settle",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilFronts.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "disputed.remove(address, pin)",
+    "replace": "Unit"
+  },
+  {
+    "name": "late-dial-disputes-new-pin",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilFronts.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "disputed[front.address] == front.spki",
+    "replace": "disputed[front.address] != null"
+  },
+  {
+    "name": "met-key-not-told",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilFrontExternalDialer.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "met(got == pin)",
+    "replace": "met(true)"
+  },
+  {
+    "name": "another-key-not-found-behind",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilFrontExternalDialer.kt",
+    "tests": "VeilChangedKeyTest",
+    "find": "generateSequence(e) { it.cause }",
+    "replace": "generateSequence(e) { null }"
+  }
+]

@@ -59,14 +59,32 @@ class VeilTicketIssue @Inject constructor(
 
     /** The spare fronts come with any answer; they are asked for with this device's key, so each arrives with nothing left due. */
     override suspend fun ask(address: String, ticket: FrontTicket): List<String> {
-        val relay = fronts.entry(address)?.relay ?: return emptyList()
+        if (fronts.entry(address) == null) return emptyList()
         val veilPk = if (ticket == FrontTicket.BEARER) null else accessKey.get().publicKey
         val response = issue {
             setRelayAddress(address)
             if (veilPk != null) setVeilPk(ByteString.copyFrom(veilPk)).setRole(ROLE_USER)
         }
-        val stored = alternatesOf(response).mapNotNull { learn(it, veilPk) }
-        val rejection = if (veilPk == null) rejectionOf(relay, response) else keyBoundRejectionOf(relay, response, veilPk)
+        return keep(address, response, veilPk)
+    }
+
+    /** What of [response], asked by [address], is kept; the addresses a ticket was stored for. The key and the time are for tests. */
+    internal fun keep(
+        address: String,
+        response: IssueVeilCapabilityResponse,
+        veilPk: ByteArray?,
+        keyHex: String = VeilCapabilityBlob.ISSUER_KEY_HEX,
+        nowSeconds: Long = System.currentTimeMillis() / 1000,
+    ): List<String> {
+        val relay = fronts.entry(address)?.relay ?: return emptyList()
+        val stored = alternatesOf(response).mapNotNull { learn(it, veilPk, keyHex, nowSeconds) }
+        // The front asked by, under another key: signed coordinates, judged as any other offer's.
+        if (response.relayAddress == relay.address && response.spki.isNotEmpty() && !response.spki.equals(relay.spkiHex, ignoreCase = true)) {
+            return stored + listOfNotNull(learn(primaryOf(response), veilPk, keyHex, nowSeconds))
+        }
+        val key = VeilCapabilityBlob.hex(keyHex)
+        val rejection =
+            if (veilPk == null) rejectionOf(relay, response, key, nowSeconds) else keyBoundRejectionOf(relay, response, veilPk, key, nowSeconds)
         if (rejection != null) {
             Log.e(TAG, "ticket for $address refused — $rejection; not stored")
             return stored
@@ -111,17 +129,21 @@ class VeilTicketIssue @Inject constructor(
     }
 
     /** The address of [offer], pinned and its ticket kept; null when it was refused. */
-    private fun learn(offer: OfferedFront, veilPk: ByteArray?): String? {
+    private fun learn(
+        offer: OfferedFront,
+        veilPk: ByteArray?,
+        keyHex: String = VeilCapabilityBlob.ISSUER_KEY_HEX,
+        nowSeconds: Long = System.currentTimeMillis() / 1000,
+    ): String? {
         val known = fronts.entry(offer.relay)
-        val accepted = VeilEntryPoints.accept(offer, known, veilPk).getOrElse {
+        val accepted = VeilEntryPoints.accept(offer, known, known != null && fronts.isDisputed(known), veilPk, keyHex, nowSeconds).getOrElse {
             Log.e(TAG, "offered front refused — ${it.message}")
             return null
         }
         val front = accepted.front
-        // A front already held keeps its age: the newest is dialled first.
-        if (known == null && !fronts.save(front.address, front.sni, front.spki)) return null
+        if (front != known && !fronts.save(front.address, front.sni, front.spki, front.learnedAtMs)) return null
         store(front.address, offer.capability, accepted.keyBound, accepted.notAfter)
-        if (known == null) Log.i(TAG, "front learned from the server (signed coordinates)")
+        if (front != known) Log.i(TAG, "front learned from the server (signed coordinates${if (known == null) "" else ", its key changed"})")
         return front.address
     }
 
