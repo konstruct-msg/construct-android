@@ -47,10 +47,10 @@ class RouteObservingInterceptor(
         next: Channel,
     ): ClientCall<ReqT, RespT> {
         val call = next.newCall(method, callOptions)
-        // Bidi is the message stream, which reports itself; client-streaming is an upload, whose
-        // progress the uploader already logs. What they receive still shows the connection alive.
-        val reported = method.type == MethodDescriptor.MethodType.UNARY ||
-            method.type == MethodDescriptor.MethodType.SERVER_STREAMING
+        // Bidi is the message stream, which reports itself; what it receives still shows the
+        // connection alive. An upload was left out until 2026-12-20: a voice message froze three
+        // times on the direct path and VEIL was never asked for (vault todo 443).
+        val reported = method.type != MethodDescriptor.MethodType.BIDI_STREAMING
         return object : ForwardingClientCall.SimpleForwardingClientCall<ReqT, RespT>(call) {
             override fun start(responseListener: Listener<RespT>, headers: Metadata) {
                 if (reported) usage.callStarted()

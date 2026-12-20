@@ -1,0 +1,37 @@
+[
+  {
+    "name": "an-upload-is-not-reported",
+    "file": "app/src/main/java/com/construct/messenger/transport/RouteObservingInterceptor.kt",
+    "tests": "MediaFailureReachesRouterTest",
+    "find": "method.type != MethodDescriptor.MethodType.BIDI_STREAMING",
+    "replace": "method.type != MethodDescriptor.MethodType.BIDI_STREAMING && method.type != MethodDescriptor.MethodType.CLIENT_STREAMING"
+  },
+  {
+    "name": "the-stream-is-reported-as-a-call",
+    "file": "app/src/main/java/com/construct/messenger/transport/RouteObservingInterceptor.kt",
+    "tests": "MediaFailureReachesRouterTest",
+    "find": "method.type != MethodDescriptor.MethodType.BIDI_STREAMING",
+    "replace": "true"
+  },
+  {
+    "name": "a-try-does-not-wait-for-veil",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MediaRepository.kt",
+    "tests": "MediaTransferRetryTest",
+    "find": "router.route.first { it != RouteState.VeilProbing }",
+    "replace": ""
+  },
+  {
+    "name": "only-the-first-try-waits",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MediaRepository.kt",
+    "tests": "MediaTransferRetryTest",
+    "find": "router.route.first { it != RouteState.VeilProbing }",
+    "replace": "if (attempt == 0) router.route.first { it != RouteState.VeilProbing }"
+  },
+  {
+    "name": "only-later-tries-wait",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MediaRepository.kt",
+    "tests": "MediaTransferRetryTest",
+    "find": "router.route.first { it != RouteState.VeilProbing }",
+    "replace": "if (attempt > 0) router.route.first { it != RouteState.VeilProbing }"
+  }
+]

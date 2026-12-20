@@ -4,10 +4,16 @@ import android.content.Context
 import com.construct.messenger.data.api.MediaService
 import com.construct.messenger.data.model.MediaItem
 import com.construct.messenger.media.OwnOriginals
+import com.construct.messenger.transport.TransportRouter
 import io.grpc.Status
 import io.grpc.StatusException
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -22,12 +28,15 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.wheneverBlocking
 import org.mockito.kotlin.verifyBlocking
+import uniffi.construct_core.RouteState
 
 /** A photo a dropped connection cost is asked for again. Each test names its mutation. */
 class MediaTransferRetryTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val service: MediaService = mock()
+    private val route = MutableStateFlow<RouteState>(DIRECT)
+    private val router: TransportRouter = mock { on { route } doReturn route }
     private lateinit var media: MediaRepositoryImpl
 
     @Before
@@ -37,7 +46,7 @@ class MediaTransferRetryTest {
             on { cacheDir } doReturn folder.newFolder("cache")
             on { packageName } doReturn "test"
         }
-        media = MediaRepositoryImpl(context, service, mock(), mock<OwnOriginals>())
+        media = MediaRepositoryImpl(context, service, mock(), mock<OwnOriginals>(), router)
         whenever(service.downloadLink()).thenReturn("IDLE")
         whenever(service.uploadLink()).thenReturn("IDLE")
         media.downloadRetryMs = listOf(1, 1, 1)
@@ -95,8 +104,42 @@ class MediaTransferRetryTest {
         assertTrue(File(folder.root, "files/${StorageRepository.MEDIA_DIR}/$ID").exists())
     }
 
+    /**
+     * VEIL is coming up because the direct path froze the first try: the next one waits for the
+     * outcome, or it goes on the direct path again and freezes for 35 s (vault todo 443).
+     */
+    @Test(timeout = 30_000)
+    fun theNextTryWaitsForVeilThatIsComingUp() = runBlocking {
+        media.stage(LOCAL, byteArrayOf(9))
+        var tries = 0
+        wheneverBlocking { service.upload(any(), any(), any()) }.thenAnswer {
+            if (++tries == 1) { route.value = RouteState.VeilProbing; throw gone(Status.Code.UNAVAILABLE) }
+            MediaService.Uploaded(ID, "")
+        }
+        val sent = async(Dispatchers.IO) { media.upload(LOCAL, byteArrayOf(1)) }
+        delay(300)
+        assertEquals("went out while VEIL was coming up", 1, tries)
+        // It did not come up: the direct path is what there is.
+        route.value = DIRECT
+        withTimeout(5_000) { sent.await() }
+        assertEquals(2, tries)
+    }
+
+    /** A download that begins then waits as well. */
+    @Test(timeout = 30_000)
+    fun aDownloadWaitsForVeilThatIsComingUp() = runBlocking {
+        route.value = RouteState.VeilProbing
+        wheneverBlocking { service.download(any(), any()) }.thenReturn(byteArrayOf(1))
+        val fetched = async(Dispatchers.IO) { media.prefetch(item) }
+        delay(300)
+        verifyBlocking(service, times(0)) { download(any(), any()) }
+        route.value = DIRECT
+        withTimeout(5_000) { fetched.await() }
+    }
+
     private companion object {
         const val ID = "0b1f3f6e-0000-4000-8000-000000000001"
         const val LOCAL = "local-1"
+        val DIRECT = RouteState.Direct(0u, 0u)
     }
 }

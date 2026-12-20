@@ -7,6 +7,7 @@ import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.media.FileContent
 import com.construct.messenger.media.MediaCrypto
 import com.construct.messenger.transport.NetworkKind
+import com.construct.messenger.transport.TransportRouter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -17,8 +18,10 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import uniffi.construct_core.MediaTransferDirection
+import uniffi.construct_core.RouteState
 import uniffi.construct_core.mediaRetryDelaysMs
 import uniffi.construct_core.mediaRetryableStatus
 
@@ -89,6 +92,7 @@ class MediaRepositoryImpl @Inject constructor(
     private val mediaService: MediaService,
     private val storage: StorageRepository,
     private val originals: com.construct.messenger.media.OwnOriginals,
+    private val router: TransportRouter,
 ) : MediaRepository {
     private val dir = File(context.filesDir, StorageRepository.MEDIA_DIR)
     private val openDir = File(context.cacheDir, OPEN_DIR).also { it.deleteRecursively() }
@@ -162,6 +166,9 @@ class MediaRepositoryImpl @Inject constructor(
         var attempt = 0
         val began = System.nanoTime()
         while (true) {
+            // While VEIL comes up calls still go direct, the path just left: a try there freezes again
+            // and takes the place of one that would pass. The start always ends, up or not.
+            router.route.first { it != RouteState.VeilProbing }
             val stats = MediaService.TransferStats()
             try {
                 val done = transfer(stats)
