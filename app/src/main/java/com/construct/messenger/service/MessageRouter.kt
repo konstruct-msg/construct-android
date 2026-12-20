@@ -126,7 +126,7 @@ class MessageRouter @Inject constructor(
         override fun removeEldestEntry(eldest: Map.Entry<String, Unit>) = size > DEDUP_WINDOW
     }
 
-    /** Sealed messages already given their one redelivery. Confined to the stream collector. */
+    /** Sealed messages already given their one redelivery. Guarded by itself: the stream and the drain touch it. */
     private val unsealDeferred = object : LinkedHashMap<String, Unit>(DEDUP_WINDOW, 0.75f, false) {
         override fun removeEldestEntry(eldest: Map.Entry<String, Unit>) = size > DEDUP_WINDOW
     }
@@ -204,11 +204,11 @@ class MessageRouter @Inject constructor(
 
     private suspend fun unopened(messageId: String, inner: ByteArray) {
         val unnamed = UnopenedSealed.namesNoRecipientDevice(inner)
-        val alreadyDeferred = messageId in unsealDeferred
+        val alreadyDeferred = synchronized(unsealDeferred) { messageId in unsealDeferred }
         when (UnopenedSealed.disposition(unnamed, ownDeviceCount(), alreadyDeferred)) {
             UnopenedSealed.Disposition.DeferOnce -> {
                 Log.w(TAG, "sealed message ${messageId.take(8)}… does not open — held for one redelivery")
-                unsealDeferred[messageId] = Unit
+                synchronized(unsealDeferred) { unsealDeferred[messageId] = Unit }
                 settle(messageId, StreamCursorTracker.Outcome.Deferred)
             }
             UnopenedSealed.Disposition.Drop -> {

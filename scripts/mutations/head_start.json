@@ -1,0 +1,23 @@
+[
+  {
+    "name": "waits-for-the-fetch",
+    "file": "app/src/main/java/com/construct/messenger/service/MessagingRuntime.kt",
+    "tests": "HeadStartTest",
+    "find": "withTimeoutOrNull(ms) { work.join() }",
+    "replace": "work.join()"
+  },
+  {
+    "name": "fetch-cancelled",
+    "file": "app/src/main/java/com/construct/messenger/service/MessagingRuntime.kt",
+    "tests": "HeadStartTest",
+    "find": "withTimeoutOrNull(ms) { work.join() }",
+    "replace": "withTimeoutOrNull(ms) { work.join() } ?: work.cancel()"
+  },
+  {
+    "name": "no-head-start",
+    "file": "app/src/main/java/com/construct/messenger/service/MessagingRuntime.kt",
+    "tests": "HeadStartTest",
+    "find": "withTimeoutOrNull(ms) { work.join() }",
+    "replace": "if (ms < 0) work.join()"
+  }
+]
