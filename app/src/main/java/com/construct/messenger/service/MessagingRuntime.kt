@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
 import shared.proto.core.v1.EnvelopeOuterClass.Envelope
 import shared.proto.core.v1.EnvelopeOuterClass.SealedSenderEnvelope
@@ -54,7 +55,7 @@ import uniffi.construct_core.CryptoException
  *
  * Pipeline:
  * ```
- * give the core the store → import CFE sessions → AppLaunched → drain GetPendingMessages
+ * give the core the store → import CFE sessions → AppLaunched → drain GetPendingMessages (a head start)
  *   → MessageRouter.start + MessageProcessor collect
  *   → MessageStreamService.start
  *   → subscribe direct:<sorted ids> from the store
@@ -108,6 +109,7 @@ class MessagingRuntime @Inject constructor(
         private set
 
     private var processorJob: Job? = null
+    private var drainJob: Job? = null
     private var subscriptionJob: Job? = null
 
     val lastHeartbeatAt: StateFlow<Long?> get() = stream.lastHeartbeatAt
@@ -150,7 +152,8 @@ class MessagingRuntime @Inject constructor(
         if (processorJob?.isActive != true) {
             processorJob = scope.launch(start = CoroutineStart.UNDISPATCHED) { collectRouted() }
         }
-        drainPending()
+        val drain = drainJob?.takeIf { it.isActive } ?: scope.launch { drainPending() }.also { drainJob = it }
+        headStart(drain, DRAIN_HEAD_START_MS)
         router.start(scope)
         stream.start(scope)
         if (subscriptionJob?.isActive != true) {
@@ -194,6 +197,8 @@ class MessagingRuntime @Inject constructor(
         stream.stop()
         timerBridge.stop()
         router.stop()
+        drainJob?.cancel()
+        drainJob = null
         processorJob?.cancel()
         processorJob = null
         subscriptionJob?.cancel()
@@ -393,6 +398,8 @@ class MessagingRuntime @Inject constructor(
         /** iOS `RuntimeDiagnostics.Config.sampleInterval`. */
         const val REORDER_SAMPLE_MS = 30_000L
         const val INTAKE_CHECK_MS = 60 * 60 * 1000L
+        /** iOS `fetchMissedMessagesWallClockCap`. A page from a server in reach takes under 0.2 s. */
+        const val DRAIN_HEAD_START_MS = 1_000L
     }
 }
 
@@ -415,6 +422,16 @@ internal fun PendingMessage.toEnvelope(): Envelope = Envelope.newBuilder().apply
         setEncryptedPayload(this@toEnvelope.encryptedPayload)
     }
 }.build()
+
+/**
+ * Waits for [work] no longer than [ms]; it goes on after. The pending messages are fetched before the
+ * stream opens, and on a network that freezes the direct connection the stream waited for that
+ * fetch's own deadline: 20 s at every launch, before anything could find the path bad (Redmi,
+ * 2026-12-20). Not cancelled: where the stream cannot open at all, the page is all that arrives.
+ */
+internal suspend fun headStart(work: Job, ms: Long) {
+    withTimeoutOrNull(ms) { work.join() }
+}
 
 /**
  * What the core is handed for a DECRYPTION_ERROR, or null when nothing names the device it is

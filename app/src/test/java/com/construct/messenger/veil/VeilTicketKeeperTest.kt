@@ -23,6 +23,7 @@ class VeilTicketKeeperTest {
         val addresses = mutableListOf<String>()
         val bearer = mutableMapOf<String, Long>()
         val keyBound = mutableMapOf<String, Long>()
+        val disputed = mutableSetOf<String>()
         var signedIn = true
         val asked = mutableListOf<String>()
         var unnamedAsks = 0
@@ -33,6 +34,7 @@ class VeilTicketKeeperTest {
         override fun bearerUntil(address: String) = bearer[address]
         override fun keyBoundUntil(address: String) = keyBound[address]
         override fun isSignedIn() = signedIn
+        override fun isDisputed(address: String) = address in disputed
         override suspend fun ask(address: String, ticket: FrontTicket): List<String> {
             asked += "$address $ticket"
             return answer(address, ticket)
@@ -205,6 +207,22 @@ class VeilTicketKeeperTest {
         assertEquals(listOf(null, 7L), held.map { it.keyBoundUntilS })
         assertEquals(listOf(true, false), held.map { it.inUse })
         assertEquals(listOf(false, true), held.map { it.failing })
+    }
+
+    /**
+     * iPhone, 2026-12-20: the front that came back with a new key was not asked by, since two
+     * others passed for spares. Mutation: say no front is disputed.
+     */
+    @Test
+    fun `a front that changed its key is asked by, spares or not`() = runTest {
+        val world = World()
+        world.addresses += listOf("a:443", "b:443", "changed:443")
+        world.addresses.forEach { world.keyBound[it] = FAR }
+        world.look()
+        assertEquals(emptyList<String>(), world.asked)
+        world.disputed += "changed:443"
+        world.look(afterS = 600)
+        assertEquals(listOf("changed:443 SPARES"), world.asked)
     }
 
     private companion object {

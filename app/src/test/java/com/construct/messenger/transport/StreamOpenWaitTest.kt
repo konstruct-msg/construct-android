@@ -25,7 +25,7 @@ class StreamOpenWaitTest {
     private val directFailed =
         Event.StreamFailed(TransportRoute.StreamMethod.H2, RouteStreamFailure.OPEN_TIMEOUT, Target.Direct)
 
-    private fun front(untilS: Long = 2_000) = HeldFront("a:443", untilS, null, inUse = false, failing = false, unknown = false, askedInVain = 0u)
+    private fun front(untilS: Long = 2_000) = HeldFront("a:443", untilS, null, inUse = false, failing = false, disputed = false, unknown = false, askedInVain = 0u)
 
     private fun direct(mode: RouteMode = RouteMode.AUTO, mayEscalate: Boolean = true, front: HeldFront = front()) =
         wait.millis(Target.Direct, mode, mayEscalate) { listOf(front) }

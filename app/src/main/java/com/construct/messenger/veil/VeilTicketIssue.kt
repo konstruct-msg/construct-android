@@ -24,6 +24,9 @@ interface VeilTicketSource {
     fun keyBoundUntil(address: String): Long?
     fun isSignedIn(): Boolean
 
+    /** A dial to it met another key than its pin ([VeilFrontStore.isDisputed]). */
+    fun isDisputed(address: String): Boolean
+
     /** Ask by a front's address and store what comes; the addresses tickets were stored for. Throws what the call threw. */
     suspend fun ask(address: String, ticket: FrontTicket): List<String>
 
@@ -56,6 +59,7 @@ class VeilTicketIssue @Inject constructor(
     override fun bearerUntil(address: String): Long? = keystore.veilCapability(address)?.second
     override fun keyBoundUntil(address: String): Long? = keystore.veilKeyBoundCapability(address)?.second
     override fun isSignedIn(): Boolean = keystore.getAccessToken() != null
+    override fun isDisputed(address: String): Boolean = fronts.entry(address)?.let(fronts::isDisputed) ?: false
 
     /** The spare fronts come with any answer; they are asked for with this device's key, so each arrives with nothing left due. */
     override suspend fun ask(address: String, ticket: FrontTicket): List<String> {

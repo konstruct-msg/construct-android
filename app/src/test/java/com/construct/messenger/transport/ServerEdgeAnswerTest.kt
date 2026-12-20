@@ -65,10 +65,10 @@ class ServerEdgeAnswerTest {
         assertEquals(active, state)
         assertFalse(effects.any { it is RouteEffect.DemoteRelay })
 
-        var direct: RouteState = RouteState.Direct(0u)
+        var direct: RouteState = RouteState.Direct(0u, 0u)
         repeat(10) {
             direct = TransportRoute.reduce(direct, Event.RpcFailed(kind, Target.Direct, foreground = true), RouteMode.AUTO, config, nowMs = 60_000).state
         }
-        assertEquals(RouteState.Direct(0u), direct)
+        assertEquals(RouteState.Direct(0u, 0u), direct)
     }
 }

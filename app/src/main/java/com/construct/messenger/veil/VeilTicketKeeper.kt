@@ -47,6 +47,7 @@ class VeilTicketKeeper internal constructor(
             keyBoundUntilS = source.keyBoundUntil(it),
             inUse = it == inUse,
             failing = it in failing,
+            disputed = source.isDisputed(it),
             unknown = it in unknown,
             askedInVain = (askedInVain[it] ?: 0).toUInt(),
         )

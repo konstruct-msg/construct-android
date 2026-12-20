@@ -22,7 +22,7 @@ data class NetworkUiState(
     val connection: ConnectionStatus = ConnectionStatus.UNKNOWN,
     val lastHeartbeatAt: Long? = null,
     val mode: VeilMode = VeilMode.AUTO,
-    val route: RouteState = RouteState.Direct(0u),
+    val route: RouteState = RouteState.Direct(0u, 0u),
     val info: VeilStartInfo = VeilStartInfo(),
 )
 

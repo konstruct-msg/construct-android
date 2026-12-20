@@ -16,9 +16,8 @@ import org.junit.runner.RunWith
  * `veil_front_ferry_fd` + the relay's exporter-bound AUTH. Bypasses the app's account/router (not
  * the thing under test).
  *
- * `start()` returning a port already proves reachability + pin + handshake + exporter against the
- * relay. Then it opens the local gRPC port and writes an HTTP/2 preface, which makes the dialer
- * accept → dial a relay session → call the ferry → Rust sends the AUTH record. **The verdict is in
+ * `handshake()` returning already proves reachability + pin + handshake against the relay. Then it opens the local gRPC port and writes an HTTP/2 preface, which makes the dialer
+ * accept → take that relay session → call the ferry → Rust sends the AUTH record. **The verdict is in
  * the RELAY log:** `capability (v2) valid, routing to tunnel` = AUTH passed (exporter matched end
  * to end); `… invalid … routing to site` = it did not.
  *
@@ -48,11 +47,10 @@ class VeilFrontEndToEndTest {
         val sni = args.getString("sni") ?: relayAddr!!.substringBeforeLast(':')
 
         val dialer = VeilFrontExternalDialer()
-        val port = dialer.start(VeilRelay(relayAddr!!, sni, spki!!), capability!!, "", "")
+        val relay = VeilRelay(relayAddr!!, sni, spki!!)
+        val port = dialer.start(relay, dialer.handshake(relay) {}, capability!!, "", "")
         Log.i(TAG, "dialer.start → local port $port")
-        // Non-null ⇒ validation dial succeeded: Conscrypt reached the relay, the SPKI pin matched,
-        // the handshake completed, and the exporter was derived. (Null ⇒ pin/reachability failure.)
-        assertNotNull("dialer.start returned null — relay unreachable or SPKI pin mismatch", port)
+        assertNotNull("no local port", port)
 
         try {
             Socket().use { s ->

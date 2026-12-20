@@ -792,6 +792,10 @@ external fun uniffi_construct_core_checksum_func_fanout_retry_base_backoff_ms(
 ): Short
 external fun uniffi_construct_core_checksum_func_fanout_retry_max_attempts(
 ): Short
+external fun uniffi_construct_core_checksum_func_front_dial_order(
+): Short
+external fun uniffi_construct_core_checksum_func_front_dial_results(
+): Short
 external fun uniffi_construct_core_checksum_func_generate_mnemonic(
 ): Short
 external fun uniffi_construct_core_checksum_func_generate_private_keys(
@@ -929,6 +933,8 @@ external fun uniffi_construct_core_checksum_func_mnemonic_to_seed(
 external fun uniffi_construct_core_checksum_func_new_device_link_secret(
 ): Short
 external fun uniffi_construct_core_checksum_func_next_front_ask(
+): Short
+external fun uniffi_construct_core_checksum_func_next_front_dial(
 ): Short
 external fun uniffi_construct_core_checksum_func_open_local_media(
 ): Short
@@ -2693,6 +2699,10 @@ external fun uniffi_construct_core_fn_func_fanout_retry_base_backoff_ms(uniffi_o
 ): Long
 external fun uniffi_construct_core_fn_func_fanout_retry_max_attempts(uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+external fun uniffi_construct_core_fn_func_front_dial_order(`fronts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_front_dial_results(`dials`: RustBuffer.ByValue,`won`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_generate_mnemonic(`wordCount`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_generate_private_keys(uniffi_out_err: UniffiRustCallStatus, 
@@ -2830,6 +2840,8 @@ external fun uniffi_construct_core_fn_func_mnemonic_to_seed(`mnemonic`: RustBuff
 external fun uniffi_construct_core_fn_func_new_device_link_secret(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_next_front_ask(`fronts`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_next_front_dial(`order`: RustBuffer.ByValue,`dials`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_open_local_media(`databaseDir`: RustBuffer.ByValue,`mediaId`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`forbiddenCache`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3211,6 +3223,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_fanout_retry_max_attempts() != 42892.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_func_front_dial_order() != 32188.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_front_dial_results() != 13995.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_generate_mnemonic() != 45721.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3416,6 +3434,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_next_front_ask() != 55818.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_next_front_dial() != 32809.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_open_local_media() != 11853.toShort()) {
@@ -18188,6 +18209,121 @@ public object FfiConverterTypeFirstFlightOpened: FfiConverterRustBuffer<FirstFli
 
 
 /**
+ * A front that could be dialled now: it has a live ticket. All of it is of this process.
+ */
+data class FrontCandidate (
+    var `address`: kotlin.String
+    , 
+    /**
+     * The pin held for it. Fronts of one key are one machine: its second name goes last.
+     */
+    var `spki`: kotlin.String
+    , 
+    /**
+     * Failures since it last came up, on this network.
+     */
+    var `failures`: kotlin.UInt
+    , 
+    /**
+     * `FrontStanding` `Silent` was the last said of it.
+     */
+    var `silent`: kotlin.Boolean
+    , 
+    /**
+     * As in `FrontHeldPin`.
+     */
+    var `disputed`: kotlin.Boolean
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFrontCandidate: FfiConverterRustBuffer<FrontCandidate> {
+    override fun read(buf: ByteBuffer): FrontCandidate {
+        return FrontCandidate(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FrontCandidate) = (
+            FfiConverterString.allocationSize(value.`address`) +
+            FfiConverterString.allocationSize(value.`spki`) +
+            FfiConverterUInt.allocationSize(value.`failures`) +
+            FfiConverterBoolean.allocationSize(value.`silent`) +
+            FfiConverterBoolean.allocationSize(value.`disputed`)
+    )
+
+    override fun write(value: FrontCandidate, buf: ByteBuffer) {
+            FfiConverterString.write(value.`address`, buf)
+            FfiConverterString.write(value.`spki`, buf)
+            FfiConverterUInt.write(value.`failures`, buf)
+            FfiConverterBoolean.write(value.`silent`, buf)
+            FfiConverterBoolean.write(value.`disputed`, buf)
+    }
+}
+
+
+
+/**
+ * A dial of this start. `ended`: null while it is under way.
+ */
+data class FrontDial (
+    var `address`: kotlin.String
+    , 
+    var `way`: FrontDialWay
+    , 
+    var `startedMs`: kotlin.Long
+    , 
+    var `ended`: FrontDialEnd?
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFrontDial: FfiConverterRustBuffer<FrontDial> {
+    override fun read(buf: ByteBuffer): FrontDial {
+        return FrontDial(
+            FfiConverterString.read(buf),
+            FfiConverterTypeFrontDialWay.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterOptionalTypeFrontDialEnd.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FrontDial) = (
+            FfiConverterString.allocationSize(value.`address`) +
+            FfiConverterTypeFrontDialWay.allocationSize(value.`way`) +
+            FfiConverterLong.allocationSize(value.`startedMs`) +
+            FfiConverterOptionalTypeFrontDialEnd.allocationSize(value.`ended`)
+    )
+
+    override fun write(value: FrontDial, buf: ByteBuffer) {
+            FfiConverterString.write(value.`address`, buf)
+            FfiConverterTypeFrontDialWay.write(value.`way`, buf)
+            FfiConverterLong.write(value.`startedMs`, buf)
+            FfiConverterOptionalTypeFrontDialEnd.write(value.`ended`, buf)
+    }
+}
+
+
+
+/**
  * The pin kept for a front this device learned. `disputed`: a dial to it met another key, and
  * none since met this one; kept for the life of the process. A disputed front is dialled last, is
  * not a usable one, and is not deleted.
@@ -18228,6 +18364,42 @@ public object FfiConverterTypeFrontHeldPin: FfiConverterRustBuffer<FrontHeldPin>
 
 
 
+data class FrontResult (
+    var `address`: kotlin.String
+    , 
+    var `standing`: FrontStanding
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFrontResult: FfiConverterRustBuffer<FrontResult> {
+    override fun read(buf: ByteBuffer): FrontResult {
+        return FrontResult(
+            FfiConverterString.read(buf),
+            FfiConverterTypeFrontStanding.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FrontResult) = (
+            FfiConverterString.allocationSize(value.`address`) +
+            FfiConverterTypeFrontStanding.allocationSize(value.`standing`)
+    )
+
+    override fun write(value: FrontResult, buf: ByteBuffer) {
+            FfiConverterString.write(value.`address`, buf)
+            FfiConverterTypeFrontStanding.write(value.`standing`, buf)
+    }
+}
+
+
+
 /**
  * A front this device holds, and what it knows of it. Times are Unix seconds.
  */
@@ -18253,6 +18425,11 @@ data class HeldFront (
      * The last dial to it failed, or met another key.
      */
     var `failing`: kotlin.Boolean
+    , 
+    /**
+     * As in `FrontHeldPin`: it is asked by until its new key has come.
+     */
+    var `disputed`: kotlin.Boolean
     , 
     /**
      * The server answered NOT_FOUND for it, and has issued no ticket for it since. Kept for the
@@ -18284,6 +18461,7 @@ public object FfiConverterTypeHeldFront: FfiConverterRustBuffer<HeldFront> {
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
             FfiConverterUInt.read(buf),
         )
     }
@@ -18294,6 +18472,7 @@ public object FfiConverterTypeHeldFront: FfiConverterRustBuffer<HeldFront> {
             FfiConverterOptionalLong.allocationSize(value.`keyBoundUntilS`) +
             FfiConverterBoolean.allocationSize(value.`inUse`) +
             FfiConverterBoolean.allocationSize(value.`failing`) +
+            FfiConverterBoolean.allocationSize(value.`disputed`) +
             FfiConverterBoolean.allocationSize(value.`unknown`) +
             FfiConverterUInt.allocationSize(value.`askedInVain`)
     )
@@ -18304,6 +18483,7 @@ public object FfiConverterTypeHeldFront: FfiConverterRustBuffer<HeldFront> {
             FfiConverterOptionalLong.write(value.`keyBoundUntilS`, buf)
             FfiConverterBoolean.write(value.`inUse`, buf)
             FfiConverterBoolean.write(value.`failing`, buf)
+            FfiConverterBoolean.write(value.`disputed`, buf)
             FfiConverterBoolean.write(value.`unknown`, buf)
             FfiConverterUInt.write(value.`askedInVain`, buf)
     }
@@ -26127,6 +26307,78 @@ public object FfiConverterTypeFrontAsk : FfiConverterRustBuffer<FrontAsk>{
 
 
 
+
+enum class FrontDialEnd {
+    
+    /**
+     * Refused, broken off, or silent for all the time it had.
+     */
+    FAILED,
+    /**
+     * It answered with another key than the pinned one.
+     */
+    ANOTHER_KEY;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFrontDialEnd: FfiConverterRustBuffer<FrontDialEnd> {
+    override fun read(buf: ByteBuffer) = try {
+        FrontDialEnd.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FrontDialEnd) = 4UL
+
+    override fun write(value: FrontDialEnd, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class FrontDialWay {
+    
+    /**
+     * The platform's own TLS.
+     */
+    NATIVE,
+    /**
+     * rustls.
+     */
+    FALLBACK;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFrontDialWay: FfiConverterRustBuffer<FrontDialWay> {
+    override fun read(buf: ByteBuffer) = try {
+        FrontDialWay.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FrontDialWay) = 4UL
+
+    override fun write(value: FrontDialWay, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 /**
  * What an offered pin means for a front.
  */
@@ -26183,6 +26435,49 @@ public object FfiConverterTypeFrontPinVerdict: FfiConverterRustBuffer<FrontPinVe
 
 
 
+/**
+ * What a start of VEIL showed of a front.
+ */
+
+enum class FrontStanding {
+    
+    /**
+     * It carries the traffic: no failures, not silent.
+     */
+    CAME_UP,
+    /**
+     * One failure more.
+     */
+    FAILED,
+    /**
+     * Still silent when another came up, and closed by us. Not a failure.
+     */
+    SILENT;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFrontStanding: FfiConverterRustBuffer<FrontStanding> {
+    override fun read(buf: ByteBuffer) = try {
+        FrontStanding.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FrontStanding) = 4UL
+
+    override fun write(value: FrontStanding, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 
 enum class FrontTicket {
     
@@ -26195,7 +26490,7 @@ enum class FrontTicket {
      */
     KEY_BOUND,
     /**
-     * Nothing is due; the others that come with the answer are what is wanted.
+     * No ticket is due; wanted are the others that come with the answer, or the front's new key.
      */
     SPARES;
     companion object
@@ -27993,6 +28288,138 @@ public object FfiConverterTypeMlsError : FfiConverterRustBuffer<MlsException> {
     }
 
 }
+
+
+
+sealed class NextFrontDial {
+    
+    /**
+     * Start this dial, give it up after `timeout_ms`, and ask again at once.
+     */
+    data class Native(
+        val `address`: kotlin.String, 
+        val `timeoutMs`: kotlin.UInt) : NextFrontDial()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Try this front through rustls, which bounds itself, and ask again when it ended.
+     */
+    data class Fallback(
+        val `address`: kotlin.String) : NextFrontDial()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Ask again when a dial ends, or at `until_ms` if that comes first.
+     */
+    data class Wait(
+        val `untilMs`: kotlin.Long?) : NextFrontDial()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Every front was tried and none came up.
+     */
+    object AllFailed : NextFrontDial()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNextFrontDial : FfiConverterRustBuffer<NextFrontDial>{
+    override fun read(buf: ByteBuffer): NextFrontDial {
+        return when(buf.getInt()) {
+            1 -> NextFrontDial.Native(
+                FfiConverterString.read(buf),
+                FfiConverterUInt.read(buf),
+                )
+            2 -> NextFrontDial.Fallback(
+                FfiConverterString.read(buf),
+                )
+            3 -> NextFrontDial.Wait(
+                FfiConverterOptionalLong.read(buf),
+                )
+            4 -> NextFrontDial.AllFailed
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: NextFrontDial) = when(value) {
+        is NextFrontDial.Native -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`address`)
+                + FfiConverterUInt.allocationSize(value.`timeoutMs`)
+            )
+        }
+        is NextFrontDial.Fallback -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`address`)
+            )
+        }
+        is NextFrontDial.Wait -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterOptionalLong.allocationSize(value.`untilMs`)
+            )
+        }
+        is NextFrontDial.AllFailed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: NextFrontDial, buf: ByteBuffer) {
+        when(value) {
+            is NextFrontDial.Native -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`address`, buf)
+                FfiConverterUInt.write(value.`timeoutMs`, buf)
+                Unit
+            }
+            is NextFrontDial.Fallback -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`address`, buf)
+                Unit
+            }
+            is NextFrontDial.Wait -> {
+                buf.putInt(3)
+                FfiConverterOptionalLong.write(value.`untilMs`, buf)
+                Unit
+            }
+            is NextFrontDial.AllFailed -> {
+                buf.putInt(4)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
 
 
 
@@ -29815,8 +30242,13 @@ sealed class RouteState {
     object Offline : RouteState()
     
     
+    /**
+     * `fails`: failures in a row. `stream_fails`: those of them that were the stream's, which only
+     * a stream that opened clears.
+     */
     data class Direct(
-        val `fails`: kotlin.UInt) : RouteState()
+        val `fails`: kotlin.UInt, 
+        val `streamFails`: kotlin.UInt) : RouteState()
         
     {
         
@@ -29863,6 +30295,7 @@ public object FfiConverterTypeRouteState : FfiConverterRustBuffer<RouteState>{
             1 -> RouteState.Offline
             2 -> RouteState.Direct(
                 FfiConverterUInt.read(buf),
+                FfiConverterUInt.read(buf),
                 )
             3 -> RouteState.VeilProbing
             4 -> RouteState.VeilActive(
@@ -29891,6 +30324,7 @@ public object FfiConverterTypeRouteState : FfiConverterRustBuffer<RouteState>{
             (
                 4UL
                 + FfiConverterUInt.allocationSize(value.`fails`)
+                + FfiConverterUInt.allocationSize(value.`streamFails`)
             )
         }
         is RouteState.VeilProbing -> {
@@ -29928,6 +30362,7 @@ public object FfiConverterTypeRouteState : FfiConverterRustBuffer<RouteState>{
             is RouteState.Direct -> {
                 buf.putInt(2)
                 FfiConverterUInt.write(value.`fails`, buf)
+                FfiConverterUInt.write(value.`streamFails`, buf)
                 Unit
             }
             is RouteState.VeilProbing -> {
@@ -32085,6 +32520,38 @@ public object FfiConverterOptionalTypeDeviceLinkQr: FfiConverterRustBuffer<Devic
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeFrontDialEnd: FfiConverterRustBuffer<FrontDialEnd?> {
+    override fun read(buf: ByteBuffer): FrontDialEnd? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFrontDialEnd.read(buf)
+    }
+
+    override fun allocationSize(value: FrontDialEnd?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFrontDialEnd.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FrontDialEnd?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFrontDialEnd.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeKtVerdict: FfiConverterRustBuffer<KtVerdict?> {
     override fun read(buf: ByteBuffer): KtVerdict? {
         if (buf.get().toInt() == 0) {
@@ -32439,6 +32906,90 @@ public object FfiConverterSequenceTypeDeliveryTarget: FfiConverterRustBuffer<Lis
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeDeliveryTarget.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFrontCandidate: FfiConverterRustBuffer<List<FrontCandidate>> {
+    override fun read(buf: ByteBuffer): List<FrontCandidate> {
+        val len = buf.getInt()
+        return List<FrontCandidate>(len) {
+            FfiConverterTypeFrontCandidate.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FrontCandidate>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFrontCandidate.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FrontCandidate>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFrontCandidate.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFrontDial: FfiConverterRustBuffer<List<FrontDial>> {
+    override fun read(buf: ByteBuffer): List<FrontDial> {
+        val len = buf.getInt()
+        return List<FrontDial>(len) {
+            FfiConverterTypeFrontDial.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FrontDial>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFrontDial.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FrontDial>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFrontDial.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFrontResult: FfiConverterRustBuffer<List<FrontResult>> {
+    override fun read(buf: ByteBuffer): List<FrontResult> {
+        val len = buf.getInt()
+        return List<FrontResult>(len) {
+            FfiConverterTypeFrontResult.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FrontResult>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFrontResult.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FrontResult>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFrontResult.write(it, buf)
         }
     }
 }
@@ -34027,6 +34578,33 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
+        /**
+         * The fronts one start of VEIL tries, first to dial first. `fronts`: newest first.
+         */ fun `frontDialOrder`(`fronts`: List<FrontCandidate>): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_front_dial_order(
+    
+        FfiConverterSequenceTypeFrontCandidate.lower(`fronts`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What to remember of the fronts dialled once a start came up on `won` or failed on every
+         * one. Not for a start the client stopped itself. A front it says nothing of is as it was.
+         */ fun `frontDialResults`(`dials`: List<FrontDial>, `won`: kotlin.String?, `nowMs`: kotlin.Long): List<FrontResult> {
+            return FfiConverterSequenceTypeFrontResult.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_front_dial_results(
+    
+        FfiConverterSequenceTypeFrontDial.lower(`dials`),FfiConverterOptionalString.lower(`won`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+
     @Throws(CryptoException::class) fun `generateMnemonic`(`wordCount`: kotlin.UByte): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCallWithError(CryptoException) { _status ->
@@ -34910,6 +35488,23 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_next_front_ask(
     
         FfiConverterSequenceTypeHeldFront.lower(`fronts`),FfiConverterLong.lower(`nowS`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What to dial now: the next front starts beside the last after a second of silence, and those
+         * still silent are dialled once more when every front was. `order`:
+         * what `front_dial_order` gave. `dials`: those of this start, oldest first. Times are of one
+         * clock that does not go back. The first dial that comes up with the pinned key wins; close
+         * the others before they authenticate.
+         */ fun `nextFrontDial`(`order`: List<kotlin.String>, `dials`: List<FrontDial>, `nowMs`: kotlin.Long): NextFrontDial {
+            return FfiConverterTypeNextFrontDial.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_next_front_dial(
+    
+        FfiConverterSequenceString.lower(`order`),FfiConverterSequenceTypeFrontDial.lower(`dials`),FfiConverterLong.lower(`nowMs`),_status)
 }
     )
     }
