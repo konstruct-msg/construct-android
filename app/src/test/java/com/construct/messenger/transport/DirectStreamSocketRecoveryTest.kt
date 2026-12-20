@@ -73,7 +73,7 @@ class DirectStreamSocketRecoveryTest {
                     assertEquals("a new gRPC stream reused the blackholed TCP connection", 1, proxy.connections.get())
 
                     val timeout = Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.OPEN_TIMEOUT, Target.Direct)
-                    val outcome = routeOutcome(RouteState.Direct(2u), timeout, RouteMode.AUTO, underVpn = true, nowMs = 0)
+                    val outcome = routeOutcome(RouteState.Direct(2u, 2u), timeout, RouteMode.AUTO, underVpn = true, nowMs = 0)
                     assertTrue(outcome.state is RouteState.Direct)
                     assertEquals(listOf(RouteEffect.InvalidateGrpcClient), outcome.effects)
                     // TransportRouter applies this effect by replacing GrpcClient's channels.

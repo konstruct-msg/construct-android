@@ -30242,8 +30242,13 @@ sealed class RouteState {
     object Offline : RouteState()
     
     
+    /**
+     * `fails`: failures in a row. `stream_fails`: those of them that were the stream's, which only
+     * a stream that opened clears.
+     */
     data class Direct(
-        val `fails`: kotlin.UInt) : RouteState()
+        val `fails`: kotlin.UInt, 
+        val `streamFails`: kotlin.UInt) : RouteState()
         
     {
         
@@ -30290,6 +30295,7 @@ public object FfiConverterTypeRouteState : FfiConverterRustBuffer<RouteState>{
             1 -> RouteState.Offline
             2 -> RouteState.Direct(
                 FfiConverterUInt.read(buf),
+                FfiConverterUInt.read(buf),
                 )
             3 -> RouteState.VeilProbing
             4 -> RouteState.VeilActive(
@@ -30318,6 +30324,7 @@ public object FfiConverterTypeRouteState : FfiConverterRustBuffer<RouteState>{
             (
                 4UL
                 + FfiConverterUInt.allocationSize(value.`fails`)
+                + FfiConverterUInt.allocationSize(value.`streamFails`)
             )
         }
         is RouteState.VeilProbing -> {
@@ -30355,6 +30362,7 @@ public object FfiConverterTypeRouteState : FfiConverterRustBuffer<RouteState>{
             is RouteState.Direct -> {
                 buf.putInt(2)
                 FfiConverterUInt.write(value.`fails`, buf)
+                FfiConverterUInt.write(value.`streamFails`, buf)
                 Unit
             }
             is RouteState.VeilProbing -> {
@@ -35486,7 +35494,8 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * What to dial now: the next front starts beside the last after a second of silence. `order`:
+         * What to dial now: the next front starts beside the last after a second of silence, and those
+         * still silent are dialled once more when every front was. `order`:
          * what `front_dial_order` gave. `dials`: those of this start, oldest first. Times are of one
          * clock that does not go back. The first dial that comes up with the pinned key wins; close
          * the others before they authenticate.

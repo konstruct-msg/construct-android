@@ -17,16 +17,16 @@ class RouteUnderVpnTest {
     /** The tester's case: one direct stream dies mid-session. Mutation: ignoring the flag — VEIL. */
     @Test
     fun autoUnderVpnStaysDirectWhenAStreamDies() {
-        val outcome = TransportRoute.reduce(RouteState.Direct(0u), streamDied, RouteMode.AUTO, routeConfig(underVpn = true), nowMs = 0)
+        val outcome = TransportRoute.reduce(RouteState.Direct(0u, 0u), streamDied, RouteMode.AUTO, routeConfig(underVpn = true), nowMs = 0)
 
-        assertEquals(RouteState.Direct(2u), outcome.state)
+        assertEquals(RouteState.Direct(2u, 2u), outcome.state)
         assertEquals(emptyList<RouteEffect>(), outcome.effects)
     }
 
     /** The rule against DPI that kills established streams still holds without a VPN. */
     @Test
     fun autoWithoutVpnStillEscalates() {
-        val outcome = TransportRoute.reduce(RouteState.Direct(0u), streamDied, RouteMode.AUTO, routeConfig(underVpn = false), nowMs = 0)
+        val outcome = TransportRoute.reduce(RouteState.Direct(0u, 0u), streamDied, RouteMode.AUTO, routeConfig(underVpn = false), nowMs = 0)
 
         assertEquals(RouteState.VeilProbing, outcome.state)
     }
@@ -34,7 +34,7 @@ class RouteUnderVpnTest {
     /** On never goes direct, VPN or not. */
     @Test
     fun onUnderVpnStillGoesToTheFront() {
-        val outcome = TransportRoute.reduce(RouteState.Direct(0u), Event.ManualReset, RouteMode.ON, routeConfig(underVpn = true), nowMs = 0)
+        val outcome = TransportRoute.reduce(RouteState.Direct(0u, 0u), Event.ManualReset, RouteMode.ON, routeConfig(underVpn = true), nowMs = 0)
 
         assertEquals(RouteState.VeilProbing, outcome.state)
     }

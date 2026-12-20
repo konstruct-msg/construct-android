@@ -48,11 +48,30 @@ class RouteRuleFromCoreTest {
     @Test
     fun aDirectPathThatWentSilentIsLeftAtOnce() {
         fun after(failure: RouteRpcFailure) = TransportRoute.reduce(
-            RouteState.Direct(0u), Event.RpcFailed(failure, Target.Direct, foreground = true), RouteMode.AUTO, nowMs = 0,
+            RouteState.Direct(0u, 0u), Event.RpcFailed(failure, Target.Direct, foreground = true), RouteMode.AUTO, nowMs = 0,
         ).state
 
         assertEquals(RouteState.VeilProbing, after(RouteRpcFailure.WENT_SILENT))
-        assertEquals(RouteState.Direct(1u), after(RouteRpcFailure.TRANSPORT_UNKNOWN))
+        assertEquals(RouteState.Direct(1u, 0u), after(RouteRpcFailure.TRANSPORT_UNKNOWN))
+    }
+
+    /**
+     * A network that filters lets the small answers through: one between two streams that did not open
+     * forgives neither. And an answer that left over the direct path before VEIL came up does not stop it.
+     */
+    @Test
+    fun anAnswerNeitherForgivesAStreamNorStopsVeil() {
+        fun after(vararg events: Event) = events.fold<Event, RouteState>(RouteState.Direct(0u, 0u)) { state, event ->
+            TransportRoute.reduce(state, event, RouteMode.AUTO, nowMs = 0).state
+        }
+        val notOpened = Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.OPEN_TIMEOUT, Target.Direct)
+        val answer = Event.RpcSucceeded(Target.Direct, latencyMs = 50)
+
+        assertEquals(RouteState.Direct(1u, 1u), after(notOpened, answer))
+        assertEquals(RouteState.VeilProbing, after(notOpened, answer, notOpened))
+        val up = after(notOpened, notOpened, Event.ProxyStarted("front", 40_001, restarted = false))
+        assertTrue(up is RouteState.VeilActive)
+        assertEquals(up, TransportRoute.reduce(up, answer, RouteMode.AUTO, nowMs = 0).state)
     }
 
     /** Mutation: drop the null branch, the quiet time, or take any UNAVAILABLE for silence. */
@@ -90,6 +109,6 @@ class RouteRuleFromCoreTest {
     @Test
     fun theLogNamesTheState() {
         assertEquals("VeilProbing", RouteState.VeilProbing.label())
-        assertEquals("Direct(fails=1)", RouteState.Direct(1u).label())
+        assertEquals("Direct(fails=1, streamFails=1)", RouteState.Direct(1u, 1u).label())
     }
 }

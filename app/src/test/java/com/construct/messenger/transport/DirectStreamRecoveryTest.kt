@@ -29,9 +29,9 @@ class DirectStreamRecoveryTest {
     fun aSilentDirectStreamUnderVpnGetsAFreshChannelWithoutStartingVeil() {
         for ((failure, fails) in listOf(RouteStreamFailure.MID_SESSION_TIMEOUT to 2u, RouteStreamFailure.OPEN_TIMEOUT to 1u)) {
             val event = Event.StreamFailed(StreamMethod.H2, failure, Target.Direct)
-            val outcome = routeOutcome(RouteState.Direct(0u), event, RouteMode.AUTO, underVpn = true, nowMs = 0)
+            val outcome = routeOutcome(RouteState.Direct(0u, 0u), event, RouteMode.AUTO, underVpn = true, nowMs = 0)
 
-            assertEquals(RouteState.Direct(fails), outcome.state)
+            assertEquals(RouteState.Direct(fails, fails), outcome.state)
             assertEquals(listOf(RouteEffect.InvalidateGrpcClient), outcome.effects)
         }
     }
@@ -39,9 +39,9 @@ class DirectStreamRecoveryTest {
     @Test
     fun offAlsoReplacesASilentDirectConnection() {
         val event = Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.MID_SESSION_TIMEOUT, Target.Direct)
-        val outcome = routeOutcome(RouteState.Direct(0u), event, RouteMode.OFF, underVpn = false, nowMs = 0)
+        val outcome = routeOutcome(RouteState.Direct(0u, 0u), event, RouteMode.OFF, underVpn = false, nowMs = 0)
 
-        assertEquals(RouteState.Direct(2u), outcome.state)
+        assertEquals(RouteState.Direct(2u, 2u), outcome.state)
         assertEquals(listOf(RouteEffect.InvalidateGrpcClient), outcome.effects)
     }
 
@@ -54,7 +54,7 @@ class DirectStreamRecoveryTest {
 
         router.send(Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.MID_SESSION_TIMEOUT, Target.Direct))
 
-        assertEquals(RouteState.Direct(2u), router.route.value)
+        assertEquals(RouteState.Direct(2u, 2u), router.route.value)
         verify(grpc).reconnect()
         verify(veil, never()).start()
     }
@@ -62,7 +62,7 @@ class DirectStreamRecoveryTest {
     @Test
     fun withoutVpnTheSameTimeoutStillStartsVeilAndInvalidatesOnlyOnce() {
         val event = Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.MID_SESSION_TIMEOUT, Target.Direct)
-        val outcome = routeOutcome(RouteState.Direct(0u), event, RouteMode.AUTO, underVpn = false, nowMs = 0)
+        val outcome = routeOutcome(RouteState.Direct(0u, 0u), event, RouteMode.AUTO, underVpn = false, nowMs = 0)
 
         assertEquals(RouteState.VeilProbing, outcome.state)
         assertEquals(listOf(RouteEffect.RequestProxyStart, RouteEffect.InvalidateGrpcClient), outcome.effects)
@@ -74,7 +74,7 @@ class DirectStreamRecoveryTest {
             Event.StreamFailed(StreamMethod.H2, RouteStreamFailure.MID_SESSION_CLOSED, Target.Direct),
             Event.StreamFailed(StreamMethod.VEIL, RouteStreamFailure.OPEN_TIMEOUT, Target.Veil(40000, "front")),
         )) {
-            val outcome = routeOutcome(RouteState.Direct(0u), event, RouteMode.AUTO, underVpn = true, nowMs = 0)
+            val outcome = routeOutcome(RouteState.Direct(0u, 0u), event, RouteMode.AUTO, underVpn = true, nowMs = 0)
             assertEquals(emptyList<RouteEffect>(), outcome.effects)
         }
     }
