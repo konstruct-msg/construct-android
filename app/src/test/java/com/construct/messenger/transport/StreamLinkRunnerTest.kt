@@ -214,4 +214,18 @@ class StreamLinkRunnerTest {
         assertEquals(1, app.log.count { "open 2" in it })
         second.cancel()
     }
+
+    /** Its end was counted as it came. Mutation: keep it as the one under way. */
+    @Test
+    fun aStreamThatEndedByItselfIsNotClosedOnceMore() = runTest {
+        val app = App(this)
+        app.streams += ended(failure = null)
+        val job = launch { StreamLinkRunner(app).run(app.routes) }
+        runCurrent()
+        assertEquals("0 PAUSED", app.log.last())
+        job.cancel()
+        runCurrent()
+        assertEquals("0 STOPPED", app.log.last())
+        assertEquals(0, app.log.count { "closed" in it })
+    }
 }
