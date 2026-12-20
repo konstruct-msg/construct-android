@@ -15,6 +15,7 @@ import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
@@ -36,9 +37,8 @@ import org.conscrypt.Conscrypt
  * bytes; two pump threads move plaintext between the `SSLSocket` and that socketpair while Rust
  * ferries the gRPC side.
  *
- * Off by default behind [VeilProxy]'s flag; [VeilProxy] falls back to rustls (`veil_start`) when
- * [start] returns null. A [start] that binds but whose relay is unreachable/mispinned is caught by
- * the one up-front validation dial, so fallback stays clean.
+ * [VeilProxy] races the fronts through [handshake] and hands the connection that won to [start]; it
+ * falls back to rustls (`veil_start`) when no front came up natively.
  */
 class VeilFrontExternalDialer(
     /**
@@ -67,22 +67,15 @@ class VeilFrontExternalDialer(
     private var capabilityB64: String = ""
     private var veilSkHex: String = ""
 
-    /**
-     * Validate the relay (reachable + SPKI pin + handshake + exporter), then bind a stable local
-     * listener and start accepting. Returns the local port, or null to fall back to rustls. Throws
-     * [AnotherKeyException] when the front answered with another key: rustls would meet it too.
-     */
-    fun start(relay: VeilRelay, ticketB64: String, capabilityB64: String, veilSkHex: String): Int? {
-        // Up-front dial: proves reachability + pin + TLS before committing the path. A failure here
-        // is the clean fallback signal; after this, per-connection dials run in the accept loop.
-        try {
-            dial(relay).close()
-        } catch (e: Exception) {
-            AnotherKeyException.behind(e)?.let { throw it }
-            Log.w(TAG, "native veil-front validation dial failed, falling back: ${e.message}")
-            return null
-        }
+    /** The connection that won the race, until the first gRPC connection takes it. */
+    private val first = AtomicReference<SSLSocket?>()
 
+    /**
+     * Bind a stable local listener for [relay] and start accepting. [handshaken] is the connection
+     * that showed the front reachable and its key the pinned one; it serves the first gRPC
+     * connection, the later ones dial their own. Returns the local port, or null when there is none.
+     */
+    fun start(relay: VeilRelay, handshaken: SSLSocket, ticketB64: String, capabilityB64: String, veilSkHex: String): Int? {
         this.relay = relay
         this.ticketB64 = ticketB64
         this.capabilityB64 = capabilityB64
@@ -94,9 +87,11 @@ class VeilFrontExternalDialer(
             Os.listen(fd, 16)
         } catch (e: Exception) {
             runCatching { Os.close(fd) }
+            runCatching { handshaken.close() }
             Log.e(TAG, "native veil-front listener bind failed: ${e.message}")
             return null
         }
+        first.getAndSet(handshaken)?.let { runCatching { it.close() } }
         val port = (Os.getsockname(fd) as InetSocketAddress).port
         listenFd = fd
         listenPort = port
@@ -116,6 +111,7 @@ class VeilFrontExternalDialer(
             runCatching { Os.close(it) }
         }
         listenFd = null
+        first.getAndSet(null)?.let { runCatching { it.close() } }
         synchronized(sessions) { sessions.toList() }.forEach { it.close(FerrySessionEnd.STOPPED) }
         sessions.clear()
         relay = null
@@ -147,14 +143,14 @@ class VeilFrontExternalDialer(
         )
     }
 
-    /** One accepted local gRPC connection → one fresh Conscrypt relay session → one Rust ferry. */
+    /** One accepted local gRPC connection → one Conscrypt relay session → one Rust ferry. */
     private fun handleConnection(clientFd: FileDescriptor, r: VeilRelay) {
         var ssl: SSLSocket? = null
         var hostSide: FileDescriptor? = null // our pump end of the socketpair
         var rustSide: FileDescriptor? = null
         var session: Session? = null
         try {
-            ssl = dial(r)
+            ssl = first.getAndSet(null) ?: dial(r)
             val exporter = Conscrypt.exportKeyingMaterial(ssl, EXPORTER_LABEL, ByteArray(0), EXPORTER_LEN)
 
             val rust = FileDescriptor()
@@ -232,14 +228,19 @@ class VeilFrontExternalDialer(
         }
     }
 
-    /** A handshaken, pin-checked connection to the relay, bounded by [DialRace]. */
-    private fun dial(r: VeilRelay): SSLSocket =
-        DialRace<SSLSocket>(
-            onSilence = { Log.i(TAG, "native handshake silent for ${DialRace.SILENCE_MS}ms — a second one beside it") },
-            discard = { runCatching { it.close() } },
-        ).run { opened -> dialOnce(r, opened) }
+    /** A handshaken, pin-checked connection to the front that is up. */
+    private fun dial(r: VeilRelay): SSLSocket {
+        val race = FrontRace(native = { _, opened -> handshake(r, opened) }, discard = { runCatching { it.close() } })
+        return race.run(listOf(r.address)).let { it.value ?: throw it.error!! }
+    }
 
-    private fun dialOnce(r: VeilRelay, opened: (Closeable) -> Unit): SSLSocket {
+    /**
+     * A handshaken, pin-checked connection to [r]. It has no bound of its own: [FrontRace] closes
+     * the socket handed to [opened]. Throws [AnotherKeyException], wrapped, when the front answered
+     * with another key.
+     */
+    internal fun handshake(r: VeilRelay, opened: (Closeable) -> Unit): SSLSocket {
+        val startedMs = SystemClock.elapsedRealtime()
         val host = r.address.substringBeforeLast(':')
         val port = r.address.substringAfterLast(':').toInt()
         val ctx = SSLContext.getInstance("TLS", Conscrypt.newProvider())
@@ -247,7 +248,7 @@ class VeilFrontExternalDialer(
         val ssl = ctx.socketFactory.createSocket() as SSLSocket
         opened(ssl)
         try {
-            ssl.connect(InetSocketAddress(host, port), DialRace.TOTAL_MS.toInt())
+            ssl.connect(InetSocketAddress(host, port))
             ssl.soTimeout = 0 // long-lived tunnel; no read timeout
             // SNI = the pinned front name (may differ from the dialed host). Default enabled
             // protocols (TLS 1.2 + 1.3) — the shippable Conscrypt hello, never 1.3-only.
@@ -258,8 +259,10 @@ class VeilFrontExternalDialer(
             ssl.startHandshake()
         } catch (e: Exception) {
             runCatching { ssl.close() }
+            Log.i(TAG, "${r.address}: no native handshake after ${SystemClock.elapsedRealtime() - startedMs}ms: ${e.message}")
             throw e
         }
+        Log.i(TAG, "${r.address}: native handshake in ${SystemClock.elapsedRealtime() - startedMs}ms")
         return ssl
     }
 

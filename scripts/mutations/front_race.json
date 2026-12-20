@@ -1,0 +1,121 @@
+[
+  {
+    "name": "next-not-woken",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "val wakeMs = minOf(untilMs ?: expiresMs, expiresMs)",
+    "replace": "val wakeMs = expiresMs"
+  },
+  {
+    "name": "no-bound-on-a-dial",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "if (nowMs() >= expiresMs) {",
+    "replace": "if (nowMs() >= expiresMs * 100) {"
+  },
+  {
+    "name": "expired-dial-left-open",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "synchronized(opened) { opened.filter { it.first == expiring } }.forEach { runCatching { it.second.close() } }",
+    "replace": ""
+  },
+  {
+    "name": "losers-left-open",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "losers.forEach { runCatching { it.second.close() } }",
+    "replace": "losers.forEach { _ -> }"
+  },
+  {
+    "name": "winner-closed-too",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "opened.filter { it.first != winner }",
+    "replace": "opened.filter { it.first != -1 }"
+  },
+  {
+    "name": "late-handshake-kept",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "if (late) result.onSuccess(discard)",
+    "replace": ""
+  },
+  {
+    "name": "late-socket-left-open",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "if (late) socket.close()",
+    "replace": ""
+  },
+  {
+    "name": "another-key-as-any-failure",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "if (AnotherKeyException.behind(error) != null) FrontDialEnd.ANOTHER_KEY else FrontDialEnd.FAILED",
+    "replace": "FrontDialEnd.FAILED"
+  },
+  {
+    "name": "winner-told-as-nobody",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "val results = frontDialResults(dials, address, nowMs())",
+    "replace": "val results = frontDialResults(dials, null, nowMs())"
+  },
+  {
+    "name": "coming-up-forgives-no-silence",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "                silent -= it.address",
+    "replace": "                silent += it.address"
+  },
+  {
+    "name": "coming-up-forgives-no-failure",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "                failures -= it.address",
+    "replace": "                failures[it.address] = 1"
+  },
+  {
+    "name": "silence-forgotten",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "FrontStanding.SILENT -> silent += it.address",
+    "replace": "FrontStanding.SILENT -> failed(it.address)"
+  },
+  {
+    "name": "network-change-keeps-silence",
+    "file": "app/src/main/java/com/construct/messenger/veil/FrontRace.kt",
+    "tests": "FrontRaceTest",
+    "find": "        failures.clear()\n        silent.clear()",
+    "replace": "        failures.clear()"
+  },
+  {
+    "name": "cancelled-start-does-not-wake",
+    "file": "app/src/main/java/com/construct/messenger/veil/SerialStart.kt",
+    "tests": "SerialStartTest",
+    "find": "runInterruptible(Dispatchers.IO) {",
+    "replace": "kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {"
+  },
+  {
+    "name": "brought-up-is-lost",
+    "file": "app/src/main/java/com/construct/messenger/veil/SerialStart.kt",
+    "tests": "SerialStartTest",
+    "find": "dial().also { brought = it }",
+    "replace": "dial()"
+  },
+  {
+    "name": "changed-front-not-asked-by",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilTicketKeeper.kt",
+    "tests": "VeilTicketKeeperTest",
+    "find": "disputed = source.isDisputed(it),",
+    "replace": "disputed = false,"
+  },
+  {
+    "name": "handshake-outside-the-race",
+    "file": "app/src/main/java/com/construct/messenger/veil/VeilFrontExternalDialer.kt",
+    "tests": "FrontRaceTest",
+    "find": "opened(ssl)\n",
+    "replace": ""
+  }
+]

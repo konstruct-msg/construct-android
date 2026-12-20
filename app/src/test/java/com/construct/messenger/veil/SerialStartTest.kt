@@ -19,8 +19,8 @@ import org.junit.Test
 class SerialStartTest {
 
     /**
-     * The leak: a start cancelled while its blocking dial runs. Mutation: a plain
-     * `withContext(Dispatchers.IO)` — it throws on the way out and nothing is torn down.
+     * The leak: a start cancelled while its blocking dial runs, one that cannot be woken (rustls).
+     * Mutation: do not note what it brought up — it throws on the way out and nothing is torn down.
      */
     @Test
     fun `a dial cancelled while it runs tears down what it brought up`() = runBlocking {
@@ -28,7 +28,11 @@ class SerialStartTest {
         val release = CountDownLatch(1)
         val tornDown = Collections.synchronizedList(mutableListOf<Int>())
         val start = async(Dispatchers.Default) {
-            dialKeepingResult({ dialing.countDown(); release.await(5, TimeUnit.SECONDS); 41713 }) { tornDown += it }
+            dialKeepingResult({
+                dialing.countDown()
+                while (release.count > 0) runCatching { release.await() }
+                41713
+            }) { tornDown += it }
         }
         assertTrue(dialing.await(5, TimeUnit.SECONDS))
         start.cancel()
@@ -37,6 +41,18 @@ class SerialStartTest {
         val thrown = runCatching { start.await() }.exceptionOrNull()
         assertTrue("the cancellation goes on: $thrown", thrown is CancellationException)
         assertEquals(listOf(41713), tornDown)
+    }
+
+    /** What can be woken ends at once. Mutation: `withContext(Dispatchers.IO)`. */
+    @Test
+    fun `a cancelled start wakes its dial`() = runBlocking {
+        val dialing = CountDownLatch(1)
+        val start = async(Dispatchers.Default) {
+            dialKeepingResult<Int>({ dialing.countDown(); Thread.sleep(20_000); 1 }) {}
+        }
+        assertTrue(dialing.await(5, TimeUnit.SECONDS))
+        start.cancel()
+        withTimeout(5_000) { start.join() }
     }
 
     @Test
