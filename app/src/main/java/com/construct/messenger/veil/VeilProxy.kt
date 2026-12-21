@@ -59,6 +59,8 @@ class VeilProxy @Inject constructor(
                 RouteRpcFailure.STALE_LOCAL_PROXY, TransportRoute.Target.Veil(port, relay), foreground = true,
             ),
         )
+    }, onDialFinished = { port, relay, connected ->
+        events.post(TransportRoute.Event.FrontDialFinished(TransportRoute.Target.Veil(port, relay), connected))
     })
 
     /** Which tunnel is up: the Conscrypt listener or the rustls coordinator. They answer liveness differently. */

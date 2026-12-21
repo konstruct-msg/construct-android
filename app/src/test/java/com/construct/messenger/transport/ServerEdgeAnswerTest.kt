@@ -54,7 +54,7 @@ class ServerEdgeAnswerTest {
     fun edge502sNeitherDemoteTheFrontNorEscalateTheDirectPath() {
         val kind = RouteObservingInterceptor.classify(edge(Status.Code.UNAVAILABLE, 502), veil)
         val config = routeDefaultConfig()
-        val active = RouteState.VeilActive(veil.relay, veil.port.toUShort(), 0, RouteSoftFails(0u, 0u), 0u)
+        val active = RouteState.VeilActive(veil.relay, veil.port.toUShort(), 0, RouteSoftFails(0u, 0u), 0u, false)
         var state: RouteState = active
         val effects = mutableListOf<RouteEffect>()
         repeat(10) {
