@@ -29,7 +29,7 @@ import uniffi.construct_core.StreamStanding
 @OptIn(ExperimentalCoroutinesApi::class)
 class StreamLinkRunnerTest {
     private val direct = RouteState.Direct(0u, 0u)
-    private val veil = RouteState.VeilActive("front:443", 5000u, 0, uniffi.construct_core.RouteSoftFails(0u, 0u), 0u)
+    private val veil = RouteState.VeilActive("front:443", 5000u, 0, uniffi.construct_core.RouteSoftFails(0u, 0u), 0u, false)
 
     private inner class App(private val scope: TestScope) : StreamLinkWork {
         val log = mutableListOf<String>()
@@ -97,17 +97,21 @@ class StreamLinkRunnerTest {
     /** Mutation: frames not passed on, or with the wrong time. */
     @Test
     fun framesKeepItOpenAndSilenceEndsIt() = run { app, _ ->
-        app.streams += { onFrame, _ ->
+        app.streams += { onFrame, probes ->
             delay(100)
             onFrame()
             delay(30_000)
             onFrame()
+            probes.receive()
+            app.log += "${testScheduler.currentTime} probe"
             awaitCancellation()
         }
-        advanceTimeBy(90_099)
-        assertEquals(listOf("100 StreamOpened", "100 OPEN"), app.log.takeLast(2))
+        advanceTimeBy(75_101)
+        assertEquals("75100 probe", app.log.last())
+        advanceTimeBy(7_998)
+        assertEquals(listOf("100 StreamOpened", "100 OPEN", "75100 probe"), app.log.takeLast(3))
         advanceTimeBy(2)
-        assertEquals(1, app.log.count { it == "90100 closed 1 SILENT, 0 alive" })
+        assertEquals(1, app.log.count { it == "83100 closed 1 SILENT, 0 alive" })
     }
 
     /** The clock of the timers and the machine's may differ by a millisecond. Mutation: the same time is not set again. */

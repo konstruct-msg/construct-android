@@ -43,6 +43,7 @@ object TransportRoute {
         data object BackgroundWake : Event
         data class ProxyStarted(val relay: String, val port: Int, val restarted: Boolean) : Event
         data class ProxyStartFailed(val relay: String?, val reason: String) : Event
+        data class FrontDialFinished(val front: Target.Veil, val connected: Boolean) : Event
         data object CooldownElapsed : Event
         data object ManualReset : Event
     }
@@ -61,6 +62,11 @@ object TransportRoute {
         Event.BackgroundWake -> RouteEvent.BackgroundWake
         is Event.ProxyStarted -> RouteEvent.ProxyStarted(relay, port.toUShort(), restarted)
         is Event.ProxyStartFailed -> RouteEvent.ProxyStartFailed
+        is Event.FrontDialFinished -> if (connected) {
+            RouteEvent.FrontDialed(front.relay, front.port.toUShort())
+        } else {
+            RouteEvent.FrontDialFailed(front.relay, front.port.toUShort())
+        }
         Event.CooldownElapsed -> RouteEvent.CooldownElapsed
         Event.ManualReset -> RouteEvent.ManualReset
     }

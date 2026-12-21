@@ -38,6 +38,8 @@ class RouteRuleFromCoreTest {
             Event.BackgroundWake to RouteEvent.BackgroundWake,
             Event.ProxyStarted("front", 65_535, restarted = true) to RouteEvent.ProxyStarted("front", 65_535u, true),
             Event.ProxyStartFailed("front", "no answer") to RouteEvent.ProxyStartFailed,
+            Event.FrontDialFinished(veil, connected = true) to RouteEvent.FrontDialed(veil.relay, 40_001u),
+            Event.FrontDialFinished(veil, connected = false) to RouteEvent.FrontDialFailed(veil.relay, 40_001u),
             Event.CooldownElapsed to RouteEvent.CooldownElapsed,
             Event.ManualReset to RouteEvent.ManualReset,
         )

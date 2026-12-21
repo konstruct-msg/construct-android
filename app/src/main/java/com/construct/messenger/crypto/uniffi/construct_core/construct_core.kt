@@ -30387,7 +30387,8 @@ sealed class RouteEvent {
      * A new connection to this front came up: handshake and pin.
      */
     data class FrontDialed(
-        val `relay`: kotlin.String) : RouteEvent()
+        val `relay`: kotlin.String, 
+        val `port`: kotlin.UShort) : RouteEvent()
         
     {
         
@@ -30400,7 +30401,8 @@ sealed class RouteEvent {
      * dial the client stopped itself is not one.
      */
     data class FrontDialFailed(
-        val `relay`: kotlin.String) : RouteEvent()
+        val `relay`: kotlin.String, 
+        val `port`: kotlin.UShort) : RouteEvent()
         
     {
         
@@ -30456,9 +30458,11 @@ public object FfiConverterTypeRouteEvent : FfiConverterRustBuffer<RouteEvent>{
             10 -> RouteEvent.ProxyStartFailed
             11 -> RouteEvent.FrontDialed(
                 FfiConverterString.read(buf),
+                FfiConverterUShort.read(buf),
                 )
             12 -> RouteEvent.FrontDialFailed(
                 FfiConverterString.read(buf),
+                FfiConverterUShort.read(buf),
                 )
             13 -> RouteEvent.CooldownElapsed
             14 -> RouteEvent.ManualReset
@@ -30545,6 +30549,7 @@ public object FfiConverterTypeRouteEvent : FfiConverterRustBuffer<RouteEvent>{
             (
                 4UL
                 + FfiConverterString.allocationSize(value.`relay`)
+                + FfiConverterUShort.allocationSize(value.`port`)
             )
         }
         is RouteEvent.FrontDialFailed -> {
@@ -30552,6 +30557,7 @@ public object FfiConverterTypeRouteEvent : FfiConverterRustBuffer<RouteEvent>{
             (
                 4UL
                 + FfiConverterString.allocationSize(value.`relay`)
+                + FfiConverterUShort.allocationSize(value.`port`)
             )
         }
         is RouteEvent.CooldownElapsed -> {
@@ -30626,11 +30632,13 @@ public object FfiConverterTypeRouteEvent : FfiConverterRustBuffer<RouteEvent>{
             is RouteEvent.FrontDialed -> {
                 buf.putInt(11)
                 FfiConverterString.write(value.`relay`, buf)
+                FfiConverterUShort.write(value.`port`, buf)
                 Unit
             }
             is RouteEvent.FrontDialFailed -> {
                 buf.putInt(12)
                 FfiConverterString.write(value.`relay`, buf)
+                FfiConverterUShort.write(value.`port`, buf)
                 Unit
             }
             is RouteEvent.CooldownElapsed -> {
@@ -30789,7 +30797,8 @@ sealed class RouteState {
         val `port`: kotlin.UShort, 
         val `sinceMs`: kotlin.Long, 
         val `softFails`: RouteSoftFails, 
-        val `frontFails`: kotlin.UInt) : RouteState()
+        val `frontFails`: kotlin.UInt, 
+        val `recoveringSilentStream`: kotlin.Boolean) : RouteState()
         
     {
         
@@ -30829,6 +30838,7 @@ public object FfiConverterTypeRouteState : FfiConverterRustBuffer<RouteState>{
                 FfiConverterLong.read(buf),
                 FfiConverterTypeRouteSoftFails.read(buf),
                 FfiConverterUInt.read(buf),
+                FfiConverterBoolean.read(buf),
                 )
             5 -> RouteState.VeilCooldown(
                 FfiConverterLong.read(buf),
@@ -30867,6 +30877,7 @@ public object FfiConverterTypeRouteState : FfiConverterRustBuffer<RouteState>{
                 + FfiConverterLong.allocationSize(value.`sinceMs`)
                 + FfiConverterTypeRouteSoftFails.allocationSize(value.`softFails`)
                 + FfiConverterUInt.allocationSize(value.`frontFails`)
+                + FfiConverterBoolean.allocationSize(value.`recoveringSilentStream`)
             )
         }
         is RouteState.VeilCooldown -> {
@@ -30901,6 +30912,7 @@ public object FfiConverterTypeRouteState : FfiConverterRustBuffer<RouteState>{
                 FfiConverterLong.write(value.`sinceMs`, buf)
                 FfiConverterTypeRouteSoftFails.write(value.`softFails`, buf)
                 FfiConverterUInt.write(value.`frontFails`, buf)
+                FfiConverterBoolean.write(value.`recoveringSilentStream`, buf)
                 Unit
             }
             is RouteState.VeilCooldown -> {

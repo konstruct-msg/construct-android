@@ -52,6 +52,7 @@ class VeilFrontExternalDialer(
     private val onListenerLost: (port: Int, relay: String) -> Unit = { _, _ -> },
     /** After each handshake that got as far as the front's key: whether it was the pinned one. */
     private val onKeyMet: (relay: VeilRelay, itsKey: Boolean) -> Unit = { _, _ -> },
+    private val onDialFinished: (port: Int, relay: String, connected: Boolean) -> Unit = { _, _, _ -> },
 ) {
 
     @Volatile private var listenFd: FileDescriptor? = null
@@ -62,8 +63,7 @@ class VeilFrontExternalDialer(
     val isListening: Boolean get() = running
     private val sessions = Collections.synchronizedSet(mutableSetOf<Session>())
 
-    // AUTH material + relay for the accept loop; set by start().
-    @Volatile private var relay: VeilRelay? = null
+    // AUTH material for the accept loop; set by start().
     private var ticketB64: String = ""
     private var capabilityB64: String = ""
     private var veilSkHex: String = ""
@@ -77,7 +77,6 @@ class VeilFrontExternalDialer(
      * connection, the later ones dial their own. Returns the local port, or null when there is none.
      */
     fun start(relay: VeilRelay, handshaken: SSLSocket, ticketB64: String, capabilityB64: String, veilSkHex: String): Int? {
-        this.relay = relay
         this.ticketB64 = ticketB64
         this.capabilityB64 = capabilityB64
         this.veilSkHex = veilSkHex
@@ -97,7 +96,7 @@ class VeilFrontExternalDialer(
         listenFd = fd
         listenPort = port
         running = true
-        thread(name = "veil-front-accept", isDaemon = true) { acceptLoop(fd, port, relay.address) }
+        thread(name = "veil-front-accept", isDaemon = true) { acceptLoop(fd, port, relay) }
         Log.i(TAG, "native veil-front up (Conscrypt), local :$port")
         return port
     }
@@ -115,10 +114,9 @@ class VeilFrontExternalDialer(
         first.getAndSet(null)?.let { runCatching { it.close() } }
         synchronized(sessions) { sessions.toList() }.forEach { it.close(FerrySessionEnd.STOPPED) }
         sessions.clear()
-        relay = null
     }
 
-    private fun acceptLoop(fd: FileDescriptor, port: Int, relayAddress: String) {
+    private fun acceptLoop(fd: FileDescriptor, port: Int, relay: VeilRelay) {
         runAcceptLoop(
             isRunning = { running && listenPort == port },
             accept = { Os.accept(fd, null) },
@@ -127,31 +125,39 @@ class VeilFrontExternalDialer(
             listenerAlive = { runCatching { (Os.getsockname(fd) as InetSocketAddress).port == port }.getOrDefault(false) },
             onDropped = { e -> Log.w(TAG, "accept on :$port: ${e.message} — one connection lost, listener fine") },
             handle = { client ->
-                val r = relay
-                if (r == null) {
+                if (!running || listenFd !== fd) {
                     runCatching { Os.close(client) }
                     false
                 } else {
-                    thread(name = "veil-front-conn", isDaemon = true) { handleConnection(client, r) }
+                    thread(name = "veil-front-conn", isDaemon = true) { handleConnection(client, fd, port, relay) }
                     true
                 }
             },
             onLost = { e ->
                 Log.w(TAG, "accept ended: ${e.message} — listener :$port lost")
                 running = false
-                onListenerLost(port, relayAddress)
+                onListenerLost(port, relay.address)
             },
         )
     }
 
     /** One accepted local gRPC connection → one Conscrypt relay session → one Rust ferry. */
-    private fun handleConnection(clientFd: FileDescriptor, r: VeilRelay) {
+    private fun handleConnection(clientFd: FileDescriptor, listener: FileDescriptor, port: Int, r: VeilRelay) {
         var ssl: SSLSocket? = null
         var hostSide: FileDescriptor? = null // our pump end of the socketpair
         var rustSide: FileDescriptor? = null
         var session: Session? = null
         try {
-            ssl = first.getAndSet(null) ?: dial(r)
+            ssl = first.getAndSet(null) ?: run {
+                val fresh = try {
+                    dial(r)
+                } catch (e: Exception) {
+                    if (running && listenFd === listener) onDialFinished(port, r.address, false)
+                    throw e
+                }
+                if (running && listenFd === listener) onDialFinished(port, r.address, true)
+                fresh
+            }
             val exporter = Conscrypt.exportKeyingMaterial(ssl, EXPORTER_LABEL, ByteArray(0), EXPORTER_LEN)
 
             val rust = FileDescriptor()
