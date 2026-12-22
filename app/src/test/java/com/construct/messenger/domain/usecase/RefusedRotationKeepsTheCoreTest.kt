@@ -4,10 +4,12 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.crypto.KyberPrekeyService
+import com.construct.messenger.crypto.ServerTrust
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.security.CoreTestDevice
 import com.construct.messenger.security.TestCertificateServer
+import com.google.protobuf.ByteString
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -22,12 +24,14 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import shared.proto.core.v1.EnvelopeOuterClass.SealedInner
 import shared.proto.services.v1.KeyServiceGrpcKt.KeyServiceCoroutineStub
 import shared.proto.services.v1.KeyServiceOuterClass.RotateSignedPreKeyRequest
 import uniffi.construct_core.CfeIncomingEvent
 import uniffi.construct_core.CryptoException
 import uniffi.construct_core.EnvelopeFacts
 import uniffi.construct_core.LocalStore
+import uniffi.construct_core.OpenedSealed
 import uniffi.construct_core.knstEncodeChunks
 
 /**
@@ -97,6 +101,22 @@ class RefusedRotationKeepsTheCoreTest {
         assertEquals(listOf(peer.id), crypto.getAllSessionContactIds())
         deliver("env-1")
         assertTrue("read, and kept in the store", store.isProcessed("env-1"))
+    }
+
+    /**
+     * What it cost on a phone, 2026-12-18: three envelopes named no pair the core knew, and each was
+     * held once and then dropped. Mutation: carry neither the state nor the sessions (either
+     * brings the pairs).
+     */
+    @Test
+    fun aSealedEnvelopeOpensAfterIt() = runTest {
+        rotationTheServerDidNotTake()
+        val wire = peer.core.encryptToWire(mine.id, "hi".toByteArray())
+        val sealed = SealedInner.newBuilder()
+            .setSessionEnvelope(ByteString.copyFrom(peer.core.sealEnvelope(mine.id, wire)!!))
+            .build().toByteArray()
+        val opened = crypto.openSealed(sealed, ServerTrust(listOf(server.verifyingKey), emptyList()))
+        assertEquals(peer.id, (opened as OpenedSealed.SessionEnvelope).writerDevice)
     }
 
     /** Mutation: do not carry the one-time keys. */
