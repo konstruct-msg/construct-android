@@ -54,9 +54,15 @@ class SendFailureReadingTest {
         assertTrue(SendFailureReading.waitsForAPath(StatusException(Status.UNAVAILABLE)))
     }
 
+    /** The address sent too much; the message is as good as before (vault todo 446). */
+    @Test
+    fun `a refusal by the rate limit queues`() {
+        assertTrue(SendFailureReading.waitsForAPath(StatusException(Status.RESOURCE_EXHAUSTED)))
+    }
+
     @Test
     fun `an answer about the message fails it`() {
-        for (code in listOf(Status.UNKNOWN, Status.INVALID_ARGUMENT, Status.NOT_FOUND, Status.PERMISSION_DENIED, Status.RESOURCE_EXHAUSTED, Status.INTERNAL, Status.UNAUTHENTICATED)) {
+        for (code in listOf(Status.UNKNOWN, Status.INVALID_ARGUMENT, Status.NOT_FOUND, Status.PERMISSION_DENIED, Status.INTERNAL, Status.UNAUTHENTICATED)) {
             assertFalse("code ${code.code}", SendFailureReading.waitsForAPath(StatusException(code)))
         }
     }
