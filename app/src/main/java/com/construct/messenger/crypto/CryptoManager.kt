@@ -197,8 +197,8 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
         (orchestrator ?: error("orchestrator not ready — setLocalUserId first")).handleEvent(event)
     }
 
-    /** The orchestrator that already keeps its opened messages in the store. */
-    private var keeping: OrchestratorCore? = null
+    /** The orchestrator that already keeps its opened messages in the store, and that store. */
+    private var keeping: Pair<OrchestratorCore, LocalStore>? = null
 
     /**
      * From now on the core writes every message it opens into [store] before it gives out the
@@ -208,9 +208,39 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
      */
     fun keepOpenedIn(store: LocalStore) = synchronized(coreLock) {
         val orch = requireOrchestrator()
-        if (keeping === orch) return@synchronized
+        if (keeping?.first === orch) return@synchronized
         orch.keepOpenedIn(store)
-        keeping = orch
+        keeping = orch to store
+    }
+
+    /**
+     * Puts [savedPrivateKeys] back under the running core: what a signed-prekey rotation the server
+     * did not take leaves to do. The core has no call that undoes a rotation, so another is built
+     * from the saved keys — and given everything the running one holds: the store it keeps messages
+     * in, its state, every session, both prekey stores. Until 2026-12-22 it got the keys alone, and
+     * without a store a core reads no message until the app is started again.
+     *
+     * All of it or nothing: a throw leaves the running core, with the new key, in place. That core
+     * still opens what is written to the old one, which it keeps as a previous key.
+     */
+    fun revertPrivateKeys(savedPrivateKeys: ByteArray) = synchronized(coreLock) {
+        val running = requireOrchestrator()
+        val deviceId = localDeviceId ?: error("no device id — loadOrCreate() first")
+        val reverted = createOrchestratorCoreFromKeys(savedPrivateKeys, deviceId)
+        val store = keeping?.takeIf { it.first === running }?.second
+        try {
+            store?.let(reverted::keepOpenedIn)
+            reverted.importOrchestratorState(running.exportOrchestratorState())
+            running.getAllSessionContactIds().forEach { reverted.importSession(it, running.exportSession(it)) }
+            reverted.importOneTimePrekeys(running.exportOneTimePrekeys())
+            reverted.importKyberPrekeys(running.exportKyberPrekeys())
+        } catch (e: Exception) {
+            reverted.close()
+            throw e
+        }
+        orchestrator = reverted
+        keeping = store?.let { reverted to it }
+        running.close()
     }
 
     /** What the opened message [messageId] (the envelope's id) asked for is written: the core lets it go. */
@@ -699,6 +729,7 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
     fun close() = synchronized(coreLock) {
         orchestrator?.close()
         orchestrator = null
+        keeping = null
         keyRecord = null
         localDeviceId = null
         localIdentityPublic = null
