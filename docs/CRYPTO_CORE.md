@@ -279,10 +279,11 @@ class CryptoManager @Inject constructor(
 
     // ── Key Management ──────────────────────────────────────────
 
-    fun rotateSignedPrekey(): RotatedSpkBundle {
+    // Обе ключевые записи сохраняются до отправки; commitSpkRotation — после ответа сервера.
+    fun beginSpkRotation(): SpkRotation {
         val core = orchestratorCore
             ?: throw CryptoManagerError.CoreNotInitialized
-        return core.rotateSignedPrekey()
+        return core.beginSpkRotation()
     }
 
     fun generateOneTimePrekeys(count: UInt): List<OtpkPair> {

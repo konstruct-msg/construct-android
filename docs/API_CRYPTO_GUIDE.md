@@ -403,10 +403,10 @@ UI / ViewModel / Repository
   account ids переводятся через `PeerDeviceRegistry` до входа в core.
 - **Не чини сессию руками** — реагируй на CFE-действия. Никаких окон, кулдаунов и
   повторов по времени: ошибка расшифровки называет состояние, ядро решает само.
-- Ротация SPK: `rotateSignedPrekey()` → `RotatedSpkBundle` (новый pubkey + подпись) вместе с
-  `beginKyberSpkRotation()` → одна `RotateSignedPreKey` с обеими гибридными подписями;
-  `commitKyberSpkRotation()` после ответа сервера, `rollbackKyberSpkRotation()` если сервер
-  отверг Kyber-ключ (`RotateSignedPreKeyUseCase`).
+- Ротация SPK: `beginSpkRotation()` → `SpkRotation` (классический и Kyber-ключ с подписями) →
+  сохранить обе записи → одна `RotateSignedPreKey` → `commitSpkRotation()` после ответа сервера и
+  снова сохранить. Без ответа откатывать нечего: следующая попытка шлёт те же ключи.
+  `rollbackKyberSpkRotation()` только если сервер отверг сам Kyber-ключ (`RotateSignedPreKeyUseCase`).
 - Post-quantum — **PQXDH v2**, обязательный. ML-KEM-1024 входит в начальный ключ сессии:
   инициатор (`initSession`) отказывает бандлу без Kyber-ключа с обеими подписями и гибридной
   идентичности (`PQ_REQUIRED` в сообщении `CryptoException.SessionInitializationFailed` —

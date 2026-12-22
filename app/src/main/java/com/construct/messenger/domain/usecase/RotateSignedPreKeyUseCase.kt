@@ -27,12 +27,13 @@ import shared.proto.services.v1.KeyServiceOuterClass.SignedPreKeyUpload
  * identity is on the server it cannot verify the hybrid signatures, and a rotation without them
  * would clear the ones the bundle needs.
  *
- * On RPC failure the keys in the Keystore are put back under the core
- * ([CryptoManager.revertPrivateKeys]), so a mutated classic SPK never
- * desyncs from what the server still serves (the key service stores both keys in one transaction,
- * so a failed RPC stored neither). The pending Kyber key is kept — the server may have stored it
- * before the answer was lost, and the next attempt sends the same key — unless the server said it
- * refused that key: then it stored nothing and would refuse it again, so it is rolled back.
+ * In two steps (vault `decisions/signed-prekey-is-saved-before-it-is-sent.md`): the core offers both
+ * keys, they are saved, then sent, and they become current when the server took them. A request that
+ * failed or was not answered leaves nothing to undo: the bundle has the old keys, the new ones open
+ * whatever is written to them, and the next attempt sends the same ones. Until 2026-12-22 the saved
+ * keys were put back under the core here, and a key the server had taken was lost with it (449).
+ *
+ * A Kyber key the server refused itself is given up: it stored nothing and would refuse it again.
  */
 @Singleton
 class RotateSignedPreKeyUseCase @Inject constructor(
@@ -53,49 +54,39 @@ class RotateSignedPreKeyUseCase @Inject constructor(
             Log.i(TAG, "SPK rotation waits for the first Kyber publish")
             return
         }
-        val saved = keystoreManager.getPrivateKeys()
         try {
-            // Kyber first: begin is idempotent while a key is pending, and persisting it before
-            // the upload means a key the server may hold is never only in memory.
-            val kyber = cryptoManager.beginKyberSpkRotation()
-            if (!kyberPrekeys.persist()) error("Kyber SPK not persisted — rotation deferred")
-            val rotated = cryptoManager.rotateSignedPrekey()
-            val classicPublic = rotated.publicKey
+            val rotation = cryptoManager.beginSpkRotation()
+            if (!save()) error("new keys not saved — nothing sent")
+            val classic = rotation.classic
+            val kyber = rotation.kyber
             val request = RotateSignedPreKeyRequest.newBuilder()
                 .setDeviceId(deviceId)
                 .setNewSignedPreKey(
                     SignedPreKeyUpload.newBuilder()
-                        .setKeyId(rotated.keyId.toInt())
-                        .setPublicKey(ByteString.copyFrom(classicPublic))
-                        .setSignature(ByteString.copyFrom(rotated.signature)),
+                        .setKeyId(classic.keyId.toInt())
+                        .setPublicKey(ByteString.copyFrom(classic.publicKey))
+                        .setSignature(ByteString.copyFrom(classic.signature)),
                 )
                 .setNewKyberSignedPreKey(kyber.toSignedProto())
-                .setSignedPreKeyHybridSignature(ByteString.copyFrom(cryptoManager.signClassicSpkHybrid(classicPublic)))
-                .setKyberSignedPreKeyHybridSignature(
-                    ByteString.copyFrom(kyber.hybridSignature),
-                )
+                .setSignedPreKeyHybridSignature(ByteString.copyFrom(classic.hybridSignature))
+                .setKyberSignedPreKeyHybridSignature(ByteString.copyFrom(kyber.hybridSignature))
                 .setReason(SignedPreKeyRotationReason.SIGNED_PRE_KEY_ROTATION_REASON_SCHEDULED)
                 .build()
             val response = grpcClient.key.rotateSignedPreKey(request)
             if (!response.success) error("server rejected SPK rotation")
-            cryptoManager.commitKyberSpkRotation()
-            if (!kyberPrekeys.persist()) {
-                // The commit is in memory only; a restart comes back with the key still pending,
-                // which decapsulates as well and is committed by the next rotation. Not fatal.
-                Log.e(TAG, "Kyber commit not persisted — the key stays pending until the next rotation")
+            if (!cryptoManager.commitSpkRotation(classic.keyId, kyber.keyId)) {
+                Log.w(TAG, "keyId=${classic.keyId} was not pending any more — confirmed before")
             }
-            keystoreManager.savePrivateKeys(cryptoManager.exportPrivateKeys())
             kyberPrekeys.recordPublished(deviceId, kyber.keyId)
+            // Not recorded as done when not saved: a restart comes back with both keys pending, and
+            // the next attempt sends them again and confirms them.
+            if (!save()) error("rotation confirmed but not saved")
             prefs.edit().putLong(KEY_LAST, System.currentTimeMillis()).apply()
-            Log.i(TAG, "SPK rotated classic keyId=${rotated.keyId} kyber keyId=${kyber.keyId}")
+            Log.i(TAG, "SPK rotated classic keyId=${classic.keyId} kyber keyId=${kyber.keyId}")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "SPK rotation failed — rolling core back from Keystore", e)
-            if (saved != null) {
-                runCatching { cryptoManager.revertPrivateKeys(saved) }
-                    .onFailure { Log.e(TAG, "keys not put back after a failed rotation — until a restart the core has a key the server does not", it) }
-            }
+            Log.w(TAG, "SPK rotation failed — the next attempt sends the same keys", e)
             if (KyberPrekeyService.isKyberSpkRejection(e) && cryptoManager.isMessagingReady) {
                 runCatching {
                     cryptoManager.rollbackKyberSpkRotation()
@@ -104,6 +95,10 @@ class RotateSignedPreKeyUseCase @Inject constructor(
             }
         }
     }
+
+    /** Both records: the classic key is in the private keys, the Kyber one in its own. */
+    private fun save(): Boolean =
+        keystoreManager.savePrivateKeys(cryptoManager.exportPrivateKeys()) && kyberPrekeys.persist()
 
     private companion object {
         const val TAG = "RotateSpk"

@@ -768,10 +768,6 @@ external fun uniffi_construct_core_checksum_func_contact_card_encode(
 ): Short
 external fun uniffi_construct_core_checksum_func_contact_card_read(
 ): Short
-external fun uniffi_construct_core_checksum_func_create_crypto_core(
-): Short
-external fun uniffi_construct_core_checksum_func_create_crypto_core_from_keys(
-): Short
 external fun uniffi_construct_core_checksum_func_create_orchestrator_core_from_keys(
 ): Short
 external fun uniffi_construct_core_checksum_func_derive_device_id(
@@ -837,14 +833,6 @@ external fun uniffi_construct_core_checksum_func_history_max_blob_bytes(
 external fun uniffi_construct_core_checksum_func_history_qr_fingerprint(
 ): Short
 external fun uniffi_construct_core_checksum_func_history_reply_len(
-): Short
-external fun uniffi_construct_core_checksum_func_hybrid_public_key_from_private(
-): Short
-external fun uniffi_construct_core_checksum_func_hybrid_sign(
-): Short
-external fun uniffi_construct_core_checksum_func_hybrid_signature_keygen(
-): Short
-external fun uniffi_construct_core_checksum_func_hybrid_verify(
 ): Short
 external fun uniffi_construct_core_checksum_func_intake_card_schedule(
 ): Short
@@ -922,14 +910,6 @@ external fun uniffi_construct_core_checksum_func_media_retry_delays_ms(
 ): Short
 external fun uniffi_construct_core_checksum_func_media_retryable_status(
 ): Short
-external fun uniffi_construct_core_checksum_func_mldsa65_keygen(
-): Short
-external fun uniffi_construct_core_checksum_func_mldsa65_sign(
-): Short
-external fun uniffi_construct_core_checksum_func_mldsa65_verify(
-): Short
-external fun uniffi_construct_core_checksum_func_mlkem1024_encapsulate(
-): Short
 external fun uniffi_construct_core_checksum_func_mnemonic_to_seed(
 ): Short
 external fun uniffi_construct_core_checksum_func_new_device_link_secret(
@@ -948,15 +928,7 @@ external fun uniffi_construct_core_checksum_func_plan_send(
 ): Short
 external fun uniffi_construct_core_checksum_func_plan_stale_spk(
 ): Short
-external fun uniffi_construct_core_checksum_func_pp_blind_token(
-): Short
-external fun uniffi_construct_core_checksum_func_pp_finalize_token(
-): Short
 external fun uniffi_construct_core_checksum_func_pp_seal_token_bytes(
-): Short
-external fun uniffi_construct_core_checksum_func_pp_verify_client(
-): Short
-external fun uniffi_construct_core_checksum_func_pp_verify_dleq(
 ): Short
 external fun uniffi_construct_core_checksum_func_privacy_pass_batch_size(
 ): Short
@@ -1018,8 +990,6 @@ external fun uniffi_construct_core_checksum_func_sealed_copy_name(
 ): Short
 external fun uniffi_construct_core_checksum_func_sealed_seal_sender_cert(
 ): Short
-external fun uniffi_construct_core_checksum_func_sealed_verify_sender_cert(
-): Short
 external fun uniffi_construct_core_checksum_func_session_token_claims(
 ): Short
 external fun uniffi_construct_core_checksum_func_share_draft_decode(
@@ -1048,10 +1018,6 @@ external fun uniffi_construct_core_checksum_func_sr_generate_vault_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_sr_reconstruct_vault_key(
 ): Short
-external fun uniffi_construct_core_checksum_func_stream_open_after(
-): Short
-external fun uniffi_construct_core_checksum_func_stream_open_deadline_ms(
-): Short
 external fun uniffi_construct_core_checksum_func_transcript_local_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_transcript_pending_key(
@@ -1065,8 +1031,6 @@ external fun uniffi_construct_core_checksum_func_transcript_server_time_ms(
 external fun uniffi_construct_core_checksum_func_validate_mnemonic(
 ): Short
 external fun uniffi_construct_core_checksum_func_verify_pow(
-): Short
-external fun uniffi_construct_core_checksum_func_wire_payload_unpack(
 ): Short
 external fun uniffi_construct_core_checksum_func_wire_summary(
 ): Short
@@ -1129,42 +1093,6 @@ external fun uniffi_construct_core_checksum_method_callmachine_server_error(
 external fun uniffi_construct_core_checksum_method_callmachine_stream_closed(
 ): Short
 external fun uniffi_construct_core_checksum_method_callmachine_tick(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_export_one_time_prekeys(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_export_private_keys(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_export_session(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_generate_one_time_prekeys(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_get_all_session_contact_ids(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_get_registration_bundle_fields(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_get_session_health(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_import_one_time_prekeys(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_import_private_keys(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_import_session(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_init_session(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_one_time_prekey_count(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_prekeys_available_count(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_prune_one_time_prekeys_below(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_remove_session(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_rotate_signed_prekey(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_set_local_user_id(
-): Short
-external fun uniffi_construct_core_checksum_method_classiccryptocore_sign_bundle_data(
 ): Short
 external fun uniffi_construct_core_checksum_method_devicejoinwait_next(
 ): Short
@@ -1504,13 +1432,15 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_admit_server
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_begin_kyber_spk_rotation(
 ): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_begin_spk_rotation(
+): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_build_hybrid_identity_bind_message(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_build_x3dh_sign_message(
 ): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_certificate_verdict(
-): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_commit_kyber_spk_rotation(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_commit_spk_rotation(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_current_kyber_spk_upload(
 ): Short
@@ -1592,17 +1522,11 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_keep_opened_
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_kyber_one_time_prekey_count(
 ): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_kyber_prekey_decapsulate(
-): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_mint_invite(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_new_mls_store(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_one_time_prekey_count(
-): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_open_envelope(
-): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_open_first_flight(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_open_receiving(
 ): Short
@@ -1620,8 +1544,6 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_pending_mess
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_plan_control(
 ): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_prekeys_available_count(
-): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_prune_kyber_one_time_prekeys_below(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_prune_one_time_prekeys_below(
@@ -1637,8 +1559,6 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_reorder_stat
 external fun uniffi_construct_core_checksum_method_orchestratorcore_retire_session(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_rollback_kyber_spk_rotation(
-): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_rotate_signed_prekey(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_seal_envelope(
 ): Short
@@ -1896,46 +1816,6 @@ external fun uniffi_construct_core_fn_method_callmachine_server_error(`ptr`: Lon
 external fun uniffi_construct_core_fn_method_callmachine_stream_closed(`ptr`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_callmachine_tick(`ptr`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_clone_classiccryptocore(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Long
-external fun uniffi_construct_core_fn_free_classiccryptocore(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
-external fun uniffi_construct_core_fn_method_classiccryptocore_export_one_time_prekeys(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_classiccryptocore_export_private_keys(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_classiccryptocore_export_session(`ptr`: Long,`contactId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_classiccryptocore_generate_one_time_prekeys(`ptr`: Long,`count`: Int,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_classiccryptocore_get_all_session_contact_ids(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_classiccryptocore_get_registration_bundle_fields(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_classiccryptocore_get_session_health(`ptr`: Long,`contactId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_classiccryptocore_import_one_time_prekeys(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
-external fun uniffi_construct_core_fn_method_classiccryptocore_import_private_keys(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
-external fun uniffi_construct_core_fn_method_classiccryptocore_import_session(`ptr`: Long,`contactId`: RustBuffer.ByValue,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_classiccryptocore_init_session(`ptr`: Long,`contactId`: RustBuffer.ByValue,`recipientBundle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_classiccryptocore_one_time_prekey_count(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Int
-external fun uniffi_construct_core_fn_method_classiccryptocore_prekeys_available_count(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Int
-external fun uniffi_construct_core_fn_method_classiccryptocore_prune_one_time_prekeys_below(`ptr`: Long,`minKeepId`: Int,uniffi_out_err: UniffiRustCallStatus, 
-): Int
-external fun uniffi_construct_core_fn_method_classiccryptocore_remove_session(`ptr`: Long,`contactId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
-external fun uniffi_construct_core_fn_method_classiccryptocore_rotate_signed_prekey(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_classiccryptocore_set_local_user_id(`ptr`: Long,`userId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
-external fun uniffi_construct_core_fn_method_classiccryptocore_sign_bundle_data(`ptr`: Long,`bundleDataJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_clone_devicejoinwait(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -2337,13 +2217,15 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_admit_server_deleg
 ): Int
 external fun uniffi_construct_core_fn_method_orchestratorcore_begin_kyber_spk_rotation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_begin_spk_rotation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_build_hybrid_identity_bind_message(`ptr`: Long,`hybridPublicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_build_x3dh_sign_message(`ptr`: Long,`suiteId`: Byte,`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_orchestratorcore_certificate_verdict(`ptr`: Long,`certificate`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_commit_kyber_spk_rotation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+external fun uniffi_construct_core_fn_method_orchestratorcore_commit_spk_rotation(`ptr`: Long,`classicKeyId`: Int,`kyberKeyId`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_method_orchestratorcore_current_kyber_spk_upload(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2425,18 +2307,12 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_keep_opened_in(`pt
 ): Unit
 external fun uniffi_construct_core_fn_method_orchestratorcore_kyber_one_time_prekey_count(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_construct_core_fn_method_orchestratorcore_kyber_prekey_decapsulate(`ptr`: Long,`keyId`: Int,`ciphertext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_mint_invite(`ptr`: Long,`userId`: RustBuffer.ByValue,`server`: RustBuffer.ByValue,`addr`: RustBuffer.ByValue,`purpose`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_new_mls_store(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_one_time_prekey_count(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_construct_core_fn_method_orchestratorcore_open_envelope(`ptr`: Long,`envelope`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_orchestratorcore_open_first_flight(`ptr`: Long,`sealed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_open_receiving(`ptr`: Long,`device`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_open_sealed(`ptr`: Long,`sealedInner`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2453,8 +2329,6 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_pending_message_co
 ): Int
 external fun uniffi_construct_core_fn_method_orchestratorcore_plan_control(`ptr`: Long,`deviceIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_orchestratorcore_prekeys_available_count(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Int
 external fun uniffi_construct_core_fn_method_orchestratorcore_prune_kyber_one_time_prekeys_below(`ptr`: Long,`minKeepId`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_construct_core_fn_method_orchestratorcore_prune_one_time_prekeys_below(`ptr`: Long,`minKeepId`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -2471,8 +2345,6 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_retire_session(`pt
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_rollback_kyber_spk_rotation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-external fun uniffi_construct_core_fn_method_orchestratorcore_rotate_signed_prekey(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_seal_envelope(`ptr`: Long,`contactId`: RustBuffer.ByValue,`wirePayload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_seal_first_flight(`ptr`: Long,`contactId`: RustBuffer.ByValue,`recipientIdentity`: RustBuffer.ByValue,`wirePayload`: RustBuffer.ByValue,`certificate`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2693,10 +2565,6 @@ external fun uniffi_construct_core_fn_func_contact_card_encode(`card`: RustBuffe
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_contact_card_read(`payload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_create_crypto_core(uniffi_out_err: UniffiRustCallStatus, 
-): Long
-external fun uniffi_construct_core_fn_func_create_crypto_core_from_keys(`keys`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Long
 external fun uniffi_construct_core_fn_func_create_orchestrator_core_from_keys(`keysData`: RustBuffer.ByValue,`myUserId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_func_derive_device_id(`identityPublicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2763,14 +2631,6 @@ external fun uniffi_construct_core_fn_func_history_qr_fingerprint(`identityPubli
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_history_reply_len(uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_construct_core_fn_func_hybrid_public_key_from_private(`privateKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_hybrid_sign(`privateKey`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_hybrid_signature_keygen(uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_hybrid_verify(`publicKey`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
 external fun uniffi_construct_core_fn_func_intake_card_schedule(`contacts`: RustBuffer.ByValue,`dropped`: RustBuffer.ByValue,`blocked`: RustBuffer.ByValue,`ownAccount`: RustBuffer.ByValue,`seed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_intake_epoch(`unixSeconds`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2847,14 +2707,6 @@ external fun uniffi_construct_core_fn_func_media_retry_delays_ms(`direction`: Ru
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_media_retryable_status(`code`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
-external fun uniffi_construct_core_fn_func_mldsa65_keygen(uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_mldsa65_sign(`secretKey`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_mldsa65_verify(`publicKey`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
-external fun uniffi_construct_core_fn_func_mlkem1024_encapsulate(`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_mnemonic_to_seed(`mnemonic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_new_device_link_secret(uniffi_out_err: UniffiRustCallStatus, 
@@ -2873,16 +2725,8 @@ external fun uniffi_construct_core_fn_func_plan_send(`recipientDeviceIds`: RustB
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_plan_stale_spk(`ageSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_pp_blind_token(`nonce`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_pp_finalize_token(`evaluatedBytes`: RustBuffer.ByValue,`blindFactorBytes`: RustBuffer.ByValue,`nonce`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_pp_seal_token_bytes(`token`: RustBuffer.ByValue,`serverEncryptionKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_pp_verify_client(`evaluatedBytes`: RustBuffer.ByValue,`nonce`: RustBuffer.ByValue,`serverPubkeyBytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
-external fun uniffi_construct_core_fn_func_pp_verify_dleq(`blinded`: RustBuffer.ByValue,`evaluated`: RustBuffer.ByValue,`proof`: RustBuffer.ByValue,`issuerPublic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
 external fun uniffi_construct_core_fn_func_privacy_pass_batch_size(`balance`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_construct_core_fn_func_privacy_pass_cold_fill_continues(`before`: Int,`after`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -2943,8 +2787,6 @@ external fun uniffi_construct_core_fn_func_sealed_copy_name(`message`: RustBuffe
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sealed_seal_sender_cert(`certBytes`: RustBuffer.ByValue,`recipientIdentityKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_sealed_verify_sender_cert(`userId`: RustBuffer.ByValue,`domain`: RustBuffer.ByValue,`identityKey`: RustBuffer.ByValue,`deviceId`: RustBuffer.ByValue,`issuedAt`: Long,`expiresAt`: Long,`signature`: RustBuffer.ByValue,`serverVerifyingKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
 external fun uniffi_construct_core_fn_func_session_token_claims(`token`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_share_draft_decode(`kept`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2973,10 +2815,6 @@ external fun uniffi_construct_core_fn_func_sr_generate_vault_key(uniffi_out_err:
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sr_reconstruct_vault_key(`mnemonics`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_stream_open_after(`memory`: RustBuffer.ByValue,`event`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_stream_open_deadline_ms(`path`: RustBuffer.ByValue,`mode`: RustBuffer.ByValue,`mayEscalate`: Byte,`memory`: RustBuffer.ByValue,`fronts`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Int
 external fun uniffi_construct_core_fn_func_transcript_local_key(`timestampMs`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_transcript_pending_key(`composedAtMs`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2991,8 +2829,6 @@ external fun uniffi_construct_core_fn_func_validate_mnemonic(`mnemonic`: RustBuf
 ): Byte
 external fun uniffi_construct_core_fn_func_verify_pow(`challenge`: RustBuffer.ByValue,`solution`: RustBuffer.ByValue,`requiredDifficulty`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
-external fun uniffi_construct_core_fn_func_wire_payload_unpack(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_wire_summary(`wirePayload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun ffi_construct_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -3207,12 +3043,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_contact_card_read() != 63388.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_create_crypto_core() != 59945.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_create_crypto_core_from_keys() != 53404.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_create_orchestrator_core_from_keys() != 16700.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3310,18 +3140,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_history_reply_len() != 56152.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_hybrid_public_key_from_private() != 12004.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_hybrid_sign() != 19647.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_hybrid_signature_keygen() != 46423.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_hybrid_verify() != 15987.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_intake_card_schedule() != 25376.toShort()) {
@@ -3438,18 +3256,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_media_retryable_status() != 45258.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_mldsa65_keygen() != 58411.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_mldsa65_sign() != 44541.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_mldsa65_verify() != 30528.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_mlkem1024_encapsulate() != 15734.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_mnemonic_to_seed() != 49697.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3477,19 +3283,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_plan_stale_spk() != 36049.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_pp_blind_token() != 33863.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_pp_finalize_token() != 3098.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_pp_seal_token_bytes() != 21400.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_pp_verify_client() != 52098.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_pp_verify_dleq() != 53114.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_privacy_pass_batch_size() != 14594.toShort()) {
@@ -3582,9 +3376,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_sealed_seal_sender_cert() != 23474.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_sealed_verify_sender_cert() != 64198.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_session_token_claims() != 18331.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3627,12 +3418,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_sr_reconstruct_vault_key() != 55657.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_stream_open_after() != 53953.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_stream_open_deadline_ms() != 27146.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_func_transcript_local_key() != 16629.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3652,9 +3437,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_verify_pow() != 44600.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_func_wire_payload_unpack() != 23560.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_wire_summary() != 13986.toShort()) {
@@ -3748,60 +3530,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_callmachine_tick() != 31165.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_export_one_time_prekeys() != 37697.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_export_private_keys() != 13521.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_export_session() != 58420.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_generate_one_time_prekeys() != 24636.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_get_all_session_contact_ids() != 3313.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_get_registration_bundle_fields() != 798.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_get_session_health() != 64984.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_import_one_time_prekeys() != 14595.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_import_private_keys() != 38606.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_import_session() != 26161.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_init_session() != 23651.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_one_time_prekey_count() != 49375.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_prekeys_available_count() != 23711.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_prune_one_time_prekeys_below() != 49180.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_remove_session() != 11481.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_rotate_signed_prekey() != 9984.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_set_local_user_id() != 65330.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_classiccryptocore_sign_bundle_data() != 43516.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_devicejoinwait_next() != 34803.toShort()) {
@@ -4311,16 +4039,19 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_begin_kyber_spk_rotation() != 57721.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_begin_spk_rotation() != 15645.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_build_hybrid_identity_bind_message() != 2339.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_build_x3dh_sign_message() != 28178.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_certificate_verdict() != 10591.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_commit_kyber_spk_rotation() != 27935.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_commit_kyber_spk_rotation() != 27935.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_commit_spk_rotation() != 30671.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_current_kyber_spk_upload() != 38528.toShort()) {
@@ -4443,9 +4174,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_kyber_one_time_prekey_count() != 51317.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_kyber_prekey_decapsulate() != 28414.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_mint_invite() != 27883.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4453,12 +4181,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_one_time_prekey_count() != 21478.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_open_envelope() != 45343.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_open_first_flight() != 23369.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_open_receiving() != 45752.toShort()) {
@@ -4485,9 +4207,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_plan_control() != 985.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_prekeys_available_count() != 33104.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_prune_kyber_one_time_prekeys_below() != 38459.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4510,9 +4229,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_rollback_kyber_spk_rotation() != 39610.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_rotate_signed_prekey() != 11331.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_seal_envelope() != 59409.toShort()) {
@@ -6542,538 +6258,6 @@ public object FfiConverterTypeCallMachine: FfiConverter<CallMachine, Long> {
     override fun allocationSize(value: CallMachine) = 8UL
 
     override fun write(value: CallMachine, buf: ByteBuffer) {
-        buf.putLong(lower(value))
-    }
-}
-
-
-// This template implements a class for working with a Rust struct via a handle
-// to the live Rust struct on the other side of the FFI.
-//
-// There's some subtlety here, because we have to be careful not to operate on a Rust
-// struct after it has been dropped, and because we must expose a public API for freeing
-// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
-//
-//   * Each instance holds an opaque handle to the underlying Rust struct.
-//     Method calls need to read this handle from the object's state and pass it in to
-//     the Rust FFI.
-//
-//   * When an instance is no longer needed, its handle should be passed to a
-//     special destructor function provided by the Rust FFI, which will drop the
-//     underlying Rust struct.
-//
-//   * Given an instance, calling code is expected to call the special
-//     `destroy` method in order to free it after use, either by calling it explicitly
-//     or by using a higher-level helper like the `use` method. Failing to do so risks
-//     leaking the underlying Rust struct.
-//
-//   * We can't assume that calling code will do the right thing, and must be prepared
-//     to handle Kotlin method calls executing concurrently with or even after a call to
-//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
-//
-//   * We must never allow Rust code to operate on the underlying Rust struct after
-//     the destructor has been called, and must never call the destructor more than once.
-//     Doing so may trigger memory unsafety.
-//
-//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
-//     is implemented to call the destructor when the Kotlin object becomes unreachable.
-//     This is done in a background thread. This is not a panacea, and client code should be aware that
-//      1. the thread may starve if some there are objects that have poorly performing
-//     `drop` methods or do significant work in their `drop` methods.
-//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
-//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
-//
-// If we try to implement this with mutual exclusion on access to the handle, there is the
-// possibility of a race between a method call and a concurrent call to `destroy`:
-//
-//    * Thread A starts a method call, reads the value of the handle, but is interrupted
-//      before it can pass the handle over the FFI to Rust.
-//    * Thread B calls `destroy` and frees the underlying Rust struct.
-//    * Thread A resumes, passing the already-read handle value to Rust and triggering
-//      a use-after-free.
-//
-// One possible solution would be to use a `ReadWriteLock`, with each method call taking
-// a read lock (and thus allowed to run concurrently) and the special `destroy` method
-// taking a write lock (and thus blocking on live method calls). However, we aim not to
-// generate methods with any hidden blocking semantics, and a `destroy` method that might
-// block if called incorrectly seems to meet that bar.
-//
-// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
-// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
-// has been called. These are updated according to the following rules:
-//
-//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
-//      The initial value for the flag is false.
-//
-//    * At the start of each method call, we atomically check the counter.
-//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
-//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
-//
-//    * At the end of each method call, we atomically decrement and check the counter.
-//      If it has reached zero then we destroy the underlying Rust struct.
-//
-//    * When `destroy` is called, we atomically flip the flag from false to true.
-//      If the flag was already true we silently fail.
-//      Otherwise we atomically decrement and check the counter.
-//      If it has reached zero then we destroy the underlying Rust struct.
-//
-// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
-// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
-//
-// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
-// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
-// of the underlying Rust code.
-//
-// This makes a cleaner a better alternative to _not_ calling `destroy()` as
-// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
-// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
-// thread may be starved, and the app will leak memory.
-//
-// In this case, `destroy`ing manually may be a better solution.
-//
-// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
-// with Rust peers are reclaimed:
-//
-// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
-// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
-// 3. The memory is reclaimed when the process terminates.
-//
-// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
-//
-
-
-//
-public interface ClassicCryptoCoreInterface {
-    
-    fun `exportOneTimePrekeys`(): kotlin.ByteArray
-    
-    fun `exportPrivateKeys`(): kotlin.ByteArray
-    
-    fun `exportSession`(`contactId`: kotlin.String): kotlin.ByteArray
-    
-    fun `generateOneTimePrekeys`(`count`: kotlin.UInt): List<OtpkPair>
-    
-    fun `getAllSessionContactIds`(): List<kotlin.String>
-    
-    /**
-     * Typed registration bundle fields.
-     */
-    fun `getRegistrationBundleFields`(): RegistrationBundleFields
-    
-    fun `getSessionHealth`(`contactId`: kotlin.String): SessionHealthReport?
-    
-    fun `importOneTimePrekeys`(`data`: kotlin.ByteArray)
-    
-    fun `importPrivateKeys`(`data`: kotlin.ByteArray)
-    
-    fun `importSession`(`contactId`: kotlin.String, `data`: kotlin.ByteArray): kotlin.String
-    
-    fun `initSession`(`contactId`: kotlin.String, `recipientBundle`: BinaryKeyBundle): kotlin.String
-    
-    fun `oneTimePrekeyCount`(): kotlin.UInt
-    
-    fun `prekeysAvailableCount`(): kotlin.UInt
-    
-    fun `pruneOneTimePrekeysBelow`(`minKeepId`: kotlin.UInt): kotlin.UInt
-    
-    fun `removeSession`(`contactId`: kotlin.String): kotlin.Boolean
-    
-    /**
-     * Rotate the signed pre-key. Generates a new X25519 keypair, signs it with
-     * the device Ed25519 signing key, updates internal state, and returns the
-     * new public key + signature for atomic upload to the key server.
-     * The old SPK is kept in memory for a grace period to decrypt in-flight messages.
-     */
-    fun `rotateSignedPrekey`(): RotatedSpkBundle
-    
-    fun `setLocalUserId`(`userId`: kotlin.String)
-    
-    fun `signBundleData`(`bundleDataJson`: kotlin.ByteArray): kotlin.ByteArray
-    
-    companion object
-}
-
-open class ClassicCryptoCore: Disposable, AutoCloseable, ClassicCryptoCoreInterface
-{
-
-    @Suppress("UNUSED_PARAMETER")
-    /**
-     * @suppress
-     */
-    constructor(withHandle: UniffiWithHandle, handle: Long) {
-        this.handle = handle
-        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
-    }
-
-    /**
-     * @suppress
-     *
-     * This constructor can be used to instantiate a fake object. Only used for tests. Any
-     * attempt to actually use an object constructed this way will fail as there is no
-     * connected Rust object.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    constructor(noHandle: NoHandle) {
-        this.handle = 0
-        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
-    }
-
-    protected val handle: Long
-    protected val cleanable: UniffiCleaner.Cleanable
-
-    private val wasDestroyed = AtomicBoolean(false)
-    private val callCounter = AtomicLong(1)
-
-    override fun destroy() {
-        // Only allow a single call to this method.
-        // TODO: maybe we should log a warning if called more than once?
-        if (this.wasDestroyed.compareAndSet(false, true)) {
-            // This decrement always matches the initial count of 1 given at creation time.
-            if (this.callCounter.decrementAndGet() == 0L) {
-                cleanable.clean()
-            }
-        }
-    }
-
-    @Synchronized
-    override fun close() {
-        this.destroy()
-    }
-
-    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
-        // Check and increment the call counter, to keep the object alive.
-        // This needs a compare-and-set retry loop in case of concurrent updates.
-        do {
-            val c = this.callCounter.get()
-            if (c == 0L) {
-                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
-            }
-            if (c == Long.MAX_VALUE) {
-                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
-            }
-        } while (! this.callCounter.compareAndSet(c, c + 1L))
-        // Now we can safely do the method call without the handle being freed concurrently.
-        try {
-            return block(this.uniffiCloneHandle())
-        } finally {
-            // This decrement always matches the increment we performed above.
-            if (this.callCounter.decrementAndGet() == 0L) {
-                cleanable.clean()
-            }
-        }
-    }
-
-    // Use a static inner class instead of a closure so as not to accidentally
-    // capture `this` as part of the cleanable's action.
-    private class UniffiCleanAction(private val handle: Long) : Runnable {
-        override fun run() {
-            if (handle == 0.toLong()) {
-                // Fake object created with `NoHandle`, don't try to free.
-                return;
-            }
-            uniffiRustCall { status ->
-                UniffiLib.uniffi_construct_core_fn_free_classiccryptocore(handle, status)
-            }
-        }
-    }
-
-    /**
-     * @suppress
-     */
-    fun uniffiCloneHandle(): Long {
-        if (handle == 0.toLong()) {
-            throw InternalException("uniffiCloneHandle() called on NoHandle object");
-        }
-        return uniffiRustCall() { status ->
-            UniffiLib.uniffi_construct_core_fn_clone_classiccryptocore(handle, status)
-        }
-    }
-
-    
-    @Throws(CryptoException::class)override fun `exportOneTimePrekeys`(): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_export_one_time_prekeys(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(CryptoException::class)override fun `exportPrivateKeys`(): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_export_private_keys(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(CryptoException::class)override fun `exportSession`(`contactId`: kotlin.String): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_export_session(
-        it,
-        FfiConverterString.lower(`contactId`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(CryptoException::class)override fun `generateOneTimePrekeys`(`count`: kotlin.UInt): List<OtpkPair> {
-            return FfiConverterSequenceTypeOtpkPair.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_generate_one_time_prekeys(
-        it,
-        FfiConverterUInt.lower(`count`),_status)
-}
-    }
-    )
-    }
-    
-
-    override fun `getAllSessionContactIds`(): List<kotlin.String> {
-            return FfiConverterSequenceString.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_get_all_session_contact_ids(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Typed registration bundle fields.
-     */
-    @Throws(CryptoException::class)override fun `getRegistrationBundleFields`(): RegistrationBundleFields {
-            return FfiConverterTypeRegistrationBundleFields.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_get_registration_bundle_fields(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    override fun `getSessionHealth`(`contactId`: kotlin.String): SessionHealthReport? {
-            return FfiConverterOptionalTypeSessionHealthReport.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_get_session_health(
-        it,
-        FfiConverterString.lower(`contactId`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(CryptoException::class)override fun `importOneTimePrekeys`(`data`: kotlin.ByteArray)
-        = 
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_import_one_time_prekeys(
-        it,
-        FfiConverterByteArray.lower(`data`),_status)
-}
-    }
-    
-    
-
-    
-    @Throws(CryptoException::class)override fun `importPrivateKeys`(`data`: kotlin.ByteArray)
-        = 
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_import_private_keys(
-        it,
-        FfiConverterByteArray.lower(`data`),_status)
-}
-    }
-    
-    
-
-    
-    @Throws(CryptoException::class)override fun `importSession`(`contactId`: kotlin.String, `data`: kotlin.ByteArray): kotlin.String {
-            return FfiConverterString.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_import_session(
-        it,
-        FfiConverterString.lower(`contactId`),FfiConverterByteArray.lower(`data`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(CryptoException::class)override fun `initSession`(`contactId`: kotlin.String, `recipientBundle`: BinaryKeyBundle): kotlin.String {
-            return FfiConverterString.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_init_session(
-        it,
-        FfiConverterString.lower(`contactId`),FfiConverterTypeBinaryKeyBundle.lower(`recipientBundle`),_status)
-}
-    }
-    )
-    }
-    
-
-    override fun `oneTimePrekeyCount`(): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_one_time_prekey_count(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    override fun `prekeysAvailableCount`(): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_prekeys_available_count(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    override fun `pruneOneTimePrekeysBelow`(`minKeepId`: kotlin.UInt): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_prune_one_time_prekeys_below(
-        it,
-        FfiConverterUInt.lower(`minKeepId`),_status)
-}
-    }
-    )
-    }
-    
-
-    override fun `removeSession`(`contactId`: kotlin.String): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_remove_session(
-        it,
-        FfiConverterString.lower(`contactId`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Rotate the signed pre-key. Generates a new X25519 keypair, signs it with
-     * the device Ed25519 signing key, updates internal state, and returns the
-     * new public key + signature for atomic upload to the key server.
-     * The old SPK is kept in memory for a grace period to decrypt in-flight messages.
-     */
-    @Throws(CryptoException::class)override fun `rotateSignedPrekey`(): RotatedSpkBundle {
-            return FfiConverterTypeRotatedSpkBundle.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_rotate_signed_prekey(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    override fun `setLocalUserId`(`userId`: kotlin.String)
-        = 
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_set_local_user_id(
-        it,
-        FfiConverterString.lower(`userId`),_status)
-}
-    }
-    
-    
-
-    
-    @Throws(CryptoException::class)override fun `signBundleData`(`bundleDataJson`: kotlin.ByteArray): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_classiccryptocore_sign_bundle_data(
-        it,
-        FfiConverterByteArray.lower(`bundleDataJson`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-
-    
-
-
-    
-    
-    /**
-     * @suppress
-     */
-    companion object
-    
-}
-
-
-/**
- * @suppress
- */
-public object FfiConverterTypeClassicCryptoCore: FfiConverter<ClassicCryptoCore, Long> {
-    override fun lower(value: ClassicCryptoCore): Long {
-        return value.uniffiCloneHandle()
-    }
-
-    override fun lift(value: Long): ClassicCryptoCore {
-        return ClassicCryptoCore(UniffiWithHandle, value)
-    }
-
-    override fun read(buf: ByteBuffer): ClassicCryptoCore {
-        return lift(buf.getLong())
-    }
-
-    override fun allocationSize(value: ClassicCryptoCore) = 8UL
-
-    override fun write(value: ClassicCryptoCore, buf: ByteBuffer) {
         buf.putLong(lower(value))
     }
 }
@@ -13156,21 +12340,34 @@ public interface OrchestratorCoreInterface {
     fun `admitServerDelegations`(`delegations`: List<kotlin.ByteArray>): kotlin.UInt
     
     /**
-     * Start a Kyber SPK rotation (with the classic SPK): the key to upload. Calling it again
-     * before commit/rollback returns the same key, so a retried upload uploads the same key.
+     * The Kyber SPK alone, for its first publish; later `begin_spk_rotation` changes both.
+     * Calling it again before commit/rollback returns the same key, so a retried upload uploads
+     * the same key.
      */
     fun `beginKyberSpkRotation`(): KyberPrekeyUpload
+    
+    /**
+     * Start changing both signed prekeys: what to upload. Save `export_private_keys` and
+     * `export_kyber_prekeys` before sending. Until the commit the bundle has the old keys and
+     * both new ones already open first messages, so a failed or unanswered request needs no way
+     * back: call this again and send the same keys.
+     */
+    fun `beginSpkRotation`(): SpkRotation
     
     fun `buildHybridIdentityBindMessage`(`hybridPublicKey`: kotlin.ByteArray): kotlin.ByteArray
     
     fun `buildX3dhSignMessage`(`suiteId`: kotlin.UByte, `publicKey`: kotlin.ByteArray): kotlin.ByteArray
     
-    fun `certificateVerdict`(`certificate`: SenderCertificate): CertificateVerdict
-    
     /**
      * The server confirmed the upload. Returns false if nothing was pending.
      */
     fun `commitKyberSpkRotation`(): kotlin.Boolean
+    
+    /**
+     * The server took the keys under these ids. Save both records again. False, and nothing
+     * changes, when that classic key is not the one waiting.
+     */
+    fun `commitSpkRotation`(`classicKeyId`: kotlin.UInt, `kyberKeyId`: kotlin.UInt): kotlin.Boolean
     
     /**
      * The current Kyber SPK's upload record again, or null before the first commit.
@@ -13353,12 +12550,6 @@ public interface OrchestratorCoreInterface {
     fun `kyberOneTimePrekeyCount`(): kotlin.UInt
     
     /**
-     * Decapsulate with our Kyber prekey `key_id` (0 = current SPK). For history transfer; the
-     * handshake decapsulates inside the core.
-     */
-    fun `kyberPrekeyDecapsulate`(`keyId`: kotlin.UInt, `ciphertext`: kotlin.ByteArray): kotlin.ByteArray
-    
-    /**
      * A fresh invite from this device, signed. `server` may be a URL; `addr` is this account's
      * address. `invite_encode`, `invite_text` and `invite_link` write it out.
      */
@@ -13370,17 +12561,6 @@ public interface OrchestratorCoreInterface {
     fun `newMlsStore`(): MlsStore
     
     fun `oneTimePrekeyCount`(): kotlin.UInt
-    
-    /**
-     * Who wrote `envelope`, by its tag, and its opened body; null when no pair matches.
-     */
-    fun `openEnvelope`(`envelope`: kotlin.ByteArray): EnvelopeOpened?
-    
-    /**
-     * Open a `SealedInner.first_flight` sealed to this device. Throws when it does not open — a
-     * Kyber prekey no longer held (`FIRST_FLIGHT_KEY_UNAVAILABLE`), or not ours.
-     */
-    fun `openFirstFlight`(`sealed`: kotlin.ByteArray): FirstFlightOpened
     
     fun `openReceiving`(`device`: kotlin.String): ReceivingOpenResult
     
@@ -13411,8 +12591,6 @@ public interface OrchestratorCoreInterface {
     
     fun `planControl`(`deviceIds`: List<kotlin.String>): List<kotlin.String>
     
-    fun `prekeysAvailableCount`(): kotlin.UInt
-    
     /**
      * After a replace-all upload of Kyber one-time keys; returns how many were removed.
      */
@@ -13441,8 +12619,6 @@ public interface OrchestratorCoreInterface {
      * The upload failed.
      */
     fun `rollbackKyberSpkRotation`()
-    
-    fun `rotateSignedPrekey`(): RotatedSpkBundle
     
     /**
      * Seal a wire payload just encrypted for `contact_id` as a session envelope; null when it
@@ -13604,14 +12780,35 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 
     
     /**
-     * Start a Kyber SPK rotation (with the classic SPK): the key to upload. Calling it again
-     * before commit/rollback returns the same key, so a retried upload uploads the same key.
+     * The Kyber SPK alone, for its first publish; later `begin_spk_rotation` changes both.
+     * Calling it again before commit/rollback returns the same key, so a retried upload uploads
+     * the same key.
      */
     @Throws(CryptoException::class)override fun `beginKyberSpkRotation`(): KyberPrekeyUpload {
             return FfiConverterTypeKyberPrekeyUpload.lift(
     callWithHandle {
     uniffiRustCallWithError(CryptoException) { _status ->
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_begin_kyber_spk_rotation(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Start changing both signed prekeys: what to upload. Save `export_private_keys` and
+     * `export_kyber_prekeys` before sending. Until the commit the bundle has the old keys and
+     * both new ones already open first messages, so a failed or unanswered request needs no way
+     * back: call this again and send the same keys.
+     */
+    @Throws(CryptoException::class)override fun `beginSpkRotation`(): SpkRotation {
+            return FfiConverterTypeSpkRotation.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_begin_spk_rotation(
         it,
         _status)
 }
@@ -13646,19 +12843,6 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     }
     
 
-    override fun `certificateVerdict`(`certificate`: SenderCertificate): CertificateVerdict {
-            return FfiConverterTypeCertificateVerdict.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_certificate_verdict(
-        it,
-        FfiConverterTypeSenderCertificate.lower(`certificate`),_status)
-}
-    }
-    )
-    }
-    
-
     
     /**
      * The server confirmed the upload. Returns false if nothing was pending.
@@ -13669,6 +12853,23 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_commit_kyber_spk_rotation(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The server took the keys under these ids. Save both records again. False, and nothing
+     * changes, when that classic key is not the one waiting.
+     */override fun `commitSpkRotation`(`classicKeyId`: kotlin.UInt, `kyberKeyId`: kotlin.UInt): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_commit_spk_rotation(
+        it,
+        FfiConverterUInt.lower(`classicKeyId`),FfiConverterUInt.lower(`kyberKeyId`),_status)
 }
     }
     )
@@ -14320,24 +13521,6 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 
     
     /**
-     * Decapsulate with our Kyber prekey `key_id` (0 = current SPK). For history transfer; the
-     * handshake decapsulates inside the core.
-     */
-    @Throws(CryptoException::class)override fun `kyberPrekeyDecapsulate`(`keyId`: kotlin.UInt, `ciphertext`: kotlin.ByteArray): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_kyber_prekey_decapsulate(
-        it,
-        FfiConverterUInt.lower(`keyId`),FfiConverterByteArray.lower(`ciphertext`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * A fresh invite from this device, signed. `server` may be a URL; `addr` is this account's
      * address. `invite_encode`, `invite_text` and `invite_link` write it out.
      */
@@ -14378,40 +13561,6 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_one_time_prekey_count(
         it,
         _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Who wrote `envelope`, by its tag, and its opened body; null when no pair matches.
-     */override fun `openEnvelope`(`envelope`: kotlin.ByteArray): EnvelopeOpened? {
-            return FfiConverterOptionalTypeEnvelopeOpened.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_open_envelope(
-        it,
-        FfiConverterByteArray.lower(`envelope`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Open a `SealedInner.first_flight` sealed to this device. Throws when it does not open — a
-     * Kyber prekey no longer held (`FIRST_FLIGHT_KEY_UNAVAILABLE`), or not ours.
-     */
-    @Throws(CryptoException::class)override fun `openFirstFlight`(`sealed`: kotlin.ByteArray): FirstFlightOpened {
-            return FfiConverterTypeFirstFlightOpened.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_open_first_flight(
-        it,
-        FfiConverterByteArray.lower(`sealed`),_status)
 }
     }
     )
@@ -14538,19 +13687,6 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     }
     
 
-    override fun `prekeysAvailableCount`(): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_prekeys_available_count(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
     
     /**
      * After a replace-all upload of Kyber one-time keys; returns how many were removed.
@@ -14668,20 +13804,6 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 }
     }
     
-    
-
-    
-    @Throws(CryptoException::class)override fun `rotateSignedPrekey`(): RotatedSpkBundle {
-            return FfiConverterTypeRotatedSpkBundle.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_rotate_signed_prekey(
-        it,
-        _status)
-}
-    }
-    )
-    }
     
 
     
@@ -18437,102 +17559,6 @@ public object FfiConverterTypeEnvelopeFacts: FfiConverterRustBuffer<EnvelopeFact
 
 
 /**
- * A session envelope opened by `OrchestratorCore.open_envelope`
- * (construct-docs decisions/sealed-envelope-keyed-by-the-session.md).
- */
-data class EnvelopeOpened (
-    var `contactId`: kotlin.String
-    , 
-    var `sessionId`: kotlin.String
-    , 
-    var `kind`: EnvelopeKind
-    , 
-    var `body`: kotlin.ByteArray
-    , 
-    var `retired`: kotlin.Boolean
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeEnvelopeOpened: FfiConverterRustBuffer<EnvelopeOpened> {
-    override fun read(buf: ByteBuffer): EnvelopeOpened {
-        return EnvelopeOpened(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterTypeEnvelopeKind.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterBoolean.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: EnvelopeOpened) = (
-            FfiConverterString.allocationSize(value.`contactId`) +
-            FfiConverterString.allocationSize(value.`sessionId`) +
-            FfiConverterTypeEnvelopeKind.allocationSize(value.`kind`) +
-            FfiConverterByteArray.allocationSize(value.`body`) +
-            FfiConverterBoolean.allocationSize(value.`retired`)
-    )
-
-    override fun write(value: EnvelopeOpened, buf: ByteBuffer) {
-            FfiConverterString.write(value.`contactId`, buf)
-            FfiConverterString.write(value.`sessionId`, buf)
-            FfiConverterTypeEnvelopeKind.write(value.`kind`, buf)
-            FfiConverterByteArray.write(value.`body`, buf)
-            FfiConverterBoolean.write(value.`retired`, buf)
-    }
-}
-
-
-
-/**
- * A session's first flight opened by `OrchestratorCore.open_first_flight`
- * (construct-docs decisions/first-flight-sealed-whole.md): handled as before — the
- * certificate names the writer, the wire payload goes to MessageReceived.
- */
-data class FirstFlightOpened (
-    var `certificate`: kotlin.ByteArray
-    , 
-    var `wirePayload`: kotlin.ByteArray
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeFirstFlightOpened: FfiConverterRustBuffer<FirstFlightOpened> {
-    override fun read(buf: ByteBuffer): FirstFlightOpened {
-        return FirstFlightOpened(
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: FirstFlightOpened) = (
-            FfiConverterByteArray.allocationSize(value.`certificate`) +
-            FfiConverterByteArray.allocationSize(value.`wirePayload`)
-    )
-
-    override fun write(value: FirstFlightOpened, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`certificate`, buf)
-            FfiConverterByteArray.write(value.`wirePayload`, buf)
-    }
-}
-
-
-
-/**
  * A front that could be dialled now: it has a live ticket. All of it is of this process.
  */
 data class FrontCandidate (
@@ -19134,54 +18160,6 @@ public object FfiConverterTypeHistoryStep: FfiConverterRustBuffer<HistoryStep> {
     override fun write(value: HistoryStep, buf: ByteBuffer) {
             FfiConverterSequenceTypeHistoryEvent.write(value.`events`, buf)
             FfiConverterTypeHistoryStatus.write(value.`status`, buf)
-    }
-}
-
-
-
-/**
- * Hybrid signature keypair (Ed25519 + ML-DSA-65).
- * Used for post-quantum identity key bundles.
- */
-data class HybridSignatureKeyPair (
-    /**
-     * Hybrid private key: 2016 bytes
-     * [ed25519_seed (32)] [mldsa65_seed (32)] [mldsa65_pk (1952)]
-     */
-    var `privateKey`: kotlin.ByteArray
-    , 
-    /**
-     * Hybrid public key: 1984 bytes
-     * [ed25519_pk (32)] [mldsa65_pk (1952)]
-     */
-    var `publicKey`: kotlin.ByteArray
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeHybridSignatureKeyPair: FfiConverterRustBuffer<HybridSignatureKeyPair> {
-    override fun read(buf: ByteBuffer): HybridSignatureKeyPair {
-        return HybridSignatureKeyPair(
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: HybridSignatureKeyPair) = (
-            FfiConverterByteArray.allocationSize(value.`privateKey`) +
-            FfiConverterByteArray.allocationSize(value.`publicKey`)
-    )
-
-    override fun write(value: HybridSignatureKeyPair, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`privateKey`, buf)
-            FfiConverterByteArray.write(value.`publicKey`, buf)
     }
 }
 
@@ -20895,90 +19873,6 @@ public object FfiConverterTypeLocalStoreChange: FfiConverterRustBuffer<LocalStor
 
 
 /**
- * Generated ML-DSA-65 keypair for post-quantum identity signatures.
- */
-data class MldsaKeyPair (
-    /**
-     * Secret key: 32-byte signing seed (RustCrypto ml-dsa; expanded key re-derived on sign)
-     */
-    var `secretKey`: kotlin.ByteArray
-    , 
-    /**
-     * Public key: 1952 bytes
-     */
-    var `publicKey`: kotlin.ByteArray
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeMLDSAKeyPair: FfiConverterRustBuffer<MldsaKeyPair> {
-    override fun read(buf: ByteBuffer): MldsaKeyPair {
-        return MldsaKeyPair(
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: MldsaKeyPair) = (
-            FfiConverterByteArray.allocationSize(value.`secretKey`) +
-            FfiConverterByteArray.allocationSize(value.`publicKey`)
-    )
-
-    override fun write(value: MldsaKeyPair, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`secretKey`, buf)
-            FfiConverterByteArray.write(value.`publicKey`, buf)
-    }
-}
-
-
-
-/**
- * Result of an ML-KEM-1024 encapsulation (history transfer to a peer's Kyber SPK).
- */
-data class MlkemEncapsulation (
-    var `ciphertext`: kotlin.ByteArray
-    , 
-    var `sharedSecret`: kotlin.ByteArray
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeMLKEMEncapsulation: FfiConverterRustBuffer<MlkemEncapsulation> {
-    override fun read(buf: ByteBuffer): MlkemEncapsulation {
-        return MlkemEncapsulation(
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: MlkemEncapsulation) = (
-            FfiConverterByteArray.allocationSize(value.`ciphertext`) +
-            FfiConverterByteArray.allocationSize(value.`sharedSecret`)
-    )
-
-    override fun write(value: MlkemEncapsulation, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`ciphertext`, buf)
-            FfiConverterByteArray.write(value.`sharedSecret`, buf)
-    }
-}
-
-
-
-/**
  * What the "messages may not have arrived" notice says: messages sent from `from_ms` to
  * `until_ms` (Unix ms) may not have arrived; `until_ms` is null when the mailbox held nothing to
  * resume from ("since …").
@@ -21360,47 +20254,6 @@ public object FfiConverterTypePartnerBoundary: FfiConverterRustBuffer<PartnerBou
 
 
 
-data class PowChallenge (
-    var `challenge`: kotlin.String
-    , 
-    var `difficulty`: kotlin.UInt
-    , 
-    var `expiresAt`: kotlin.Long
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypePowChallenge: FfiConverterRustBuffer<PowChallenge> {
-    override fun read(buf: ByteBuffer): PowChallenge {
-        return PowChallenge(
-            FfiConverterString.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterLong.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: PowChallenge) = (
-            FfiConverterString.allocationSize(value.`challenge`) +
-            FfiConverterUInt.allocationSize(value.`difficulty`) +
-            FfiConverterLong.allocationSize(value.`expiresAt`)
-    )
-
-    override fun write(value: PowChallenge, buf: ByteBuffer) {
-            FfiConverterString.write(value.`challenge`, buf)
-            FfiConverterUInt.write(value.`difficulty`, buf)
-            FfiConverterLong.write(value.`expiresAt`, buf)
-    }
-}
-
-
-
 data class PowSolution (
     var `nonce`: kotlin.ULong
     , 
@@ -21613,8 +20466,6 @@ data class ReceivingOpenResult (
     , 
     var `triedMessageIds`: List<kotlin.String>
     , 
-    var `droppedMessageIds`: List<kotlin.String>
-    , 
     var `lastError`: kotlin.String?
     , 
     var `kyberPrekeys`: kotlin.ByteArray?
@@ -21638,7 +20489,6 @@ public object FfiConverterTypeReceivingOpenResult: FfiConverterRustBuffer<Receiv
             FfiConverterOptionalString.read(buf),
             FfiConverterSequenceTypeCfeAction.read(buf),
             FfiConverterSequenceString.read(buf),
-            FfiConverterSequenceString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalByteArray.read(buf),
             FfiConverterBoolean.read(buf),
@@ -21650,7 +20500,6 @@ public object FfiConverterTypeReceivingOpenResult: FfiConverterRustBuffer<Receiv
             FfiConverterOptionalString.allocationSize(value.`openerMessageId`) +
             FfiConverterSequenceTypeCfeAction.allocationSize(value.`actions`) +
             FfiConverterSequenceString.allocationSize(value.`triedMessageIds`) +
-            FfiConverterSequenceString.allocationSize(value.`droppedMessageIds`) +
             FfiConverterOptionalString.allocationSize(value.`lastError`) +
             FfiConverterOptionalByteArray.allocationSize(value.`kyberPrekeys`) +
             FfiConverterBoolean.allocationSize(value.`awaitingServerKey`)
@@ -21661,7 +20510,6 @@ public object FfiConverterTypeReceivingOpenResult: FfiConverterRustBuffer<Receiv
             FfiConverterOptionalString.write(value.`openerMessageId`, buf)
             FfiConverterSequenceTypeCfeAction.write(value.`actions`, buf)
             FfiConverterSequenceString.write(value.`triedMessageIds`, buf)
-            FfiConverterSequenceString.write(value.`droppedMessageIds`, buf)
             FfiConverterOptionalString.write(value.`lastError`, buf)
             FfiConverterOptionalByteArray.write(value.`kyberPrekeys`, buf)
             FfiConverterBoolean.write(value.`awaitingServerKey`, buf)
@@ -21816,50 +20664,6 @@ public object FfiConverterTypeReorderStats: FfiConverterRustBuffer<ReorderStats>
             FfiConverterUInt.write(value.`maxEpochLag`, buf)
             FfiConverterUInt.write(value.`maxSkipDepth`, buf)
             FfiConverterULong.write(value.`evictedEpochFailures`, buf)
-    }
-}
-
-
-
-/**
- * Result of a signed pre-key rotation.
- */
-data class RotatedSpkBundle (
-    var `keyId`: kotlin.UInt
-    , 
-    var `publicKey`: kotlin.ByteArray
-    , 
-    var `signature`: kotlin.ByteArray
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeRotatedSpkBundle: FfiConverterRustBuffer<RotatedSpkBundle> {
-    override fun read(buf: ByteBuffer): RotatedSpkBundle {
-        return RotatedSpkBundle(
-            FfiConverterUInt.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: RotatedSpkBundle) = (
-            FfiConverterUInt.allocationSize(value.`keyId`) +
-            FfiConverterByteArray.allocationSize(value.`publicKey`) +
-            FfiConverterByteArray.allocationSize(value.`signature`)
-    )
-
-    override fun write(value: RotatedSpkBundle, buf: ByteBuffer) {
-            FfiConverterUInt.write(value.`keyId`, buf)
-            FfiConverterByteArray.write(value.`publicKey`, buf)
-            FfiConverterByteArray.write(value.`signature`, buf)
     }
 }
 
@@ -22464,6 +21268,55 @@ public object FfiConverterTypeSharedProfile: FfiConverterRustBuffer<SharedProfil
 
 
 /**
+ * What to upload for the classic signed prekey.
+ */
+data class SignedPrekeyUpload (
+    var `keyId`: kotlin.UInt
+    , 
+    var `publicKey`: kotlin.ByteArray
+    , 
+    var `signature`: kotlin.ByteArray
+    , 
+    var `hybridSignature`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSignedPrekeyUpload: FfiConverterRustBuffer<SignedPrekeyUpload> {
+    override fun read(buf: ByteBuffer): SignedPrekeyUpload {
+        return SignedPrekeyUpload(
+            FfiConverterUInt.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SignedPrekeyUpload) = (
+            FfiConverterUInt.allocationSize(value.`keyId`) +
+            FfiConverterByteArray.allocationSize(value.`publicKey`) +
+            FfiConverterByteArray.allocationSize(value.`signature`) +
+            FfiConverterByteArray.allocationSize(value.`hybridSignature`)
+    )
+
+    override fun write(value: SignedPrekeyUpload, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`keyId`, buf)
+            FfiConverterByteArray.write(value.`publicKey`, buf)
+            FfiConverterByteArray.write(value.`signature`, buf)
+            FfiConverterByteArray.write(value.`hybridSignature`, buf)
+    }
+}
+
+
+
+/**
  * A token spent: the nonce as it is, the token sealed to the server's key.
  */
 data class SpentToken (
@@ -22497,6 +21350,45 @@ public object FfiConverterTypeSpentToken: FfiConverterRustBuffer<SpentToken> {
     override fun write(value: SpentToken, buf: ByteBuffer) {
             FfiConverterByteArray.write(value.`nonce`, buf)
             FfiConverterByteArray.write(value.`sealedToken`, buf)
+    }
+}
+
+
+
+/**
+ * Both signed prekeys of one rotation: they go to the server in one request.
+ */
+data class SpkRotation (
+    var `classic`: SignedPrekeyUpload
+    , 
+    var `kyber`: KyberPrekeyUpload
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpkRotation: FfiConverterRustBuffer<SpkRotation> {
+    override fun read(buf: ByteBuffer): SpkRotation {
+        return SpkRotation(
+            FfiConverterTypeSignedPrekeyUpload.read(buf),
+            FfiConverterTypeKyberPrekeyUpload.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SpkRotation) = (
+            FfiConverterTypeSignedPrekeyUpload.allocationSize(value.`classic`) +
+            FfiConverterTypeKyberPrekeyUpload.allocationSize(value.`kyber`)
+    )
+
+    override fun write(value: SpkRotation, buf: ByteBuffer) {
+            FfiConverterTypeSignedPrekeyUpload.write(value.`classic`, buf)
+            FfiConverterTypeKyberPrekeyUpload.write(value.`kyber`, buf)
     }
 }
 
@@ -22696,142 +21588,6 @@ public object FfiConverterTypeStreamLinkStep: FfiConverterRustBuffer<StreamLinkS
             FfiConverterSequenceTypeStreamLinkCommand.write(value.`commands`, buf)
             FfiConverterOptionalLong.write(value.`wakeAtMs`, buf)
             FfiConverterTypeStreamStanding.write(value.`standing`, buf)
-    }
-}
-
-
-
-/**
- * What this process has seen on this network; a fresh process starts from `false`, `false`.
- * Never written down.
- */
-data class StreamOpenMemory (
-    var `directFailed`: kotlin.Boolean
-    , 
-    var `veilFailed`: kotlin.Boolean
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeStreamOpenMemory: FfiConverterRustBuffer<StreamOpenMemory> {
-    override fun read(buf: ByteBuffer): StreamOpenMemory {
-        return StreamOpenMemory(
-            FfiConverterBoolean.read(buf),
-            FfiConverterBoolean.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: StreamOpenMemory) = (
-            FfiConverterBoolean.allocationSize(value.`directFailed`) +
-            FfiConverterBoolean.allocationSize(value.`veilFailed`)
-    )
-
-    override fun write(value: StreamOpenMemory, buf: ByteBuffer) {
-            FfiConverterBoolean.write(value.`directFailed`, buf)
-            FfiConverterBoolean.write(value.`veilFailed`, buf)
-    }
-}
-
-
-
-data class WirePayload (
-    var `dhPublicKey`: kotlin.ByteArray
-    , 
-    var `messageNumber`: kotlin.UInt
-    , 
-    var `oneTimePrekeyId`: kotlin.UInt
-    , 
-    var `kyberOtpkId`: kotlin.UInt
-    , 
-    var `previousChainLength`: kotlin.UInt
-    , 
-    var `suiteId`: kotlin.UShort
-    , 
-    var `kemCiphertext`: kotlin.ByteArray?
-    , 
-    var `sealedBox`: kotlin.ByteArray
-    , 
-    var `pqMessageEpoch`: kotlin.UInt
-    , 
-    var `pqRatchetField`: kotlin.ByteArray
-    , 
-    var `pqxdhV2`: kotlin.Boolean = false 
-    , 
-    var `kemIdentity`: kotlin.ByteArray? = null 
-    , 
-    var `identityProofCiphertext`: kotlin.ByteArray? = null 
-    , 
-    var `pqKeyIndex`: kotlin.UInt = 0u 
-    
-){
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeWirePayload: FfiConverterRustBuffer<WirePayload> {
-    override fun read(buf: ByteBuffer): WirePayload {
-        return WirePayload(
-            FfiConverterByteArray.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterUShort.read(buf),
-            FfiConverterOptionalByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterBoolean.read(buf),
-            FfiConverterOptionalByteArray.read(buf),
-            FfiConverterOptionalByteArray.read(buf),
-            FfiConverterUInt.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: WirePayload) = (
-            FfiConverterByteArray.allocationSize(value.`dhPublicKey`) +
-            FfiConverterUInt.allocationSize(value.`messageNumber`) +
-            FfiConverterUInt.allocationSize(value.`oneTimePrekeyId`) +
-            FfiConverterUInt.allocationSize(value.`kyberOtpkId`) +
-            FfiConverterUInt.allocationSize(value.`previousChainLength`) +
-            FfiConverterUShort.allocationSize(value.`suiteId`) +
-            FfiConverterOptionalByteArray.allocationSize(value.`kemCiphertext`) +
-            FfiConverterByteArray.allocationSize(value.`sealedBox`) +
-            FfiConverterUInt.allocationSize(value.`pqMessageEpoch`) +
-            FfiConverterByteArray.allocationSize(value.`pqRatchetField`) +
-            FfiConverterBoolean.allocationSize(value.`pqxdhV2`) +
-            FfiConverterOptionalByteArray.allocationSize(value.`kemIdentity`) +
-            FfiConverterOptionalByteArray.allocationSize(value.`identityProofCiphertext`) +
-            FfiConverterUInt.allocationSize(value.`pqKeyIndex`)
-    )
-
-    override fun write(value: WirePayload, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`dhPublicKey`, buf)
-            FfiConverterUInt.write(value.`messageNumber`, buf)
-            FfiConverterUInt.write(value.`oneTimePrekeyId`, buf)
-            FfiConverterUInt.write(value.`kyberOtpkId`, buf)
-            FfiConverterUInt.write(value.`previousChainLength`, buf)
-            FfiConverterUShort.write(value.`suiteId`, buf)
-            FfiConverterOptionalByteArray.write(value.`kemCiphertext`, buf)
-            FfiConverterByteArray.write(value.`sealedBox`, buf)
-            FfiConverterUInt.write(value.`pqMessageEpoch`, buf)
-            FfiConverterByteArray.write(value.`pqRatchetField`, buf)
-            FfiConverterBoolean.write(value.`pqxdhV2`, buf)
-            FfiConverterOptionalByteArray.write(value.`kemIdentity`, buf)
-            FfiConverterOptionalByteArray.write(value.`identityProofCiphertext`, buf)
-            FfiConverterUInt.write(value.`pqKeyIndex`, buf)
     }
 }
 
@@ -25128,7 +23884,7 @@ sealed class CfeIncomingEvent {
     
     /**
      * The message's type is read from its frame after decryption, never from the envelope.
-     * `envelope_session`: the session whose envelope the message came in (`open_envelope`),
+     * `envelope_session`: the session whose envelope the message came in (`open_sealed`),
      * set instead of `sender_certificate`.
      */
     data class MessageReceived(
@@ -25250,20 +24006,6 @@ sealed class CfeIncomingEvent {
     }
     
     /**
-     * A heartbeat message was received from the peer.
-     */
-    data class HeartbeatReceived(
-        val `contactId`: kotlin.String, 
-        val `messageId`: kotlin.String, 
-        val `data`: kotlin.ByteArray) : CfeIncomingEvent()
-        
-    {
-        
-
-        companion object
-    }
-    
-    /**
      * A DECRYPTION_ERROR (content type 28) arrived from `contact_id` — the device its sender
      * certificate names; `payload` is the envelope's sealed box. Answered with `SessionRetired` +
      * `ResendMessage`, `ResendMessage` alone, or nothing when the error is stale.
@@ -25332,12 +24074,7 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
             11 -> CfeIncomingEvent.TimerFired(
                 FfiConverterString.read(buf),
                 )
-            12 -> CfeIncomingEvent.HeartbeatReceived(
-                FfiConverterString.read(buf),
-                FfiConverterString.read(buf),
-                FfiConverterByteArray.read(buf),
-                )
-            13 -> CfeIncomingEvent.DecryptionErrorReceived(
+            12 -> CfeIncomingEvent.DecryptionErrorReceived(
                 FfiConverterString.read(buf),
                 FfiConverterByteArray.read(buf),
                 FfiConverterBoolean.read(buf),
@@ -25434,15 +24171,6 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
                 + FfiConverterString.allocationSize(value.`timerId`)
             )
         }
-        is CfeIncomingEvent.HeartbeatReceived -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterString.allocationSize(value.`contactId`)
-                + FfiConverterString.allocationSize(value.`messageId`)
-                + FfiConverterByteArray.allocationSize(value.`data`)
-            )
-        }
         is CfeIncomingEvent.DecryptionErrorReceived -> {
             // Add the size for the Int that specifies the variant plus the size needed for all fields
             (
@@ -25521,15 +24249,8 @@ public object FfiConverterTypeCfeIncomingEvent : FfiConverterRustBuffer<CfeIncom
                 FfiConverterString.write(value.`timerId`, buf)
                 Unit
             }
-            is CfeIncomingEvent.HeartbeatReceived -> {
-                buf.putInt(12)
-                FfiConverterString.write(value.`contactId`, buf)
-                FfiConverterString.write(value.`messageId`, buf)
-                FfiConverterByteArray.write(value.`data`, buf)
-                Unit
-            }
             is CfeIncomingEvent.DecryptionErrorReceived -> {
-                buf.putInt(13)
+                buf.putInt(12)
                 FfiConverterString.write(value.`contactId`, buf)
                 FfiConverterByteArray.write(value.`payload`, buf)
                 FfiConverterBoolean.write(value.`opened`, buf)
@@ -31729,44 +30450,6 @@ public object FfiConverterTypeStreamLinkEvent : FfiConverterRustBuffer<StreamLin
 
 
 
-
-enum class StreamOpenEvent {
-    
-    /**
-     * A stream failed on the direct path, over QUIC or H2.
-     */
-    DIRECT_STREAM_FAILED,
-    VEIL_STARTED,
-    /**
-     * Every front was tried. A start the client stopped itself is not one.
-     */
-    VEIL_START_FAILED,
-    NETWORK_CHANGED;
-    companion object
-}
-
-
-/**
- * @suppress
- */
-public object FfiConverterTypeStreamOpenEvent: FfiConverterRustBuffer<StreamOpenEvent> {
-    override fun read(buf: ByteBuffer) = try {
-        StreamOpenEvent.values()[buf.getInt() - 1]
-    } catch (e: IndexOutOfBoundsException) {
-        throw RuntimeException("invalid enum value, something is very wrong!!", e)
-    }
-
-    override fun allocationSize(value: StreamOpenEvent) = 4UL
-
-    override fun write(value: StreamOpenEvent, buf: ByteBuffer) {
-        buf.putInt(value.ordinal + 1)
-    }
-}
-
-
-
-
-
 /**
  * What a message stream is about to open over.
  */
@@ -32575,38 +31258,6 @@ public object FfiConverterOptionalTypeContactCard: FfiConverterRustBuffer<Contac
         } else {
             buf.put(1)
             FfiConverterTypeContactCard.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeEnvelopeOpened: FfiConverterRustBuffer<EnvelopeOpened?> {
-    override fun read(buf: ByteBuffer): EnvelopeOpened? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeEnvelopeOpened.read(buf)
-    }
-
-    override fun allocationSize(value: EnvelopeOpened?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeEnvelopeOpened.allocationSize(value)
-        }
-    }
-
-    override fun write(value: EnvelopeOpened?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeEnvelopeOpened.write(value, buf)
         }
     }
 }
@@ -35573,28 +34224,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
-    @Throws(CryptoException::class) fun `createCryptoCore`(): ClassicCryptoCore {
-            return FfiConverterTypeClassicCryptoCore.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_create_crypto_core(
-    
-        _status)
-}
-    )
-    }
-    
-
-    @Throws(CryptoException::class) fun `createCryptoCoreFromKeys`(`keys`: kotlin.ByteArray): ClassicCryptoCore {
-            return FfiConverterTypeClassicCryptoCore.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_create_crypto_core_from_keys(
-    
-        FfiConverterByteArray.lower(`keys`),_status)
-}
-    )
-    }
-    
-
         /**
          * Create an OrchestratorCore from the device keys' CFE record.
          */
@@ -36002,64 +34631,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_history_reply_len(
     
         _status)
-}
-    )
-    }
-    
-
-        /**
-         * Derive the hybrid public key from a hybrid private key.
-         */
-    @Throws(CryptoException::class) fun `hybridPublicKeyFromPrivate`(`privateKey`: kotlin.ByteArray): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_hybrid_public_key_from_private(
-    
-        FfiConverterByteArray.lower(`privateKey`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Sign a message with a hybrid private key (Ed25519 + ML-DSA-65).
-         * Returns a hybrid signature: [ed25519_sig (64)] [mldsa65_sig (3309)] = 3373 bytes.
-         */
-    @Throws(CryptoException::class) fun `hybridSign`(`privateKey`: kotlin.ByteArray, `message`: kotlin.ByteArray): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_hybrid_sign(
-    
-        FfiConverterByteArray.lower(`privateKey`),FfiConverterByteArray.lower(`message`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Generate a hybrid signature keypair (Ed25519 + ML-DSA-65).
-         * Both signatures must verify for the hybrid signature to be valid.
-         */
-    @Throws(CryptoException::class) fun `hybridSignatureKeygen`(): HybridSignatureKeyPair {
-            return FfiConverterTypeHybridSignatureKeyPair.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_hybrid_signature_keygen(
-    
-        _status)
-}
-    )
-    }
-    
-
-        /**
-         * Verify a hybrid signature. Both Ed25519 and ML-DSA-65 signatures must be valid.
-         */
-    @Throws(CryptoException::class) fun `hybridVerify`(`publicKey`: kotlin.ByteArray, `message`: kotlin.ByteArray, `signature`: kotlin.ByteArray): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_hybrid_verify(
-    
-        FfiConverterByteArray.lower(`publicKey`),FfiConverterByteArray.lower(`message`),FfiConverterByteArray.lower(`signature`),_status)
 }
     )
     }
@@ -36564,62 +35135,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
-        /**
-         * Generate an ML-DSA-65 keypair (post-quantum signature scheme, NIST FIPS 204).
-         */
-    @Throws(CryptoException::class) fun `mldsa65Keygen`(): MldsaKeyPair {
-            return FfiConverterTypeMLDSAKeyPair.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_mldsa65_keygen(
-    
-        _status)
-}
-    )
-    }
-    
-
-        /**
-         * Sign a message with an ML-DSA-65 secret key. Returns a detached signature (3309 bytes).
-         */
-    @Throws(CryptoException::class) fun `mldsa65Sign`(`secretKey`: kotlin.ByteArray, `message`: kotlin.ByteArray): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_mldsa65_sign(
-    
-        FfiConverterByteArray.lower(`secretKey`),FfiConverterByteArray.lower(`message`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Verify an ML-DSA-65 detached signature. Returns true if valid.
-         */
-    @Throws(CryptoException::class) fun `mldsa65Verify`(`publicKey`: kotlin.ByteArray, `message`: kotlin.ByteArray, `signature`: kotlin.ByteArray): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_mldsa65_verify(
-    
-        FfiConverterByteArray.lower(`publicKey`),FfiConverterByteArray.lower(`message`),FfiConverterByteArray.lower(`signature`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Encapsulate to an ML-KEM-1024 public key (1568 bytes).
-         */
-    @Throws(CryptoException::class) fun `mlkem1024Encapsulate`(`publicKey`: kotlin.ByteArray): MlkemEncapsulation {
-            return FfiConverterTypeMLKEMEncapsulation.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_mlkem1024_encapsulate(
-    
-        FfiConverterByteArray.lower(`publicKey`),_status)
-}
-    )
-    }
-    
-
     @Throws(CryptoException::class) fun `mnemonicToSeed`(`mnemonic`: kotlin.String): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
     uniffiRustCallWithError(CryptoException) { _status ->
@@ -36751,40 +35266,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * Blind a 32-byte nonce for OPRF token issuance.
-         * Returns packed 64 bytes: blinded_point[0..32] || blind_factor[32..64].
-         * blinded_point is sent to server; blind_factor is kept secret until finalize().
-         */
-    @Throws(CryptoException::class) fun `ppBlindToken`(`nonce`: kotlin.ByteArray): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_pp_blind_token(
-    
-        FfiConverterByteArray.lower(`nonce`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Finalize a blind token after server evaluation.
-         * evaluated_bytes  — 32-byte Ristretto point returned by server (Z = k * blinded)
-         * blind_factor     — the second 32 bytes from pp_blind_token output
-         * nonce            — original 32-byte nonce passed to pp_blind_token
-         * Returns 32-byte token to store in the wallet.
-         */
-    @Throws(CryptoException::class) fun `ppFinalizeToken`(`evaluatedBytes`: kotlin.ByteArray, `blindFactorBytes`: kotlin.ByteArray, `nonce`: kotlin.ByteArray): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_pp_finalize_token(
-    
-        FfiConverterByteArray.lower(`evaluatedBytes`),FfiConverterByteArray.lower(`blindFactorBytes`),FfiConverterByteArray.lower(`nonce`),_status)
-}
-    )
-    }
-    
-
-        /**
          * Seal a finalized 32-byte token to the server's X25519 token-encryption
          * key (token_encryption_key from /.well-known/construct-server) so relay
          * operators cannot read spent tokens. Returns
@@ -36796,39 +35277,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_pp_seal_token_bytes(
     
         FfiConverterByteArray.lower(`token`),FfiConverterByteArray.lower(`serverEncryptionKey`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Verify the evaluated point is a valid Ristretto255 curve point.
-         * server_pubkey_bytes is reserved for future DLEQ batch proof verification.
-         * Returns false if evaluated_bytes cannot be decompressed.
-         */ fun `ppVerifyClient`(`evaluatedBytes`: kotlin.ByteArray, `nonce`: kotlin.ByteArray, `serverPubkeyBytes`: kotlin.ByteArray): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_pp_verify_client(
-    
-        FfiConverterByteArray.lower(`evaluatedBytes`),FfiConverterByteArray.lower(`nonce`),FfiConverterByteArray.lower(`serverPubkeyBytes`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Verify a batched DLEQ proof (IssueTokensResponse.dleq_proof) against the
-         * client-pinned issuer public key K. Returns true iff the same k links
-         * K = k*G and every evaluated[i] = k*blinded[i] — closes malicious-issuer
-         * key-tagging (Phase C). blinded/evaluated are the batch of 32-byte points
-         * (blinded as sent to IssueTokens, evaluated as returned); proof is 64 bytes;
-         * issuer_public is the pinned 32-byte K. False on any malformed input.
-         */ fun `ppVerifyDleq`(`blinded`: List<kotlin.ByteArray>, `evaluated`: List<kotlin.ByteArray>, `proof`: kotlin.ByteArray, `issuerPublic`: kotlin.ByteArray): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_pp_verify_dleq(
-    
-        FfiConverterSequenceByteArray.lower(`blinded`),FfiConverterSequenceByteArray.lower(`evaluated`),FfiConverterByteArray.lower(`proof`),FfiConverterByteArray.lower(`issuerPublic`),_status)
 }
     )
     }
@@ -37258,23 +35706,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * Verify the server Ed25519 signature over a SenderCertificate's fields
-         * (variant-0 payload: user_id || domain || identity_key || device_id ||
-         * BE64(issued_at) || BE64(expires_at) — no separators).
-         * server_verifying_key is the 32-byte bundle verification key from
-         * /.well-known/construct-server. Returns false on any malformed input.
-         */ fun `sealedVerifySenderCert`(`userId`: kotlin.String, `domain`: kotlin.String, `identityKey`: kotlin.ByteArray, `deviceId`: kotlin.String, `issuedAt`: kotlin.Long, `expiresAt`: kotlin.Long, `signature`: kotlin.ByteArray, `serverVerifyingKey`: kotlin.ByteArray): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_sealed_verify_sender_cert(
-    
-        FfiConverterString.lower(`userId`),FfiConverterString.lower(`domain`),FfiConverterByteArray.lower(`identityKey`),FfiConverterString.lower(`deviceId`),FfiConverterLong.lower(`issuedAt`),FfiConverterLong.lower(`expiresAt`),FfiConverterByteArray.lower(`signature`),FfiConverterByteArray.lower(`serverVerifyingKey`),_status)
-}
-    )
-    }
-    
-
-        /**
          * The claims a client reads in its own access token (PASETO v4.public, signature not checked);
          * null when it is not one.
          */ fun `sessionTokenClaims`(`token`: kotlin.String): SessionTokenClaims? {
@@ -37467,34 +35898,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * What is remembered after an event, for `stream_open_deadline_ms`.
-         */ fun `streamOpenAfter`(`memory`: StreamOpenMemory, `event`: StreamOpenEvent): StreamOpenMemory {
-            return FfiConverterTypeStreamOpenMemory.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_stream_open_after(
-    
-        FfiConverterTypeStreamOpenMemory.lower(`memory`),FfiConverterTypeStreamOpenEvent.lower(`event`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * How long a message stream may take to open. Short only when the next attempt takes another
-         * way: VEIL is in Auto, `may_escalate` (no VPN), a front has a live ticket, and the last
-         * start of VEIL did not fail on every one.
-         */ fun `streamOpenDeadlineMs`(`path`: StreamOpenPath, `mode`: RouteMode, `mayEscalate`: kotlin.Boolean, `memory`: StreamOpenMemory, `fronts`: List<HeldFront>, `nowS`: kotlin.Long): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_stream_open_deadline_ms(
-    
-        FfiConverterTypeStreamOpenPath.lower(`path`),FfiConverterTypeRouteMode.lower(`mode`),FfiConverterBoolean.lower(`mayEscalate`),FfiConverterTypeStreamOpenMemory.lower(`memory`),FfiConverterSequenceTypeHeldFront.lower(`fronts`),FfiConverterLong.lower(`nowS`),_status)
-}
-    )
-    }
-    
-
-        /**
          * Order a local or imported row that has no server position.
          */ fun `transcriptLocalKey`(`timestampMs`: kotlin.Long, `messageId`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
@@ -37574,17 +35977,6 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_verify_pow(
     
         FfiConverterString.lower(`challenge`),FfiConverterTypePowSolution.lower(`solution`),FfiConverterUInt.lower(`requiredDifficulty`),_status)
-}
-    )
-    }
-    
-
-    @Throws(CryptoException::class) fun `wirePayloadUnpack`(`data`: kotlin.ByteArray): WirePayload {
-            return FfiConverterTypeWirePayload.lift(
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_func_wire_payload_unpack(
-    
-        FfiConverterByteArray.lower(`data`),_status)
 }
     )
     }
