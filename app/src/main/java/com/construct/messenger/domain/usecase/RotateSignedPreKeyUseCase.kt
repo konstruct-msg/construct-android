@@ -27,7 +27,8 @@ import shared.proto.services.v1.KeyServiceOuterClass.SignedPreKeyUpload
  * identity is on the server it cannot verify the hybrid signatures, and a rotation without them
  * would clear the ones the bundle needs.
  *
- * On RPC failure the in-memory core is reloaded from Keystore, so a mutated classic SPK never
+ * On RPC failure the keys in the Keystore are put back under the core
+ * ([CryptoManager.revertPrivateKeys]), so a mutated classic SPK never
  * desyncs from what the server still serves (the key service stores both keys in one transaction,
  * so a failed RPC stored neither). The pending Kyber key is kept — the server may have stored it
  * before the answer was lost, and the next attempt sends the same key — unless the server said it
@@ -53,7 +54,6 @@ class RotateSignedPreKeyUseCase @Inject constructor(
             return
         }
         val saved = keystoreManager.getPrivateKeys()
-        val userId = keystoreManager.getUserId()
         try {
             // Kyber first: begin is idempotent while a key is pending, and persisting it before
             // the upload means a key the server may hold is never only in memory.
@@ -92,13 +92,9 @@ class RotateSignedPreKeyUseCase @Inject constructor(
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "SPK rotation failed — rolling core back from Keystore", e)
-            if (saved != null && userId != null) {
-                runCatching {
-                    cryptoManager.close()
-                    cryptoManager.loadOrCreate(saved)
-                    // The persisted Kyber store still holds the pending key.
-                    cryptoManager.setLocalUserId(userId, keystoreManager.getKyberPrekeys())
-                }.onFailure { Log.e(TAG, "core reload after a failed rotation failed", it) }
+            if (saved != null) {
+                runCatching { cryptoManager.revertPrivateKeys(saved) }
+                    .onFailure { Log.e(TAG, "keys not put back after a failed rotation — until a restart the core has a key the server does not", it) }
             }
             if (KyberPrekeyService.isKyberSpkRejection(e) && cryptoManager.isMessagingReady) {
                 runCatching {

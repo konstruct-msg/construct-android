@@ -231,15 +231,15 @@ private fun ByteArray.toUtf8String(): String = String(this, Charsets.UTF_8)
 
 /**
  * Signs sender certificates the way `identity-service` does: Ed25519 over `user_id ‖ domain ‖
- * identity_key ‖ device_id ‖ BE64(issued_at) ‖ BE64(expires_at)`, no separators. A core of its
- * own stands in for the server — its device signing key signs the bytes as they are — because the
+ * identity_key ‖ device_id ‖ BE64(issued_at) ‖ BE64(expires_at)`, no separators. A key record of
+ * its own stands in for the server — its device signing key signs the bytes as they are — because the
  * platform ships no software Ed25519 key generator (only AndroidKeyStore's, which wants a keystore
  * spec). The open checks the signature against [verifyingKey] as it checks the real server's.
  */
 private class TestCertificateServer {
-    private val core = uniffi.construct_core.createCryptoCore()
+    private val keys = uniffi.construct_core.generatePrivateKeys()
 
-    val verifyingKey: ByteArray = core.getRegistrationBundleFields().verifyingKey
+    val verifyingKey: ByteArray = uniffi.construct_core.registrationBundleFieldsFromKeys(keys).verifyingKey
 
     fun certify(deviceId: String, identityKey: ByteArray, account: String = "test-account"): SenderCertificate {
         val domain = "konstruct.test"
@@ -252,7 +252,7 @@ private class TestCertificateServer {
             write(deviceId.toByteArray())
             write(java.nio.ByteBuffer.allocate(16).putLong(issued).putLong(expires).array())
         }.toByteArray()
-        val signature = core.signBundleData(payload)
+        val signature = uniffi.construct_core.signBundleDataWithKeys(keys, payload)
         return SenderCertificate(account, domain, identityKey, deviceId, issued, expires, signature, ByteArray(0), ByteArray(0))
     }
 }

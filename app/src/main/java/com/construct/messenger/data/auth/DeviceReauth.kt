@@ -25,7 +25,7 @@ import uniffi.construct_core.deviceSignInMessage
  * went on, every send was refused with an expired token, and a restart changed nothing — a stored
  * token counts as a session (tester log `construct-logs-1792403647`: ten days, TODO 171).
  *
- * Signs with the core already loaded: `LoginUseCase` would build a new bootstrap core beside the
+ * Signs with the core already loaded: `LoginUseCase` would load the keys again beside the
  * running orchestrator. The stored tokens stay until a new pair arrives, so a refusal a VEIL relay
  * forged costs one sign-in, not the session. Whether a refusal starts a sign-in — one at a time, at
  * most one a minute on the same channels — is the core's `access_renewal` rule ([AccessRenewal]),
@@ -102,8 +102,8 @@ class DeviceReauth internal constructor(
 }
 
 /**
- * The `AuthenticateDevice` call alone, signed by whichever core is loaded: the bootstrap one at
- * sign-in (`LoginUseCase`), the orchestrator when a running device signs in again ([DeviceReauth]).
+ * The `AuthenticateDevice` call alone, signed with the device's key: from the key record at
+ * sign-in (`LoginUseCase`), by the orchestrator when a running device signs in again ([DeviceReauth]).
  * Saves nothing. A refusal that names its reason is thrown as [DeviceAuthRefused]; everything else
  * as it came.
  */

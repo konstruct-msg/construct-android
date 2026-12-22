@@ -5,10 +5,11 @@ import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.DeviceLinkEvidence
 import uniffi.construct_core.OrchestratorCore
 import uniffi.construct_core.SenderCertificate
-import uniffi.construct_core.createCryptoCore
 import uniffi.construct_core.createOrchestratorCoreFromKeys
 import uniffi.construct_core.deriveDeviceId
+import uniffi.construct_core.generatePrivateKeys
 import uniffi.construct_core.historyQrFingerprint
+import uniffi.construct_core.registrationBundleFieldsFromKeys
 import java.nio.ByteBuffer
 import java.security.KeyPairGenerator
 import java.security.Signature
@@ -63,10 +64,10 @@ internal class CoreTestDevice private constructor(val core: OrchestratorCore, va
         const val ACCOUNT = "e7a4e3d2-0000-4000-8000-000000000001"
 
         fun create(): CoreTestDevice {
-            val keys = createCryptoCore()
-            val fields = keys.getRegistrationBundleFields()
+            val keys = generatePrivateKeys()
+            val fields = registrationBundleFieldsFromKeys(keys)
             val id = deriveDeviceId(fields.identityPublic)
-            val core = createOrchestratorCoreFromKeys(keys.exportPrivateKeys(), id)
+            val core = createOrchestratorCoreFromKeys(keys, id)
             val hybrid = core.ensureHybridSignatureKey()
             val binding = core.signWithDeviceKey(core.buildHybridIdentityBindMessage(hybrid))
             val bundle = BinaryKeyBundle(

@@ -1030,9 +1030,9 @@ app/src/main/java/com/construct/messenger/
 
 ## Android implementation contract (актуально на 2026-09-18)
 
-`CryptoManager` — тонкая синхронная оболочка над UniFFI. До логина он держит
-`ClassicCryptoCore` для bootstrap/registration; после `setLocalUserId` создаёт
-`OrchestratorCore`, передавая туда только локальный `CryptoDeviceId`, выведенный
+`CryptoManager` — тонкая синхронная оболочка над UniFFI. До логина ядра нет, есть только
+запись ключей устройства (функции ядра без состояния делают её, читают из неё публичный
+набор и подписывают ею); `setLocalUserId` создаёт из неё `OrchestratorCore`, передавая туда только локальный `CryptoDeviceId`, выведенный
 из identity key. Все native вызовы сериализованы через `coreLock`. В отличие от
 старого примера ниже, Android не разбирает wire payload и не принимает решения
 о сессиях: это делает Rust CFE. `PeerDeviceRegistry` хранит server account→device
@@ -1292,8 +1292,8 @@ Same rules as iOS (`crypto_otpks`, `OtpkReplenishmentService.persistOtpks`):
 1. **Persist before upload.** `exportOneTimePrekeys()` → `KeystoreManager.saveOneTimePrekeys`
    (synchronous `commit()`) after generating and *before* `UploadPreKeys`. Once public, a key
    may be used at any moment.
-2. **Import before `setLocalUserId`** on login and session restore — the bootstrap core's OTPKs
-   are carried into the orchestrator there. An undecodable blob is deleted, not ignored.
+2. **Hand them to `setLocalUserId`** on login and session restore (`resumeSavedDevice` does, with
+   the Kyber store). An undecodable blob is deleted, not ignored.
 3. **Nothing persisted → replace the server pool** (`replace_existing = true`), never append:
    an append leaves the unanswerable keys in circulation.
 4. **Re-persist after a receiving open consumes a key.**

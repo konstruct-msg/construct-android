@@ -782,9 +782,9 @@ func persistOtpks(core: CryptoCore) {
 
 > Android-биндинги **существуют**: пакет `uniffi.construct_core`, файл
 > `construct-android/app/src/main/java/com/construct/messenger/crypto/uniffi/construct_core/construct_core.kt`
-> (сгенерирован `build_crypto_lib.sh`, редактировать руками нельзя). Боевые классы
-> ядра — `ClassicCryptoCore` (bootstrap до логина) и `OrchestratorCore` (после
-> `setLocalUserId`). См. также `construct-android/ANDROID_API_CRYPTO_GUIDE.md`.
+> (сгенерирован `build_crypto_lib.sh`, редактировать руками нельзя). Боевой класс
+> ядра один — `OrchestratorCore` (после `setLocalUserId`); до логина есть только запись ключей
+> (`API_CRYPTO_GUIDE.md` §2.3). См. также `construct-android/ANDROID_API_CRYPTO_GUIDE.md`.
 
 ### Главное: из Kotlin ты НЕ собираешь CFE вручную
 
