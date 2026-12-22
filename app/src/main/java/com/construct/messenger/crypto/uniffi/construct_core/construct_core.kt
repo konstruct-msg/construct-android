@@ -28697,7 +28697,7 @@ public object FfiConverterTypeMediaTransferDirection: FfiConverterRustBuffer<Med
 enum class MessageAfterSendFailure {
     
     /**
-     * Waits for a path; the same ciphertext is sent again.
+     * Waits for a path, or for the limit to pass; the same ciphertext is sent again.
      */
     QUEUED,
     /**
@@ -35297,8 +35297,9 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
-         * What an outgoing message is after its send failed: queued when no answer came or the
-         * status says the path failed (CANCELLED, DEADLINE_EXCEEDED, UNAVAILABLE), failed otherwise.
+         * What an outgoing message is after its send failed: queued when no answer came, the status
+         * says the path failed (CANCELLED, DEADLINE_EXCEEDED, UNAVAILABLE) or the address is over its
+         * limit (RESOURCE_EXHAUSTED), failed otherwise.
          */ fun `afterSendFailure`(`failure`: SendFailureKind): MessageAfterSendFailure {
             return FfiConverterTypeMessageAfterSendFailure.lift(
     uniffiRustCall() { _status ->
