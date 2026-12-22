@@ -7,7 +7,6 @@ import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
 import uniffi.construct_core.computeSafetyNumber
-import uniffi.construct_core.ClassicCryptoCore
 import uniffi.construct_core.DeliveryTarget
 import uniffi.construct_core.DeviceCertKeys
 import uniffi.construct_core.DeviceLinkEvidence
@@ -27,38 +26,38 @@ import uniffi.construct_core.SenderCertificate
 import uniffi.construct_core.PowProgressCallback
 import uniffi.construct_core.computePow
 import uniffi.construct_core.computePowWithProgress
-import uniffi.construct_core.createCryptoCore
-import uniffi.construct_core.createCryptoCoreFromKeys
 import uniffi.construct_core.createOrchestratorCoreFromKeys
 import uniffi.construct_core.deriveDeviceId
 import uniffi.construct_core.generateMnemonic
+import uniffi.construct_core.generatePrivateKeys
 import uniffi.construct_core.historyQrFingerprint
 import uniffi.construct_core.Invite
 import uniffi.construct_core.InviteUse
 import uniffi.construct_core.planSend as planSendTargets
+import uniffi.construct_core.registrationBundleFieldsFromKeys
 import uniffi.construct_core.sealToDeviceKey as sealToDeviceKeyCore
+import uniffi.construct_core.signBundleDataWithKeys
 import uniffi.construct_core.validateMnemonic
 import com.construct.messenger.data.model.IdentityIds
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * App-level wrapper over the UniFFI cores. Implements [OrchestratorGateway] so
+ * App-level wrapper over the UniFFI core. Implements [OrchestratorGateway] so
  * [com.construct.messenger.service.MessageProcessor] can drive CFE events.
  *
- * ## Two-phase core (mirrors iOS `CryptoManager`, `API_CRYPTO_GUIDE.md` §2.3)
+ * ## One core (mirrors iOS `CryptoManager`, `API_CRYPTO_GUIDE.md` §2.3)
  *
- *  - **Bootstrap** ([ClassicCryptoCore]) — created by [loadOrCreate] before login.
- *    Used for registration only: key generation, prekey bundle, OTPK generation.
- *    It has NO `handleEvent` — CFE requires the orchestrator.
- *  - **Orchestrator** ([OrchestratorCore]) — built by [setLocalUserId] once the
- *    server user id is known. Becomes THE working core: all session/message ops
- *    route here, and it owns the CFE engine. The bootstrap core is closed and
- *    dropped at that point; its in-session OTPKs are carried over.
+ *  - Before login there is no core, only the **key record** [loadOrCreate] made or was given: the
+ *    bytes [exportPrivateKeys] returns. The core's stateless functions read the public bundle out
+ *    of it and sign with it, which is all a registration, a recovery, a link or a sign-in needs.
+ *  - [setLocalUserId] builds the **orchestrator** ([OrchestratorCore]) from the record once the
+ *    server user id is known. Sessions, prekeys and messages exist only there; asked for them
+ *    earlier, this class throws. Until 2026-12-22 a second core held the keys before login and
+ *    answered for sessions too — a store whose contents were dropped at login.
  *
- * **Threading:** every native core call is serialized under [coreLock] — the
- * UniFFI cores are not safe for concurrent access (decision doc §"single-thread
- * core access").
+ * **Threading:** every native core call is serialized under [coreLock] (decision doc
+ * §"single-thread core access").
  *
  * **Binary pipeline (mandatory):** session/key bytes cross the FFI as raw bytes
  * (CFE — 16-byte header + MessagePack), never JSON/base64. See AGENTS.md.
@@ -103,7 +102,7 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
     }
 
     @Volatile
-    private var bootstrapCore: ClassicCryptoCore? = null
+    private var keyRecord: ByteArray? = null // from loadOrCreate until the orchestrator holds the keys
 
     @Volatile
     private var orchestrator: OrchestratorCore? = null
@@ -121,23 +120,25 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
     @Volatile
     var kyberPrekeysLost: Boolean = false
 
+    /** The same for the classic one-time prekeys handed to the last [setLocalUserId]. */
+    @Volatile
+    var oneTimePrekeysLost: Boolean = false
+        private set
+
     /** True once [setLocalUserId] has built the orchestrator — the receive path
      * (CFE `handleEvent`) is only available after this. */
     val isMessagingReady: Boolean
         get() = orchestrator != null
 
-    private fun requireBootstrap(): ClassicCryptoCore =
-        bootstrapCore ?: error("CryptoManager not initialized — call loadOrCreate() first")
+    private fun requireKeyRecord(): ByteArray =
+        keyRecord ?: error("CryptoManager not initialized — call loadOrCreate() first")
 
-    /** Creates a fresh core (new identity) or restores one from exported private keys. */
+    /** Makes fresh device keys (new identity) or takes exported ones; a record the core cannot
+     * read throws and leaves what was held. */
     fun loadOrCreate(savedPrivateKeys: ByteArray? = null): RegistrationBundleFields = synchronized(coreLock) {
-        val instance = if (savedPrivateKeys != null) {
-            createCryptoCoreFromKeys(savedPrivateKeys)
-        } else {
-            createCryptoCore()
-        }
-        bootstrapCore = instance
-        val bundle = instance.getRegistrationBundleFields()
+        val record = savedPrivateKeys ?: generatePrivateKeys()
+        val bundle = registrationBundleFieldsFromKeys(record)
+        keyRecord = record
         localIdentityPublic = bundle.identityPublic
         localDeviceId = deriveDeviceId(bundle).also { derived ->
             check(IdentityIds.isCryptoDeviceId(derived)) {
@@ -153,35 +154,35 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
      * into the session core. Both sides of the ratchet AD therefore name devices.
      * Idempotent: updates the id on an existing orchestrator.
      *
-     * [savedKyberPrekeys] is the core's Kyber prekey store as last persisted
-     * ([exportKyberPrekeys], kept by `KeystoreManager`). It is imported before the orchestrator
-     * is published, so no responder init can run against a core that has not got its Kyber
-     * secrets back. When it will not import, [kyberPrekeysLost] is set: the server still serves
-     * keys whose secrets are gone, and the next publish has to replace them all.
+     * [savedOneTimePrekeys] and [savedKyberPrekeys] are the core's prekey stores as last persisted
+     * ([exportOneTimePrekeys], [exportKyberPrekeys], kept by `KeystoreManager`); a device coming
+     * back passes both (`resumeSavedDevice`), a new one has none. They are imported before the
+     * orchestrator is published, so no responder init can run against a core that has not got its
+     * secrets back. When one will not import, [oneTimePrekeysLost] or [kyberPrekeysLost] is set:
+     * the server still serves keys whose secrets are gone, and they have to be replaced.
      */
-    fun setLocalUserId(userId: String, savedKyberPrekeys: ByteArray? = null) = synchronized(coreLock) {
+    fun setLocalUserId(
+        userId: String,
+        savedOneTimePrekeys: ByteArray? = null,
+        savedKyberPrekeys: ByteArray? = null,
+    ) = synchronized(coreLock) {
         require(userId.isNotEmpty()) { "server account id must not be empty" }
         val deviceId = localDeviceId ?: run {
-            val current = bootstrapCore?.getRegistrationBundleFields()
-                ?: error("CryptoManager not initialized — call loadOrCreate() first")
-            deriveDeviceId(current).also { localDeviceId = it }
+            deriveDeviceId(registrationBundleFieldsFromKeys(requireKeyRecord())).also { localDeviceId = it }
         }
         check(IdentityIds.isCryptoDeviceId(deviceId)) { "invalid local CryptoDeviceId" }
         orchestrator?.let {
             it.setLocalUserId(deviceId)
             return@synchronized
         }
-        val boot = requireBootstrap()
-        val orch = createOrchestratorCoreFromKeys(boot.exportPrivateKeys(), deviceId)
-        // Carry OTPKs generated this session (registration) into the orchestrator;
-        // no-op when the bootstrap core generated none (returning-user login).
-        runCatching { orch.importOneTimePrekeys(boot.exportOneTimePrekeys()) }
+        val orch = createOrchestratorCoreFromKeys(requireKeyRecord(), deviceId)
+        oneTimePrekeysLost = savedOneTimePrekeys != null &&
+            runCatching { orch.importOneTimePrekeys(savedOneTimePrekeys) }.isFailure
         if (savedKyberPrekeys != null && savedKyberPrekeys.isNotEmpty()) {
             kyberPrekeysLost = runCatching { orch.importKyberPrekeys(savedKyberPrekeys) }.isFailure
         }
         orchestrator = orch
-        bootstrapCore = null
-        boot.close()
+        keyRecord = null
     }
 
     /** Device-space identity currently bound into OrchestratorCore. */
@@ -218,12 +219,11 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
     // ── Registration / identity ─────────────────────────────────────────────
 
     fun exportPrivateKeys(): ByteArray = synchronized(coreLock) {
-        (orchestrator?.exportPrivateKeys() ?: requireBootstrap().exportPrivateKeys())
+        orchestrator?.exportPrivateKeys() ?: requireKeyRecord().copyOf()
     }
 
     fun generateOneTimePrekeys(count: Int): List<OtpkPair> = synchronized(coreLock) {
-        orchestrator?.generateOneTimePrekeys(count.toUInt())
-            ?: requireBootstrap().generateOneTimePrekeys(count.toUInt())
+        requireOrchestrator().generateOneTimePrekeys(count.toUInt())
     }
 
     /**
@@ -233,14 +233,7 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
      * **Canon:** iOS `OtpkReplenishmentService.persistOtpks`.
      */
     fun exportOneTimePrekeys(): ByteArray = synchronized(coreLock) {
-        (orchestrator?.exportOneTimePrekeys() ?: requireBootstrap().exportOneTimePrekeys())
-    }
-
-    /** Restores [exportOneTimePrekeys] output. Call before [setLocalUserId] on a restored
-     * identity: the bootstrap core's OTPKs are carried into the orchestrator there. */
-    fun importOneTimePrekeys(bytes: ByteArray) = synchronized(coreLock) {
-        val list = bytes
-        orchestrator?.importOneTimePrekeys(list) ?: requireBootstrap().importOneTimePrekeys(list)
+        requireOrchestrator().exportOneTimePrekeys()
     }
 
     /**
@@ -308,22 +301,20 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
      * The account device vouches for exactly the keys the QR names, the hybrid one included, so it
      * must exist before the link — until device certificates it was made after, on the orchestrator.
      * Nothing it needs depends on the account, so a throwaway orchestrator is built from the
-     * bootstrap keys, and the bootstrap core is reloaded from its export: [setLocalUserId] then
+     * held key record, and its export becomes the held record: [setLocalUserId] then
      * builds the real orchestrator with this key, and `KyberPrekeyService` publishes it, not a new
      * one. The caller saves [LinkIdentity.privateKeys] first — a key only in memory would come back
      * different after a restart, and the certificate would name a key this device cannot prove.
      */
     fun prepareLinkIdentity(linkSecret: ByteArray?): LinkIdentity = synchronized(coreLock) {
         check(orchestrator == null) { "a linked device prepares its keys before it has an account" }
-        val boot = requireBootstrap()
         val deviceId = localDeviceId ?: error("no device id — loadOrCreate() first")
-        val throwaway = createOrchestratorCoreFromKeys(boot.exportPrivateKeys(), deviceId)
+        val throwaway = createOrchestratorCoreFromKeys(requireKeyRecord(), deviceId)
         try {
             val hybrid = throwaway.ensureHybridSignatureKey()
             val keys = throwaway.exportPrivateKeys()
             val proof = linkSecret?.let { throwaway.deviceLinkKeyProof(it) }
-            bootstrapCore = createCryptoCoreFromKeys(keys)
-            boot.close()
+            keyRecord = keys
             LinkIdentity(deviceId, throwaway.getRegistrationBundleFields().identityPublic, hybrid, proof, keys)
         } finally {
             throwaway.close()
@@ -439,20 +430,15 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
     }
 
     fun exportSessionBytes(contactId: String): ByteArray = synchronized(coreLock) {
-        (orchestrator?.exportSession(contactId) ?: requireBootstrap().exportSession(contactId))
+        requireOrchestrator().exportSession(contactId)
     }
 
     fun importSessionBytes(contactId: String, bytes: ByteArray): String = synchronized(coreLock) {
-        orchestrator?.importSession(contactId, bytes)
-            ?: requireBootstrap().importSession(contactId, bytes)
-    }
-
-    fun removeSession(contactId: String): Boolean = synchronized(coreLock) {
-        orchestrator?.removeSession(contactId) ?: requireBootstrap().removeSession(contactId)
+        requireOrchestrator().importSession(contactId, bytes)
     }
 
     fun getAllSessionContactIds(): List<String> = synchronized(coreLock) {
-        orchestrator?.getAllSessionContactIds() ?: requireBootstrap().getAllSessionContactIds()
+        requireOrchestrator().getAllSessionContactIds()
     }
 
     /**
@@ -623,8 +609,7 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
 
     /** The classic SPK the core currently holds (public half). */
     fun currentSignedPrekeyPublic(): ByteArray = synchronized(coreLock) {
-        (orchestrator?.getRegistrationBundleFields() ?: requireBootstrap().getRegistrationBundleFields())
-            .signedPrekeyPublic
+        requireOrchestrator().getRegistrationBundleFields().signedPrekeyPublic
     }
 
     /** Drop all Rust-owned state for a contact, not only its hot ratchet blob. */
@@ -704,20 +689,21 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
      * Ed25519-signs [message] with this device's signing key, inside the core: the device auth
      * challenge (`device_sign_in_message`). Until 2026-09-29 the key was read out
      * with `getSigningKeyBytes` and signed through the recovery function. Before login the
-     * bootstrap core signs (`signBundleData` is the same plain Ed25519 under its first use's name).
+     * held key record signs (`signBundleDataWithKeys` is the same plain Ed25519 under its first
+     * use's name).
      */
     fun signWithDeviceKey(message: ByteArray): ByteArray = synchronized(coreLock) {
-        orchestrator?.signWithDeviceKey(message) ?: requireBootstrap().signBundleData(message)
+        orchestrator?.signWithDeviceKey(message) ?: signBundleDataWithKeys(requireKeyRecord(), message)
     }
 
     fun close() = synchronized(coreLock) {
         orchestrator?.close()
         orchestrator = null
-        bootstrapCore?.close()
-        bootstrapCore = null
+        keyRecord = null
         localDeviceId = null
         localIdentityPublic = null
         kyberPrekeysLost = false
+        oneTimePrekeysLost = false
     }
 }
 

@@ -97,7 +97,7 @@ class RotateSignedPreKeyUseCase @Inject constructor(
                     cryptoManager.close()
                     cryptoManager.loadOrCreate(saved)
                     // The persisted Kyber store still holds the pending key.
-                    cryptoManager.setLocalUserId(userId, keystoreManager.getKyberPrekeys())
+                    resumeSavedDevice(cryptoManager, keystoreManager, userId)
                 }.onFailure { Log.e(TAG, "core reload after a failed rotation failed", it) }
             }
             if (KyberPrekeyService.isKyberSpkRejection(e) && cryptoManager.isMessagingReady) {

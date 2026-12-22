@@ -54,6 +54,7 @@ import uniffi.construct_core.DeviceLinkQr
 import uniffi.construct_core.PeerDeviceVerdict
 import uniffi.construct_core.newDeviceLinkSecret
 import uniffi.construct_core.readDeviceLinkQr
+import uniffi.construct_core.registrationBundleFieldsFromKeys
 
 /**
  * The new device's half of a link, through the real core (`decisions/devices-of-an-account-sign-each-other.md`).
@@ -68,7 +69,7 @@ class LinkIdentityTest {
     /** The new device's bundle as it publishes it once it has an account. */
     private fun published(crypto: CryptoManager): PeerBundle {
         val hybrid = crypto.ensureHybridIdentityPublicKey()
-        val fields = crypto.exportPrivateKeys().let { uniffi.construct_core.createCryptoCoreFromKeys(it).getRegistrationBundleFields() }
+        val fields = registrationBundleFieldsFromKeys(crypto.exportPrivateKeys())
         val bundle = BinaryKeyBundle(
             identityPublic = fields.identityPublic, signedPrekeyPublic = fields.signedPrekeyPublic, signature = fields.signature,
             verifyingKey = fields.verifyingKey, suiteId = fields.suiteId, oneTimePrekeyPublic = null, oneTimePrekeyId = null,
@@ -87,7 +88,7 @@ class LinkIdentityTest {
 
     /**
      * Flow A: the proof made before the link covers the keys the device publishes after it.
-     * Mutation: skip reloading the bootstrap core in `prepareLinkIdentity` — the account's
+     * Mutation: do not hold the new key record in `prepareLinkIdentity` — the account's
      * orchestrator makes another hybrid key and the account device refuses (`EvidenceMismatch`).
      */
     @Test

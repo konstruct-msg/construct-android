@@ -142,15 +142,18 @@ class UploadPreKeysUseCase @Inject constructor(
 private fun ByteArray.toByteString(): ByteString = ByteString.copyFrom(this)
 
 /**
- * Loads persisted OTPK privates into a core just restored from saved keys — before
- * `setLocalUserId`, which carries the bootstrap core's OTPKs into the orchestrator.
- * A failed import leaves the core empty; logged, and [UploadPreKeysUseCase.replenishIfNeeded]
- * cannot tell, so the blob is dropped to make it replace the server pool.
+ * Brings the messaging core up for a device whose keys were saved ([CryptoManager.loadOrCreate] has
+ * them): with both of its prekey stores, which only the core of the last run held in memory. One
+ * place, because a caller that forgets one leaves the server handing out keys nobody here can
+ * answer.
+ *
+ * A one-time store that will not import is dropped: [UploadPreKeysUseCase.replenishIfNeeded] then
+ * finds nothing persisted and replaces the server's pool.
  */
-fun restoreOneTimePrekeys(cryptoManager: CryptoManager, keystoreManager: KeystoreManager) {
-    val bytes = keystoreManager.getOneTimePrekeys() ?: return
-    runCatching { cryptoManager.importOneTimePrekeys(bytes) }.onFailure {
-        Log.e("UploadPreKeysUseCase", "persisted OTPK import failed — server pool will be replaced", it)
+fun resumeSavedDevice(cryptoManager: CryptoManager, keystoreManager: KeystoreManager, userId: String) {
+    cryptoManager.setLocalUserId(userId, keystoreManager.getOneTimePrekeys(), keystoreManager.getKyberPrekeys())
+    if (cryptoManager.oneTimePrekeysLost) {
+        Log.e("UploadPreKeysUseCase", "persisted OTPK import failed — server pool will be replaced")
         keystoreManager.clearOneTimePrekeys()
     }
 }

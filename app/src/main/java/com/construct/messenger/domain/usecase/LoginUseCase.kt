@@ -29,10 +29,8 @@ class LoginUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(deviceId: String, savedPrivateKeys: ByteArray): AuthTokensResponse {
         cryptoManager.loadOrCreate(savedPrivateKeys)
-        restoreOneTimePrekeys(cryptoManager, keystoreManager)
-
         val tokens = authenticateDevice(cryptoManager, grpcClient, deviceId)
-        cryptoManager.setLocalUserId(tokens.userId, keystoreManager.getKyberPrekeys())
+        resumeSavedDevice(cryptoManager, keystoreManager, tokens.userId)
         keystoreManager.saveTokens(tokens, deviceId)
         return tokens
     }

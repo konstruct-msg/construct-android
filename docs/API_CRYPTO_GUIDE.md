@@ -126,7 +126,7 @@ iOS-аналог для образца — `GRPCChannelManager.swift` (`static l
 
 ```kotlin
 // VeilProxy.kt — тонкая обёртка над Rust FFI, НЕ реализация роутинга
-class VeilProxy(private val core: ClassicCryptoCore) {
+class VeilProxy(private val core: OrchestratorCore) {
     // 1. fetchManifest() -> дескрипторы мостов + ticket-бандлы
     // 2. core.veilStart(bundles)  ← Rust параллельно гоняет методы
     // 3. возвращает локальный TCP-порт; gRPC подключается к нему как h2c
@@ -218,53 +218,30 @@ UniFFI даёт **два** артефакта, оба генерятся скр�
 > `.so`, перегенерировать биндинги, поднять флаг в манифесте — **нового Kotlin-кода
 > роутинга не пишем**.
 
-## 2.3 Два уровня ядра
+## 2.3 Одно ядро, а до логина — запись ключей
 
-В биндингах два публичных класса ядра. Понимать разницу обязательно:
+Ядро одно: `OrchestratorCore`, **event-driven CFE-машина**. Внутрь передаётся только
+`CryptoDeviceId`. В нём ACK-стор, очередь сообщений, ждущих открытия сессии, прежние
+состояния сессии и решение, какое из них расшифровывает, ответ на нечитаемое сообщение
+(DECRYPTION_ERROR).
 
-| Класс | Когда | Что это |
-|-------|-------|---------|
-| `ClassicCryptoCore` | до логина (bootstrap) | низкоуровневое ядро: прямые `encryptMessage`/`decryptMessage`/`initSession`, генерация ключей |
-| `OrchestratorCore` | после `setLocalUserId(accountId)` | высокоуровневая **event-driven CFE-машина** — основной рабочий объект; внутрь передаётся только `CryptoDeviceId` |
+До логина `userId` ещё неизвестен, и ядра нет. Есть **запись ключей** — байты, которые
+возвращает `exportPrivateKeys`. С ней работают функции ядра без состояния:
 
-`OrchestratorCore` оборачивает `ClassicCryptoCore` и добавляет: ACK-стор, очередь
-сообщений, ждущих открытия сессии, прежние состояния сессии и решение, какое из них
-расшифровывает, ответ на нечитаемое сообщение (DECRYPTION_ERROR).
-Именно через него идёт вся боевая работа после авторизации.
+| Функция | Что делает |
+|---------|------------|
+| `generatePrivateKeys()` | новые ключи устройства |
+| `registrationBundleFieldsFromKeys(keys)` | публичный набор для регистрации |
+| `signBundleDataWithKeys(keys, bytes)` | подпись ключом устройства (вход, регистрация) |
 
-**Двухфазная инициализация** (канон — `CryptoManager.swift`):
+Когда известен серверный `userId`, `setLocalUserId(userId)` выводит `CryptoDeviceId` из identity
+key и создаёт `OrchestratorCore` из записи (`createOrchestratorCoreFromKeys(keys, cryptoDeviceId)`),
+сразу с сохранёнными одноразовыми ключами обоих видов. Сессии и сообщения есть только в нём:
+спрошенный раньше, `CryptoManager` бросает исключение. Account→device mapping для peers хранится
+в `PeerDeviceRegistry`.
 
-1. При старте `CryptoCoreProvider.loadCore()` читает приватные ключи из защищённого
-   хранилища (на iOS — Keychain, на Android — Keystore/EncryptedPrefs) и создаёт
-   **`ClassicCryptoCore`** (`createCryptoCoreFromKeys(keys)`). Если ключей нет —
-   ядро ещё не инициализировано (юзер не зарегистрирован).
-2. Когда становится известен серверный account `userId` (после логина/регистрации) —
-   `setLocalUserId(userId)` выводит локальный `CryptoDeviceId` из identity key и
-   создаёт **`OrchestratorCore`** из тех же ключей
-   (`createOrchestratorCoreFromKeys(keysData, cryptoDeviceId)`), импортирует OTPK,
-   восстанавливает CFE-состояние, и `_bootstrapCore` обнуляется. Account→device
-   mapping для peers хранится в `PeerDeviceRegistry`.
-
-```kotlin
-// Псевдокод по мотивам Swift CryptoManager
-class CryptoManager {
-    private var bootstrapCore: ClassicCryptoCore?   // фаза 1
-    var orchestratorCore: OrchestratorCore? = null  // фаза 2 (рабочий)
-
-    val isInitialized get() = orchestratorCore != null
-
-    fun setLocalUserId(accountId: String) {
-        val cryptoDeviceId = deriveDeviceId(identityPublic)
-        orchestratorCore?.let { it.setLocalUserId(cryptoDeviceId); return }
-        val keys = keystore.loadPrivateKeys() ?: bootstrapCore?.exportPrivateKeys() ?: return
-        val core = createOrchestratorCoreFromKeys(keys, cryptoDeviceId)
-        keystore.loadOtpks()?.let { core.importOneTimePrekeys(it) }
-        // восстановить PQ-снапшот, ACK-стор, очередь ожидания из CFE
-        orchestratorCore = core
-        bootstrapCore = null
-    }
-}
-```
+До 2026-12-22 ключи до логина держало второе ядро, `ClassicCryptoCore`; оно отвечало и за сессии,
+и всё, что в него попадало, терялось при логине.
 
 > **Тонкость с `userId` (стоила iOS багов):** `local_user_id` для AEAD associated data
 > ДОЛЖЕН быть серверным UUID (36 символов), а не device-hash (32 hex). Инициатор
@@ -365,7 +342,7 @@ fun handleOrchestratorEvent(event: CfeIncomingEvent, tag: String? = null): List<
 
 ## 2.6 Threading — один поток, иначе UB
 
-`ClassicCryptoCore`/`OrchestratorCore` **не потокобезопасны**. Все вызовы крипто
+`OrchestratorCore` **не потокобезопасен**. Все вызовы крипто
 должны идти с **одного потока** (на iOS — `@MainActor`). Правила:
 
 - Не вызывай крипто из произвольных корутин/потоков. На Android — единый
@@ -380,7 +357,7 @@ fun handleOrchestratorEvent(event: CfeIncomingEvent, tag: String? = null): List<
 
 **UI и репозитории НИКОГДА не вызывают биндинги напрямую.** Всё крипто проходит через
 синглтон `CryptoManager` (Hilt `@Singleton`, `di/AppModule.kt`). Причины: единая точка
-для локов, двухфазной инициализации, логирования CFE и бинарной конвертации.
+для локов, перехода от записи ключей к ядру, логирования CFE и бинарной конвертации.
 
 ```
 UI / ViewModel / Repository
@@ -389,7 +366,7 @@ UI / ViewModel / Repository
    CryptoManager            ← локи, threading, CFE, бинарь
         │
         ▼
- OrchestratorCore / ClassicCryptoCore   (uniffi.construct_core)
+ OrchestratorCore   (uniffi.construct_core)
         │  JNA
         ▼
    libconstruct_core.so

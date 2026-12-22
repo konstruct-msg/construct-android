@@ -365,10 +365,6 @@ class SessionManager @Inject constructor(
         peerDeviceRegistry.record(certificate.userId, certificate.deviceId, certificate.identityKey)
     }
 
-    /** Exports every known session as CFE binary, keyed by contact id — never JSON/base64. */
-    fun exportSessions(): Map<String, ByteArray> =
-        cryptoManager.getAllSessionContactIds().associateWith { cryptoManager.exportSessionBytes(it) }
-
     /**
      * Each stored session into the core, one at a time; returns the devices whose blob it refused.
      * One refusal must not cost the rest — the loop used to stop at the first throw. A refused
@@ -387,10 +383,6 @@ class SessionManager @Inject constructor(
                 contactId
             }
         }
-
-    fun removeSession(contactId: String): Boolean = cryptoManager.removeSession(contactId)
-
-    fun liveContactIds(): List<String> = cryptoManager.getAllSessionContactIds()
 
     data class PeerBundle(
         val accountId: String,

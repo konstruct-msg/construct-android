@@ -17,7 +17,7 @@ import com.construct.messenger.data.auth.DeviceAuthRefused
 import com.construct.messenger.domain.usecase.RecoverAccountUseCase
 import com.construct.messenger.domain.usecase.RegisterUseCase
 import com.construct.messenger.domain.usecase.RegistrationStep
-import com.construct.messenger.domain.usecase.restoreOneTimePrekeys
+import com.construct.messenger.domain.usecase.resumeSavedDevice
 import com.construct.messenger.service.MessagingRuntime
 import com.construct.messenger.service.MessagingForegroundService
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -180,8 +180,7 @@ class AuthRepositoryImpl @Inject constructor(
         val userId = authSession.userId ?: keystoreManager.getUserId()
             ?: error("session loaded but userId is missing")
         cryptoManager.loadOrCreate(savedPrivateKeys)
-        restoreOneTimePrekeys(cryptoManager, keystoreManager)
-        cryptoManager.setLocalUserId(userId, keystoreManager.getKyberPrekeys())
+        resumeSavedDevice(cryptoManager, keystoreManager, userId)
     }
 
     override suspend fun logout() {
