@@ -2,6 +2,10 @@
 
 Android-клиент privacy-first E2EE-мессенджера Konstruct. Kotlin + Jetpack Compose + Hilt.
 
+**Скачать:** [последний выпуск](https://github.com/konstruct-msg/construct-android/releases/latest) ·
+**что нового:** [CHANGELOG.md](CHANGELOG.md) · узнавать о новых: Watch → Custom → Releases или
+[лента](https://github.com/konstruct-msg/construct-android/releases.atom)
+
 **Новый здесь?** Порядок чтения — `AGENTS.md` → `docs/IMPLEMENTATION_PLAN.md` (единственный план:
 что сделано, что брать) → этот файл → документ своей области. Первая задача —
 `GOOD_FIRST_ISSUES.md`.
