@@ -1052,7 +1052,7 @@ class ProcessorEffectsImplTest {
         val errors = listOf<CfeAction>(
             CfeAction.SendDecryptionError(contactId = "dev", messageId = "q-1", payload = byteArrayOf(1), enveloped = false),
         )
-        val failed = ReceivingOpenUseCase.Outcome.Failed(listOf("q-1"), listOf("q-2"), "AEAD", errors)
+        val failed = ReceivingOpenUseCase.Outcome.Failed(listOf("q-1"), "AEAD", errors)
 
         val outcome = effectsFor(failed, crypto, bridge, acks).openReceiving("dev", incoming)
 
@@ -1067,7 +1067,7 @@ class ProcessorEffectsImplTest {
     fun `a refused certificate asks nothing more`() = runTest {
         val crypto: CryptoManager = mock()
         val acks = FakeAckStore()
-        val refused = ReceivingOpenUseCase.Outcome.Failed(listOf("init-1"), emptyList(), "SENDER_CERTIFICATE_REFUSED: BadSignature", emptyList())
+        val refused = ReceivingOpenUseCase.Outcome.Failed(listOf("init-1"), "SENDER_CERTIFICATE_REFUSED: BadSignature", emptyList())
 
         val outcome = effectsFor(refused, crypto, mock(), acks).openReceiving("dev", incoming)
 

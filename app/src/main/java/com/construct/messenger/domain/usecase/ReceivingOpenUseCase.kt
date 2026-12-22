@@ -45,11 +45,9 @@ class ReceivingOpenUseCase @Inject constructor(
          * opener's decrypt, whatever drained behind it, an archived session — must be executed. */
         data class Opened(val device: String, val openerMessageId: String, val actions: List<CfeAction>) : Outcome
 
-        /** Nothing opened. [tried] were refused or proven unopenable; [dropped] is the rest of the
-         * core's queue for the device, already given up — both are released, not retried. */
+        /** Nothing opened. [tried] were given up, each proven unopenable: released, not retried. */
         data class Failed(
             val tried: List<String>,
-            val dropped: List<String>,
             val lastError: String?,
             val actions: List<CfeAction>,
         ) : Outcome
@@ -85,10 +83,9 @@ class ReceivingOpenUseCase @Inject constructor(
                 val reason = result.lastError.orEmpty()
                 Log.i(
                     TAG,
-                    "open_receiving_failed ${device.take(8)}… — ${result.triedMessageIds.size} tried, " +
-                        "${result.droppedMessageIds.size} dropped; last: $reason",
+                    "open_receiving_failed ${device.take(8)}… — ${result.triedMessageIds.size} given up; last: $reason",
                 )
-                return Outcome.Failed(result.triedMessageIds, result.droppedMessageIds, result.lastError, result.actions)
+                return Outcome.Failed(result.triedMessageIds, result.lastError, result.actions)
             }
 
             certificate?.takeIf { it.deviceId == opened }?.let { sessionManager.recordOpenedDevice(it) }

@@ -23,6 +23,7 @@ import uniffi.construct_core.RecoverySigned
 import uniffi.construct_core.ReceivingOpenResult
 import uniffi.construct_core.RegistrationBundleFields
 import uniffi.construct_core.SenderCertificate
+import uniffi.construct_core.SpkRotation
 import uniffi.construct_core.PowProgressCallback
 import uniffi.construct_core.computePow
 import uniffi.construct_core.computePowWithProgress
@@ -197,8 +198,8 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
         (orchestrator ?: error("orchestrator not ready — setLocalUserId first")).handleEvent(event)
     }
 
-    /** The orchestrator that already keeps its opened messages in the store, and that store. */
-    private var keeping: Pair<OrchestratorCore, LocalStore>? = null
+    /** The orchestrator that already keeps its opened messages in the store. */
+    private var keeping: OrchestratorCore? = null
 
     /**
      * From now on the core writes every message it opens into [store] before it gives out the
@@ -208,39 +209,9 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
      */
     fun keepOpenedIn(store: LocalStore) = synchronized(coreLock) {
         val orch = requireOrchestrator()
-        if (keeping?.first === orch) return@synchronized
+        if (keeping === orch) return@synchronized
         orch.keepOpenedIn(store)
-        keeping = orch to store
-    }
-
-    /**
-     * Puts [savedPrivateKeys] back under the running core: what a signed-prekey rotation the server
-     * did not take leaves to do. The core has no call that undoes a rotation, so another is built
-     * from the saved keys — and given everything the running one holds: the store it keeps messages
-     * in, its state, every session, both prekey stores. Until 2026-12-22 it got the keys alone, and
-     * without a store a core reads no message until the app is started again.
-     *
-     * All of it or nothing: a throw leaves the running core, with the new key, in place. That core
-     * still opens what is written to the old one, which it keeps as a previous key.
-     */
-    fun revertPrivateKeys(savedPrivateKeys: ByteArray) = synchronized(coreLock) {
-        val running = requireOrchestrator()
-        val deviceId = localDeviceId ?: error("no device id — loadOrCreate() first")
-        val reverted = createOrchestratorCoreFromKeys(savedPrivateKeys, deviceId)
-        val store = keeping?.takeIf { it.first === running }?.second
-        try {
-            store?.let(reverted::keepOpenedIn)
-            reverted.importOrchestratorState(running.exportOrchestratorState())
-            running.getAllSessionContactIds().forEach { reverted.importSession(it, running.exportSession(it)) }
-            reverted.importOneTimePrekeys(running.exportOneTimePrekeys())
-            reverted.importKyberPrekeys(running.exportKyberPrekeys())
-        } catch (e: Exception) {
-            reverted.close()
-            throw e
-        }
-        orchestrator = reverted
-        keeping = store?.let { reverted to it }
-        running.close()
+        keeping = orch
     }
 
     /** What the opened message [messageId] (the envelope's id) asked for is written: the core lets it go. */
@@ -648,8 +619,15 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
             .forgetContactState(contactId)
     }
 
-    fun rotateSignedPrekey(): uniffi.construct_core.RotatedSpkBundle = synchronized(coreLock) {
-        (orchestrator ?: error("orchestrator not ready — setLocalUserId first")).rotateSignedPrekey()
+    /**
+     * The weekly change of both signed prekeys: what to upload. Save [exportPrivateKeys] and
+     * [exportKyberPrekeys] before sending. Until [commitSpkRotation] it returns the same keys.
+     */
+    fun beginSpkRotation(): SpkRotation = synchronized(coreLock) { requireOrchestrator().beginSpkRotation() }
+
+    /** The server took the keys under these ids: they are current. False when they were not pending. */
+    fun commitSpkRotation(classicKeyId: UInt, kyberKeyId: UInt): Boolean = synchronized(coreLock) {
+        requireOrchestrator().commitSpkRotation(classicKeyId, kyberKeyId)
     }
 
     companion object {
