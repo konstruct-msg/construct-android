@@ -27,6 +27,7 @@ object MediaImages {
             .components {
                 add(ItemFetcher.Factory(media))
                 add(ItemKeyer())
+                add(AnimatedPictures.DecoderFactory())
             }
             .diskCache(null)
             .crossfade(true)

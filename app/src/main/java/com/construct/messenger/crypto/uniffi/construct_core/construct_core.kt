@@ -922,6 +922,8 @@ external fun uniffi_construct_core_checksum_func_open_local_media(
 ): Short
 external fun uniffi_construct_core_checksum_func_open_media(
 ): Short
+external fun uniffi_construct_core_checksum_func_picture_file(
+): Short
 external fun uniffi_construct_core_checksum_func_plan_initiation(
 ): Short
 external fun uniffi_construct_core_checksum_func_plan_send(
@@ -2719,6 +2721,8 @@ external fun uniffi_construct_core_fn_func_open_local_media(`databaseDir`: RustB
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_open_media(`key`: RustBuffer.ByValue,`blob`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_picture_file(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_plan_initiation(`context`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_plan_send(`recipientDeviceIds`: RustBuffer.ByValue,`ownDeviceIds`: RustBuffer.ByValue,`ourDeviceId`: RustBuffer.ByValue,`recipientIsSelf`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -3272,6 +3276,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_open_media() != 63953.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_picture_file() != 10928.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_plan_initiation() != 61324.toShort()) {
@@ -20254,6 +20261,75 @@ public object FfiConverterTypePartnerBoundary: FfiConverterRustBuffer<PartnerBou
 
 
 
+/**
+ * The direction of a media transfer relative to this client.
+ * A GIF or WebP with the picture and nothing else (`picture_file`).
+ */
+data class PictureFile (
+    var `mimeType`: kotlin.String
+    , 
+    var `bytes`: kotlin.ByteArray
+    , 
+    /**
+     * The canvas as the file states it.
+     */
+    var `width`: kotlin.UInt
+    , 
+    var `height`: kotlin.UInt
+    , 
+    /**
+     * How long each frame stays, in order; one entry for a still picture.
+     */
+    var `delaysMs`: List<kotlin.UInt>
+    , 
+    /**
+     * More than one frame, on a canvas a client decodes. Otherwise its first frame is shown.
+     */
+    var `plays`: kotlin.Boolean
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePictureFile: FfiConverterRustBuffer<PictureFile> {
+    override fun read(buf: ByteBuffer): PictureFile {
+        return PictureFile(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PictureFile) = (
+            FfiConverterString.allocationSize(value.`mimeType`) +
+            FfiConverterByteArray.allocationSize(value.`bytes`) +
+            FfiConverterUInt.allocationSize(value.`width`) +
+            FfiConverterUInt.allocationSize(value.`height`) +
+            FfiConverterSequenceUInt.allocationSize(value.`delaysMs`) +
+            FfiConverterBoolean.allocationSize(value.`plays`)
+    )
+
+    override fun write(value: PictureFile, buf: ByteBuffer) {
+            FfiConverterString.write(value.`mimeType`, buf)
+            FfiConverterByteArray.write(value.`bytes`, buf)
+            FfiConverterUInt.write(value.`width`, buf)
+            FfiConverterUInt.write(value.`height`, buf)
+            FfiConverterSequenceUInt.write(value.`delaysMs`, buf)
+            FfiConverterBoolean.write(value.`plays`, buf)
+    }
+}
+
+
+
 data class PowSolution (
     var `nonce`: kotlin.ULong
     , 
@@ -27378,9 +27454,6 @@ public object FfiConverterTypeLocalStoreTable: FfiConverterRustBuffer<LocalStore
 
 
 
-/**
- * The direction of a media transfer relative to this client.
- */
 
 enum class MediaTransferDirection {
     
@@ -31748,6 +31821,38 @@ public object FfiConverterOptionalTypeOwedCopy: FfiConverterRustBuffer<OwedCopy?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypePictureFile: FfiConverterRustBuffer<PictureFile?> {
+    override fun read(buf: ByteBuffer): PictureFile? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypePictureFile.read(buf)
+    }
+
+    override fun allocationSize(value: PictureFile?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypePictureFile.allocationSize(value)
+        }
+    }
+
+    override fun write(value: PictureFile?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypePictureFile.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeReactionRow: FfiConverterRustBuffer<ReactionRow?> {
     override fun read(buf: ByteBuffer): ReactionRow? {
         if (buf.get().toInt() == 0) {
@@ -32538,6 +32643,34 @@ public object FfiConverterOptionalSequenceByteArray: FfiConverterRustBuffer<List
         } else {
             buf.put(1)
             FfiConverterSequenceByteArray.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>> {
+    override fun read(buf: ByteBuffer): List<kotlin.UInt> {
+        val len = buf.getInt()
+        return List<kotlin.UInt>(len) {
+            FfiConverterUInt.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.UInt>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterUInt.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.UInt>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterUInt.write(it, buf)
         }
     }
 }
@@ -35216,6 +35349,21 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_open_media(
     
         FfiConverterByteArray.lower(`key`),FfiConverterByteArray.lower(`blob`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * A GIF or WebP as it is sent: the blocks that draw, time and repeat its frames, without
+         * comments, EXIF, XMP or anything after the end (construct-rules `media::picture`). Null when
+         * `data` is neither format or is broken.
+         */ fun `pictureFile`(`data`: kotlin.ByteArray): PictureFile? {
+            return FfiConverterOptionalTypePictureFile.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_picture_file(
+    
+        FfiConverterByteArray.lower(`data`),_status)
 }
     )
     }

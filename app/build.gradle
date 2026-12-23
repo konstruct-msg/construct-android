@@ -153,6 +153,8 @@ dependencies {
     // javax.annotation.Generated, referenced by grpc-java generated stubs.
     compileOnly 'org.apache.tomcat:annotations-api:6.0.53'
     implementation 'io.coil-kt:coil-compose:2.6.0'
+    // Frames of a GIF or WebP; no other decoder in Coil plays them (AnimatedPictures).
+    implementation 'io.coil-kt:coil-gif:2.6.0'
     // Video: playback from memory (ExoPlayer) and re-encoding before sending (Transformer), as
     // iOS exports at 1080p. AndroidX, build-time only — nothing of Play Services on the device.
     // 1.6.x: later lines require compileSdk 36.
@@ -183,8 +185,8 @@ dependencies {
     testImplementation 'io.github.sergio-sastre.ComposablePreviewScanner:android:0.9.3'
     testImplementation platform('androidx.compose:compose-bom:2026.09.00')
     testImplementation 'androidx.compose.ui:ui-test-junit4'
-    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
     androidTestImplementation platform('androidx.compose:compose-bom:2026.09.00')
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     debugImplementation 'androidx.compose.ui:ui-tooling'

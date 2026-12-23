@@ -17,6 +17,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
 import kotlin.math.roundToInt
+import uniffi.construct_core.pictureFile
 
 /**
  * A picked photo made ready to send. **Canon:** iOS `MediaOptimizer.optimizeImage` (compressed
@@ -25,15 +26,23 @@ import kotlin.math.roundToInt
  * within 4 MiB. A 4×3 BlurHash of the picture at 32 px goes with it.
  *
  * The picture is decoded and drawn again, so nothing of the file's metadata — EXIF, GPS — is
- * carried; the orientation it recorded is applied first.
+ * carried; the orientation it recorded is applied first. A GIF or WebP with frames would keep one
+ * of them that way: it goes as the file it is, and the core takes the metadata out.
  */
 @Singleton
 class ImagePreparer @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    class Prepared(val jpeg: ByteArray, val width: Int, val height: Int, val blurhash: String?)
+    class Prepared(
+        val bytes: ByteArray,
+        val width: Int,
+        val height: Int,
+        val blurhash: String?,
+        val mime: String = "image/jpeg",
+    )
 
     fun prepare(uri: Uri): Prepared {
+        animated(uri)?.let { return it }
         val source = decode(uri, MAX_SIDES.first())
         val opaque = if (source.hasAlpha()) flatten(source) else source
         for (side in MAX_SIDES) {
@@ -42,6 +51,17 @@ class ImagePreparer @Inject constructor(
             if (jpeg != null) return Prepared(jpeg, bitmap.width, bitmap.height, blurhash(bitmap))
         }
         error("photo does not fit ${MAX_BYTES} bytes at any size")
+    }
+
+    /** [uri] as it is sent when it has frames; null for a still picture. */
+    private fun animated(uri: Uri): Prepared? {
+        // A photo is not read whole just to learn that it is not one of these.
+        val head = ByteArray(12)
+        context.contentResolver.openInputStream(uri)!!.use { java.io.DataInputStream(it).runCatching { readFully(head) } }
+        if (!mayHaveFrames(head)) return null
+        val file = pictureFile(PickedFiles(context).read(uri).bytes)?.takeIf { it.delaysMs.size > 1 } ?: return null
+        val firstFrame = runCatching { decode(uri, BLUR_SIDE) }.getOrNull()
+        return Prepared(file.bytes, file.width.toInt(), file.height.toInt(), firstFrame?.let(::blurhash), file.mimeType)
     }
 
     /** Decoded upright, its long side no longer than [maxSide]. */
@@ -137,6 +157,12 @@ class ImagePreparer @Inject constructor(
     }.getOrNull()
 
     companion object {
+        /** The first twelve bytes are a GIF's or a WebP's; whether it has frames is the core's to say. */
+        internal fun mayHaveFrames(head: ByteArray): Boolean {
+            fun at(offset: Int, text: String) = text.indices.all { head.getOrNull(offset + it) == text[it].code.toByte() }
+            return at(0, "GIF8") || (at(0, "RIFF") && at(8, "WEBP"))
+        }
+
         val MAX_SIDES = listOf(1920, 1440, 1080, 1024)
         const val MAX_BYTES = 4 * 1024 * 1024
         const val Q_MIN = 35
