@@ -149,6 +149,8 @@ the same change, or it is removed.
   (`ReleaseBuildSurfaceTest`). Logcat is debug-only: use `diagnostics.Log`, never `android.util.Log`.
 - **Version:** `versionName` in `app/build.gradle` is bumped by hand: the minor version for a
   build handed to testers, the patch version for a fix build. `versionCode` is the commit count.
+  The same PR adds the version's section to `CHANGELOG.md`, in English and Russian, for a person who
+  has never seen the code: what they get, not what we did. It becomes the release page.
 - **Status lives only in `docs/IMPLEMENTATION_PLAN.md`.** Closing a task updates the plan in the
   same commit.
 

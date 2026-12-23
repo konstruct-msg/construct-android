@@ -86,6 +86,11 @@ step "product name"
 if bash scripts/check_product_name.sh > "$OUT/product-name.txt" 2>&1; then pass "product name"
 else fail "product name" "see $OUT/product-name.txt"; fi
 
+# ── 2d. The version says to its users why to update ────────────────────────────
+step "changelog"
+if bash scripts/release_notes.sh > "$OUT/release-notes.txt" 2>&1; then pass "changelog has this version"
+else fail "changelog" "$(cat "$OUT/release-notes.txt")"; fi
+
 # ── 3. Every core action has an executor ───────────────────────────────────────
 # The `when` over CfeAction must stay exhaustive: a new core action should fail to
 # compile, not fall into `else ->` and vanish. A branch that only warns "not acted on" is a
