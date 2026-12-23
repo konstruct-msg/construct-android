@@ -1,0 +1,142 @@
+[
+  {
+    "name": "line-after-count-zeroed",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MessagesRepositoryImpl.kt",
+    "tests": "ReadingRepositoryTest",
+    "find": "        val firstUnread = chat?.let { messages.firstUnread(it.id) }\n        chat?.let { chats.setUnread(it.id, 0) }\n",
+    "replace": "        chat?.let { chats.setUnread(it.id, 0) }\n        val firstUnread = chat?.let { messages.firstUnread(it.id) }\n"
+  },
+  {
+    "name": "own-chat-in-search",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MessagesRepositoryImpl.kt",
+    "tests": "ReadingRepositoryTest",
+    "find": ".peerId?.takeUnless { it.equals(me, ignoreCase = true) }",
+    "replace": ".peerId"
+  },
+  {
+    "name": "missing-place-counts-all",
+    "file": "app/src/main/java/com/construct/messenger/data/local/CoreMessageStore.kt",
+    "tests": "CoreMessageStoreTest",
+    "find": "} ?: return@io null }\n        s.incomingAfter",
+    "replace": "} }\n        s.incomingAfter"
+  },
+  {
+    "name": "read-below-counted-on-focus",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/TranscriptReading.kt",
+    "tests": "TranscriptReadingTest",
+    "find": "if (line < 0) loaded.lastIndex else line - 1",
+    "replace": "line - 1"
+  },
+  {
+    "name": "seen-goes-back-up",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/TranscriptReading.kt",
+    "tests": "TranscriptReadingTest",
+    "find": "if (before == null || rows.indexOfFirst { it.id == before } < rows.indexOfFirst { it.id == now }) seen.value",
+    "replace": "seen.value"
+  },
+  {
+    "name": "deleted-place-not-carried",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/TranscriptReading.kt",
+    "tests": "TranscriptReadingTest",
+    "find": "seen.value = carried(seen.value, rows, now)\n",
+    "replace": ""
+  },
+  {
+    "name": "line-cleared-with-nothing-new",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/TranscriptReading.kt",
+    "tests": "TranscriptReadingTest",
+    "find": "if (firstUnread != null) _unreadLine.value",
+    "replace": "_unreadLine.value"
+  },
+  {
+    "name": "a-return-yanks-the-reader",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/TranscriptReading.kt",
+    "tests": "TranscriptReadingTest",
+    "find": "onlyIfFollowing = !opening",
+    "replace": "onlyIfFollowing = false"
+  },
+  {
+    "name": "a-late-arrival-drops-the-next-jump",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/TranscriptReading.kt",
+    "tests": "TranscriptReadingTest",
+    "find": "_jump.compareAndSet(jump, null)",
+    "replace": "_jump.value = null"
+  },
+  {
+    "name": "seen-before-placed",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/TranscriptReading.kt",
+    "tests": "TranscriptReadingTest",
+    "find": "if (known) incomingAfter(id) ?: 0 else 0",
+    "replace": "incomingAfter(id) ?: 0"
+  },
+  {
+    "name": "no-pause",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/TranscriptSearch.kt",
+    "tests": "TranscriptSearchTest",
+    "find": "delay(SEARCH_PAUSE_MS)",
+    "replace": "delay(1)"
+  },
+  {
+    "name": "close-does-not-cancel",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/TranscriptSearch.kt",
+    "tests": "TranscriptSearchTest",
+    "find": "fun close() {\n        asking?.cancel()\n",
+    "replace": "fun close() {\n"
+  },
+  {
+    "name": "list-search-no-pause",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/MainViewModel.kt",
+    "tests": "MainViewModelTest",
+    "find": "            delay(SEARCH_PAUSE_MS)\n",
+    "replace": ""
+  },
+  {
+    "name": "date-does-not-end-a-group",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/chat/TranscriptSections.kt",
+    "tests": "TranscriptSectionsTest",
+    "find": "if (marksAbove(index + 1) > 0) null else ",
+    "replace": ""
+  },
+  {
+    "name": "day-in-utc",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/chat/TranscriptSections.kt",
+    "tests": "TranscriptSectionsTest",
+    "find": ".atZone(today.zone)",
+    "replace": ".atZone(java.time.ZoneOffset.UTC)"
+  },
+  {
+    "name": "date-over-a-mark",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/chat/TranscriptMarks.kt",
+    "tests": "TranscriptSectionsTest",
+    "find": "if (covered) null else ",
+    "replace": ""
+  },
+  {
+    "name": "leaving-ignored",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/chat/TranscriptFollowState.kt",
+    "tests": "TranscriptLeavingTest",
+    "find": " && !leaving()",
+    "replace": ""
+  },
+  {
+    "name": "seen-at-first-pixel",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/chat/TranscriptMarks.kt",
+    "tests": "TranscriptLeavingTest",
+    "find": "it.offset + minOf(it.size, seenHeight) <=",
+    "replace": "it.offset <="
+  },
+  {
+    "name": "excerpt-from-the-start",
+    "file": "app/src/main/java/com/construct/messenger/data/model/MessageMatch.kt",
+    "tests": "MessageMatchTest",
+    "find": "if (start <= 0) return line",
+    "replace": "if (start <= 1000) return line"
+  },
+  {
+    "name": "half-a-character",
+    "file": "app/src/main/java/com/construct/messenger/data/model/MessageMatch.kt",
+    "tests": "MessageMatchTest",
+    "find": "if (line[word].isLowSurrogate()) word + 1 else word",
+    "replace": "word"
+  }
+]

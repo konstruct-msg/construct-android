@@ -33,7 +33,7 @@ class ChatOnScreenTest {
     @Test
     fun `the message to scroll to is given once, and only to its chat`() {
         val screen = ChatOnScreen()
-        screen.requestFocus(song)
+        screen.requestFocus("kim", "m1")
         assertNull(screen.takeFocus("alex"))
         assertEquals("m1", screen.takeFocus("kim"))
         assertNull(screen.takeFocus("kim"))

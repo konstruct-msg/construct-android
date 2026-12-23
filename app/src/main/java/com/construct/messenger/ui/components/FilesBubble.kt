@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -156,7 +157,7 @@ fun FilesBubble(
             }
         }
         if (caption.isNotBlank()) {
-            Text(caption, style = CTFont.message(CTFont.MESSAGE_SIZE), color = text, modifier = Modifier.padding(top = 2.dp))
+            Text(withMatchedWords(AnnotatedString(caption)), style = CTFont.message(CTFont.MESSAGE_SIZE), color = text, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }

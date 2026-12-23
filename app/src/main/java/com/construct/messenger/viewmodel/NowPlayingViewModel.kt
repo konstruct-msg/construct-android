@@ -54,7 +54,7 @@ class NowPlayingViewModel @Inject constructor(
 
     /** The chat to open, its message brought into view once it has. */
     fun open(source: PlaybackSource): String {
-        chatOnScreen.requestFocus(source)
+        chatOnScreen.requestFocus(source.contactId, source.messageId)
         return source.contactId
     }
 }

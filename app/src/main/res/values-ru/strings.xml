@@ -138,11 +138,17 @@
         <item quantity="other">%d сообщения выбрано</item>
     </plurals>
     <string name="search_messages">Поиск сообщений</string>
-    <plurals name="chat_search_results">
-        <item quantity="one">%d результат</item>
-        <item quantity="few">%d результата</item>
-        <item quantity="many">%d результатов</item>
-        <item quantity="other">%d результата</item>
+    <string name="search_nothing_found">Ничего не найдено</string>
+    <string name="chat_search_position">%1$s из %2$s</string>
+    <string name="chat_search_older">Предыдущее совпадение</string>
+    <string name="chat_search_newer">Следующее совпадение</string>
+    <string name="chats_search_messages">Сообщения</string>
+    <string name="new_messages">Новые сообщения</string>
+    <plurals name="chat_new_below">
+        <item quantity="one">%d новое сообщение ниже</item>
+        <item quantity="few">%d новых сообщения ниже</item>
+        <item quantity="many">%d новых сообщений ниже</item>
+        <item quantity="other">%d нового сообщения ниже</item>
     </plurals>
     <string name="done">Готово</string>
     <string name="media_save">Сохранить в галерею</string>
@@ -349,7 +355,6 @@
     <string name="notes_note">Заметка</string>
     <string name="notes_save">Сохранить</string>
     <string name="notes_stay_here">Заметки хранятся на этом устройстве в зашифрованном виде и никуда не отправляются.</string>
-    <string name="notes_nothing_found">Ничего не найдено</string>
     <string name="notes_pin">Закрепить</string>
     <string name="notes_unpin">Открепить</string>
     <string name="notes_pinned">Закреплена</string>

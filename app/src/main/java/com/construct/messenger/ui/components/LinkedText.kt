@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,8 +24,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
+import com.construct.messenger.data.model.matchRanges
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.invite.InviteConfig
+import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.veil.VeilConfigLink
 
 /**
@@ -61,6 +64,27 @@ object MessageLinks {
 
 private const val LINK_TAG = "url"
 
+/** What a search in the chat has found: its words are marked in every bubble. Null: no search. */
+val LocalMatchedWords = compositionLocalOf<String?> { null }
+
+/** [text] with the words of [LocalMatchedWords] on a marked ground. */
+@Composable
+internal fun withMatchedWords(text: AnnotatedString): AnnotatedString {
+    val words = LocalMatchedWords.current ?: return text
+    val ground = SpanStyle(background = CTColor.accent.copy(alpha = 0.35f))
+    return remember(text, words, ground) { styled(text, words, ground) }
+}
+
+/** [text] with every place [words] stand in it in [style]. */
+internal fun styled(text: AnnotatedString, words: String, style: SpanStyle): AnnotatedString {
+    val ranges = matchRanges(text.text, words)
+    if (ranges.isEmpty()) return text
+    return buildAnnotatedString {
+        append(text)
+        ranges.forEach { addStyle(style, it.first, it.last + 1) }
+    }
+}
+
 /**
  * Message text with its links tappable. Text without a link is a plain [Text], so a bubble's own
  * long press and double tap reach it as before. With links, the text takes the gestures itself and
@@ -79,10 +103,10 @@ fun LinkedText(
     val links = remember(text) { MessageLinks.find(text) }
     val style = remember(text, style) { style.forScriptOf(text) }
     if (links.isEmpty()) {
-        Text(text = text, style = style, color = color, modifier = modifier)
+        Text(text = withMatchedWords(AnnotatedString(text)), style = style, color = color, modifier = modifier)
         return
     }
-    val annotated = remember(text, linkColor) { annotate(text, links, linkColor) }
+    val annotated = withMatchedWords(remember(text, linkColor) { annotate(text, links, linkColor) })
     val context = LocalContext.current
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val longPress by rememberUpdatedState(onLongPress)

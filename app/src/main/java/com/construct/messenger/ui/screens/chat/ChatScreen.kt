@@ -28,13 +28,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.GppMaybe
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.ButtonDefaults
@@ -55,7 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -72,6 +69,7 @@ import com.construct.messenger.R
 import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.model.Message
 import com.construct.messenger.media.VoiceRecorder
+import com.construct.messenger.ui.components.LocalMatchedWords
 import com.construct.messenger.ui.components.MediaViewingHost
 import com.construct.messenger.ui.components.keepScreenOnWhileCapturing
 import com.construct.messenger.ui.components.rememberMediaViewing
@@ -89,6 +87,7 @@ import com.construct.messenger.ui.theme.CTIcon
 import com.construct.messenger.ui.theme.CTLayout
 import com.construct.messenger.ui.theme.CTSpace
 import com.construct.messenger.viewmodel.ChatViewModel
+import com.construct.messenger.viewmodel.TranscriptJump
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -220,15 +219,19 @@ fun ChatScreen(
     // rotation (rememberTranscriptFollow).
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val nearBottomSlack = with(androidx.compose.ui.platform.LocalDensity.current) { NEAR_BOTTOM.roundToPx() }
-    var following by rememberTranscriptFollow(listState, nearBottomSlack)
+    // On the way to the newest message: the list moves, and nobody is reading history.
+    var leaving by remember { mutableStateOf(false) }
+    var following by rememberTranscriptFollow(listState, nearBottomSlack) { leaving }
     // Sending is an explicit return to the newest message, as on iOS: whoever sent something
     // means to see it land, even from deep in history.
     fun followNext() {
         following = true
+        viewModel.reading.answered()
     }
     val clipboard = LocalClipboardManager.current
     var menuMessageId by remember { mutableStateOf<String?>(null) }
-    var jumpToId by remember { mutableStateOf<String?>(null) }
+    // Bright for a moment while the rest is dimmed, so the eye finds what the chat was taken to.
+    var pointedOut by remember { mutableStateOf<Set<String>>(emptySet()) }
     var reactingTo by remember { mutableStateOf<Message?>(null) }
     val stickersVm: com.construct.messenger.viewmodel.StickersViewModel = hiltViewModel()
     // Read so the transcript recomposes when a pack lands and an emoji becomes its picture.
@@ -270,19 +273,17 @@ fun ChatScreen(
     }
     // iOS `isEditMode`: a tap selects, the menu and the composer give way to the selection bar.
     var selectedIds by remember { mutableStateOf<Set<String>?>(null) }
-    // iOS `isSearchActive`: search takes the nav bar's place and the transcript shows the matches.
-    var searching by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    val visible = if (searching && query.isNotBlank()) {
-        uiState.messages.filter { it.body.contains(query.trim(), ignoreCase = true) }
-    } else {
-        uiState.messages
-    }
-    androidx.activity.compose.BackHandler(enabled = selectedIds != null || searching) {
-        if (selectedIds != null) selectedIds = null else {
-            searching = false
-            query = ""
-        }
+    // Search takes the nav bar's place; the transcript stays whole and goes to the matches.
+    val search by viewModel.search.state.collectAsStateWithLifecycle()
+    val placed by viewModel.reading.placed.collectAsStateWithLifecycle()
+    val unreadLine by viewModel.reading.unreadLine.collectAsStateWithLifecycle()
+    val jump by viewModel.reading.jump.collectAsStateWithLifecycle()
+    // Nothing is drawn before it is known where the chat opens: its end would show for a moment.
+    val rows = if (placed) uiState.messages else emptyList()
+    val today = rememberToday()
+    val sections = remember(rows, unreadLine, today) { TranscriptSections(rows, unreadLine, today) }
+    androidx.activity.compose.BackHandler(enabled = selectedIds != null || search != null) {
+        if (selectedIds != null) selectedIds = null else viewModel.search.close()
     }
     val reactionFailed = stringResource(R.string.reaction_failed)
     LaunchedEffect(Unit) {
@@ -309,25 +310,18 @@ fun ChatScreen(
         }
     }
 
-    LaunchedEffect(visible.size) {
-        if (following && visible.isNotEmpty() && jumpToId == null && !(searching && query.isNotBlank())) {
-            listState.scrollToEnd(visible.lastIndex)
-        }
+    LaunchedEffect(rows.size) {
+        if (following && rows.isNotEmpty() && jump == null) listState.scrollToEnd(rows.lastIndex)
     }
 
     // The keyboard (imePadding) and a growing composer shrink the viewport, and a list keeps its
     // top: the newest message went under the keyboard until the next send (testers, 2026-10-03).
     // While following, the tail stays at the bottom through every frame of the inset — iOS gets
     // this from `.defaultScrollAnchor(.bottom)`. Reading history is left where it is.
-    val lastIndex by androidx.compose.runtime.rememberUpdatedState(visible.lastIndex)
+    val lastIndex by androidx.compose.runtime.rememberUpdatedState(rows.lastIndex)
     LaunchedEffect(listState) {
         androidx.compose.runtime.snapshotFlow { listState.layoutInfo.viewportSize.height }
-            .collect { if (following && lastIndex >= 0) listState.scrollToEnd(lastIndex) }
-    }
-
-    // iOS scrolls to the first match as the query changes.
-    LaunchedEffect(query) {
-        if (searching && query.isNotBlank() && visible.isNotEmpty()) listState.scrollToItem(0)
+            .collect { if (following && lastIndex >= 0 && viewModel.reading.jump.value == null) listState.scrollToEnd(lastIndex) }
     }
 
     // A video note expanding in place grows downward; bring the whole of it into view once it has
@@ -335,7 +329,7 @@ fun ChatScreen(
     LaunchedEffect(videoNote.expanded) {
         val key = videoNote.expanded ?: return@LaunchedEffect
         delay(VIDEO_NOTE_EXPAND_MS)
-        val index = visible.indexOfFirst { it.id == key.messageId }
+        val index = rows.indexOfFirst { it.id == key.messageId }
         val info = listState.layoutInfo
         val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return@LaunchedEffect
         val viewportCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2
@@ -344,30 +338,41 @@ fun ChatScreen(
 
     // Continuous playback moved on to the next voice note: bring it into view (iOS
     // `voicePlaybackScrollTarget`), unless it already is.
-    val currentVisible by androidx.compose.runtime.rememberUpdatedState(visible)
+    val currentRows by androidx.compose.runtime.rememberUpdatedState(rows)
     LaunchedEffect(Unit) {
         viewModel.voiceFollow.collect { id ->
-            val index = currentVisible.indexOfFirst { it.id == id }
+            val index = currentRows.indexOfFirst { it.id == id }
             if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.animateScrollToItem(index)
         }
     }
 
-    // Opened from the now-playing banner: its message, once the transcript has rows (iOS
-    // `ChatOnScreen.takeFocus`).
-    LaunchedEffect(uiState.messages.isNotEmpty()) {
-        if (uiState.messages.isNotEmpty()) viewModel.takeFocus()?.let { jumpToId = it }
-    }
-
-    LaunchedEffect(jumpToId) {
-        val id = jumpToId ?: return@LaunchedEffect
-        if (searching) {
-            searching = false
-            query = ""
+    LaunchedEffect(jump, rows.isNotEmpty()) {
+        val to = jump ?: return@LaunchedEffect
+        if (rows.isEmpty()) return@LaunchedEffect
+        val index = rows.indexOfFirst { it.id.equals(to.messageId, ignoreCase = true) }
+        // The reader's finger may take the list over on the way; the jump is over then too.
+        try {
+            when {
+                to is TranscriptJump.ToLine && to.onlyIfFollowing && !following -> Unit
+                // Deleted meanwhile: a chat that opens for it opens as any other.
+                index < 0 -> if (following) listState.scrollToEnd(rows.lastIndex)
+                else -> {
+                    if (to is TranscriptJump.ToMessage) pointedOut = setOfNotNull(rows[index].id, to.from)
+                    listState.goTo(index, to)
+                    following = listState.isNearBottom(nearBottomSlack)
+                }
+            }
+        } finally {
+            viewModel.reading.arrived(to)
         }
-        val index = uiState.messages.indexOfFirst { it.id.equals(id, ignoreCase = true) }
-        if (index >= 0) listState.animateScrollToItem(index)
-        jumpToId = null
     }
+    LaunchedEffect(pointedOut) {
+        if (pointedOut.isEmpty()) return@LaunchedEffect
+        delay(POINT_OUT_MS)
+        pointedOut = emptySet()
+    }
+    ReportSeen(listState, viewModel.reading::noteSeen)
+    val floatingDay by rememberFloatingDay(listState, sections) { !following && !leaving }
 
     val actionPalette = rememberChatActionPaletteHost()
     val viewing = rememberMediaViewing()
@@ -383,15 +388,14 @@ fun ChatScreen(
             .navigationBarsPadding()
             .imePadding()
     ) {
-        if (searching) {
+        val openSearch = search
+        if (openSearch != null) {
             ChatSearchBar(
-                query = query,
-                onQueryChange = { query = it },
-                resultCount = visible.size,
-                onClose = {
-                    searching = false
-                    query = ""
-                },
+                search = openSearch,
+                onQueryChange = viewModel.search::type,
+                onOlder = viewModel.search::older,
+                onNewer = viewModel.search::newer,
+                onClose = viewModel.search::close,
             )
         } else {
             ChatNavBar(
@@ -400,7 +404,7 @@ fun ChatScreen(
                 onOpenProfile = onOpenProfile,
                 selecting = selectedIds != null,
                 onDoneSelecting = { selectedIds = null },
-                onSearch = { searching = true },
+                onSearch = viewModel.search::open,
                 onCall = com.construct.messenger.ui.screens.calls.rememberCallAction(uiState.contactId),
                 onVideoCall = com.construct.messenger.ui.screens.calls.rememberCallAction(uiState.contactId, video = true),
                 alerted = uiState.trustAlert != null,
@@ -425,21 +429,25 @@ fun ChatScreen(
         ) {
         val callsById by callsViewModel.byId.collectAsStateWithLifecycle()
         val callBack = com.construct.messenger.ui.screens.calls.rememberCallAction(uiState.contactId)
+        androidx.compose.runtime.CompositionLocalProvider(LocalMatchedWords provides search?.answered) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             verticalArrangement = TranscriptArrangement,
         ) {
-            itemsIndexed(visible, key = { _, message -> message.id }) { index, message ->
+            itemsIndexed(rows, key = { _, message -> message.id }) { index, message ->
+              // A mark is part of the row under it, so a row's index is its message's.
+              Column(Modifier.pointedOut(pointedOut, message.id)) {
+                TranscriptMark(day = sections.dayAbove(index)?.let { dayText(it) }, unreadLine = sections.isUnreadLine(index))
                 // A message of a type this version does not know: the row says so (todo 427).
                 if (message.isUnsupported) {
                     UnsupportedMessageRow(message)
-                    return@itemsIndexed
+                    return@Column
                 }
                 // A call stands in its conversation (`CallTranscript`); the log says what it was.
                 if (message.callId != null) {
                     CallTranscriptRow(message, entry = callsById[message.callId], onCallBack = callBack)
-                    return@itemsIndexed
+                    return@Column
                 }
                 val voice = message.media as? com.construct.messenger.data.model.MessageMedia.Voice
                 // Settings → Transcription → automatic: a voice note is read when it comes on screen.
@@ -485,8 +493,8 @@ fun ChatScreen(
                     onOpenFile = viewModel::openFile,
                     loadMedia = viewModel::mediaBytes,
                     message = message,
-                    isLastInGroup = isLastInGroup(index, visible),
-                    showsStatusLine = showsStatusLine(message, nextInGroup(index, visible)),
+                    isLastInGroup = sections.nextInGroup(index) == null,
+                    showsStatusLine = showsStatusLine(message, sections.nextInGroup(index)),
                     replyLabel = replyLabel(message, uiState.messages),
                     onLongPress = { menuMessageId = message.id },
                     menuExpanded = menuMessageId == message.id,
@@ -511,7 +519,7 @@ fun ChatScreen(
                         viewModel.delete(message)
                         menuMessageId = null
                     },
-                    onJumpToReply = { jumpToId = message.replyToId },
+                    onJumpToReply = { message.replyToId?.let { viewModel.reading.show(it, from = message.id) } },
                     onReact = { emoji ->
                         viewModel.react(message, emoji)
                         menuMessageId = null
@@ -542,8 +550,7 @@ fun ChatScreen(
                         null
                     },
                     onSelectMessages = {
-                        searching = false
-                        query = ""
+                        viewModel.search.close()
                         selectedIds = setOf(message.id)
                         menuMessageId = null
                     },
@@ -557,13 +564,23 @@ fun ChatScreen(
                         selectedIds = selectedIds?.let { if (message.id in it) it - message.id else it + message.id }
                     },
                 )
+              }
             }
         }
-        if (!following && selectedIds == null && !(searching && query.isNotBlank())) {
+        }
+        FloatingDate(
+            day = floatingDay?.let { dayText(it) },
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = CTSpace.xs),
+        )
+        if (!following && selectedIds == null) {
+            val newBelow by viewModel.reading.newBelow.collectAsStateWithLifecycle()
             JumpToNewestButton(
+                newBelow = newBelow,
                 onClick = {
+                    leaving = true
                     following = true
-                    scope.launch { listState.scrollToEnd(visible.lastIndex, animated = true) }
+                    // Finished, or taken over by the reader's own finger.
+                    scope.launch { listState.scrollToEnd(rows.lastIndex, animated = true) }.invokeOnCompletion { leaving = false }
                 },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -926,50 +943,6 @@ private fun ChatNavBar(
     }
 }
 
-/** iOS `ChatSearchChromeView`: the field, a close button, and how many messages match. */
-@Composable
-private fun ChatSearchBar(query: String, onQueryChange: (String) -> Unit, resultCount: Int, onClose: () -> Unit) {
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    Column(Modifier.padding(horizontal = CTSpace.s, vertical = CTSpace.xs)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(CTLayout.navBarHeight)
-                .glassCapsule()
-                .padding(start = CTLayout.edgePad),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.Search, contentDescription = null, tint = CTColor.textDim, modifier = Modifier.size(CTIcon.nav))
-            Spacer(Modifier.width(CTLayout.inlinePad))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) {
-                    Text(stringResource(R.string.search_messages), style = CTFont.ui(14), color = CTColor.textDim)
-                }
-                androidx.compose.foundation.text.BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    textStyle = CTFont.ui(14).copy(color = CTColor.text),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(CTColor.accent),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                )
-            }
-            IconButton(onClick = onClose) {
-                Icon(Icons.Filled.Cancel, contentDescription = stringResource(R.string.close), tint = CTColor.textDim)
-            }
-        }
-        if (query.isNotEmpty()) {
-            Text(
-                text = androidx.compose.ui.res.pluralStringResource(R.plurals.chat_search_results, resultCount, resultCount),
-                style = CTFont.secondary,
-                color = CTColor.textDim,
-                modifier = Modifier.padding(horizontal = CTLayout.inlinePad, vertical = CTSpace.xs),
-            )
-        }
-    }
-}
-
 /** iOS `ChatSelectionBarView`: Delete Selected, how many are chosen, Forward — in the composer's place. */
 @Composable
 private fun SelectionBar(count: Int, onDelete: () -> Unit, onForward: () -> Unit) {
@@ -1059,6 +1032,20 @@ private fun QuoteSelectionSheet(text: String, onConfirm: (String) -> Unit, onDis
 
 private val NEAR_BOTTOM = 60.dp
 
+/** How long a message the chat was taken to stays pointed out. */
+private const val POINT_OUT_MS = 2_500L
+
+/** The rest of the transcript meanwhile. */
+private const val DIMMED = 0.48f
+
+/** Dims the row unless [bright] is empty or names it. */
+@Composable
+private fun Modifier.pointedOut(bright: Set<String>, id: String): Modifier {
+    val dimmed = bright.isNotEmpty() && bright.none { it.equals(id, ignoreCase = true) }
+    val alpha by androidx.compose.animation.core.animateFloatAsState(if (dimmed) DIMMED else 1f, label = "pointed out")
+    return graphicsLayer { this.alpha = alpha }
+}
+
 /** iOS `ChatUIConstants.VideoNote.expandDuration`: the expansion settles before the scroll. */
 private const val VIDEO_NOTE_EXPAND_MS = 350L
 
@@ -1076,23 +1063,15 @@ private suspend fun androidx.compose.foundation.lazy.LazyListState.scrollToEnd(l
     if (animated) animateScrollBy(below) else scrollBy(below)
 }
 
-/** iOS `ChatView` jump control: `chevron.down` in accent on a round surface, `scroll_to_newest`. */
-@Composable
-private fun JumpToNewestButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.scroll_to_newest)
-    Box(
-        modifier = modifier
-            .size(CTLayout.controlHeight)
-            .background(CTColor.bgMsg, CircleShape)
-            .clickable(onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            Icons.Filled.KeyboardArrowDown,
-            contentDescription = label,
-            tint = CTColor.accent,
-            modifier = Modifier.size(CTLayout.callIconSize),
-        )
+/**
+ * Take the list to row [index]: the line to the top of the screen, a message a third down it, so
+ * what was said before is in view. The way is shown when the reader asked for it from this chat.
+ */
+private suspend fun androidx.compose.foundation.lazy.LazyListState.goTo(index: Int, jump: TranscriptJump) {
+    val above = -layoutInfo.viewportSize.height / 3
+    when (jump) {
+        is TranscriptJump.ToLine -> scrollToItem(index)
+        is TranscriptJump.ToMessage -> if (jump.opening) scrollToItem(index, above) else animateScrollToItem(index, above)
     }
 }
 

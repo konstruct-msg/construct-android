@@ -245,6 +245,53 @@ abstract class MessageStoreContract {
         assertEquals("seen", store.latestVisible(chat)!!.id)
     }
 
+    private fun incoming(id: String, at: Long, text: String = "m-$id") =
+        message(id, at, text = text).copy(isSentByMe = false, orderKey = ServerMessageOrder.key(at, 0)!!)
+
+    /** Ours stand between the unread ones and are not counted over. */
+    @Test
+    fun theUnreadBeginThatManyIncomingMessagesBack() = runTest {
+        store.insert(incoming("a", 10))
+        store.insert(incoming("b", 20))
+        store.insert(message("mine", 30).copy(orderKey = ServerMessageOrder.key(30, 0)!!))
+        store.insert(incoming("c", 40))
+        assertNull(store.firstUnread(chat))
+        chats.setUnread(chat, 1)
+        assertEquals("c", store.firstUnread(chat))
+        chats.setUnread(chat, 2)
+        assertEquals("b", store.firstUnread(chat))
+    }
+
+    @Test
+    fun whatCameAfterAMessageIsCountedWithoutOurs() = runTest {
+        store.insert(incoming("a", 10))
+        store.insert(incoming("b", 20))
+        store.insert(message("mine", 30).copy(orderKey = ServerMessageOrder.key(30, 0)!!))
+        store.insert(incoming("c", 40))
+        assertEquals(3, store.incomingAfter(chat, null))
+        assertEquals(2, store.incomingAfter(chat, "A"))
+        assertEquals(1, store.incomingAfter(chat, "mine"))
+        assertEquals(0, store.incomingAfter(chat, "c"))
+        assertNull(store.incomingAfter(chat, "deleted"))
+    }
+
+    /** Newest first; a caption answers as a text does, and a chat's own search leaves the others out. */
+    @Test
+    fun aSearchFindsTextsAndCaptionsWhateverTheCase() = runTest {
+        val other = "1c7f0a7b-4d2e-4a8f-8b3c-6e9d8f7a2b3c"
+        contacts.ensure(other)
+        chats.ensure("chat-other", other)
+        store.insert(incoming("old", 10, "Ключи лежат дома"))
+        store.insert(incoming("none", 20, "ничего"))
+        store.insert(message("photo", 30, text = "а вот и ключи").copy(mediaType = MediaWire.KIND_ALBUM, mediaPayload = album("а вот и ключи"), orderKey = ServerMessageOrder.key(30, 0)!!))
+        store.insert(incoming("there", 40, "ключи у меня").copy(chatId = "chat-other"))
+        assertEquals(listOf("there", "photo", "old"), store.search("ключи", 10).map { it.id })
+        assertEquals(listOf("there", "photo"), store.search("ключи", 2).map { it.id })
+        assertEquals(listOf("photo", "old"), store.searchChat(chat, "КЛЮЧИ", 10))
+        assertEquals(listOf("photo"), store.searchChat(chat, "ключи", 1))
+        assertEquals(emptyList<String>(), store.searchChat(chat, "замок", 10))
+    }
+
     @Test
     fun aWriteToNoMessageCreatesNone() = runTest {
         assertFalse(store.setDeliveryStatus("x", DeliveryStatus.SENT))
@@ -271,7 +318,7 @@ abstract class MessageStoreContract {
 class FakeMessageStoreTest : MessageStoreContract() {
     override val contacts: ContactStore = FakeContactStore()
     override val chats: ChatStore = FakeChatStore()
-    override val store: MessageStore = FakeMessageStore(peerOf = { chats.get(it)?.peerId })
+    override val store: MessageStore = FakeMessageStore(peerOf = { chats.get(it)?.peerId }, unreadOf = { chats.get(it)?.unreadCount ?: 0 })
 }
 
 /** The same cases on the core's encrypted store — the host build of the library the app ships. */

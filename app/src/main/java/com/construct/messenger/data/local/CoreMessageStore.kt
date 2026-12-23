@@ -9,6 +9,7 @@ import uniffi.construct_core.LocalInsert
 import uniffi.construct_core.LocalMediaKind
 import uniffi.construct_core.LocalMessage
 import uniffi.construct_core.LocalMessageInsert
+import uniffi.construct_core.LocalMessagePlace
 import uniffi.construct_core.LocalStore
 import uniffi.construct_core.LocalStoreTable
 
@@ -105,6 +106,22 @@ class CoreMessageStore(
                     )
                 }
         }
+
+    override suspend fun firstUnread(chatId: String): String? = io { it.firstUnread(chatId)?.messageId }
+
+    override suspend fun incomingAfter(chatId: String, messageId: String?): Int? = io { s ->
+        // The place is read now, not kept by the caller: a message of ours moves once the server took it.
+        val after = messageId?.let { id -> find(s, id)?.let { LocalMessagePlace(it.id, it.orderKey) } ?: return@io null }
+        s.incomingAfter(chatId, after).toInt()
+    }
+
+    override suspend fun search(query: String, limit: Int): List<MessageRecord> = io { s ->
+        s.search(query, limit.toUInt()).mapNotNull { s.message(it.messageId)?.record() }
+    }
+
+    override suspend fun searchChat(chatId: String, query: String, limit: Int): List<String> = io { s ->
+        s.searchChat(chatId, query, limit.toUInt()).map { it.messageId }
+    }
 
     // From the newest page back, not the whole chat: every stored message asks this.
     override suspend fun latestVisible(chatId: String): MessageRecord? = io { s ->

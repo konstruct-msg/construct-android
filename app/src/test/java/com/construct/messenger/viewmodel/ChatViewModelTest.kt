@@ -96,6 +96,23 @@ class ChatViewModelTest {
         ),
     )
 
+    /** The chat opens at the line; a match of a search takes the transcript to it (454). */
+    @Test
+    fun theChatOpensAtItsLineAndASearchMovesIt() = runTest {
+        val messages = FakeMessagesRepository()
+        messages.flow.value = listOf("keys", "b", "c").map { Message(id = "m-$it", chatId = "peer-1", body = it, isOutgoing = false) }
+        messages.firstUnread = "m-b"
+        val vm = chat("peer-1", messages)
+        vm.onShown()
+        advanceUntilIdle()
+        assertEquals("m-b", vm.reading.unreadLine.value)
+        assertEquals(TranscriptJump.ToLine("m-b", onlyIfFollowing = false), vm.reading.jump.value)
+        vm.search.open()
+        vm.search.type("KEYS")
+        advanceUntilIdle()
+        assertEquals(TranscriptJump.ToMessage("m-keys"), vm.reading.jump.value)
+    }
+
     /** The next voice note, older to newer, skipping what is not one; none after the last (TODO 149). */
     @Test
     fun nextVoiceIsTheFollowingVoiceNote() {
@@ -671,7 +688,15 @@ private class FakeMessagesRepository : MessagesRepository {
         reacted += messageId to emoji
         return true
     }
-    override suspend fun chatShown(contactId: String) = Unit
+    var firstUnread: String? = null
+    override suspend fun chatShown(contactId: String): String? = firstUnread
+    override suspend fun incomingAfter(contactId: String, messageId: String?): Int? {
+        val incoming = flow.value.filter { !it.isOutgoing }
+        return if (messageId == null) incoming.size else incoming.dropWhile { it.id != messageId }.size - 1
+    }
+    override suspend fun search(query: String, limit: Int) = emptyList<com.construct.messenger.data.model.MessageMatch>()
+    override suspend fun searchChat(contactId: String, query: String, limit: Int) =
+        flow.value.filter { it.body.contains(query, ignoreCase = true) }.asReversed().map { it.id }
     override fun chatHidden(contactId: String) = Unit
 }
 
