@@ -558,12 +558,22 @@
     <string name="restore_error_rejected">No account with a recovery phrase matched. Check the username and the words.</string>
     <string name="restore_error_rate_limited">Too many attempts. Wait a while and try again.</string>
     <string name="restore_error_network">Couldn\'t reach the server. Check the connection and try again.</string>
-    <!-- Diagnostics (debug builds only; iOS DiagnosticsView / DiagnosticLogShare) -->
+    <!-- Diagnostics (debug and tester builds; iOS DiagnosticsView / DiagnosticLogShare) -->
     <string name="diagnostics_title">Diagnostics</string>
     <string name="diagnostics_share_logs">Share logs</string>
     <string name="diagnostics_send_logs_to_chat">Send logs to a chat</string>
     <string name="diagnostics_logs_unavailable">No logs to send yet.</string>
     <string name="diagnostics_clear_logs">Clear logs</string>
+    <string name="diagnostics_record_off">Off</string>
+    <string name="diagnostics_log_collection">Log collection</string>
+    <string name="diagnostics_record_days">3 days</string>
+    <string name="diagnostics_record_open">Until I turn it off</string>
+    <string name="diagnostics_record_hint">While this is off, nothing is written to the device: the latest lines are kept in memory and go when the app closes. Turn it on, repeat what went wrong, then share the log.</string>
+    <string name="diagnostics_record_until">Recording until %1$s. The log is deleted then, or when you turn recording off.</string>
+    <string name="diagnostics_record_open_hint">The log goes back three days at most. It is deleted when you turn recording off.</string>
+    <string name="diagnostics_record_off_title">Turn recording off and delete the log?</string>
+    <string name="diagnostics_record_off_confirm">Turn off and delete</string>
+    <string name="diagnostics_log_contents">The log has no message text and no names. It does show which devices you wrote to and when, by the first eight characters of their identifiers, and your device model. Send it only to someone you trust with that.</string>
     <!-- Settings parity with iOS SettingsView -->
     <string name="settings_section_developer">Developer</string>
     <string name="diagnostics_logs">Diagnostics &amp; logs</string>

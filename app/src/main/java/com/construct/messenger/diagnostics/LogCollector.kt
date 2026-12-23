@@ -14,17 +14,21 @@ import java.util.concurrent.TimeUnit
 /**
  * The app's log, written to files so a session can be read after the fact and sent with a report.
  * **Canon:** iOS `LogCollector` — `current.log` plus three rotated files of 5 MB, the previous
- * session set aside at launch, the last lines held in memory for a crash, one archive to share.
+ * session set aside at launch, the last lines held in memory, one archive to share.
  *
- * **Debug builds only** ([enabled]). A privacy-first messenger does not leave a rolling plaintext
- * of session and network metadata on disk in a release build; iOS writes nothing in Release for
- * the same reason. A disabled collector keeps nothing, in memory or on disk.
+ * A public build has no log ([available]): nothing on disk, no lines in memory. A tester build has
+ * one the person turns on ([LogRecording]); until then the last lines are in memory only.
  *
  * Plain `java.io`, no Android types: the rules are tested on the JVM against a temporary directory.
  */
 class LogCollector(
     private val directory: File,
-    val enabled: Boolean,
+    /** Copies made for sharing; only this class writes and empties it. */
+    private val exports: File,
+    val available: Boolean,
+    /** Before the person has chosen. */
+    unset: LogRecording,
+    private val choice: LogChoice,
     private val header: () -> String = { "" },
     private val maxFileBytes: Long = MAX_FILE_BYTES,
     private val now: () -> Date = { Date() },
@@ -37,11 +41,30 @@ class LogCollector(
         Thread(r, "log-collector").apply { isDaemon = true }
     }
 
+    /**
+     * The last lines. Its lock also guards [chosen]: a line is either among those handed to a new
+     * file or written to it after them.
+     */
     private val recent = ArrayDeque<String>()
 
+    /** What the person chose; read it through [recording], which knows that a term ends. */
+    private var chosen: LogRecording
+
+    /** When the current file was begun. Only [writer] touches it after construction. */
+    private var sessionStartedMs = now().time
+
     init {
-        if (enabled) {
+        val at = now().time
+        chosen = if (available) LogRecording.read(choice.load(), at, unset) else LogRecording.Off
+        // A mail app may read an archive after this process has died: starting it again to serve
+        // the file must not delete it.
+        exports.listFiles()?.filter { at - it.lastModified() > EXPORT_KEPT_MS }?.forEach { it.delete() }
+        if (!chosen.isOn(at)) {
+            // A term that ended while the app was closed, and a tester who moved to a public build.
+            directory.deleteRecursively()
+        } else {
             directory.mkdirs()
+            removeOld()
             // The session before this one is the interesting one after a crash or a force-quit;
             // writing the new header over it lost it on iOS until 2026-08-18.
             if (shouldPreserveSession(current.takeIf { it.exists() }?.length())) rotate()
@@ -49,18 +72,92 @@ class LogCollector(
         }
     }
 
-    fun append(level: String, tag: String, message: String) {
-        if (!enabled) return
-        val line = "[${timestamp()}] [$level] [$tag] $message"
-        // Before the hop, so the line exists in memory even if the process does not survive to
-        // write it — the crash handler reads this.
+    /** The choice as it stands now: [LogRecording.Off] once a term is over. */
+    val recording: LogRecording
+        get() = synchronized(recent) { if (chosen.isOn(now().time)) chosen else LogRecording.Off }
+
+    private val isRecording: Boolean get() = recording != LogRecording.Off
+
+    /**
+     * Turning recording on begins the file with the lines memory holds; turning it off deletes
+     * what is on disk and in memory. Returns once that is done: call it off the main thread.
+     */
+    fun setRecording(new: LogRecording) {
+        if (!available) return
+        choice.save(new.stored)
         synchronized(recent) {
+            val at = now().time
+            val wasOn = chosen.isOn(at)
+            chosen = new
+            if (!new.isOn(at)) {
+                recent.clear()
+                writer.execute(::removeFiles)
+            } else if (!wasOn) {
+                val held = recent.toList()
+                writer.execute { beginFile(held) }
+            }
+        }
+        flush()
+    }
+
+    private fun beginFile(held: List<String>) {
+        directory.mkdirs()
+        writeHeader()
+        current.appendText(
+            "=== ${held.size} lines from before recording was turned on ===\n" +
+                held.joinToString("") { it + "\n" } + "=== Recording ===\n",
+        )
+    }
+
+    private fun removeFiles() {
+        directory.deleteRecursively()
+        exports.listFiles()?.forEach { it.delete() }
+    }
+
+    /** Keep a line in memory, and on disk while recording. */
+    fun append(level: String, tag: String, message: String) {
+        if (!available) return
+        val at = now()
+        val line = "[${timestamp(at)}] [$level] [$tag] $message"
+        synchronized(recent) {
+            // Before the hop, so the line exists in memory even if the process does not survive to
+            // write it — the crash handler reads this.
             recent.addLast(line)
             while (recent.size > RECENT_CAPACITY) recent.removeFirst()
+
+            if (chosen.isOn(at.time)) {
+                writer.execute { record(line, at.time) }
+            } else if (chosen != LogRecording.Off) {
+                // The term is over. Stored as off, so a clock moved back does not bring it back.
+                chosen = LogRecording.Off
+                writer.execute {
+                    choice.save(LogRecording.Off.stored)
+                    removeFiles()
+                }
+            }
         }
-        writer.execute {
-            if (current.length() > maxFileBytes) rotate()
-            current.appendText(line + "\n")
+    }
+
+    private fun record(line: String, atMs: Long) {
+        if (current.length() > maxFileBytes) {
+            rotate()
+        } else if (atMs - sessionStartedMs > LogRecording.DAY_MS) {
+            rotate()
+            removeOld()
+            writeHeader()
+        }
+        current.appendText(line + "\n")
+    }
+
+    /**
+     * Files whose newest line is too old to keep. A session's file is closed after a day, so one
+     * last written two days ago holds nothing younger than that and nothing older than three.
+     */
+    internal fun removeOld() {
+        val at = now().time
+        directory.listFiles()?.forEach { file ->
+            val keep = LogRecording.LIMIT_MS - if (file.name == crashes.name) 0 else LogRecording.DAY_MS
+            if (at - file.lastModified() > keep) file.delete()
         }
     }
 
@@ -72,8 +169,8 @@ class LogCollector(
      * queue with it. The recent lines go with it because the queue may still hold them.
      */
     fun recordCrash(thread: String, error: Throwable) {
-        if (!enabled) return
-        val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }
+        if (!isRecording) return
+        val trace = StringWriter().also { LogRedaction.redact(error).printStackTrace(PrintWriter(it)) }
         val report = buildString {
             append("── crash ${timestamp()} on thread $thread\n")
             append(trace)
@@ -97,13 +194,15 @@ class LogCollector(
 
     /**
      * One text file with everything: crash reports first — they are why an archive is sent after
-     * an incident — then the sessions, oldest to newest.
+     * an incident — then the sessions, oldest to newest. While recording is off it is what memory
+     * holds: sharing is the person's own act, and a failed sign-in is shared before Settings.
      */
-    fun createArchive(outputDir: File, deviceInfo: String): File {
+    fun createArchive(deviceInfo: String): File {
+        val held = if (isRecording) null else recentLines(RECENT_CAPACITY)
         flush()
-        outputDir.mkdirs()
-        outputDir.listFiles()?.forEach { it.delete() }
-        val archive = File(outputDir, "construct-logs-${now().time / 1000}.txt")
+        exports.mkdirs()
+        exports.listFiles()?.forEach { it.delete() }
+        val archive = File(exports, "construct-logs-${now().time / 1000}.txt")
         archive.bufferedWriter().use { out ->
             out.write("========================================\n")
             out.write("Konstruct Debug Logs\n")
@@ -116,6 +215,10 @@ class LogCollector(
                 out.write(crashes.readText())
                 out.write("\n")
             }
+            if (held != null) {
+                out.write("=== Recording is off: the last ${held.size} lines, from memory ===\n")
+                held.forEach { out.write(it + "\n") }
+            }
             val sessions = files().reversed()
             sessions.forEachIndexed { i, file ->
                 out.write("=== Log File ${i + 1}/${sessions.size}: ${file.name} ===\n")
@@ -126,20 +229,22 @@ class LogCollector(
         return archive
     }
 
-    /** Remove every log and crash report; a fresh header follows, so the floor is a few hundred bytes. */
+    /** Remove every log and crash report; while recording a fresh header follows, a few hundred bytes. */
     fun clear() {
-        if (!enabled) return
-        writer.submit {
-            files().forEach { it.delete() }
-            crashes.delete()
-            writeHeader()
-        }.get(FLUSH_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        if (!available) return
         synchronized(recent) { recent.clear() }
+        writer.submit {
+            removeFiles()
+            if (isRecording) {
+                directory.mkdirs()
+                writeHeader()
+            }
+        }.get(FLUSH_TIMEOUT_SECONDS, TimeUnit.SECONDS)
     }
 
     /** Wait for every queued line to reach the file. */
     fun flush() {
-        if (!enabled) return
+        if (!available) return
         runCatching { writer.submit {}.get(FLUSH_TIMEOUT_SECONDS, TimeUnit.SECONDS) }
     }
 
@@ -151,6 +256,7 @@ class LogCollector(
     }
 
     private fun writeHeader() {
+        sessionStartedMs = now().time
         current.writeText(
             "========================================\n" +
                 "Konstruct - Log Session\n" +
@@ -161,12 +267,17 @@ class LogCollector(
         )
     }
 
-    private fun timestamp(): String = ISO.get()!!.format(now())
+    private fun timestamp(at: Date = now()): String = ISO.get()!!.format(at)
 
     companion object {
         const val MAX_FILE_BYTES = 5L * 1024 * 1024
         const val ROTATED_FILES = 3
-        const val RECENT_CAPACITY = 60
+
+        /** While recording is off this is the whole log: what led up to a failure just seen, some 300 KB. */
+        const val RECENT_CAPACITY = 2000
+
+        /** Long enough for whatever received a shared archive to read it. */
+        const val EXPORT_KEPT_MS = 60 * 60 * 1000L
         const val CRASH_CONTEXT_LINES = 40
         const val MAX_CRASH_BYTES = 256 * 1024
         private const val FLUSH_TIMEOUT_SECONDS = 5L

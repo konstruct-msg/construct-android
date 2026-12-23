@@ -562,12 +562,22 @@
     <string name="restore_error_rejected">Аккаунт с такой фразой не найден. Проверьте имя пользователя и слова.</string>
     <string name="restore_error_rate_limited">Слишком много попыток. Подождите и попробуйте снова.</string>
     <string name="restore_error_network">Не удалось связаться с сервером. Проверьте подключение и попробуйте снова.</string>
-    <!-- Diagnostics (debug builds only; iOS DiagnosticsView / DiagnosticLogShare) -->
+    <!-- Diagnostics (debug and tester builds; iOS DiagnosticsView / DiagnosticLogShare) -->
     <string name="diagnostics_title">Диагностика</string>
     <string name="diagnostics_share_logs">Отправить логи</string>
     <string name="diagnostics_send_logs_to_chat">Отправить логи в чат</string>
     <string name="diagnostics_logs_unavailable">Логов для отправки пока нет.</string>
     <string name="diagnostics_clear_logs">Очистить логи</string>
+    <string name="diagnostics_record_off">Выключен</string>
+    <string name="diagnostics_log_collection">Сбор логов</string>
+    <string name="diagnostics_record_days">3 дня</string>
+    <string name="diagnostics_record_open">Пока не выключу</string>
+    <string name="diagnostics_record_hint">Пока сбор выключен, на устройство ничего не пишется: последние строки хранятся в памяти и пропадают, когда приложение закрывается. Включите сбор, повторите то, что пошло не так, и поделитесь логами.</string>
+    <string name="diagnostics_record_until">Сбор идёт до %1$s. Тогда логи удалятся; если выключить сбор раньше — удалятся сразу.</string>
+    <string name="diagnostics_record_open_hint">Логи хранятся не больше трёх дней и удаляются, когда вы выключаете сбор.</string>
+    <string name="diagnostics_record_off_title">Выключить сбор и удалить логи?</string>
+    <string name="diagnostics_record_off_confirm">Выключить и удалить</string>
+    <string name="diagnostics_log_contents">В логах нет текста сообщений и имён. Но по ним видно, с какими устройствами и когда вы переписывались (первые восемь знаков идентификаторов), и модель вашего устройства. Отправляйте их только тем, кому доверяете это знать.</string>
     <!-- Settings parity with iOS SettingsView -->
     <string name="settings_section_developer">Разработчик</string>
     <string name="diagnostics_logs">Диагностика и логи</string>

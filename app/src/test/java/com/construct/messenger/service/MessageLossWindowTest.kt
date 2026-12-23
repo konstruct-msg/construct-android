@@ -2,7 +2,7 @@ package com.construct.messenger.service
 
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.diagnostics.Diagnostics
-import com.construct.messenger.diagnostics.LogCollector
+import com.construct.messenger.diagnostics.testCollector
 import com.construct.messenger.security.CoreTestDevice
 import com.construct.messenger.security.TestCertificateServer
 import kotlinx.coroutines.delay
@@ -101,7 +101,7 @@ class MessageLossWindowTest {
 
     @Before
     fun setUp() {
-        Diagnostics.collector = LogCollector(dir.root, enabled = true)
+        Diagnostics.collector = testCollector(dir.root)
         mine.openSessionFrom(peer, server)
         state = mine.core.exportOrchestratorState()
         disk.session = mine.core.exportSession(peer.id)

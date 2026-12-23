@@ -14,8 +14,8 @@ class LogCollectorTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private fun dir() = File(tmp.root, "logs")
-    private fun collector(maxBytes: Long = LogCollector.MAX_FILE_BYTES, enabled: Boolean = true) =
-        LogCollector(dir(), enabled, maxFileBytes = maxBytes)
+    private fun collector(maxBytes: Long = LogCollector.MAX_FILE_BYTES, available: Boolean = true) =
+        LogCollector(dir(), File(tmp.root, "out"), available, LogRecording.UntilTurnedOff, KeptChoice(), maxFileBytes = maxBytes)
 
     @Test
     fun `lines reach the file in order`() {
@@ -72,7 +72,7 @@ class LogCollectorTest {
         val c = collector()
         c.append("INFO", "S", "newer")
         c.recordCrash("main", IllegalStateException("boom"))
-        val text = c.createArchive(File(tmp.root, "out"), "Device: test\n").readText()
+        val text = c.createArchive("Device: test\n").readText()
 
         val crash = text.indexOf("=== CRASH REPORTS ===")
         val older = text.indexOf("older")
@@ -92,6 +92,16 @@ class LogCollectorTest {
         assertTrue(File(dir(), "crashes.log").readText().contains("last words"))
     }
 
+    /** The trace is written past [Log], so nothing else cuts what an error's message names. */
+    @Test
+    fun `a crash report names no whole identifier`() {
+        val c = collector()
+        c.recordCrash("main", IllegalStateException("no session with 0123456789abcdef0123456789abcdef"))
+        val report = File(dir(), "crashes.log").readText()
+        assertTrue(report, report.contains("IllegalStateException: no session with 01234567…"))
+        assertFalse(report, report.contains("0123456789abcdef"))
+    }
+
     @Test
     fun `clearing leaves a header and no crash report`() {
         val c = collector()
@@ -104,14 +114,32 @@ class LogCollectorTest {
         assertTrue(text.contains("Log Session"))
     }
 
-    /** A release build keeps nothing. Mutation: drop the `enabled` guard in append. */
+    /** A public build keeps nothing. Mutation: drop the `available` guard in append. */
     @Test
-    fun `disabled writes nothing anywhere`() {
-        val c = collector(enabled = false)
+    fun `a build without a log writes nothing anywhere`() {
+        val c = collector(available = false)
         c.append("INFO", "S", "line")
         c.recordCrash("main", RuntimeException("x"))
         c.flush()
         assertFalse(dir().exists())
         assertTrue(c.recentLines(10).isEmpty())
     }
+
+    /** A tester who moves to a public build keeps the app's data; the log must not stay in it. */
+    @Test
+    fun `a build without a log removes the one a tester build left`() {
+        collector().apply { append("INFO", "S", "from the beta"); flush() }
+        collector(available = false)
+        assertFalse(dir().exists())
+    }
 }
+
+/** The choice in memory; one instance over two collectors is a relaunch. */
+internal class KeptChoice(@Volatile var stored: Long? = null) : LogChoice {
+    override fun load(): Long? = stored
+    override fun save(stored: Long) { this.stored = stored }
+}
+
+/** A collector that records, for a test that reads the lines. */
+internal fun testCollector(root: File): LogCollector =
+    LogCollector(File(root, "logs"), File(root, "out"), available = true, unset = LogRecording.UntilTurnedOff, choice = KeptChoice())

@@ -250,8 +250,8 @@ private fun IdentityFormContent(
             )
 
             // Before any account exists: a failed registration or restore is diagnosed from these
-            // logs, and Settings is out of reach. Debug builds only, as on iOS.
-            if (Diagnostics.isEnabled) {
+            // logs, and Settings is out of reach. From memory while recording is off, as on iOS.
+            if (Diagnostics.isAvailable) {
                 val context = LocalContext.current
                 Row(
                     modifier = Modifier

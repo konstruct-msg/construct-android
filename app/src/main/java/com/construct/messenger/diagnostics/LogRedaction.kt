@@ -17,6 +17,9 @@ import javax.crypto.spec.SecretKeySpec
  * a story; across devices labels do not match. A bare hash would not do: fronts are a short list,
  * and whoever holds the candidates would hash them and compare.
  *
+ * An identifier is cut to its first eight characters here too (vault TODO 455): an error the core
+ * returns carries a whole device id, and the call site prints only the error.
+ *
  * Debug builds write names as they are ([install] with `plain`): reading the address off logcat
  * is how a front's traffic is captured and its ClientHello tuned. Before [install] — and in JVM
  * tests — the key is random per process, so nothing is ever written in the clear by default.
@@ -71,8 +74,18 @@ object LogRedaction {
         // An address a name resolved to, in a connect error, names the front as surely as the name.
         // IPv6 first: an IPv4-mapped address (`::ffff:1.2.3.4`) is then left to the IPv4 pass.
         out = IPV6.replace(out) { m -> if (m.value in IPV6_LOOPBACK) m.value else label(m.value, "ip#") }
-        return IPV4.replace(out) { m -> if (m.value.startsWith("127.")) m.value else label(m.value, "ip#") }
+        out = IPV4.replace(out) { m -> if (m.value.startsWith("127.")) m.value else label(m.value, "ip#") }
+        return shortenIdentifiers(out)
     }
+
+    /**
+     * Eight characters follow one person, device or message through a log and between two logs;
+     * the rest only makes the line usable somewhere else. The core cuts its own log lines the same
+     * way, but not the errors it returns. Not a call to the core: the core writes to this log in
+     * the middle of its own work and must not be called back from there.
+     */
+    internal fun shortenIdentifiers(text: String): String =
+        BASE64_ID.replace(HEX_ID.replace(text) { it.value.take(ID_KEPT) + "…" }) { it.value.take(ID_KEPT) + "…" }
 
     /** [error] as it may be written: the same type and stack, every message along the chain redacted. */
     fun redact(error: Throwable): Throwable {
@@ -114,10 +127,23 @@ object LogRedaction {
         """(?<![\w:.])(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}""" +
             """|(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,6})?::(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,6})?)(?![\w:.])""",
     )
+
+    /** An account or message id (UUID), a device or session id (32 or more hex characters). */
+    private val HEX_ID = Regex("""[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}|[0-9A-Fa-f]{32,}""")
+
+    /**
+     * Keys and tokens: base64 or base64url of 24 bytes and more. All three of a digit, a capital
+     * and a small letter, so a long type name or a gRPC method stays whole.
+     */
+    private val BASE64_ID = Regex(
+        """(?<![A-Za-z0-9+/_-])(?=[A-Za-z+/_-]*[0-9])(?=[a-z0-9+/_-]*[A-Z])(?=[A-Z0-9+/_-]*[a-z])""" +
+            """[A-Za-z0-9+/_-]{32,}={0,2}""",
+    )
     private val IPV6_LOOPBACK = setOf("::1", "::")
     private const val HMAC = "HmacSHA256"
     private const val KEY_LEN = 32
     private const val LABEL_BYTES = 4
+    private const val ID_KEPT = 8
     private const val MIN_NAME = 4
     private const val MAX_CAUSES = 8
     private const val LOOPBACK = "127.0.0.1"

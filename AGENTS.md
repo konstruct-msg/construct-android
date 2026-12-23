@@ -143,7 +143,7 @@ the same change, or it is removed.
   every push and PR.
 - **Tester release:** a tag `v<versionName>` on a verified `develop` commit triggers `release.yml`.
   The workflow creates a draft signed APK only if the signer matches the pinned certificate;
-  a person publishes it. Tester builds use `INTERNAL_TOOLS` (diagnostic log in Settings →
+  a person publishes it. Tester builds use `INTERNAL_TOOLS` (diagnostic log, off until turned on in Settings →
   Diagnostics, the BETA label). The manual `public` option writes no log. Anything else
   for testers is `BuildConfig.DEBUG`; a new `INTERNAL_TOOLS` site is the owner's call
   (`ReleaseBuildSurfaceTest`). Logcat is debug-only: use `diagnostics.Log`, never `android.util.Log`.

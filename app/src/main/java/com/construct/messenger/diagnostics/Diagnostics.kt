@@ -21,10 +21,11 @@ object Diagnostics {
         internal set
 
     /**
-     * Logs are written in debug builds and in builds handed to testers (`INTERNAL_TOOLS`, as on
-     * iOS), never in a public one; see [LogCollector]. A front's name is hidden in all but debug.
+     * Whether this build has a log: debug builds and those handed to testers (`INTERNAL_TOOLS`, as
+     * on iOS), never a public one. In a tester build it goes to disk only when the person asks for
+     * it ([LogRecording]). A front's name is hidden, and an identifier cut, in all but debug.
      */
-    val isEnabled: Boolean get() = collector?.enabled == true
+    val isAvailable: Boolean get() = collector?.available == true
 
     fun install(context: Context) {
         if (collector != null) return
@@ -33,7 +34,10 @@ object Diagnostics {
         val created = LogCollector(
             // Not backed up and not user-visible: a log is this device's, never a backup's.
             directory = File(context.noBackupFilesDir, "logs"),
-            enabled = BuildConfig.DEBUG || BuildConfig.INTERNAL_TOOLS,
+            exports = exportDir(context),
+            available = BuildConfig.DEBUG || BuildConfig.INTERNAL_TOOLS,
+            unset = if (BuildConfig.DEBUG) LogRecording.UntilTurnedOff else LogRecording.Off,
+            choice = LogChoicePreferences(context),
             header = { deviceInfo() },
         )
         collector = created
@@ -66,13 +70,13 @@ object Diagnostics {
     }
 
     /**
-     * The archive [share] sends, written under [exportDir]; null when logs are off or the write
+     * The archive [share] sends, written under [exportDir]; null in a build without a log or when the write
      * failed. "Send logs to a chat" offers this file to the share draft directly, not through an
      * Intent: the draft refuses this app's own providers (IncomingShareFiles.import).
      */
     fun archive(context: Context): File? {
-        val collector = collector?.takeIf { it.enabled } ?: return null
-        return runCatching { collector.createArchive(exportDir(context), deviceInfo()) }
+        val collector = collector?.takeIf { it.available } ?: return null
+        return runCatching { collector.createArchive(deviceInfo()) }
             .onFailure { Log.e("Diagnostics", "log archive not created", it) }
             .getOrNull()
     }
