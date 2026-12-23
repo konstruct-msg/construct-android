@@ -1020,6 +1020,8 @@ external fun uniffi_construct_core_checksum_func_sr_generate_vault_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_sr_reconstruct_vault_key(
 ): Short
+external fun uniffi_construct_core_checksum_func_transcript_day_headers(
+): Short
 external fun uniffi_construct_core_checksum_func_transcript_local_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_transcript_pending_key(
@@ -1230,6 +1232,8 @@ external fun uniffi_construct_core_checksum_method_localstore_every_contact(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_expire_reactions(
 ): Short
+external fun uniffi_construct_core_checksum_method_localstore_first_unread(
+): Short
 external fun uniffi_construct_core_checksum_method_localstore_forget_processed_before(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_forget_resends_before(
@@ -1247,6 +1251,8 @@ external fun uniffi_construct_core_checksum_method_localstore_held_frame_taken(
 external fun uniffi_construct_core_checksum_method_localstore_hold_copy(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_identity_key_pins(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_incoming_after(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_increment_retry_count(
 ): Short
@@ -1329,6 +1335,8 @@ external fun uniffi_construct_core_checksum_method_localstore_replace_contact(
 external fun uniffi_construct_core_checksum_method_localstore_retain_peer_devices(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_search(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_search_chat(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_search_notes(
 ): Short
@@ -1993,6 +2001,8 @@ external fun uniffi_construct_core_fn_method_localstore_every_contact(`ptr`: Lon
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_expire_reactions(`ptr`: Long,`cutoff`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+external fun uniffi_construct_core_fn_method_localstore_first_unread(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_forget_processed_before(`ptr`: Long,`cutoff`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_method_localstore_forget_resends_before(`ptr`: Long,`cutoff`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2011,6 +2021,8 @@ external fun uniffi_construct_core_fn_method_localstore_hold_copy(`ptr`: Long,`m
 ): Unit
 external fun uniffi_construct_core_fn_method_localstore_identity_key_pins(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_incoming_after(`ptr`: Long,`chatId`: RustBuffer.ByValue,`after`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
 external fun uniffi_construct_core_fn_method_localstore_increment_retry_count(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_increment_unread(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2092,6 +2104,8 @@ external fun uniffi_construct_core_fn_method_localstore_replace_contact(`ptr`: L
 external fun uniffi_construct_core_fn_method_localstore_retain_peer_devices(`ptr`: Long,`accountId`: RustBuffer.ByValue,`active`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_search(`ptr`: Long,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_search_chat(`ptr`: Long,`chatId`: RustBuffer.ByValue,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_search_notes(`ptr`: Long,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2819,6 +2833,8 @@ external fun uniffi_construct_core_fn_func_sr_generate_vault_key(uniffi_out_err:
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sr_reconstruct_vault_key(`mnemonics`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_transcript_day_headers(`days`: RustBuffer.ByValue,`today`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_transcript_local_key(`timestampMs`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_transcript_pending_key(`composedAtMs`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3425,6 +3441,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_sr_reconstruct_vault_key() != 55657.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_func_transcript_day_headers() != 10119.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_transcript_local_key() != 16629.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3740,6 +3759,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_localstore_expire_reactions() != 1251.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_localstore_first_unread() != 5403.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_localstore_forget_processed_before() != 4143.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3765,6 +3787,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_identity_key_pins() != 6243.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_incoming_after() != 49681.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_increment_retry_count() != 1246.toShort()) {
@@ -3888,6 +3913,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_search() != 46550.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_search_chat() != 64324.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_search_notes() != 62302.toShort()) {
@@ -8635,6 +8663,12 @@ public interface LocalStoreInterface {
      */
     fun `expireReactions`(`cutoff`: kotlin.Long): kotlin.UInt
     
+    /**
+     * The oldest message the chat's unread count covers: where the "new messages" line stands.
+     * Null when nothing is unread, so it is asked before the count is set to zero.
+     */
+    fun `firstUnread`(`id`: kotlin.String): LocalMessagePlace?
+    
     fun `forgetProcessedBefore`(`cutoff`: kotlin.Long): kotlin.ULong
     
     fun `forgetResendsBefore`(`cutoff`: kotlin.Long): kotlin.ULong
@@ -8672,6 +8706,12 @@ public interface LocalStoreInterface {
      * An empty key pins nothing.
      */
     fun `identityKeyPins`(): List<LocalIdentityKeyPin>
+    
+    /**
+     * How many messages that raise the unread count stand after `after`, all of them for null:
+     * the number on an open chat's "down" button. `after` is the last one the reader has seen.
+     */
+    fun `incomingAfter`(`chatId`: kotlin.String, `after`: LocalMessagePlace?): kotlin.UInt
     
     /**
      * One more attempt, counted in the store; the new count, null for no message.
@@ -8848,9 +8888,15 @@ public interface LocalStoreInterface {
     fun `retainPeerDevices`(`accountId`: kotlin.String, `active`: List<kotlin.String>): List<kotlin.String>
     
     /**
-     * Messages whose text contains `query` (one phrase, three characters at least), newest first.
+     * Messages of every chat whose text contains `query` as one phrase, newest first by their own
+     * time. One or two characters are looked for in every text, longer ones in the index.
      */
     fun `search`(`query`: kotlin.String, `limit`: kotlin.UInt): List<LocalSearchHit>
+    
+    /**
+     * The same in one chat, newest first in the transcript's order.
+     */
+    fun `searchChat`(`chatId`: kotlin.String, `query`: kotlin.String, `limit`: kotlin.UInt): List<LocalSearchHit>
     
     /**
      * In the list's order; fewer than three characters find nothing.
@@ -9682,6 +9728,24 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     
 
     
+    /**
+     * The oldest message the chat's unread count covers: where the "new messages" line stands.
+     * Null when nothing is unread, so it is asked before the count is set to zero.
+     */
+    @Throws(LocalStoreException::class)override fun `firstUnread`(`id`: kotlin.String): LocalMessagePlace? {
+            return FfiConverterOptionalTypeLocalMessagePlace.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_first_unread(
+        it,
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(LocalStoreException::class)override fun `forgetProcessedBefore`(`cutoff`: kotlin.Long): kotlin.ULong {
             return FfiConverterULong.lift(
     callWithHandle {
@@ -9819,6 +9883,24 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_identity_key_pins(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * How many messages that raise the unread count stand after `after`, all of them for null:
+     * the number on an open chat's "down" button. `after` is the last one the reader has seen.
+     */
+    @Throws(LocalStoreException::class)override fun `incomingAfter`(`chatId`: kotlin.String, `after`: LocalMessagePlace?): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_incoming_after(
+        it,
+        FfiConverterString.lower(`chatId`),FfiConverterOptionalTypeLocalMessagePlace.lower(`after`),_status)
 }
     }
     )
@@ -10477,7 +10559,8 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
 
     
     /**
-     * Messages whose text contains `query` (one phrase, three characters at least), newest first.
+     * Messages of every chat whose text contains `query` as one phrase, newest first by their own
+     * time. One or two characters are looked for in every text, longer ones in the index.
      */
     @Throws(LocalStoreException::class)override fun `search`(`query`: kotlin.String, `limit`: kotlin.UInt): List<LocalSearchHit> {
             return FfiConverterSequenceTypeLocalSearchHit.lift(
@@ -10486,6 +10569,23 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_search(
         it,
         FfiConverterString.lower(`query`),FfiConverterUInt.lower(`limit`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The same in one chat, newest first in the transcript's order.
+     */
+    @Throws(LocalStoreException::class)override fun `searchChat`(`chatId`: kotlin.String, `query`: kotlin.String, `limit`: kotlin.UInt): List<LocalSearchHit> {
+            return FfiConverterSequenceTypeLocalSearchHit.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_search_chat(
+        it,
+        FfiConverterString.lower(`chatId`),FfiConverterString.lower(`query`),FfiConverterUInt.lower(`limit`),_status)
 }
     }
     )
@@ -19424,6 +19524,45 @@ public object FfiConverterTypeLocalMessageInsert: FfiConverterRustBuffer<LocalMe
 
 
 /**
+ * Where a message stands in its chat's transcript.
+ */
+data class LocalMessagePlace (
+    var `messageId`: kotlin.String
+    , 
+    var `orderKey`: kotlin.String
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLocalMessagePlace: FfiConverterRustBuffer<LocalMessagePlace> {
+    override fun read(buf: ByteBuffer): LocalMessagePlace {
+        return LocalMessagePlace(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LocalMessagePlace) = (
+            FfiConverterString.allocationSize(value.`messageId`) +
+            FfiConverterString.allocationSize(value.`orderKey`)
+    )
+
+    override fun write(value: LocalMessagePlace, buf: ByteBuffer) {
+            FfiConverterString.write(value.`messageId`, buf)
+            FfiConverterString.write(value.`orderKey`, buf)
+    }
+}
+
+
+
+/**
  * Something kept for oneself, on this device only (todo 279). Times are milliseconds since the epoch.
  */
 data class LocalNote (
@@ -20262,7 +20401,6 @@ public object FfiConverterTypePartnerBoundary: FfiConverterRustBuffer<PartnerBou
 
 
 /**
- * The direction of a media transfer relative to this client.
  * A GIF or WebP with the picture and nothing else (`picture_file`).
  */
 data class PictureFile (
@@ -21664,6 +21802,45 @@ public object FfiConverterTypeStreamLinkStep: FfiConverterRustBuffer<StreamLinkS
             FfiConverterSequenceTypeStreamLinkCommand.write(value.`commands`, buf)
             FfiConverterOptionalLong.write(value.`wakeAtMs`, buf)
             FfiConverterTypeStreamStanding.write(value.`standing`, buf)
+    }
+}
+
+
+
+data class TranscriptDayHeader (
+    /**
+     * The row the header stands before.
+     */
+    var `beforeRow`: kotlin.UInt
+    , 
+    var `label`: TranscriptDayLabel
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTranscriptDayHeader: FfiConverterRustBuffer<TranscriptDayHeader> {
+    override fun read(buf: ByteBuffer): TranscriptDayHeader {
+        return TranscriptDayHeader(
+            FfiConverterUInt.read(buf),
+            FfiConverterTypeTranscriptDayLabel.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TranscriptDayHeader) = (
+            FfiConverterUInt.allocationSize(value.`beforeRow`) +
+            FfiConverterTypeTranscriptDayLabel.allocationSize(value.`label`)
+    )
+
+    override fun write(value: TranscriptDayHeader, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`beforeRow`, buf)
+            FfiConverterTypeTranscriptDayLabel.write(value.`label`, buf)
     }
 }
 
@@ -27454,6 +27631,9 @@ public object FfiConverterTypeLocalStoreTable: FfiConverterRustBuffer<LocalStore
 
 
 
+/**
+ * The direction of a media transfer relative to this client.
+ */
 
 enum class MediaTransferDirection {
     
@@ -30669,6 +30849,47 @@ public object FfiConverterTypeTokenBatchError : FfiConverterRustBuffer<TokenBatc
 
 
 
+/**
+ * How a transcript's day header names its day.
+ */
+
+enum class TranscriptDayLabel {
+    
+    TODAY,
+    YESTERDAY,
+    /**
+     * Day and month.
+     */
+    THIS_YEAR,
+    /**
+     * Day, month and year.
+     */
+    OTHER_YEAR;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTranscriptDayLabel: FfiConverterRustBuffer<TranscriptDayLabel> {
+    override fun read(buf: ByteBuffer) = try {
+        TranscriptDayLabel.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: TranscriptDayLabel) = 4UL
+
+    override fun write(value: TranscriptDayLabel, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 
 
 /**
@@ -31619,6 +31840,38 @@ public object FfiConverterOptionalTypeLocalMessage: FfiConverterRustBuffer<Local
         } else {
             buf.put(1)
             FfiConverterTypeLocalMessage.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeLocalMessagePlace: FfiConverterRustBuffer<LocalMessagePlace?> {
+    override fun read(buf: ByteBuffer): LocalMessagePlace? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeLocalMessagePlace.read(buf)
+    }
+
+    override fun allocationSize(value: LocalMessagePlace?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeLocalMessagePlace.allocationSize(value)
+        }
+    }
+
+    override fun write(value: LocalMessagePlace?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeLocalMessagePlace.write(value, buf)
         }
     }
 }
@@ -32671,6 +32924,34 @@ public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterUInt.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceInt: FfiConverterRustBuffer<List<kotlin.Int>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Int> {
+        val len = buf.getInt()
+        return List<kotlin.Int>(len) {
+            FfiConverterInt.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Int>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterInt.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Int>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterInt.write(it, buf)
         }
     }
 }
@@ -33763,6 +34044,34 @@ public object FfiConverterSequenceTypeShareDraftItem: FfiConverterRustBuffer<Lis
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeShareDraftItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTranscriptDayHeader: FfiConverterRustBuffer<List<TranscriptDayHeader>> {
+    override fun read(buf: ByteBuffer): List<TranscriptDayHeader> {
+        val len = buf.getInt()
+        return List<TranscriptDayHeader>(len) {
+            FfiConverterTypeTranscriptDayHeader.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TranscriptDayHeader>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTranscriptDayHeader.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TranscriptDayHeader>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTranscriptDayHeader.write(it, buf)
         }
     }
 }
@@ -36040,6 +36349,21 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_sr_reconstruct_vault_key(
     
         FfiConverterSequenceString.lower(`mnemonics`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The day headers of a transcript whose rows, oldest first, are of `days`: local calendar days
+         * counted from 1970-01-01 in the reader's time zone, of the time the bubble shows. The client
+         * writes the date (construct-rules `chat::days`).
+         */ fun `transcriptDayHeaders`(`days`: List<kotlin.Int>, `today`: kotlin.Int): List<TranscriptDayHeader> {
+            return FfiConverterSequenceTypeTranscriptDayHeader.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_transcript_day_headers(
+    
+        FfiConverterSequenceInt.lower(`days`),FfiConverterInt.lower(`today`),_status)
 }
     )
     }
