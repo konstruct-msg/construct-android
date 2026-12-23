@@ -134,6 +134,24 @@ interface MessageStore {
      * cuts continues where it stopped (`chat_media`).
      */
     suspend fun media(chatId: String, kinds: List<LocalMediaKind>, before: ChatMediaItem?, limit: Int): List<ChatMediaItem>
+
+    /**
+     * The oldest message the chat's unread count covers: where the "new messages" line stands.
+     * Null when nothing is unread, so it is asked before the count is set to zero.
+     */
+    suspend fun firstUnread(chatId: String): String?
+
+    /**
+     * How many messages that raise the unread count stand after [messageId], all of the chat's for
+     * null. Null when there is no such message.
+     */
+    suspend fun incomingAfter(chatId: String, messageId: String?): Int?
+
+    /** Messages of every chat whose text contains [query] as one phrase, newest first. */
+    suspend fun search(query: String, limit: Int): List<MessageRecord>
+
+    /** The ids of the chat's messages whose text contains [query], newest first in the transcript's order. */
+    suspend fun searchChat(chatId: String, query: String, limit: Int): List<String>
 }
 
 /**

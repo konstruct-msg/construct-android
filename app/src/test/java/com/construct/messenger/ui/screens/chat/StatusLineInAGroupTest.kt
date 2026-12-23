@@ -74,7 +74,8 @@ class StatusLineInAGroupTest {
     fun theLineAndTheGapAreDifferentDecisions() {
         val chat = File("src/main/java/com/construct/messenger/ui/screens/chat/ChatScreen.kt").readText()
         val bubble = File("src/main/java/com/construct/messenger/ui/components/MessageBubble.kt").readText()
-        assertTrue(chat.contains("showsStatusLine(message, nextInGroup(index, visible))"))
+        assertTrue(chat.contains("showsStatusLine = showsStatusLine(message, sections.nextInGroup(index))"))
+        assertTrue(chat.contains("isLastInGroup = sections.nextInGroup(index) == null"))
         assertTrue(bubble.contains("bottom = if (isLastInGroup)"))
         assertTrue(bubble.contains("if (showsStatusLine)"))
         assertFalse(bubble.contains("if (isLastInGroup) {"))

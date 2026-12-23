@@ -132,7 +132,7 @@ private fun NotesScreen(
             notes == null -> Unit
             notes.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth().padding(CTSpace.l), contentAlignment = Alignment.Center) {
                 Text(
-                    text = stringResource(if (ui.isSearching) R.string.notes_nothing_found else R.string.notes_stay_here),
+                    text = stringResource(if (ui.isSearching) R.string.search_nothing_found else R.string.notes_stay_here),
                     style = CTFont.body,
                     color = CTColor.textDim,
                     textAlign = TextAlign.Center,

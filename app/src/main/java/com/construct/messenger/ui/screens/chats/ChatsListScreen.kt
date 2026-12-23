@@ -100,6 +100,8 @@ fun ChatsListScreen(
     val prefs = remember { context.getSharedPreferences(CHATS_PREFS, android.content.Context.MODE_PRIVATE) }
     var nudgeDismissed by remember { mutableStateOf(prefs.getBoolean(KEY_RECOVERY_NUDGE_DISMISSED, false)) }
     var query by rememberSaveable { mutableStateOf("") }
+    val matches by viewModel.matches.collectAsStateWithLifecycle()
+    LaunchedEffect(query) { viewModel.search(query) }
     // The row whose swipe buttons are showing; opening another closes it.
     var openRow by remember { mutableStateOf<String?>(null) }
     var menuFor by remember { mutableStateOf<String?>(null) }
@@ -167,19 +169,22 @@ fun ChatsListScreen(
             )
         }
 
-        // iOS `filteredChats`: name, @username or the last message, case-insensitive. An empty
-        // result is the same empty state as no chats at all.
+        // Chats by name or @username; what was said in them is under "Messages", the last message too.
         val needle = query.trim()
         val chats = if (needle.isEmpty()) uiState.chats else uiState.chats.filter {
             it.displayName.contains(needle, ignoreCase = true) ||
-                it.username.contains(needle, ignoreCase = true) ||
-                it.lastMessagePreview.orEmpty().contains(needle, ignoreCase = true)
+                it.username.contains(needle, ignoreCase = true)
+        }
+        // The last answer stands while the next is looked for; none is shown under an empty field.
+        val found = if (needle.isEmpty()) emptyList() else {
+            val byContact = uiState.chats.associateBy { it.contactId }
+            matches.rows.mapNotNull { match -> byContact[match.contactId]?.let { match to it } }
         }
         // The Notes row stands among the chats (`ChatsListEntry.merged`); while searching it stays
         // only when "Notes" answers the query — the notes' own words are searched in Notes.
         val notesShown = needle.isEmpty() || stringResource(R.string.notes_title).contains(needle, ignoreCase = true)
         val entries = ChatsListEntry.merged(chats, newestNote).filter { it !is ChatsListEntry.Notes || notesShown }
-        if (chats.isEmpty()) {
+        if (chats.isEmpty() && needle.isEmpty()) {
             if (notesShown) NotesRow(newestNote, onClick = onOpenNotes, modifier = Modifier.padding(top = LIST_TOP_INSET))
             EmptyState(onScanQr = onScanQr, onShowMyQr = onShowMyQr, onOpenSynaps = onFindPeople)
         } else {
@@ -190,6 +195,9 @@ fun ChatsListScreen(
                 // The plain iOS List's own top inset, so the first row sits where it does there.
                 contentPadding = PaddingValues(top = LIST_TOP_INSET),
             ) {
+                if (entries.isEmpty() && found.isEmpty() && needle.isNotEmpty() && matches.query == needle) {
+                    item(key = "nothing found") { NothingFound() }
+                }
                 items(
                     items = entries,
                     key = { it.key }
@@ -258,6 +266,15 @@ fun ChatsListScreen(
                                     viewModel.deleteChat(chat)
                                 }
                             }
+                        }
+                    }
+                }
+                if (found.isNotEmpty()) {
+                    item(key = "messages") { MatchesHeader() }
+                    items(items = found, key = { (match, _) -> "message ${match.messageId}" }) { (match, chat) ->
+                        MessageMatchRow(match, chat, matches.query) {
+                            viewModel.opening(match)
+                            onNavigateToChat(match.contactId)
                         }
                     }
                 }

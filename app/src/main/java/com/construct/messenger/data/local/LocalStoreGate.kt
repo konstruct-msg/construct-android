@@ -49,6 +49,10 @@ class GatedMessageStore(private val gate: LocalStoreGate) : MessageStore {
     override suspend fun setTranscript(id: String, text: String?, language: String?, atMs: Long) = s().setTranscript(id, text, language, atMs)
     override suspend fun media(chatId: String, kinds: List<uniffi.construct_core.LocalMediaKind>, before: ChatMediaItem?, limit: Int) =
         s().media(chatId, kinds, before, limit)
+    override suspend fun firstUnread(chatId: String) = s().firstUnread(chatId)
+    override suspend fun incomingAfter(chatId: String, messageId: String?) = s().incomingAfter(chatId, messageId)
+    override suspend fun search(query: String, limit: Int) = s().search(query, limit)
+    override suspend fun searchChat(chatId: String, query: String, limit: Int) = s().searchChat(chatId, query, limit)
 }
 
 class GatedReactionStore(private val gate: LocalStoreGate) : ReactionStore {

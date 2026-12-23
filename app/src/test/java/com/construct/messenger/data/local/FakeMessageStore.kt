@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.flow
 internal class FakeMessageStore(
     /** The account a chat is with; a chat it does not know is held to nobody. */
     private val peerOf: suspend (chatId: String) -> String? = { null },
+    /** The chat's unread count, which the chat's own store holds. */
+    private val unreadOf: suspend (chatId: String) -> Int = { 0 },
 ) : MessageStore {
     val rows = linkedMapOf<String, MessageRecord>()
 
@@ -91,6 +93,29 @@ internal class FakeMessageStore(
         before: ChatMediaItem?,
         limit: Int,
     ): List<ChatMediaItem> = emptyList()
+
+    private fun listed(chatId: String) = rows.values
+        .filter { it.chatId == chatId && isListedContentType(it.contentType) }.sortedWith(compareBy({ it.orderKey }, { it.id }))
+
+    /** The calls it holds all count: whether one was missed is the call log's to say. */
+    private fun incoming(chatId: String) = listed(chatId).filter { !it.isSentByMe }
+
+    override suspend fun firstUnread(chatId: String): String? =
+        incoming(chatId).takeLast(unreadOf(chatId).coerceAtLeast(0)).firstOrNull()?.id
+
+    override suspend fun incomingAfter(chatId: String, messageId: String?): Int? {
+        if (messageId == null) return incoming(chatId).size
+        val after = stored(messageId)?.let(rows::getValue) ?: return null
+        return incoming(chatId).count { compareValuesBy(it, after, { r -> r.orderKey }, { r -> r.id }) > 0 }
+    }
+
+    private fun MessageRecord.answers(query: String) = contentType == 0 && text.contains(query, ignoreCase = true)
+
+    override suspend fun search(query: String, limit: Int): List<MessageRecord> =
+        rows.values.filter { it.answers(query) }.sortedByDescending { it.timestampMs }.take(limit)
+
+    override suspend fun searchChat(chatId: String, query: String, limit: Int): List<String> =
+        listed(chatId).filter { it.answers(query) }.asReversed().take(limit).map { it.id }
 
     override suspend fun deleteChat(chatId: String) {
         rows.values.removeAll { it.chatId == chatId }

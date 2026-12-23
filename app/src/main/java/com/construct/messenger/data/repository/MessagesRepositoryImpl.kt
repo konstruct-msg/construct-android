@@ -7,13 +7,16 @@ import com.construct.messenger.data.local.ChatStore
 import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.data.local.MessageRecord
 import com.construct.messenger.util.MediaWire
+import com.construct.messenger.data.local.isListedContentType
 import com.construct.messenger.data.local.refreshChatPreview
 import com.construct.messenger.service.of
 import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.model.ForwardItem
 import com.construct.messenger.diagnostics.Log
 import kotlinx.coroutines.CancellationException
+import com.construct.messenger.data.model.MatchExcerpt
 import com.construct.messenger.data.model.Message
+import com.construct.messenger.data.model.MessageMatch
 import com.construct.messenger.data.model.ReplyRef
 import com.construct.messenger.domain.usecase.SendContactCardUseCase
 import com.construct.messenger.domain.usecase.SendMediaUseCase
@@ -274,18 +277,36 @@ class MessagesRepositoryImpl @Inject constructor(
         messages.refreshChatPreview(chats, chatId, mediaPreview::of)
     }
 
-    override suspend fun chatShown(contactId: String) {
-        // Presence first: a message landing between these two lines is then not counted.
+    override suspend fun chatShown(contactId: String): String? {
+        // Presence first: a message landing between these two lines is then not counted, and a
+        // chatHidden that comes while the store is read is not undone by a late "shown".
         presence.shown(contactId)
-        if (keystoreManager.getUserId() != null) {
-            chats.forPeer(contactId)?.let { chats.setUnread(it.id, 0) }
-        }
+        val chat = if (keystoreManager.getUserId() != null) chats.forPeer(contactId) else null
+        val firstUnread = chat?.let { messages.firstUnread(it.id) }
+        chat?.let { chats.setUnread(it.id, 0) }
         alerts.clear(contactId)
         // Read here: the account's other devices learn it, batched (TODO 153).
         readSync.noteRead(contactId)
+        return firstUnread
     }
 
     override fun chatHidden(contactId: String) = presence.hidden(contactId)
+
+    override suspend fun incomingAfter(contactId: String, messageId: String?): Int? =
+        chats.forPeer(contactId)?.let { messages.incomingAfter(it.id, messageId) }
+
+    override suspend fun search(query: String, limit: Int): List<MessageMatch> {
+        val me = keystoreManager.getUserId() ?: return emptyList()
+        // One lookup per chat, not per message; our own account is no peer, so its chat is left out.
+        val peers = mutableMapOf<String, String?>()
+        return messages.search(query, limit).filter { isListedContentType(it.contentType) }.mapNotNull { row ->
+            val peer = peers.getOrPut(row.chatId) { chats.get(row.chatId)?.peerId?.takeUnless { it.equals(me, ignoreCase = true) } }
+            peer?.let { MessageMatch(row.id, it, row.timestampMs, MatchExcerpt.of(row.text, query)) }
+        }
+    }
+
+    override suspend fun searchChat(contactId: String, query: String, limit: Int): List<String> =
+        chats.forPeer(contactId)?.let { messages.searchChat(it.id, query, limit) }.orEmpty()
 
     private companion object {
         const val TAG = "MessagesRepository"

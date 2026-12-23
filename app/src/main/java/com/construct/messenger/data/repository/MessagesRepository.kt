@@ -2,6 +2,7 @@ package com.construct.messenger.data.repository
 
 import android.net.Uri
 import com.construct.messenger.data.model.Message
+import com.construct.messenger.data.model.MessageMatch
 import com.construct.messenger.data.model.ReplyRef
 import com.construct.messenger.domain.usecase.SendOutcome
 import kotlinx.coroutines.flow.Flow
@@ -91,10 +92,23 @@ interface MessagesRepository {
 
     /**
      * The chat is on screen: what arrives is read as it lands, so unread goes to zero and its
-     * notification is withdrawn. Call on every appearance, not once.
+     * notification is withdrawn. Call on every appearance, not once. Returns the first message
+     * that was unread, where the "new messages" line stands; null when nothing was.
      */
-    suspend fun chatShown(contactId: String)
+    suspend fun chatShown(contactId: String): String?
 
     /** Off screen (navigated away, or the app went to the background). */
     fun chatHidden(contactId: String)
+
+    /**
+     * How many messages came in after [messageId], or in all for null. Null when that message is
+     * not here.
+     */
+    suspend fun incomingAfter(contactId: String, messageId: String?): Int?
+
+    /** Messages of every chat that contain [query], newest first. */
+    suspend fun search(query: String, limit: Int): List<MessageMatch>
+
+    /** The ids of the messages with [contactId] that contain [query], newest first. */
+    suspend fun searchChat(contactId: String, query: String, limit: Int): List<String>
 }

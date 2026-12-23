@@ -16,17 +16,26 @@ import androidx.compose.runtime.snapshotFlow
  * back as following and the chat was scrolled to its end.
  */
 @Composable
-internal fun rememberTranscriptFollow(listState: LazyListState, slackPx: Int): MutableState<Boolean> {
+internal fun rememberTranscriptFollow(
+    listState: LazyListState,
+    slackPx: Int,
+    /** The list is on its way to the newest message on its own; that is no one's scroll. */
+    leaving: () -> Boolean = { false },
+): MutableState<Boolean> {
     val following = rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(listState) {
         snapshotFlow {
-            val info = listState.layoutInfo
-            val last = info.visibleItemsInfo.lastOrNull()
-            TranscriptFollow.nearBottom(last?.index, last?.let { it.offset + it.size } ?: 0, info.totalItemsCount, info.viewportEndOffset, slackPx) to
-                listState.isScrollInProgress
+            listState.isNearBottom(slackPx) to (listState.isScrollInProgress && !leaving())
         }.collect { (near, scrolling) -> following.value = TranscriptFollow.next(following.value, near, scrolling) }
     }
     return following
+}
+
+/** Whether the newest message is on screen, or within [slackPx] of it. */
+internal fun LazyListState.isNearBottom(slackPx: Int): Boolean {
+    val info = layoutInfo
+    val last = info.visibleItemsInfo.lastOrNull()
+    return TranscriptFollow.nearBottom(last?.index, last?.let { it.offset + it.size } ?: 0, info.totalItemsCount, info.viewportEndOffset, slackPx)
 }
 
 /**

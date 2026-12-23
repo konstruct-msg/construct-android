@@ -139,9 +139,15 @@
         <item quantity="other">%d messages selected</item>
     </plurals>
     <string name="search_messages">Search messages</string>
-    <plurals name="chat_search_results">
-        <item quantity="one">%d result</item>
-        <item quantity="other">%d results</item>
+    <string name="search_nothing_found">Nothing found</string>
+    <string name="chat_search_position">%1$s of %2$s</string>
+    <string name="chat_search_older">Older match</string>
+    <string name="chat_search_newer">Newer match</string>
+    <string name="chats_search_messages">Messages</string>
+    <string name="new_messages">New messages</string>
+    <plurals name="chat_new_below">
+        <item quantity="one">%d new message below</item>
+        <item quantity="other">%d new messages below</item>
     </plurals>
     <string name="done">Done</string>
     <string name="media_save">Save to gallery</string>
@@ -345,7 +351,6 @@
     <string name="notes_note">Note</string>
     <string name="notes_save">Save</string>
     <string name="notes_stay_here">Notes stay on this device, encrypted. They are never sent.</string>
-    <string name="notes_nothing_found">Nothing found</string>
     <string name="notes_pin">Pin</string>
     <string name="notes_unpin">Unpin</string>
     <string name="notes_pinned">Pinned</string>

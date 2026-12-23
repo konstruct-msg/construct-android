@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import com.construct.messenger.R
 import kotlinx.coroutines.CancellationException
@@ -185,8 +186,21 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Null until the chat's messages are loaded. */
+    private val transcript: StateFlow<List<Message>?> =
+        messagesRepository.observeContact(contactId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The "new messages" line, the count on the "down" button, and where the transcript is to go. */
+    val reading = TranscriptReading(viewModelScope, transcript.filterNotNull()) { messagesRepository.incomingAfter(contactId, it) }
+
+    val search = TranscriptSearch(
+        viewModelScope,
+        find = { query, limit -> messagesRepository.searchChat(contactId, query, limit) },
+        show = { reading.show(it) },
+    )
+
     val uiState: StateFlow<ChatUiState> = combine(
-        messagesRepository.observeContact(contactId),
+        transcript.filterNotNull(),
         contactsRepository.contacts,
         draft,
         combine(replying, editing, attachments, files) { reply, edit, photos, picked -> Composer(reply, edit, photos, picked) },
@@ -223,7 +237,10 @@ class ChatViewModel @Inject constructor(
     fun onShown() {
         shown = true
         chatOnScreen.appeared(contactId)
-        viewModelScope.launch { messagesRepository.chatShown(contactId) }
+        viewModelScope.launch {
+            val firstUnread = messagesRepository.chatShown(contactId)
+            reading.shown(firstUnread, focus = chatOnScreen.takeFocus(contactId))
+        }
     }
 
     /** ON_STOP — navigated away or the app went to the background. */
@@ -601,9 +618,6 @@ class ChatViewModel @Inject constructor(
     /** Play [voice] from [fraction] of it; the one already playing moves there (iOS `seek`). */
     fun seekVoice(voice: MessageMedia.Voice, messageId: String, fraction: Float) =
         seek(voice.audio, music = false, com.construct.messenger.media.PlaybackSource(contactId, messageId), fraction)
-
-    /** The message whose track to bring into view: the chat was opened from the banner. */
-    fun takeFocus(): String? = chatOnScreen.takeFocus(contactId)
 
     private fun seek(item: com.construct.messenger.data.model.MediaItem, music: Boolean, source: com.construct.messenger.media.PlaybackSource, fraction: Float) {
         val id = item.mediaId
