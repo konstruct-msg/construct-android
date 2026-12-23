@@ -7,6 +7,7 @@ import com.construct.messenger.data.repository.MediaRepository
 import com.construct.messenger.media.CapturedChatMedia
 import com.construct.messenger.media.MediaImages
 import javax.inject.Inject
+import com.construct.messenger.diagnostics.CoreLogLines
 import com.construct.messenger.diagnostics.Diagnostics
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.launch
@@ -54,6 +55,7 @@ class KonstructApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         // Before super: Hilt builds the graph there, and its first log lines belong in the file.
         Diagnostics.install(this)
+        CoreLogLines.install()
         super.onCreate()
         CapturedChatMedia.pruneAbandoned(cacheDir)
         // The packs in the APK, into the sticker store — once each, off the main thread (iOS
