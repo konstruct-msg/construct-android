@@ -125,6 +125,7 @@ class TranscriptReadingTest {
         val reading = reading()
         rows.value = listOf(theirs("a"), theirs("b"))
         reading.noteSeen("b")
+        assertEquals("a count before it is known what was read", 0, reading.newBelow.value)
         reading.shown(firstUnread = "a", focus = null)
         assertEquals(2, reading.newBelow.value)
     }

@@ -70,9 +70,13 @@ class TranscriptSearchTest {
         search.open()
         search.type("x")
         search.close()
+        // Opened again at once: the old question must not answer in the new search.
+        search.open()
         advanceUntilIdle()
+        assertEquals(ChatSearch(), search.state.value)
+        assertTrue(asked.isEmpty() && shown.isEmpty())
+        search.close()
         assertNull(search.state.value)
-        assertTrue(shown.isEmpty())
     }
 
     @Test
