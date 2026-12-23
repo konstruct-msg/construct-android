@@ -9,6 +9,22 @@ stored on the phone and go with it.
 **Обновление:** ставьте новый APK поверх старого. Не удаляйте приложение перед этим: ключи и переписка
 хранятся на телефоне и пропадут вместе с ним.
 
+## 0.43.0
+
+**Why update:** you can find any message in your chats, and see at once where the new ones begin.
+
+- Search in the chat list now looks through all your messages, not only the last one in each chat. Tap a result and the chat opens at that message.
+- Search inside a chat covers all of it: the arrows take you from one match to the next, and the messages around it stay in place. Search runs on your phone; nothing is sent to the server.
+- Dates stand between the messages, and the date stays at the top while you scroll.
+- A chat with unread messages opens at the "New messages" line. If you are reading further up, the "down" button shows how many new messages have come.
+
+**Зачем обновляться:** можно найти любое сообщение в переписке и сразу видно, где начинаются новые.
+
+- Поиск в списке чатов теперь идёт по всем сообщениям, а не только по последнему в каждом чате. Нажмите на найденное, и чат откроется на этом сообщении.
+- Поиск внутри чата охватывает его целиком: стрелки ведут от одного совпадения к другому, а сообщения вокруг остаются на месте. Поиск идёт на телефоне, на сервер ничего не отправляется.
+- Между сообщениями стоят даты, и при прокрутке дата остаётся вверху.
+- Чат с непрочитанными открывается на линии «Новые сообщения». Если вы читаете выше, кнопка «вниз» показывает, сколько пришло новых.
+
 ## 0.42.4
 
 **Why update:** messages from someone you have been chatting with for a while no longer risk being lost, and GIFs play.
