@@ -56,6 +56,8 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.construct.messenger.R
+import com.construct.messenger.media.AnimatedPictures
+import com.construct.messenger.media.AnimatedPictures.motion
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTSpace
@@ -72,9 +74,11 @@ import kotlin.math.roundToInt
 @Composable
 fun AvatarCropDialog(uri: Uri, onConfirm: (Bitmap) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
-    // Coil applies the EXIF orientation; a software bitmap so the crop can read its pixels.
+    // Coil applies the EXIF orientation; a software bitmap so the crop can read its pixels. Still:
+    // an animated picture is not a bitmap, and an avatar is its first frame.
     val picture by produceState<Bitmap?>(null, uri) {
-        val request = ImageRequest.Builder(context).data(uri).size(CROP_SOURCE_SIDE).allowHardware(false).build()
+        val request = ImageRequest.Builder(context).data(uri).size(CROP_SOURCE_SIDE).allowHardware(false)
+            .motion(AnimatedPictures.Motion.NEVER).build()
         value = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
         if (value == null) onCancel()
     }

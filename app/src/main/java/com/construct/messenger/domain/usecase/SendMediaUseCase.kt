@@ -117,11 +117,11 @@ class SendMediaUseCase @Inject constructor(
                         )
                     } else {
                         val photo = images.prepare(uri)
-                        val sealed = MediaCrypto.seal(photo.jpeg)
+                        val sealed = MediaCrypto.seal(photo.bytes)
                         media.stage(localId, sealed.blob)
                         Staged(
                             localId, sealed.key, sealed.sha256, sealed.blob.size.toLong(),
-                            photo.width, photo.height, blurhash = photo.blurhash,
+                            photo.width, photo.height, blurhash = photo.blurhash, mime = photo.mime,
                         )
                     }
                 }
@@ -134,7 +134,12 @@ class SendMediaUseCase @Inject constructor(
             return SendOutcome.Failed(messageId, "photo too large")
         } catch (e: Exception) {
             Log.w(TAG, "photos could not be prepared", e)
-            return SendOutcome.Failed(messageId, if (e is VideoPreparer.TooLarge) "video too large" else "photo unreadable")
+            val why = when (e) {
+                is VideoPreparer.TooLarge -> "video too large"
+                is PickedFiles.TooLarge -> "photo too large"
+                else -> "photo unreadable"
+            }
+            return SendOutcome.Failed(messageId, why)
         }
 
         val caption = caption.trim()
@@ -455,7 +460,7 @@ class SendMediaUseCase @Inject constructor(
 
     /**
      * An item waiting to be uploaded. The blob is on disk after `stage`, so neither the sealed blob
-     * nor the prepared MP4 or JPEG is held here: for a 70 MB video that was three copies alive at
+     * nor the prepared MP4 or picture is held here: for a 70 MB video that was three copies alive at
      * once while the upload read a fourth from disk (2026-12-11).
      */
     private class Staged(
@@ -470,6 +475,7 @@ class SendMediaUseCase @Inject constructor(
         val blurhash: String? = null,
         val video: Boolean = false,
         val note: Boolean = false,
+        val mime: String = "image/jpeg",
     ) {
         fun item(uploaded: com.construct.messenger.data.api.MediaService.Uploaded) = item(uploaded.mediaId, uploaded.downloadUrl)
 
@@ -493,7 +499,7 @@ class SendMediaUseCase @Inject constructor(
                 blurhash?.let { m.setBlurhash(it) }
                 if (note) m.setPresentation(shared.proto.messaging.v1.Content.MediaPresentation.MEDIA_PRESENTATION_VIDEO_NOTE)
             } else {
-                m.setMediaType(MediaType.MEDIA_TYPE_IMAGE).setMimeType("image/jpeg")
+                m.setMediaType(MediaWire.mediaTypeOf(mime)).setMimeType(mime)
                 m.setDimensions(MediaDimensions.newBuilder().setWidth(width).setHeight(height))
                 blurhash?.let { m.setBlurhash(it) }
             }

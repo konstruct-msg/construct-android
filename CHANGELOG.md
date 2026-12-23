@@ -9,6 +9,18 @@ stored on the phone and go with it.
 **Обновление:** ставьте новый APK поверх старого. Не удаляйте приложение перед этим: ключи и переписка
 хранятся на телефоне и пропадут вместе с ним.
 
+## 0.42.4
+
+**Why update:** messages from someone you have been chatting with for a while no longer risk being lost, and GIFs play.
+
+- GIFs and animated WebP pictures now move, and are sent whole. Before, only the first frame was sent, so ones sent earlier stay still. On Android 10 and older, animated WebP shows its first frame.
+- After a message arrived late, the app could keep the chat going but, a week later, drop the keys it needed to read it. New messages from that person then disappeared without a trace. Fixed; chats affected less than a week ago repair themselves after the update.
+
+**Зачем обновляться:** сообщения от человека, с которым вы давно переписываетесь, больше не рискуют потеряться, а гифки играют.
+
+- Гифки и анимированные картинки WebP теперь двигаются и отправляются целиком. Раньше уходил только первый кадр, поэтому отправленные до обновления останутся неподвижными. На Android 10 и старше анимированный WebP показывает первый кадр.
+- Если какое-то сообщение приходило с опозданием, приложение продолжало переписку, но через неделю могло удалить нужные для неё ключи. Новые сообщения от этого человека пропадали без следа. Исправлено; переписка, которую это задело меньше недели назад, восстановится сама после обновления.
+
 ## 0.42.3
 
 **Why update:** first messages from new contacts no longer get lost if the connection drops while the app renews its keys.

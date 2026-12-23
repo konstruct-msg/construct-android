@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -79,6 +80,7 @@ import com.construct.messenger.R
 import com.construct.messenger.data.model.MediaItem
 import com.construct.messenger.data.model.MessageMedia
 import com.construct.messenger.data.repository.MediaUnavailable
+import com.construct.messenger.media.AnimatedPictures
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
@@ -164,11 +166,12 @@ internal fun aspect(item: MediaItem): Float {
 
 /**
  * A square tile of the chat gallery (vault todo 327): the album bubble's own tile at the grid's
- * size, so it previews, loads and plays as the bubble does.
+ * size, so it previews and loads as the bubble does. An animated picture stays still: a screen of
+ * them would all play at once.
  */
 @Composable
 fun MediaGridTile(item: MediaItem, side: Dp, onTap: () -> Unit) =
-    Tile(item, side, side, Modifier, onTap, onLongPress = {}, onDoubleTap = null)
+    Tile(item, side, side, Modifier, onTap, onLongPress = {}, onDoubleTap = null, motion = AnimatedPictures.Motion.NEVER)
 
 @Composable
 private fun Tile(
@@ -179,7 +182,10 @@ private fun Tile(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onDoubleTap: (() -> Unit)?,
+    motion: AnimatedPictures.Motion = AnimatedPictures.Motion.WHEN_ALLOWED,
 ) {
+    val context = LocalContext.current
+    val model = remember(item, motion) { AnimatedPictures.model(context, item, motion) }
     val preview = rememberPreview(item)
     var attempt by remember { mutableIntStateOf(0) }
     Box(
@@ -223,7 +229,7 @@ private fun Tile(
         }
         key(attempt) {
             SubcomposeAsyncImage(
-                model = item,
+                model = model,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -372,7 +378,7 @@ fun MediaViewer(
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 private fun VideoPage(item: MediaItem, active: Boolean, load: suspend (MediaItem) -> ByteArray, autoPlay: Boolean = false) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val preview = rememberPreview(item)
     // Kept across a turn of the phone, which makes the player anew: that it was opened, where it
     // had got to, and whether it was playing.
@@ -488,8 +494,10 @@ private fun ZoomableImage(item: MediaItem) {
             }
         }
     }
+    val context = LocalContext.current
+    val model = remember(item) { AnimatedPictures.model(context, item, AnimatedPictures.Motion.ALWAYS) }
     SubcomposeAsyncImage(
-        model = item,
+        model = model,
         contentDescription = null,
         contentScale = ContentScale.Fit,
         onSuccess = { image = it.painter.intrinsicSize.takeIf { size -> size.isSpecified } ?: Size.Zero },

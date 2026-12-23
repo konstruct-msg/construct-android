@@ -90,6 +90,26 @@ class SendMediaUseCaseTest {
         assertFalse(first.hasThumbnail())
     }
 
+    /** The recipient plays by the type. Mutation: name every picture a JPEG — reddens. */
+    @Test
+    fun `an animated picture is named by its own type`() = runTest {
+        val send: SendMessageUseCase = mock()
+        whenever(send.deliverPrepared(any(), any(), any(), any(), any())).thenReturn(SendOutcome.Sent("m"))
+        val animated: ImagePreparer = mock()
+        whenever(animated.prepare(any())).thenReturn(
+            ImagePreparer.Prepared(ByteArray(10), 8, 4, null, "image/gif"),
+            ImagePreparer.Prepared(ByteArray(10), 8, 4, null, "image/webp"),
+        )
+        SendMediaUseCase(animated, pickedFiles, videos, FakeMedia(), send, originals)
+            .photos("peer", listOf(mock<Uri>(), mock<Uri>()), "", null)
+
+        val content = argumentCaptor<ByteArray>()
+        verify(send).deliverPrepared(eq("peer"), any(), any(), content.capture(), any())
+        val items = MessageContent.parseFrom(content.firstValue).mediaAlbum.itemsList
+        assertEquals(listOf("image/gif", "image/webp"), items.map { it.mimeType })
+        assertEquals(listOf(MediaType.MEDIA_TYPE_ANIMATED, MediaType.MEDIA_TYPE_IMAGE), items.map { it.mediaType })
+    }
+
     /**
      * A video note goes the video path with the mark, through the note's own preparation (the
      * centre 3:4 at 720×960), and the recording is deleted. The placeholder carries the mark too.
