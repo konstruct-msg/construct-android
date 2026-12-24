@@ -9,6 +9,22 @@ stored on the phone and go with it.
 **Обновление:** ставьте новый APK поверх старого. Не удаляйте приложение перед этим: ключи и переписка
 хранятся на телефоне и пропадут вместе с ним.
 
+## 0.44.0
+
+**Why update:** if your phone breaks, 12 words are enough to get your account back, and you can now keep them somewhere other than the phone.
+
+- The recovery phrase can be saved to a file: in your cloud or on a USB drive, not on this phone. The app reads the file back to make sure the words are there. Whoever opens the file can take your account, so choose a place only you can open.
+- To restore an account you need only the 12 words. A name or an account ID is no longer asked for.
+- If someone you talk to lost their account and made a new one, your chat with them can go on. Add the new account as a contact, open the card of the old one and choose "Continue with a new account". All the messages stay, and "Separate the old account" undoes it. Do this only when you are sure it is the same person.
+- Logs in this test version are not written to the phone until you turn them on: Settings → Diagnostics & logs → Log collection.
+
+**Зачем обновляться:** если телефон сломается, вернуть аккаунт можно по одним 12 словам, и теперь их можно хранить не только на телефоне.
+
+- Фразу восстановления можно сохранить в файл: в своё облако или на флешку, но не на этот телефон. Приложение прочитает файл обратно и убедится, что слова на месте. Тот, кто откроет файл, сможет забрать ваш аккаунт, поэтому выберите место, куда входите только вы.
+- Чтобы вернуть аккаунт, нужны только 12 слов. Имя или ID аккаунта больше не спрашиваем.
+- Если собеседник потерял аккаунт и завёл новый, ваш чат можно продолжить. Добавьте новый аккаунт в контакты, откройте карточку прежнего и выберите «Продолжить с новым аккаунтом». Все сообщения останутся, а «Отделить прежний аккаунт» вернёт всё как было. Делайте это, только если уверены, что это тот же человек.
+- Логи в этой тестовой версии не пишутся на телефон, пока вы сами не включите их: Настройки → Диагностика и логи → Сбор логов.
+
 ## 0.43.0
 
 **Why update:** you can find any message in your chats, and see at once where the new ones begin.
