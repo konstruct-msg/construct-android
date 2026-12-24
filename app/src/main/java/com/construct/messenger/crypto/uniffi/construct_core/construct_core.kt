@@ -778,6 +778,8 @@ external fun uniffi_construct_core_checksum_func_call_signal_targets(
 ): Short
 external fun uniffi_construct_core_checksum_func_call_timings(
 ): Short
+external fun uniffi_construct_core_checksum_func_chat_continuation_offer(
+): Short
 external fun uniffi_construct_core_checksum_func_check_front_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_compute_pow(
@@ -1044,6 +1046,8 @@ external fun uniffi_construct_core_checksum_func_sr_generate_vault_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_sr_reconstruct_vault_key(
 ): Short
+external fun uniffi_construct_core_checksum_func_transcript_account_lines(
+): Short
 external fun uniffi_construct_core_checksum_func_transcript_day_headers(
 ): Short
 external fun uniffi_construct_core_checksum_func_transcript_local_key(
@@ -1202,6 +1206,8 @@ external fun uniffi_construct_core_checksum_method_localstore_chat(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_chat_auto_save_media(
 ): Short
+external fun uniffi_construct_core_checksum_method_localstore_chat_continuations(
+): Short
 external fun uniffi_construct_core_checksum_method_localstore_chat_for_peer(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_chat_media(
@@ -1209,6 +1215,8 @@ external fun uniffi_construct_core_checksum_method_localstore_chat_media(
 external fun uniffi_construct_core_checksum_method_localstore_chat_media_older_than(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_chat_message_count(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_chat_of_account(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_chats(
 ): Short
@@ -1223,6 +1231,8 @@ external fun uniffi_construct_core_checksum_method_localstore_contact(
 external fun uniffi_construct_core_checksum_method_localstore_contacts(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_contacts_with_pending_avatar(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_continue_chat(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_count_resend_attempt(
 ): Short
@@ -1415,6 +1425,8 @@ external fun uniffi_construct_core_checksum_method_localstore_set_unread(
 external fun uniffi_construct_core_checksum_method_localstore_sharing_with(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_stage_photo_upload(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_undo_chat_continuation(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_unindexed_media_messages(
 ): Short
@@ -1974,6 +1986,8 @@ external fun uniffi_construct_core_fn_method_localstore_chat(`ptr`: Long,`id`: R
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_chat_auto_save_media(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+external fun uniffi_construct_core_fn_method_localstore_chat_continuations(`ptr`: Long,`chatId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_chat_for_peer(`ptr`: Long,`peerId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_chat_media(`ptr`: Long,`chatId`: RustBuffer.ByValue,`kinds`: RustBuffer.ByValue,`beforeOrderKey`: RustBuffer.ByValue,`beforeMessageId`: RustBuffer.ByValue,`beforeItem`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -1982,6 +1996,8 @@ external fun uniffi_construct_core_fn_method_localstore_chat_media_older_than(`p
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_chat_message_count(`ptr`: Long,`chatId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
+external fun uniffi_construct_core_fn_method_localstore_chat_of_account(`ptr`: Long,`accountId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_chats(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_collect_photo_files(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1995,6 +2011,8 @@ external fun uniffi_construct_core_fn_method_localstore_contact(`ptr`: Long,`id`
 external fun uniffi_construct_core_fn_method_localstore_contacts(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_contacts_with_pending_avatar(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_continue_chat(`ptr`: Long,`chatId`: RustBuffer.ByValue,`accountId`: RustBuffer.ByValue,`atMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_count_resend_attempt(`ptr`: Long,`messageId`: RustBuffer.ByValue,`deviceId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2188,6 +2206,8 @@ external fun uniffi_construct_core_fn_method_localstore_sharing_with(`ptr`: Long
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_stage_photo_upload(`ptr`: Long,`placeholder`: RustBuffer.ByValue,`photo`: RustBuffer.ByValue,`albumTemplate`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+external fun uniffi_construct_core_fn_method_localstore_undo_chat_continuation(`ptr`: Long,`chatId`: RustBuffer.ByValue,`pastAccount`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_unindexed_media_messages(`ptr`: Long,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_upsert_call(`ptr`: Long,`call`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2598,6 +2618,8 @@ external fun uniffi_construct_core_fn_func_call_signal_targets(`chosen`: RustBuf
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_call_timings(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_chat_continuation_offer(`accountId`: RustBuffer.ByValue,`peerId`: RustBuffer.ByValue,`pastAccounts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_check_front_key(`certificate`: RustBuffer.ByValue,`pin`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_compute_pow(`challenge`: RustBuffer.ByValue,`difficulty`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -2864,6 +2886,8 @@ external fun uniffi_construct_core_fn_func_sr_generate_vault_key(uniffi_out_err:
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sr_reconstruct_vault_key(`mnemonics`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_transcript_account_lines(`rows`: RustBuffer.ByValue,`starts`: RustBuffer.ByValue,`endsWithChat`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_transcript_day_headers(`days`: RustBuffer.ByValue,`today`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_transcript_local_key(`timestampMs`: Long,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3074,6 +3098,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_call_timings() != 7056.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_chat_continuation_offer() != 48535.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_check_front_key() != 61558.toShort()) {
@@ -3475,6 +3502,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_sr_reconstruct_vault_key() != 55657.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_func_transcript_account_lines() != 11080.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_transcript_day_headers() != 10119.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3712,6 +3742,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_localstore_chat_auto_save_media() != 61484.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_localstore_chat_continuations() != 29145.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_localstore_chat_for_peer() != 26460.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3722,6 +3755,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_chat_message_count() != 28786.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_chat_of_account() != 26386.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_chats() != 2703.toShort()) {
@@ -3743,6 +3779,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_contacts_with_pending_avatar() != 30938.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_continue_chat() != 33017.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_count_resend_attempt() != 33415.toShort()) {
@@ -4031,6 +4070,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_stage_photo_upload() != 3206.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_undo_chat_continuation() != 58254.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_unindexed_media_messages() != 54505.toShort()) {
@@ -8586,6 +8628,11 @@ public interface LocalStoreInterface {
      */
     fun `chatAutoSaveMedia`(`id`: kotlin.String): kotlin.Boolean
     
+    /**
+     * The accounts the chat was with before, the earliest continuation first.
+     */
+    fun `chatContinuations`(`chatId`: kotlin.String): List<LocalChatContinuation>
+    
     fun `chatForPeer`(`peerId`: kotlin.String): LocalChat?
     
     /**
@@ -8603,6 +8650,13 @@ public interface LocalStoreInterface {
      * How many messages a chat holds.
      */
     fun `chatMessageCount`(`chatId`: kotlin.String): kotlin.ULong
+    
+    /**
+     * The chat to show for an account: its own, or the one that went on from it with another
+     * account. Then `peer_id` is another: a message arriving from `account_id` does not go there
+     * (`chat_for_peer`), and nothing is sent there for it.
+     */
+    fun `chatOfAccount`(`accountId`: kotlin.String): LocalChat?
     
     /**
      * Pinned first, then most recent, chats with no message last.
@@ -8635,6 +8689,14 @@ public interface LocalStoreInterface {
     fun `contacts`(): List<LocalContact>
     
     fun `contactsWithPendingAvatar`(): List<LocalContact>
+    
+    /**
+     * The person says their contact has a new account: the chat goes on with it. It keeps its id,
+     * messages and settings; a chat that account already had is merged into it. What was not sent
+     * yet to the old account is failed and never sent to the new one. Only ever on the person's
+     * word — an account that says so of itself may be anybody.
+     */
+    fun `continueChat`(`chatId`: kotlin.String, `accountId`: kotlin.String, `atMs`: kotlin.Long): LocalChatContinued
     
     /**
      * The attempts now, or null when not queued.
@@ -9044,6 +9106,12 @@ public interface LocalStoreInterface {
     fun `stagePhotoUpload`(`placeholder`: LocalMessage, `photo`: kotlin.ByteArray, `albumTemplate`: kotlin.ByteArray): kotlin.Boolean
     
     /**
+     * Takes the past account out again, with its messages: both chats, or null when the chat was
+     * never with it. Both previews lose their text; set them from each transcript's last message.
+     */
+    fun `undoChatContinuation`(`chatId`: kotlin.String, `pastAccount`: kotlin.String): LocalSeparatedChats?
+    
+    /**
      * Up to `limit` messages not indexed yet whose body may hold media (CTM1 album or message
      * content — a text among them too), oldest first: rows an older build wrote, and any a crash
      * caught between the insert and `set_message_media`.
@@ -9332,6 +9400,23 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     
 
     
+    /**
+     * The accounts the chat was with before, the earliest continuation first.
+     */
+    @Throws(LocalStoreException::class)override fun `chatContinuations`(`chatId`: kotlin.String): List<LocalChatContinuation> {
+            return FfiConverterSequenceTypeLocalChatContinuation.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_chat_continuations(
+        it,
+        FfiConverterString.lower(`chatId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(LocalStoreException::class)override fun `chatForPeer`(`peerId`: kotlin.String): LocalChat? {
             return FfiConverterOptionalTypeLocalChat.lift(
     callWithHandle {
@@ -9391,6 +9476,25 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_chat_message_count(
         it,
         FfiConverterString.lower(`chatId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The chat to show for an account: its own, or the one that went on from it with another
+     * account. Then `peer_id` is another: a message arriving from `account_id` does not go there
+     * (`chat_for_peer`), and nothing is sent there for it.
+     */
+    @Throws(LocalStoreException::class)override fun `chatOfAccount`(`accountId`: kotlin.String): LocalChat? {
+            return FfiConverterOptionalTypeLocalChat.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_chat_of_account(
+        it,
+        FfiConverterString.lower(`accountId`),_status)
 }
     }
     )
@@ -9507,6 +9611,26 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_contacts_with_pending_avatar(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The person says their contact has a new account: the chat goes on with it. It keeps its id,
+     * messages and settings; a chat that account already had is merged into it. What was not sent
+     * yet to the old account is failed and never sent to the new one. Only ever on the person's
+     * word — an account that says so of itself may be anybody.
+     */
+    @Throws(LocalStoreException::class)override fun `continueChat`(`chatId`: kotlin.String, `accountId`: kotlin.String, `atMs`: kotlin.Long): LocalChatContinued {
+            return FfiConverterTypeLocalChatContinued.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_continue_chat(
+        it,
+        FfiConverterString.lower(`chatId`),FfiConverterString.lower(`accountId`),FfiConverterLong.lower(`atMs`),_status)
 }
     }
     )
@@ -11052,6 +11176,24 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_stage_photo_upload(
         it,
         FfiConverterTypeLocalMessage.lower(`placeholder`),FfiConverterByteArray.lower(`photo`),FfiConverterByteArray.lower(`albumTemplate`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Takes the past account out again, with its messages: both chats, or null when the chat was
+     * never with it. Both previews lose their text; set them from each transcript's last message.
+     */
+    @Throws(LocalStoreException::class)override fun `undoChatContinuation`(`chatId`: kotlin.String, `pastAccount`: kotlin.String): LocalSeparatedChats? {
+            return FfiConverterOptionalTypeLocalSeparatedChats.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_undo_chat_continuation(
+        it,
+        FfiConverterString.lower(`chatId`),FfiConverterString.lower(`pastAccount`),_status)
 }
     }
     )
@@ -17471,6 +17613,57 @@ public object FfiConverterTypeCallTimings: FfiConverterRustBuffer<CallTimings> {
 
 
 
+data class ChatContinuationOffer (
+    /**
+     * The chat is with this account, so it can go on with another.
+     */
+    var `canContinue`: kotlin.Boolean
+    , 
+    /**
+     * The past accounts this card can take out: every one in its own chat, or itself in the chat
+     * that went on without it.
+     */
+    var `separable`: List<kotlin.String>
+    , 
+    /**
+     * Whom the chat is with now, when that is another account.
+     */
+    var `continuesWith`: kotlin.String?
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeChatContinuationOffer: FfiConverterRustBuffer<ChatContinuationOffer> {
+    override fun read(buf: ByteBuffer): ChatContinuationOffer {
+        return ChatContinuationOffer(
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ChatContinuationOffer) = (
+            FfiConverterBoolean.allocationSize(value.`canContinue`) +
+            FfiConverterSequenceString.allocationSize(value.`separable`) +
+            FfiConverterOptionalString.allocationSize(value.`continuesWith`)
+    )
+
+    override fun write(value: ChatContinuationOffer, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`canContinue`, buf)
+            FfiConverterSequenceString.write(value.`separable`, buf)
+            FfiConverterOptionalString.write(value.`continuesWith`, buf)
+    }
+}
+
+
+
 /**
  * Content type 27. A field of the wrong length reads as null.
  */
@@ -18898,6 +19091,57 @@ public object FfiConverterTypeLocalChat: FfiConverterRustBuffer<LocalChat> {
 
 
 /**
+ * An account a chat was with before it went on with another one. `starts` is the first message
+ * exchanged with the next account, where the line about it stands; null while there is none, and
+ * the same for two accounts that went on with one.
+ */
+data class LocalChatContinuation (
+    var `accountId`: kotlin.String
+    , 
+    var `nextAccountId`: kotlin.String
+    , 
+    var `continuedAt`: kotlin.Long
+    , 
+    var `starts`: LocalMessagePlace?
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLocalChatContinuation: FfiConverterRustBuffer<LocalChatContinuation> {
+    override fun read(buf: ByteBuffer): LocalChatContinuation {
+        return LocalChatContinuation(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterOptionalTypeLocalMessagePlace.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LocalChatContinuation) = (
+            FfiConverterString.allocationSize(value.`accountId`) +
+            FfiConverterString.allocationSize(value.`nextAccountId`) +
+            FfiConverterLong.allocationSize(value.`continuedAt`) +
+            FfiConverterOptionalTypeLocalMessagePlace.allocationSize(value.`starts`)
+    )
+
+    override fun write(value: LocalChatContinuation, buf: ByteBuffer) {
+            FfiConverterString.write(value.`accountId`, buf)
+            FfiConverterString.write(value.`nextAccountId`, buf)
+            FfiConverterLong.write(value.`continuedAt`, buf)
+            FfiConverterOptionalTypeLocalMessagePlace.write(value.`starts`, buf)
+    }
+}
+
+
+
+/**
  * A chat's media item, read through its message. `order_key`, `message_id` and `item` of the
  * last one are the next page's cursor.
  */
@@ -19438,6 +19682,13 @@ data class LocalMessage (
     var `transcriptLanguage`: kotlin.String?
     , 
     var `transcriptGeneratedAt`: kotlin.Long?
+    , 
+    /**
+     * The account the message was exchanged with, when the chat has gone on with another one
+     * since (`continue_chat`); null for the chat's peer. Not editable, resendable or answerable:
+     * what the chat sends goes to its peer, who never had this message.
+     */
+    var `pastAccount`: kotlin.String? = null 
     
 ){
     
@@ -19471,6 +19722,7 @@ public object FfiConverterTypeLocalMessage: FfiConverterRustBuffer<LocalMessage>
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
@@ -19493,7 +19745,8 @@ public object FfiConverterTypeLocalMessage: FfiConverterRustBuffer<LocalMessage>
             FfiConverterOptionalString.allocationSize(value.`replyToContent`) +
             FfiConverterOptionalString.allocationSize(value.`transcriptText`) +
             FfiConverterOptionalString.allocationSize(value.`transcriptLanguage`) +
-            FfiConverterOptionalLong.allocationSize(value.`transcriptGeneratedAt`)
+            FfiConverterOptionalLong.allocationSize(value.`transcriptGeneratedAt`) +
+            FfiConverterOptionalString.allocationSize(value.`pastAccount`)
     )
 
     override fun write(value: LocalMessage, buf: ByteBuffer) {
@@ -19516,6 +19769,7 @@ public object FfiConverterTypeLocalMessage: FfiConverterRustBuffer<LocalMessage>
             FfiConverterOptionalString.write(value.`transcriptText`, buf)
             FfiConverterOptionalString.write(value.`transcriptLanguage`, buf)
             FfiConverterOptionalLong.write(value.`transcriptGeneratedAt`, buf)
+            FfiConverterOptionalString.write(value.`pastAccount`, buf)
     }
 }
 
@@ -20014,6 +20268,48 @@ public object FfiConverterTypeLocalSearchHit: FfiConverterRustBuffer<LocalSearch
             FfiConverterString.write(value.`messageId`, buf)
             FfiConverterString.write(value.`chatId`, buf)
             FfiConverterLong.write(value.`timestamp`, buf)
+    }
+}
+
+
+
+/**
+ * The two chats left by `undo_chat_continuation`.
+ */
+data class LocalSeparatedChats (
+    /**
+     * With the past account again.
+     */
+    var `pastChatId`: kotlin.String
+    , 
+    var `chatId`: kotlin.String
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLocalSeparatedChats: FfiConverterRustBuffer<LocalSeparatedChats> {
+    override fun read(buf: ByteBuffer): LocalSeparatedChats {
+        return LocalSeparatedChats(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LocalSeparatedChats) = (
+            FfiConverterString.allocationSize(value.`pastChatId`) +
+            FfiConverterString.allocationSize(value.`chatId`)
+    )
+
+    override fun write(value: LocalSeparatedChats, buf: ByteBuffer) {
+            FfiConverterString.write(value.`pastChatId`, buf)
+            FfiConverterString.write(value.`chatId`, buf)
     }
 }
 
@@ -21839,6 +22135,48 @@ public object FfiConverterTypeStreamLinkStep: FfiConverterRustBuffer<StreamLinkS
             FfiConverterSequenceTypeStreamLinkCommand.write(value.`commands`, buf)
             FfiConverterOptionalLong.write(value.`wakeAtMs`, buf)
             FfiConverterTypeStreamStanding.write(value.`standing`, buf)
+    }
+}
+
+
+
+data class TranscriptAccountLines (
+    /**
+     * The rows a line stands before, in order.
+     */
+    var `beforeRows`: List<kotlin.UInt>
+    , 
+    /**
+     * A line stands after the last row: nothing was said with the account the chat is with now.
+     */
+    var `atEnd`: kotlin.Boolean
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTranscriptAccountLines: FfiConverterRustBuffer<TranscriptAccountLines> {
+    override fun read(buf: ByteBuffer): TranscriptAccountLines {
+        return TranscriptAccountLines(
+            FfiConverterSequenceUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TranscriptAccountLines) = (
+            FfiConverterSequenceUInt.allocationSize(value.`beforeRows`) +
+            FfiConverterBoolean.allocationSize(value.`atEnd`)
+    )
+
+    override fun write(value: TranscriptAccountLines, buf: ByteBuffer) {
+            FfiConverterSequenceUInt.write(value.`beforeRows`, buf)
+            FfiConverterBoolean.write(value.`atEnd`, buf)
     }
 }
 
@@ -27464,6 +27802,43 @@ public object FfiConverterTypeLocalArchiveOutcome: FfiConverterRustBuffer<LocalA
 
 
 
+enum class LocalChatContinued {
+    
+    CONTINUED,
+    /**
+     * The chat was with that account already.
+     */
+    SAME_ACCOUNT,
+    /**
+     * No such chat, or no contact for the account; nothing was changed.
+     */
+    MISSING;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLocalChatContinued: FfiConverterRustBuffer<LocalChatContinued> {
+    override fun read(buf: ByteBuffer) = try {
+        LocalChatContinued.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: LocalChatContinued) = 4UL
+
+    override fun write(value: LocalChatContinued, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 enum class LocalInsert {
     
     INSERTED,
@@ -32188,6 +32563,38 @@ public object FfiConverterOptionalTypeLocalPhotoUpload: FfiConverterRustBuffer<L
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeLocalSeparatedChats: FfiConverterRustBuffer<LocalSeparatedChats?> {
+    override fun read(buf: ByteBuffer): LocalSeparatedChats? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeLocalSeparatedChats.read(buf)
+    }
+
+    override fun allocationSize(value: LocalSeparatedChats?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeLocalSeparatedChats.allocationSize(value)
+        }
+    }
+
+    override fun write(value: LocalSeparatedChats?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeLocalSeparatedChats.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeMailboxGapInterval: FfiConverterRustBuffer<MailboxGapInterval?> {
     override fun read(buf: ByteBuffer): MailboxGapInterval? {
         if (buf.get().toInt() == 0) {
@@ -33560,6 +33967,34 @@ public object FfiConverterSequenceTypeLocalChat: FfiConverterRustBuffer<List<Loc
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeLocalChatContinuation: FfiConverterRustBuffer<List<LocalChatContinuation>> {
+    override fun read(buf: ByteBuffer): List<LocalChatContinuation> {
+        val len = buf.getInt()
+        return List<LocalChatContinuation>(len) {
+            FfiConverterTypeLocalChatContinuation.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LocalChatContinuation>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeLocalChatContinuation.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LocalChatContinuation>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeLocalChatContinuation.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeLocalChatMedia: FfiConverterRustBuffer<List<LocalChatMedia>> {
     override fun read(buf: ByteBuffer): List<LocalChatMedia> {
         val len = buf.getInt()
@@ -33858,6 +34293,34 @@ public object FfiConverterSequenceTypeLocalMessageInsert: FfiConverterRustBuffer
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeLocalMessageInsert.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeLocalMessagePlace: FfiConverterRustBuffer<List<LocalMessagePlace>> {
+    override fun read(buf: ByteBuffer): List<LocalMessagePlace> {
+        val len = buf.getInt()
+        return List<LocalMessagePlace>(len) {
+            FfiConverterTypeLocalMessagePlace.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LocalMessagePlace>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeLocalMessagePlace.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LocalMessagePlace>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeLocalMessagePlace.write(it, buf)
         }
     }
 }
@@ -34428,6 +34891,34 @@ public object FfiConverterSequenceTypeStreamLinkCommand: FfiConverterRustBuffer<
 /**
  * @suppress
  */
+public object FfiConverterSequenceOptionalTypeLocalMessagePlace: FfiConverterRustBuffer<List<LocalMessagePlace?>> {
+    override fun read(buf: ByteBuffer): List<LocalMessagePlace?> {
+        val len = buf.getInt()
+        return List<LocalMessagePlace?>(len) {
+            FfiConverterOptionalTypeLocalMessagePlace.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LocalMessagePlace?>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterOptionalTypeLocalMessagePlace.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LocalMessagePlace?>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterOptionalTypeLocalMessagePlace.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<List<kotlin.String>>> {
     override fun read(buf: ByteBuffer): List<List<kotlin.String>> {
         val len = buf.getInt()
@@ -34768,6 +35259,20 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_call_timings(
     
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * What the card of `account_id` can do about its chat (`chat_of_account`), which is with
+         * `peer_id` now and was with `past_accounts` before (`chat_continuations`).
+         */ fun `chatContinuationOffer`(`accountId`: kotlin.String, `peerId`: kotlin.String, `pastAccounts`: List<kotlin.String>): ChatContinuationOffer {
+            return FfiConverterTypeChatContinuationOffer.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_chat_continuation_offer(
+    
+        FfiConverterString.lower(`accountId`),FfiConverterString.lower(`peerId`),FfiConverterSequenceString.lower(`pastAccounts`),_status)
 }
     )
     }
@@ -36540,6 +37045,22 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_sr_reconstruct_vault_key(
     
         FfiConverterSequenceString.lower(`mnemonics`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The "new account" lines of a transcript showing `rows`, oldest first (construct-rules
+         * `chat::continuation`). `starts` is `LocalChatContinuation.starts` of each continuation, in
+         * the order `chat_continuations` gives them; with none there is no line, and no need to ask.
+         * `ends_with_chat`: the last row shown is the chat's newest.
+         */ fun `transcriptAccountLines`(`rows`: List<LocalMessagePlace>, `starts`: List<LocalMessagePlace?>, `endsWithChat`: kotlin.Boolean): TranscriptAccountLines {
+            return FfiConverterTypeTranscriptAccountLines.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_transcript_account_lines(
+    
+        FfiConverterSequenceTypeLocalMessagePlace.lower(`rows`),FfiConverterSequenceOptionalTypeLocalMessagePlace.lower(`starts`),FfiConverterBoolean.lower(`endsWithChat`),_status)
 }
     )
     }
