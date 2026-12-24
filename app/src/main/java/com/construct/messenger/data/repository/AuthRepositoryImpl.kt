@@ -102,9 +102,9 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     /** Runs to the end even if the caller is cancelled — same reason as [initializeIdentity]. */
-    override suspend fun recoverAccount(identifier: String, phrase: String) =
+    override suspend fun recoverAccount(phrase: String) =
         withContext(NonCancellable + Dispatchers.Default) {
-            val deviceId = recoverAccountUseCase(identifier, phrase)
+            val deviceId = recoverAccountUseCase(phrase)
             keystoreManager.getUserId()?.let { authSession.onAuthenticated(it, deviceId) }
             mutableAuthState.value = AuthState(isInitialized = true, deviceId = deviceId, username = null)
             startMessagingService()

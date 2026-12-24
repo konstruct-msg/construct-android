@@ -337,7 +337,7 @@ private fun ColumnScope.WordsToCopy(
     Text(stringResource(R.string.recovery_never_share), style = CTFont.secondary, color = CTColor.danger)
     account?.let {
         Column(verticalArrangement = Arrangement.spacedBy(CTSpace.xs)) {
-            Text(stringResource(R.string.recovery_account_needed), style = CTFont.secondary, color = CTColor.textDim)
+            Text(stringResource(R.string.recovery_account_opened), style = CTFont.secondary, color = CTColor.textDim)
             SelectionContainer { Text(it.identifier, style = CTFont.body, color = CTColor.text) }
         }
     }

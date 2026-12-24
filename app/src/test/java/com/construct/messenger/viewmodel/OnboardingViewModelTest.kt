@@ -129,7 +129,7 @@ class OnboardingViewModelTest {
         }
 
         override suspend fun restoreSession(): Boolean = false
-        override suspend fun recoverAccount(identifier: String, phrase: String) = Unit
+        override suspend fun recoverAccount(phrase: String) = Unit
         override suspend fun logout() = Unit
         override suspend fun deleteAccount() = Unit
     }
@@ -153,7 +153,7 @@ class OnboardingViewModelTest {
         }
 
         override suspend fun restoreSession(): Boolean = mutableAuthState.value.isInitialized
-        override suspend fun recoverAccount(identifier: String, phrase: String) = Unit
+        override suspend fun recoverAccount(phrase: String) = Unit
         override suspend fun logout() = Unit
         override suspend fun deleteAccount() = Unit
     }

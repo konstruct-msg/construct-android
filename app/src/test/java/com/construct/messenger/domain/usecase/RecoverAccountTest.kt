@@ -17,8 +17,7 @@ class RecoverAccountTest {
 
     @Test
     fun `each refusal says what to fix`() {
-        assertEquals(R.string.recovery_confirm_invalid_phrase, RestoreAccountViewModel.errorFor(RecoverRefused(RecoverRefusal.INVALID_PHRASE)))
-        assertEquals(R.string.restore_error_identifier, RestoreAccountViewModel.errorFor(RecoverRefused(RecoverRefusal.NO_IDENTIFIER)))
+        assertEquals(R.string.recovery_confirm_invalid_phrase, RestoreAccountViewModel.errorFor(InvalidRecoveryPhrase()))
         assertEquals(R.string.restore_error_rejected, RestoreAccountViewModel.errorFor(StatusException(Status.NOT_FOUND)))
         assertEquals(R.string.restore_error_rejected, RestoreAccountViewModel.errorFor(StatusException(Status.UNAUTHENTICATED)))
         assertEquals(R.string.restore_error_rate_limited, RestoreAccountViewModel.errorFor(StatusException(Status.RESOURCE_EXHAUSTED)))

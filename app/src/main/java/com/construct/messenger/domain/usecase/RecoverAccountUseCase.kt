@@ -12,9 +12,6 @@ import shared.proto.services.v1.AuthServiceOuterClass.DevicePublicKeys
 import shared.proto.services.v1.AuthServiceOuterClass.NewDeviceForRecovery
 import shared.proto.services.v1.AuthServiceOuterClass.RecoverAccountRequest
 
-/** Why a recovery did not start; anything else is the server's answer, thrown. */
-enum class RecoverRefusal { INVALID_PHRASE, NO_IDENTIFIER }
-
 /**
  * Sign in to an existing account on this device with its recovery phrase — the account comes back
  * even if every other device is lost. **Canon:** iOS `AccountRecoveryViewModel.submitRecover`.
@@ -36,14 +33,10 @@ class RecoverAccountUseCase @Inject constructor(
     private val keystoreManager: KeystoreManager,
     private val uploadPreKeysUseCase: UploadPreKeysUseCase,
 ) {
-    /** Returns the new device id, or throws [RecoverRefused] / the RPC's error. */
-    suspend operator fun invoke(identifier: String, phrase: String): String {
+    /** Returns the new device id, or throws [InvalidRecoveryPhrase] / the RPC's error. */
+    suspend operator fun invoke(phrase: String): String {
         val normalizedPhrase = normalizePhrase(phrase)
-        if (!cryptoManager.isValidMnemonic(normalizedPhrase)) throw RecoverRefused(RecoverRefusal.INVALID_PHRASE)
-        // As registration hashes it: `trim().lowercase()`. iOS lost mixed-case sign-ins to the raw
-        // form (2026-07-22); a UUID is unaffected.
-        val normalizedIdentifier = identifier.trim().lowercase()
-        if (normalizedIdentifier.isEmpty()) throw RecoverRefused(RecoverRefusal.NO_IDENTIFIER)
+        if (!cryptoManager.isValidMnemonic(normalizedPhrase)) throw InvalidRecoveryPhrase()
 
         keystoreManager.deleteKyberPrekeys()
         val bundle = cryptoManager.loadOrCreate()
@@ -62,7 +55,8 @@ class RecoverAccountUseCase @Inject constructor(
 
         val response = grpcClient.auth.recoverAccount(
             RecoverAccountRequest.newBuilder()
-                .setIdentifier(normalizedIdentifier)
+                // No identifier: the account is the one this key belongs to (vault decision
+                // `the-phrase-alone-names-the-account`).
                 .setRecoveryPublicKey(claim.publicKey.toByteString())
                 .setTimestamp(timestamp)
                 .setRecoverySignature(claim.signature.toByteString())
@@ -90,7 +84,8 @@ class RecoverAccountUseCase @Inject constructor(
     }
 }
 
-class RecoverRefused(val reason: RecoverRefusal) : Exception(reason.name)
+/** The words are not a recovery phrase; nothing was sent. */
+class InvalidRecoveryPhrase : Exception()
 
 /** Words lowercased, single spaces — as they were generated. */
 internal fun normalizePhrase(phrase: String): String =

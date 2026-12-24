@@ -84,11 +84,12 @@ class HybridRecoveryKeyTest {
             RecoverAccountResponse.newBuilder().setTokens(AuthTokensResponse.newBuilder().setUserId(ACCOUNT)).build(),
         )
 
-        RecoverAccountUseCase(crypto, grpc, keystore, mock<UploadPreKeysUseCase>())(ACCOUNT, phrase)
+        RecoverAccountUseCase(crypto, grpc, keystore, mock<UploadPreKeysUseCase>())(phrase)
 
         val sent = argumentCaptor<RecoverAccountRequest>().also { verify(stub).recoverAccount(it.capture(), any()) }.firstValue
         val keys = sent.newDevice.publicKeys
         assertEquals("", sent.challenge)
+        assertEquals("the phrase alone names the account", "", sent.identifier)
         assertArrayEquals(crypto.recoveryPublicKey(phrase), sent.recoveryPublicKey.toByteArray())
         assertTrue(kotlin.math.abs(System.currentTimeMillis() / 1000 - sent.timestamp) < 60)
         assertEquals(HYBRID_SIGNATURE_BYTES, sent.recoverySignature.size())

@@ -35,12 +35,11 @@ class RestoreAccountViewModelTest {
     }
 
     @Test
-    fun submitNeedsTheAccountAndAllTwelveWords() {
+    fun submitNeedsAllTwelveWordsAndNothingElse() {
         val viewModel = RestoreAccountViewModel(MockAuthRepository())
-        viewModel.setWord(0, phrase)
         assertFalse(viewModel.uiState.value.canSubmit)
 
-        viewModel.setIdentifier("alice")
+        viewModel.setWord(0, phrase)
         assertTrue(viewModel.uiState.value.canSubmit)
 
         viewModel.setWord(5, "")
