@@ -174,46 +174,6 @@ fun AppearanceScreen(
 }
 
 @Composable
-private fun <T> ChoiceSection(
-    title: String,
-    footer: String,
-    options: List<T>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    label: @Composable (T) -> Unit,
-) {
-    SettingsHeading(title = title)
-    SettingsRows(modifier = Modifier.selectableGroup()) {
-        options.forEachIndexed { index, option ->
-            if (index > 0) SettingsDivider()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(selected = option == selected, role = Role.RadioButton, onClick = { onSelect(option) })
-                    .padding(horizontal = CTSpace.l, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    label(option)
-                }
-                RadioButton(selected = option == selected, onClick = null)
-            }
-        }
-    }
-    ChoiceFooter(footer)
-}
-
-@Composable
-private fun ChoiceFooter(footer: String) {
-    Text(
-        text = footer,
-        style = CTFont.caption,
-        color = CTColor.textDim,
-        modifier = Modifier.padding(horizontal = CTSpace.l, vertical = CTSpace.s),
-    )
-}
-
-@Composable
 private fun ChoiceLabel(
     text: String,
     icon: ImageVector? = null,

@@ -271,8 +271,8 @@ fun SettingsScreen(
                 )
             }
 
-            // iOS shows this in DEBUG and internal builds; Android writes logs in debug only.
-            if (Diagnostics.isEnabled) {
+            // Debug and tester builds, as on iOS.
+            if (Diagnostics.isAvailable) {
                 CTSettingsRow(
                     label = stringResource(R.string.diagnostics_logs),
                     labelColor = DEBUG_ORANGE,

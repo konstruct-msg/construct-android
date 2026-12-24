@@ -45,7 +45,7 @@ class ReleaseBuildSurfaceTest {
     @Test
     fun `with logcat off a line reaches the file and not logcat`() {
         Log.toLogcat = false
-        Diagnostics.collector = LogCollector(dir.root, enabled = true)
+        Diagnostics.collector = testCollector(dir.root)
 
         Log.i("TAG", "a line for the log")
 
@@ -70,7 +70,7 @@ class ReleaseBuildSurfaceTest {
     fun `a tester's build differs from the public one only at the listed places`() {
         assertEquals(
             setOf(
-                "Diagnostics.kt", // the log file and the screen that exports it
+                "Diagnostics.kt", // the log a tester may turn on, and the screen for it
                 "SettingsScreen.kt", // the BETA label
             ),
             filesContaining("BuildConfig.INTERNAL_TOOLS"),

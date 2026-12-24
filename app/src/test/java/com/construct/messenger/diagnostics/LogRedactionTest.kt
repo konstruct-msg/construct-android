@@ -103,6 +103,26 @@ class LogRedactionTest {
         assertEquals(line, LogRedaction.redact(line))
     }
 
+    /** Mutation: drop `shortenIdentifiers` from `redact` — a whole device id is in the log someone sends. */
+    @Test
+    fun `an identifier keeps its first eight characters, wherever it stands`() {
+        val device = "0123456789abcdef0123456789abcdef"
+        assertEquals("no session with 01234567…:", LogRedaction.redact("no session with $device:"))
+        assertEquals("message 2f1c7a52… lost", LogRedaction.redact("message 2f1c7a52-9f0e-4a53-8a53-0b6d0d3c1a11 lost"))
+        assertEquals("key q83vEjRW…", LogRedaction.redact("key q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA="))
+        assertEquals("token q83vEjRW…", LogRedaction.redact("token q83vEjRWeJCrze8_NFZ4kKvN-xI0VniQq83v"))
+
+        Log.w("Session", "open failed", IllegalStateException("no session with $device"))
+        assertFalse(logcat(), logcat().contains(device))
+    }
+
+    @Test
+    fun `short ids, long names and paths are not identifiers`() {
+        val line = "01234567… 0123456789abcdef /shared.proto.services.v1.MessagingService/GetPendingMessages " +
+            "KotlinxCoroutinesInternalDispatchedContinuation 1798300000000"
+        assertEquals(line, LogRedaction.redact(line))
+    }
+
     @Test
     fun `a debug build writes names as they are`() {
         LogRedaction.install(keyFile, plain = true)
