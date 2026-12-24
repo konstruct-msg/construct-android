@@ -104,7 +104,8 @@ executor=$(awk '/fun carryOut\(/{f=1} f' "$SERVICE_DIR/CfeTimerBridge.kt")
 elses=$(echo "$executor" | grep -nE '^\s*else *->' || true)
 absent=""
 for v in $variants; do
-  echo "$executor" | grep -q "CfeAction\.$v\b" || absent="$absent $v"
+  # Not `echo | grep -q`: grep leaves at the match, echo dies of SIGPIPE, and pipefail calls it absent.
+  grep -q "CfeAction\.$v\b" <<< "$executor" || absent="$absent $v"
 done
 nv=$(echo "$variants" | wc -w | tr -d ' ')
 if [ -z "$elses" ] && [ -z "$absent" ]; then pass "every CfeAction ($nv) has a branch in the executor, no else ->"
@@ -119,7 +120,7 @@ missing=""
 for c in $(git rev-list "$SINCE..HEAD" 2>/dev/null); do
   touches=$(git show --name-only --format= "$c" | grep -E 'app/src/main/java/com/construct/messenger/(service|crypto|stealth|invite|data/api|domain/usecase)/|app/src/main/proto/' || true)
   [ -z "$touches" ] && continue
-  git show -s --format=%B "$c" | grep -qiE 'trust boundary|boundary|границ' || missing="$missing $(git rev-parse --short "$c")"
+  grep -qiE 'trust boundary|boundary|границ' <<< "$(git show -s --format=%B "$c")" || missing="$missing $(git rev-parse --short "$c")"
 done
 n=$(git rev-list --count "$SINCE..HEAD" 2>/dev/null || echo 0)
 [ -z "$missing" ] && pass "three questions in delivery-path commits ($n commit(s) since $SINCE)" \
