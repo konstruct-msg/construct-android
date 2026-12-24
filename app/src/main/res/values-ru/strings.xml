@@ -471,7 +471,7 @@
     <string name="recovery_write_down">Запишите эти 12 слов по порядку: на бумаге или в менеджере паролей.</string>
     <string name="recovery_never_share">Тот, у кого есть эти слова, может забрать ваш аккаунт. И не храните их только на этом телефоне: если он сломается, слова пропадут вместе с ним.</string>
     <string name="recovery_words_written">Слова записаны</string>
-    <string name="recovery_account_needed">Для восстановления понадобится ещё и это:</string>
+    <string name="recovery_account_opened">Эти слова открывают аккаунт:</string>
     <string name="recovery_account_id">ID аккаунта</string>
     <string name="recovery_file_save">Сохранить в файл</string>
     <string name="recovery_file_ask_title">Сохранить слова в файл?</string>
@@ -484,7 +484,7 @@
     <string name="recovery_file_elsewhere">Файл есть не только здесь</string>
     <string name="recovery_file_again">Вернуться к словам</string>
     <string name="recovery_file_heading">Konstruct: фраза восстановления</string>
-    <string name="recovery_file_how">Чтобы вернуть аккаунт: установите Konstruct, выберите «Восстановить по фразе», введите имя пользователя или ID аккаунта и 12 слов.</string>
+    <string name="recovery_file_how">Чтобы вернуть аккаунт: установите Konstruct, выберите «Восстановить по фразе» и введите 12 слов.</string>
     <string name="recovery_file_warning">Тот, у кого есть эти слова, может забрать аккаунт. Никому не отправляйте этот файл.</string>
     <string name="recovery_quiz_prompt">Для каждого номера выберите слово, которое вы записали.</string>
     <string name="recovery_quiz_word_n">Слово №%1$d</string>
@@ -569,12 +569,9 @@
     <string name="restore_nav_title">Восстановить из ключа восстановления</string>
     <string name="restore_body">Введите фразу из 12 слов, чтобы восстановить идентичность на этом устройстве.</string>
     <string name="restore_phrase_label">Фраза восстановления (12 слов)</string>
-    <string name="restore_identifier_label">ID аккаунта или имя пользователя</string>
-    <string name="restore_identifier_placeholder">имя_пользователя или UUID</string>
     <string name="restore_other_devices">Остальные ваши устройства выйдут из аккаунта. Переписка не восстанавливается — только сам аккаунт.</string>
     <string name="restore_action">Восстановить аккаунт</string>
-    <string name="restore_error_identifier">Введите имя пользователя или ID аккаунта.</string>
-    <string name="restore_error_rejected">Аккаунт с такой фразой не найден. Проверьте имя пользователя и слова.</string>
+    <string name="restore_error_rejected">Аккаунта с такой фразой нет. Проверьте слова и их порядок.</string>
     <string name="restore_error_rate_limited">Слишком много попыток. Подождите и попробуйте снова.</string>
     <string name="restore_error_network">Не удалось связаться с сервером. Проверьте подключение и попробуйте снова.</string>
     <!-- Diagnostics (debug and tester builds; iOS DiagnosticsView / DiagnosticLogShare) -->

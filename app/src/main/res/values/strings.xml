@@ -467,7 +467,7 @@
     <string name="recovery_write_down">Write these 12 words down in order, on paper or in a password manager.</string>
     <string name="recovery_never_share">Whoever has these words can take your account. And don\'t keep them only on this phone: if it breaks, the words go with it.</string>
     <string name="recovery_words_written">I wrote them down</string>
-    <string name="recovery_account_needed">You will also need this to restore the account:</string>
+    <string name="recovery_account_opened">The words open this account:</string>
     <string name="recovery_account_id">Account ID</string>
     <string name="recovery_file_save">Save to a file</string>
     <string name="recovery_file_ask_title">Save the words to a file?</string>
@@ -480,7 +480,7 @@
     <string name="recovery_file_elsewhere">I have it elsewhere too</string>
     <string name="recovery_file_again">Back to the words</string>
     <string name="recovery_file_heading">Konstruct: recovery phrase</string>
-    <string name="recovery_file_how">To restore the account: install Konstruct, choose “Restore from recovery phrase”, enter the username or account ID and the 12 words.</string>
+    <string name="recovery_file_how">To restore the account: install Konstruct, choose “Restore from recovery phrase” and enter the 12 words.</string>
     <string name="recovery_file_warning">Whoever has these words can take the account. Do not send this file to anyone.</string>
     <string name="recovery_quiz_prompt">For each number, pick the word you wrote down.</string>
     <string name="recovery_quiz_word_n">Word #%1$d</string>
@@ -565,12 +565,9 @@
     <string name="restore_nav_title">Restore from recovery key</string>
     <string name="restore_body">Enter your 12-word recovery phrase to restore your identity on this device.</string>
     <string name="restore_phrase_label">Recovery phrase (12 words)</string>
-    <string name="restore_identifier_label">Account ID or Username</string>
-    <string name="restore_identifier_placeholder">username or UUID</string>
     <string name="restore_other_devices">Your other devices will be signed out, and chats are not brought back — only the account.</string>
     <string name="restore_action">Restore Account</string>
-    <string name="restore_error_identifier">Enter your username or account ID.</string>
-    <string name="restore_error_rejected">No account with a recovery phrase matched. Check the username and the words.</string>
+    <string name="restore_error_rejected">No account has this recovery phrase. Check the words and their order.</string>
     <string name="restore_error_rate_limited">Too many attempts. Wait a while and try again.</string>
     <string name="restore_error_network">Couldn\'t reach the server. Check the connection and try again.</string>
     <!-- Diagnostics (debug and tester builds; iOS DiagnosticsView / DiagnosticLogShare) -->

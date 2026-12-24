@@ -91,16 +91,6 @@ fun RestoreAccountScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(stringResource(R.string.restore_body), style = CTFont.ui(14), color = CTColor.textDim)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.restore_identifier_label), style = CTFont.secondary, color = CTColor.textDim)
-                OutlinedTextField(
-                    value = ui.identifier,
-                    onValueChange = viewModel::setIdentifier,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.restore_identifier_placeholder)) },
-                    singleLine = true,
-                )
-            }
             Text(stringResource(R.string.restore_phrase_label), style = CTFont.secondary, color = CTColor.textDim)
             WordGrid(words = ui.words, onWord = viewModel::setWord)
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(CTSpace.s)) {
