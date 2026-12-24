@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,21 +25,26 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,17 +54,21 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.R
+import com.construct.messenger.recovery.PhraseAccount
+import com.construct.messenger.recovery.RecoveryPhraseFile
 import com.construct.messenger.recovery.RecoveryPhraseVault
 import com.construct.messenger.recovery.RecoveryStage
 import com.construct.messenger.recovery.RecoveryUiState
 import com.construct.messenger.recovery.RecoveryViewModel
 import com.construct.messenger.ui.components.CTNavBar
+import com.construct.messenger.ui.screens.settings.SettingsOutlinedButton
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
@@ -182,6 +192,7 @@ private fun RecoveryGateScreen(
             val stage = ui.stage
             val backup = stage == RecoveryStage.BackupIntro ||
                 (stage as? RecoveryStage.ShowWords)?.backup == true ||
+                (stage as? RecoveryStage.FileSaved)?.backup == true ||
                 (stage as? RecoveryStage.Quiz)?.backup == true
             Icon(
                 imageVector = if (stage == RecoveryStage.BackupLost) Icons.Default.Warning else Icons.Default.Key,
@@ -196,8 +207,11 @@ private fun RecoveryGateScreen(
                 ui.upgrade -> R.string.recovery_upgrade_title to R.string.recovery_upgrade_why
                 else -> R.string.recovery_gate_title to R.string.recovery_gate_why
             }
-            Text(stringResource(title), style = CTFont.title, color = CTColor.text)
-            Text(stringResource(body), style = CTFont.body, color = CTColor.textDim)
+            // Once the file is saved the screen has one thing to say, and says it itself.
+            if (stage !is RecoveryStage.FileSaved) {
+                Text(stringResource(title), style = CTFont.title, color = CTColor.text)
+                Text(stringResource(body), style = CTFont.body, color = CTColor.textDim)
+            }
 
             when (stage) {
                 RecoveryStage.Loading, RecoveryStage.Working, RecoveryStage.Ready ->
@@ -214,15 +228,22 @@ private fun RecoveryGateScreen(
                     ) { Text(stringResource(R.string.recovery_gate_setup_action)) }
                 }
                 is RecoveryStage.ShowWords -> {
-                    Text(stringResource(R.string.recovery_write_down), style = CTFont.headline, color = CTColor.text)
-                    WordGrid(stage.words)
-                    Text(stringResource(R.string.recovery_never_share), style = CTFont.secondary, color = CTColor.danger)
-                    Button(
-                        shape = OutlinedTextFieldDefaults.shape,
-                        onClick = viewModel::toQuiz,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.recovery_words_written)) }
+                    val pickPlace = rememberLauncherForActivityResult(
+                        ActivityResultContracts.CreateDocument(RecoveryPhraseFile.MIME),
+                    ) { place -> place?.let(viewModel::saveFile) }
+                    WordsToCopy(
+                        words = stage.words,
+                        account = ui.account,
+                        errorRes = ui.errorRes,
+                        onWritten = viewModel::toQuiz,
+                        onSaveFile = { pickPlace.launch(RecoveryPhraseFile.NAME) },
+                    )
                 }
+                is RecoveryStage.FileSaved -> PhraseFileSaved(
+                    errorRes = ui.errorRes,
+                    onElsewhere = viewModel::confirmFileCopy,
+                    onBack = viewModel::showWordsAgain,
+                )
                 is RecoveryStage.Quiz -> {
                     Text(stringResource(R.string.recovery_quiz_prompt), style = CTFont.body, color = CTColor.textDim)
                     stage.indices.forEach { i ->
@@ -299,6 +320,100 @@ private fun RecoveryGateScreen(
             }
         }
     }
+}
+
+/** The words, whose account they open, and the two ways to copy them. */
+@Composable
+private fun ColumnScope.WordsToCopy(
+    words: List<String>,
+    account: PhraseAccount?,
+    errorRes: Int?,
+    onWritten: () -> Unit,
+    onSaveFile: () -> Unit,
+) {
+    var asking by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.recovery_write_down), style = CTFont.headline, color = CTColor.text)
+    WordGrid(words)
+    Text(stringResource(R.string.recovery_never_share), style = CTFont.secondary, color = CTColor.danger)
+    account?.let {
+        Column(verticalArrangement = Arrangement.spacedBy(CTSpace.xs)) {
+            Text(stringResource(R.string.recovery_account_needed), style = CTFont.secondary, color = CTColor.textDim)
+            SelectionContainer { Text(it.identifier, style = CTFont.body, color = CTColor.text) }
+        }
+    }
+    ErrorLine(errorRes)
+    Button(
+        shape = OutlinedTextFieldDefaults.shape,
+        onClick = onWritten,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.recovery_words_written)) }
+    SettingsOutlinedButton(
+        shape = OutlinedTextFieldDefaults.shape,
+        onClick = { asking = true },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.recovery_file_save)) }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.recovery_file_ask_title)) },
+            text = { Text(stringResource(R.string.recovery_file_ask_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    onSaveFile()
+                }) { Text(stringResource(R.string.recovery_file_ask_action)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.PhraseFileSaved(errorRes: Int?, onElsewhere: () -> Unit, onBack: () -> Unit) {
+    Text(stringResource(R.string.recovery_file_saved_title), style = CTFont.title, color = CTColor.text)
+    Text(stringResource(R.string.recovery_file_saved_body), style = CTFont.body, color = CTColor.textDim)
+    ErrorLine(errorRes)
+    Button(
+        shape = OutlinedTextFieldDefaults.shape,
+        onClick = onElsewhere,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.recovery_file_elsewhere)) }
+    SettingsOutlinedButton(
+        shape = OutlinedTextFieldDefaults.shape,
+        onClick = onBack,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.recovery_file_again)) }
+}
+
+@Preview
+@Composable
+private fun WordsToCopyPreview() {
+    Column(
+        Modifier.background(CTColor.bg).padding(CTLayout.edgePad),
+        verticalArrangement = Arrangement.spacedBy(CTLayout.sectionGap),
+    ) {
+        WordsToCopy(
+            words = listOf(
+                "abandon", "ability", "able", "about", "above", "absent",
+                "absorb", "abstract", "absurd", "abuse", "access", "accident",
+            ),
+            account = PhraseAccount("0b9f3c1e-1111-4222-8333-444455556666", username = null),
+            errorRes = R.string.recovery_file_on_this_phone,
+            onWritten = {},
+            onSaveFile = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun PhraseFileSavedPreview() {
+    Column(
+        Modifier.background(CTColor.bg).padding(CTLayout.edgePad),
+        verticalArrangement = Arrangement.spacedBy(CTLayout.sectionGap),
+    ) { PhraseFileSaved(errorRes = null, onElsewhere = {}, onBack = {}) }
 }
 
 @Composable
