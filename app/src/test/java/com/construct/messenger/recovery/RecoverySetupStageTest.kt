@@ -54,7 +54,7 @@ class RecoverySetupStageTest {
     @Test
     fun startSetupMakesNoPhraseOutsideTheCreateFlow() {
         val repository: RecoveryRepository = mock<RecoveryRepository>().also { whenever(it.hasOwnAddress()).thenReturn(true) }
-        val vm = RecoveryViewModel(repository, mock(), mock())
+        val vm = RecoveryViewModel(repository, mock(), mock(), mock(), mock())
 
         vm.startSetup()
 

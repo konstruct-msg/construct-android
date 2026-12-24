@@ -1,7 +1,9 @@
 package com.construct.messenger.recovery
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.construct.messenger.data.repository.AccountRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import javax.crypto.Cipher
@@ -22,6 +24,8 @@ sealed interface RecoveryStage {
     data object Explain : RecoveryStage
     /** The twelve words, to write down. [backup]: a silently made key's, already on the server. */
     data class ShowWords(val words: List<String>, val backup: Boolean = false) : RecoveryStage
+    /** The words are in a file that read back whole. The person says it is not only here. */
+    data class FileSaved(val words: List<String>, val backup: Boolean = false) : RecoveryStage
     /**
      * Three of them back, so the phrase was really written down: for each index, pick the word
      * from [options] — the right one and three others of the same phrase (owner's decision
@@ -58,6 +62,8 @@ data class RecoveryUiState(
     val confirmPhrase: String = "",
     /** A string resource id for the last failure, or `null`. */
     val errorRes: Int? = null,
+    /** Whose account the words open: said beside them, because the restore screen asks for it. */
+    val account: PhraseAccount? = null,
     /** Whether a silently made phrase waits on this device for its copy. */
     val held: HeldPhrase = HeldPhrase.NONE,
     /** The gate is open to move an Ed25519-only key to the hybrid one ([upgradeNeeded]). */
@@ -78,11 +84,14 @@ class RecoveryViewModel @Inject constructor(
     private val repository: RecoveryRepository,
     private val vault: RecoveryPhraseVault,
     private val provisioner: RecoveryKeyProvisioner,
+    private val files: RecoveryPhraseFiles,
+    private val accounts: AccountRepository,
 ) : ViewModel() {
     private val state = MutableStateFlow(
         RecoveryUiState(
             stage = if (repository.hasOwnAddress()) RecoveryStage.Ready else RecoveryStage.Loading,
             held = held(),
+            account = account(),
         ),
     )
     val uiState: StateFlow<RecoveryUiState> = state.asStateFlow()
@@ -91,6 +100,8 @@ class RecoveryViewModel @Inject constructor(
     init {
         if (state.value.stage == RecoveryStage.Loading) loadStatus()
     }
+
+    private fun account(): PhraseAccount? = repository.userId()?.let { PhraseAccount(it, accounts.cachedUsername()) }
 
     private fun held(): HeldPhrase = repository.userId()?.let(vault::held) ?: HeldPhrase.NONE
 
@@ -224,6 +235,37 @@ class RecoveryViewModel @Inject constructor(
         }
     }
 
+    /** The person chose [place] in the system picker for the file with the words. */
+    fun saveFile(place: Uri) {
+        val shown = state.value.stage as? RecoveryStage.ShowWords ?: return
+        val account = account() ?: return
+        viewModelScope.launch {
+            val result = files.save(shown.words, account, place)
+            state.update {
+                when (result) {
+                    PhraseFileResult.SAVED ->
+                        it.copy(stage = RecoveryStage.FileSaved(shown.words, shown.backup), errorRes = null)
+                    PhraseFileResult.ON_THIS_PHONE ->
+                        it.copy(errorRes = com.construct.messenger.R.string.recovery_file_on_this_phone)
+                    PhraseFileResult.FAILED ->
+                        it.copy(errorRes = com.construct.messenger.R.string.recovery_file_unreadable)
+                }
+            }
+        }
+    }
+
+    /** Back to the words, to save the file somewhere else or write them down. */
+    fun showWordsAgain() {
+        val saved = state.value.stage as? RecoveryStage.FileSaved ?: return
+        state.update { it.copy(stage = RecoveryStage.ShowWords(saved.words, saved.backup), errorRes = null) }
+    }
+
+    /** The file is kept somewhere besides this phone: the copy is made, no quiz. */
+    fun confirmFileCopy() {
+        val saved = state.value.stage as? RecoveryStage.FileSaved ?: return
+        finish(saved.words, saved.backup, retry = saved)
+    }
+
     fun setQuizAnswer(index: Int, value: String) {
         state.update { it.copy(quizAnswers = it.quizAnswers + (index to value), errorRes = null) }
     }
@@ -237,7 +279,12 @@ class RecoveryViewModel @Inject constructor(
             state.update { it.copy(errorRes = com.construct.messenger.R.string.recovery_quiz_failed) }
             return
         }
-        if (quiz.backup) {
+        finish(quiz.words, quiz.backup, retry = quiz)
+    }
+
+    /** The copy is made, by either form. [retry]: where a failed setup leaves the person. */
+    private fun finish(words: List<String>, backup: Boolean, retry: RecoveryStage) {
+        if (backup) {
             // The key is on the server already; copying it was all that was left. The phrase
             // leaves the device now, and "never stored" holds again.
             vault.forgetHeld()
@@ -247,7 +294,7 @@ class RecoveryViewModel @Inject constructor(
         state.update { it.copy(stage = RecoveryStage.Working, errorRes = null) }
         viewModelScope.launch {
             val outcome = try {
-                repository.setUp(quiz.words)
+                repository.setUp(words)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -263,7 +310,7 @@ class RecoveryViewModel @Inject constructor(
                         errorRes = com.construct.messenger.R.string.recovery_setup_other_phrase,
                     )
                     // The same words stay: a retry either sets them or finds them set.
-                    SetUpOutcome.FAILED -> it.copy(stage = quiz, errorRes = com.construct.messenger.R.string.recovery_setup_failed)
+                    SetUpOutcome.FAILED -> it.copy(stage = retry, errorRes = com.construct.messenger.R.string.recovery_setup_failed)
                 }
             }
         }

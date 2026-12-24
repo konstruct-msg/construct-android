@@ -464,9 +464,24 @@
     <string name="recovery_gate_setup_action">Set up recovery phrase</string>
     <string name="recovery_gate_confirm_note">Your account already has a recovery phrase, but this device hasn\'t seen it. Enter it once. The phrase stays on this device and is never sent.</string>
     <string name="recovery_gate_later">Later</string>
-    <string name="recovery_write_down">Write these 12 words down, in order.</string>
-    <string name="recovery_never_share">Never share them. Anyone with these words can take over your account.</string>
+    <string name="recovery_write_down">Write these 12 words down in order, on paper or in a password manager.</string>
+    <string name="recovery_never_share">Whoever has these words can take your account. And don\'t keep them only on this phone: if it breaks, the words go with it.</string>
     <string name="recovery_words_written">I wrote them down</string>
+    <string name="recovery_account_needed">You will also need this to restore the account:</string>
+    <string name="recovery_account_id">Account ID</string>
+    <string name="recovery_file_save">Save to a file</string>
+    <string name="recovery_file_ask_title">Save the words to a file?</string>
+    <string name="recovery_file_ask_body">Whoever opens the file can take your account. Choose a place only you can open, and not this phone: your cloud or a USB drive.</string>
+    <string name="recovery_file_ask_action">Choose a place</string>
+    <string name="recovery_file_on_this_phone">That place is on this phone: if the phone breaks, the file goes with it. Nothing was saved. Choose your cloud or a USB drive, or write the words down.</string>
+    <string name="recovery_file_unreadable">The file could not be read back. Save it again or write the words down.</string>
+    <string name="recovery_file_saved_title">The file is saved</string>
+    <string name="recovery_file_saved_body">We read it back, and the words are all there. If it is on this phone, copy it somewhere else: if the phone breaks, the file goes with it.</string>
+    <string name="recovery_file_elsewhere">I have it elsewhere too</string>
+    <string name="recovery_file_again">Back to the words</string>
+    <string name="recovery_file_heading">Konstruct: recovery phrase</string>
+    <string name="recovery_file_how">To restore the account: install Konstruct, choose “Restore from recovery phrase”, enter the username or account ID and the 12 words.</string>
+    <string name="recovery_file_warning">Whoever has these words can take the account. Do not send this file to anyone.</string>
     <string name="recovery_quiz_prompt">For each number, pick the word you wrote down.</string>
     <string name="recovery_quiz_word_n">Word #%1$d</string>
     <string name="recovery_quiz_failed">Those words don\'t match. Check what you wrote down.</string>
@@ -667,7 +682,7 @@
     <!-- Recovery key made silently, copied later (decisions/recovery-key-backup-is-deferred-not-skipped.md) -->
     <string name="recovery_backup_auth_reason">Show your recovery key</string>
     <string name="recovery_backup_intro_title">Save your recovery key</string>
-    <string name="recovery_backup_intro_body">Konstruct has no phone number or email for you. This key is the only way back into your account if you lose every device. Write the 12 words down and keep them somewhere safe.</string>
+    <string name="recovery_backup_intro_body">Konstruct has no phone number or email for you. This key is the only way back into your account if you lose every device. Write the 12 words down and keep them somewhere other than this phone.</string>
     <string name="recovery_backup_show">Show the key</string>
     <string name="recovery_backup_pending_title">Recovery key not saved</string>
     <string name="recovery_backup_pending_subtitle">Write down your recovery key — it is the only way back if you lose every device.</string>
