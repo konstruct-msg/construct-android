@@ -67,6 +67,17 @@ class TranscriptSectionsTest {
         assertEquals("d", TranscriptSections(night, null, today).nextInGroup(2)?.id)
     }
 
+    /** Mutations: `marksAbove` does not count the line, or it stands above every row. */
+    @Test
+    fun theNewAccountsLineIsAMarkOfItsOwn() {
+        val rows = messages.map { it.copy(startsNextAccount = it.id == "c") }
+        val sections = TranscriptSections(rows, "c", today)
+        assertEquals(listOf(2), rows.indices.filter(sections::isAccountLine))
+        assertEquals("no new day there: two lines", 2, sections.marksAbove(2))
+        assertFalse((-1..rows.size).any(TranscriptSections(messages, null, today)::isAccountLine))
+        assertNull("it ends the group", TranscriptSections(rows, null, today).nextInGroup(1))
+    }
+
     @Test
     fun theLineStandsAboveItsMessageAndNowhereWithoutOne() {
         val sections = TranscriptSections(messages, "e", today)

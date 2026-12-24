@@ -257,6 +257,9 @@ fun KonstructNavHost(
                     }
                 },
                 onOpenChat = { contactId -> navController.navigate(Screen.Chat.createRoute(contactId)) },
+                onChatContinued = { contactId ->
+                    navController.navigate(Screen.Chat.createRoute(contactId)) { popUpTo(Screen.Chat.route) { inclusive = true } }
+                },
             )
         }
         composable(
@@ -265,7 +268,7 @@ fun KonstructNavHost(
                 navArgument("contactId") { type = NavType.StringType },
                 navArgument("fromChat") { type = NavType.BoolType; defaultValue = false },
             ),
-        ) {
+        ) { entry ->
             ContactProfileScreen(
                 onNavigateBack = { navController.popBackStack() },
                 onOpenChat = { contactId ->
@@ -276,6 +279,14 @@ fun KonstructNavHost(
                 },
                 onOpenMedia = { contactId -> navController.navigate(Screen.ChatMedia.createRoute(contactId)) },
                 onOpenCalls = { contactId -> navController.navigate(Screen.ContactCalls.createRoute(contactId)) },
+                onChatContinued = { contactId ->
+                    // The chat under the card gives way to the new account's by itself.
+                    if (entry.arguments?.getBoolean("fromChat") == true) {
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(Screen.Chat.createRoute(contactId)) { popUpTo(Screen.Contact.route) { inclusive = true } }
+                    }
+                },
             )
         }
         composable(

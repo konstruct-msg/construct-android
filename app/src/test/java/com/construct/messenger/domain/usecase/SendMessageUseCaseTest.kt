@@ -417,6 +417,29 @@ class SendMessageUseCaseTest {
     }
 
     /**
+     * The chat went on with a new account (459): what the past one was sent is not sent to the new
+     * one — not by a retry, an edit, nor when a device of the new account asks for it. Mutation:
+     * drop the `pastAccount` test in any of the three — this reddens.
+     */
+    @Test
+    fun `a message to a past account goes nowhere again`() = runTest {
+        val h = harness(devices = listOf(pinnedDevice))
+        val chatId = "aaaaaaaa-1111-4111-8111-111111111111"
+        h.chats.insert(ChatRecord(chatId, peer))
+        val failed = "33333333-3333-4333-8333-333333333333"
+        val sent = "44444444-4444-4444-8444-444444444444"
+        val past = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        h.messages.rows[failed] = MessageRecord(failed, chatId, "to them", true, 5L, DeliveryStatus.FAILED, pastAccount = past)
+        h.messages.rows[sent] = MessageRecord(sent, chatId, "to them", true, 6L, DeliveryStatus.SENT, pastAccount = past)
+
+        val useCase = h.useCase()
+        assertNull(useCase.failedRow(peer, failed))
+        assertEquals(ResendOutcome.NOT_OURS, useCase.resend(peer, pinnedDevice, sent))
+        assertTrue(useCase.edit(peer, sent, "new") is SendOutcome.Failed)
+        assertEquals("to them", h.messages.rows[sent]?.text)
+    }
+
+    /**
      * The tester's report (2026-10-20): the chat list named a message the chat showed two or three
      * up. Ours, written before theirs arrived, reached the server after it — the transcript puts
      * ours last, and the list must too, though our clock says earlier. Mutation: no preview

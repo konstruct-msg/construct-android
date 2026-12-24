@@ -538,6 +538,29 @@ class ChatViewModelTest {
     }
 
     /**
+     * What was said to a past account of this chat (459) is read, not answered: a reply, a reaction
+     * or a retry would go to the new one. Mutation: drop any of the three guards — this reddens.
+     */
+    @Test
+    fun `a message of a past account is not answered`() = runTest {
+        val messages = FakeMessagesRepository()
+        val viewModel = chat("peer-1", messages)
+        val past = Message(
+            id = "p", chatId = "peer-1", body = "x", isOutgoing = true, isOfPastAccount = true,
+            deliveryStatus = com.construct.messenger.data.model.DeliveryStatus.FAILED,
+        )
+        viewModel.startReply(past)
+        viewModel.react(past, "🔥")
+        viewModel.retry(past)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.replyingTo)
+        assertEquals(emptyList<Pair<String, String>>(), messages.reacted)
+        assertEquals(emptyList<String>(), messages.retried)
+        assertFalse(past.isEditable)
+        assertTrue(past.copy(isOfPastAccount = false).isEditable)
+    }
+
+    /**
      * The menu row learns from reactions put on, not taken off: whether a tap does which is the
      * core's (`reaction_local_toggle`). Mutation: record every tap — this reddens.
      */
@@ -600,6 +623,8 @@ private class FakeMessagesRepository : MessagesRepository {
     val sent = mutableListOf<Sent>()
     val flow = MutableStateFlow<List<Message>>(emptyList())
     override fun observeContact(contactId: String): Flow<List<Message>> = flow.asStateFlow()
+    val nextAccount = MutableStateFlow<String?>(null)
+    override fun observeNextAccount(contactId: String): Flow<String?> = nextAccount
     var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     var refuseSend = false
     override suspend fun send(contactId: String, text: String, reply: ReplyRef?): SendOutcome {

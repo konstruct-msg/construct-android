@@ -872,4 +872,23 @@
     <string name="chat_media_tab_files">Файлы</string>
     <string name="chat_media_empty_visual">В этом чате пока нет фото и видео</string>
     <string name="chat_media_empty_files">В этом чате пока нет файлов</string>
+    <!-- A chat goes on with a contact's new account (todo 459) -->
+    <string name="chat_continue_section">Чат</string>
+    <string name="chat_continue_action">Продолжить с новым аккаунтом</string>
+    <string name="chat_continue_hint">Если человек потерял аккаунт и завёл новый</string>
+    <string name="chat_continue_picker_title">Новый аккаунт</string>
+    <string name="chat_continue_picker_note">Нет в списке? Сначала добавьте новый аккаунт по его QR-коду.</string>
+    <string name="chat_continue_added">Добавлен %1$s</string>
+    <string name="chat_continue_title">%1$s — новый аккаунт?</string>
+    <string name="chat_continue_message">Делайте это, только если уверены, что это тот же человек: вы встретились или созвонились. Переписка останется здесь, новые сообщения пойдут новому аккаунту. Отвечать на прежние сообщения и править их будет нельзя. Это можно отменить.</string>
+    <string name="chat_continue_confirm">Продолжить</string>
+    <string name="chat_continue_failed">Чат не изменён. Попробуйте ещё раз.</string>
+    <string name="chat_continues_line">Дальше новый аккаунт</string>
+    <string name="chat_continues_with">Сейчас здесь другой аккаунт: %1$s</string>
+    <string name="chat_past_account_until">%1$s, до %2$s</string>
+    <string name="chat_past_account_deleted">Удалённый контакт</string>
+    <string name="chat_separate_action">Отделить прежний аккаунт</string>
+    <string name="chat_separate_title">Разделить чаты?</string>
+    <string name="chat_separate_message">Прежний аккаунт со своими сообщениями вернётся в отдельный чат. Сообщения нового аккаунта останутся здесь.</string>
+    <string name="chat_separate_confirm">Разделить</string>
 </resources>

@@ -190,6 +190,13 @@ class ChatViewModel @Inject constructor(
     private val transcript: StateFlow<List<Message>?> =
         messagesRepository.observeContact(contactId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /**
+     * The account this chat went on with: the screen gives way to that one's. Everything here (the
+     * send path, the session, a reply being written) is the old account's.
+     */
+    val nextAccount: StateFlow<String?> =
+        messagesRepository.observeNextAccount(contactId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** The "new messages" line, the count on the "down" button, and where the transcript is to go. */
     val reading = TranscriptReading(viewModelScope, transcript.filterNotNull()) { messagesRepository.incomingAfter(contactId, it) }
 
@@ -275,6 +282,7 @@ class ChatViewModel @Inject constructor(
      * or [quote] — the part the user selected (iOS Quote & Reply).
      */
     fun startReply(message: Message, quote: String? = null) {
+        if (!message.isAnswerable) return
         if (_incomingShareId.value != null) { _attachmentProblem.tryEmit(AttachmentProblem.SHARE_ACTIVE); return }
         if (editing.value != null) {
             editing.value = null
@@ -439,6 +447,7 @@ class ChatViewModel @Inject constructor(
      * badge shows at once (iOS `sendReaction`).
      */
     fun react(message: Message, emoji: String) {
+        if (!message.isAnswerable) return
         // What the menu row learns from. Taking a reaction off is not a use of it.
         if (reactionLocalToggle(message.myReaction, emoji) is ReactionIncoming.Add) {
             quickReactions.record(emoji)
@@ -450,7 +459,7 @@ class ChatViewModel @Inject constructor(
 
     /** Send [message] again — ours, and no device took it. */
     fun retry(message: Message) {
-        if (!message.isOutgoing || message.deliveryStatus != DeliveryStatus.FAILED) return
+        if (!message.isAnswerable || !message.isOutgoing || message.deliveryStatus != DeliveryStatus.FAILED) return
         viewModelScope.launch { report(messagesRepository.retry(contactId, message.id)) }
     }
 

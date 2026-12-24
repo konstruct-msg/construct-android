@@ -3,6 +3,7 @@ package com.construct.messenger.data.repository
 import android.net.Uri
 import com.construct.messenger.data.local.ChatPresence
 import com.construct.messenger.data.local.KeystoreManager
+import com.construct.messenger.data.local.ChatContinuation
 import com.construct.messenger.data.local.ChatStore
 import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.data.local.MessageRecord
@@ -32,17 +33,22 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import com.construct.messenger.data.local.ReactionStore
 import com.construct.messenger.data.local.applyDecided
 import com.construct.messenger.data.local.current
 import com.construct.messenger.data.local.restoreLocal
 import com.construct.messenger.data.model.MessageReaction
 import com.construct.messenger.util.ReactionWire
+import uniffi.construct_core.LocalMessagePlace
+import uniffi.construct_core.TranscriptAccountLines
 import uniffi.construct_core.reactionSendPlan
 import uniffi.construct_core.reactionTargetId
+import uniffi.construct_core.transcriptAccountLines
 
 @Singleton
 class MessagesRepositoryImpl @Inject constructor(
@@ -71,8 +77,12 @@ class MessagesRepositoryImpl @Inject constructor(
             if (chatId == null) return@flatMapLatest flowOf(emptyList())
             combine(messages.observeChat(chatId), reactions.observeChat(chatId)) { rows, reacted ->
                 val byTarget = reacted.groupBy { it.targetMessageId }
-                rows.map { row ->
+                // Read with the rows, so the line and the messages it divides change together.
+                val lines = accountLines(rows, chats.continuations(chatId))
+                rows.mapIndexed { index, row ->
                     row.toModel().copy(
+                        startsNextAccount = index.toUInt() in lines.beforeRows,
+                        endsPastAccount = lines.atEnd && index == rows.lastIndex,
                         reactions = byTarget[row.id.lowercase()].orEmpty()
                             .map { MessageReaction(it.emoji, isMine = it.reactorUserId == me) },
                     )
@@ -80,6 +90,9 @@ class MessagesRepositoryImpl @Inject constructor(
             }
         }
     }
+
+    override fun observeNextAccount(contactId: String): Flow<String?> =
+        chats.observeOfAccount(contactId).map { held -> held?.chat?.peerId?.takeUnless { it == contactId } }.distinctUntilChanged()
 
     /** What goes beside a message of ours: the receipts its person is owed, and our card if it was never handed over. */
     private suspend fun afterSent(contactId: String) {
@@ -316,6 +329,14 @@ class MessagesRepositoryImpl @Inject constructor(
     }
 }
 
+/** Where the core puts the "new account" lines among [rows], which are the whole chat. */
+private fun accountLines(rows: List<MessageRecord>, past: List<ChatContinuation>): TranscriptAccountLines =
+    if (past.isEmpty()) {
+        TranscriptAccountLines(emptyList(), false)
+    } else {
+        transcriptAccountLines(rows.map { LocalMessagePlace(it.id, it.orderKey) }, past.map { it.starts }, endsWithChat = true)
+    }
+
 private fun MessageRecord.toModel(): Message = Message(
     id = id,
     chatId = chatId,
@@ -335,4 +356,5 @@ private fun MessageRecord.toModel(): Message = Message(
         null
     },
     isUnsupported = contentType == com.construct.messenger.data.local.CONTENT_TYPE_UNSUPPORTED,
+    isOfPastAccount = pastAccount != null,
 )

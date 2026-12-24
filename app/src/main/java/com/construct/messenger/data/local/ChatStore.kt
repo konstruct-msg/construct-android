@@ -2,7 +2,9 @@ package com.construct.messenger.data.local
 
 import com.construct.messenger.data.model.ChatActivity
 import com.construct.messenger.util.ConversationId
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import uniffi.construct_core.LocalMessagePlace
 
 /**
  * A conversation with one peer: its list preview, unread count and pin.
@@ -19,6 +21,20 @@ data class ChatRecord(
     val unreadCount: Int = 0,
     val isPinned: Boolean = false,
 )
+
+/**
+ * An account a chat was with before it went on with another one of the same person (todo 459).
+ * [starts] is the first message exchanged with [nextAccountId]; null while there is none.
+ */
+data class ChatContinuation(
+    val accountId: String,
+    val nextAccountId: String,
+    val continuedAtMs: Long,
+    val starts: LocalMessagePlace?,
+)
+
+/** The chat to show for an account, and whom it was with before ([ChatStore.observeOfAccount]). */
+data class AccountChat(val chat: ChatRecord, val past: List<ChatContinuation>)
 
 /**
  * The chats this device holds — the only way in to their rows (TODO 136, step 1). Writes change
@@ -41,6 +57,30 @@ interface ChatStore {
 
     /** The persisted chat, regardless of the shape of its local id. */
     suspend fun forPeer(peerId: String): ChatRecord?
+
+    /**
+     * The chat to show for an account: its own, or the one that went on from it with another
+     * account. Then its peer is another: a message from [accountId] does not go there, nor
+     * anything to it ([forPeer]).
+     */
+    suspend fun ofAccount(accountId: String): ChatRecord?
+
+    fun observeOfAccount(accountId: String): Flow<AccountChat?>
+
+    /** The accounts the chat was with before, the earliest first. */
+    suspend fun continuations(id: String): List<ChatContinuation>
+
+    /**
+     * The person says their contact has a new account: the chat goes on with [accountId]. False
+     * when there is no such chat or contact, or it is with them already.
+     */
+    suspend fun continueWith(id: String, accountId: String, atMs: Long): Boolean
+
+    /**
+     * Takes [pastAccount] out again with its messages: the ids of its chat and of the one it left,
+     * both without a preview. Null when the chat was never with it.
+     */
+    suspend fun separate(id: String, pastAccount: String): List<String>?
 
     /** Follows the local id through creation, deletion and replacement, not preview changes. */
     fun observeIdForPeer(peerId: String): Flow<String?>
@@ -72,7 +112,8 @@ suspend fun ChatStore.ensure(id: String, peerId: String) {
 /** The local chat to append to, after ensuring its contact exists. Only a fresh row gets a new id. */
 suspend fun ChatStore.ensureForPeer(ownId: String, peerId: String): String {
     forPeer(peerId)?.let { return it.id }
-    val newId = ConversationId.direct(ownId, peerId)
+    // Their id may be held by a chat that went on from them with another account.
+    val newId = ConversationId.direct(ownId, peerId).takeIf { get(it) == null } ?: UUID.randomUUID().toString()
     if (insert(ChatRecord(newId, peerId))) return newId
     // A concurrent import or receive may have created a chat under another id.
     return checkNotNull(forPeer(peerId)) { "local chat could not be created or found" }.id

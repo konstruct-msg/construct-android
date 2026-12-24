@@ -1,0 +1,177 @@
+[
+  {
+    "name": "no-line-at-the-start",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MessagesRepositoryImpl.kt",
+    "tests": "ChatContinuationTest",
+    "find": "startsNextAccount = index.toUInt() in lines.beforeRows",
+    "replace": "startsNextAccount = false"
+  },
+  {
+    "name": "no-line-at-the-end",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MessagesRepositoryImpl.kt",
+    "tests": "ChatContinuationTest",
+    "find": "lines.atEnd && index == rows.lastIndex",
+    "replace": "false"
+  },
+  {
+    "name": "end-line-under-every-row",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MessagesRepositoryImpl.kt",
+    "tests": "ChatContinuationTest",
+    "find": "lines.atEnd && index == rows.lastIndex",
+    "replace": "lines.atEnd"
+  },
+  {
+    "name": "past-account-not-marked",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MessagesRepositoryImpl.kt",
+    "tests": "ChatContinuationTest",
+    "find": "isOfPastAccount = pastAccount != null",
+    "replace": "isOfPastAccount = false"
+  },
+  {
+    "name": "every-chat-leaves-itself",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MessagesRepositoryImpl.kt",
+    "tests": "ChatContinuationTest",
+    "find": "?.takeUnless { it == contactId }",
+    "replace": ""
+  },
+  {
+    "name": "held-id-taken-again",
+    "file": "app/src/main/java/com/construct/messenger/data/local/ChatStore.kt",
+    "tests": "ChatContinuationTest",
+    "find": ".takeIf { get(it) == null } ?: UUID.randomUUID().toString()",
+    "replace": ""
+  },
+  {
+    "name": "separate-from-the-card-lost",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "ChatContinuationTest",
+    "find": "held.past.filter { it.accountId in offer.separable }",
+    "replace": "held.past.filter { false }"
+  },
+  {
+    "name": "continues-with-lost",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "ChatContinuationTest",
+    "find": "offer.continuesWith?.let { byId[it].resolvedName(it) }",
+    "replace": "null"
+  },
+  {
+    "name": "can-continue-always",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "ChatContinuationTest",
+    "find": "canContinue = offer.canContinue",
+    "replace": "canContinue = true"
+  },
+  {
+    "name": "itself-among-the-offered",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "ChatContinuationTest",
+    "find": "people.filter { it.id != insteadOf }.map",
+    "replace": "people.map"
+  },
+  {
+    "name": "blocked-among-the-offered",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "ChatContinuationTest",
+    "find": "contacts.observeContacts().map",
+    "replace": "contacts.observeAll().map"
+  },
+  {
+    "name": "day-added-lost",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "ChatContinuationTest",
+    "find": "it.avatarData, it.addedAtMs)",
+    "replace": "it.avatarData, null)"
+  },
+  {
+    "name": "previews-not-refreshed",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "ChatContinuationTest",
+    "find": "        both?.forEach { messages.refreshChatPreview(chats, it, mediaPreview::of) }\n",
+    "replace": ""
+  },
+  {
+    "name": "retry-to-the-new-account",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "SendMessageUseCaseTest",
+    "find": " && it.pastAccount == null &&",
+    "replace": " &&"
+  },
+  {
+    "name": "resend-to-the-new-account",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "SendMessageUseCaseTest",
+    "find": " || row.pastAccount != null ||",
+    "replace": " ||"
+  },
+  {
+    "name": "edit-to-the-new-account",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "SendMessageUseCaseTest",
+    "find": "        if (row.pastAccount != null) return SendOutcome.Failed(targetMessageId, \"sent to a past account\")\n",
+    "replace": ""
+  },
+  {
+    "name": "account-line-not-a-mark",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/chat/TranscriptSections.kt",
+    "tests": "TranscriptSectionsTest",
+    "find": ", isAccountLine(index)).count",
+    "replace": ").count"
+  },
+  {
+    "name": "reply-to-a-past-account",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/ChatViewModel.kt",
+    "tests": "ChatViewModelTest",
+    "find": "        if (!message.isAnswerable) return\n        if (_incomingShareId",
+    "replace": "        if (_incomingShareId"
+  },
+  {
+    "name": "react-to-a-past-account",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/ChatViewModel.kt",
+    "tests": "ChatViewModelTest",
+    "find": "        if (!message.isAnswerable) return\n        // What the menu row",
+    "replace": "        // What the menu row"
+  },
+  {
+    "name": "retry-to-a-past-account",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/ChatViewModel.kt",
+    "tests": "ChatViewModelTest",
+    "find": "if (!message.isAnswerable || !message.isOutgoing",
+    "replace": "if (!message.isOutgoing"
+  },
+  {
+    "name": "edit-of-a-past-account",
+    "file": "app/src/main/java/com/construct/messenger/data/model/Message.kt",
+    "tests": "ChatViewModelTest",
+    "find": "get() = isAnswerable && isOutgoing",
+    "replace": "get() = isOutgoing"
+  },
+  {
+    "name": "swipe-on-a-past-account",
+    "file": "app/src/main/java/com/construct/messenger/ui/components/MessageBubble.kt",
+    "tests": "MessageBubbleSwipeTest",
+    "find": "onReply.takeIf { message.isAnswerable }",
+    "replace": "onReply"
+  },
+  {
+    "name": "menu-reply-on-a-past-account",
+    "file": "app/src/main/java/com/construct/messenger/ui/components/MessageBubble.kt",
+    "tests": "MessageMenuWindowTest",
+    "find": "if (message.isAnswerable) {\n                    ReactionQuickRow",
+    "replace": "if (true) {\n                    ReactionQuickRow"
+  },
+  {
+    "name": "menu-quote-on-a-past-account",
+    "file": "app/src/main/java/com/construct/messenger/ui/components/MessageBubble.kt",
+    "tests": "MessageMenuWindowTest",
+    "find": "message.isAnswerable && message.body.isNotBlank()",
+    "replace": "message.body.isNotBlank()"
+  },
+  {
+    "name": "menu-retry-on-a-past-account",
+    "file": "app/src/main/java/com/construct/messenger/ui/components/MessageBubble.kt",
+    "tests": "MessageMenuWindowTest",
+    "find": "message.isAnswerable && message.isOutgoing &&",
+    "replace": "message.isOutgoing &&"
+  }
+]

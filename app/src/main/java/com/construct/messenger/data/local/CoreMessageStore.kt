@@ -187,7 +187,7 @@ class CoreMessageStore(
 
     private fun MessageRecord.local(s: LocalStore): LocalMessage? {
         val me = myUserId() ?: return null
-        val peer = s.chat(chatId)?.peerId ?: return null
+        val peer = pastAccount ?: s.chat(chatId)?.peerId ?: return null
         val quote = ReplyQuoteStorage.encode(replyPreview, replyMediaType)
         return LocalMessage(
             id = id.lowercase(),
@@ -209,6 +209,7 @@ class CoreMessageStore(
             transcriptText = null,
             transcriptLanguage = null,
             transcriptGeneratedAt = null,
+            pastAccount = pastAccount,
         )
     }
 
@@ -272,5 +273,6 @@ private fun LocalMessage.record(): MessageRecord {
         orderKey = orderKey,
         transcript = transcriptText,
         transcriptLanguage = transcriptLanguage,
+        pastAccount = pastAccount,
     )
 }

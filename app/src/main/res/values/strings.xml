@@ -870,4 +870,23 @@
     <string name="chat_media_tab_files">Files</string>
     <string name="chat_media_empty_visual">No photos or videos in this chat yet</string>
     <string name="chat_media_empty_files">No files in this chat yet</string>
+    <!-- A chat goes on with a contact's new account (todo 459) -->
+    <string name="chat_continue_section">Chat</string>
+    <string name="chat_continue_action">Continue with a new account</string>
+    <string name="chat_continue_hint">If they lost their account and made a new one</string>
+    <string name="chat_continue_picker_title">New account</string>
+    <string name="chat_continue_picker_note">Not in the list? Add the new account by its QR code first.</string>
+    <string name="chat_continue_added">Added %1$s</string>
+    <string name="chat_continue_title">Continue the chat with %1$s?</string>
+    <string name="chat_continue_message">Do this only if you are sure it is the same person: you met or spoke. The messages stay here, and new ones go to the new account. Replies and edits are not possible for the old messages. You can undo this.</string>
+    <string name="chat_continue_confirm">Continue</string>
+    <string name="chat_continue_failed">The chat was not changed. Try again.</string>
+    <string name="chat_continues_line">New account from here</string>
+    <string name="chat_continues_with">Now continues with %1$s</string>
+    <string name="chat_past_account_until">%1$s, until %2$s</string>
+    <string name="chat_past_account_deleted">Deleted contact</string>
+    <string name="chat_separate_action">Separate the old account</string>
+    <string name="chat_separate_title">Separate the chats?</string>
+    <string name="chat_separate_message">The old account and its messages go back to a chat of their own. The new account’s messages stay here.</string>
+    <string name="chat_separate_confirm">Separate</string>
 </resources>

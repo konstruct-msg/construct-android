@@ -37,6 +37,8 @@ data class ContactRecord(
     val pendingAvatarSinceMs: Long? = null,
     /** The last Key Transparency verdict on their bundle ([com.construct.messenger.data.model.KtStatus]). */
     val ktStatus: Int = 0,
+    /** When they became a contact here. The store's own: a write does not change it. */
+    val addedAtMs: Long? = null,
 ) {
     /** The user's own name for them, when they gave one. */
     val localName: String?
@@ -61,7 +63,8 @@ data class ContactRecord(
             profileEditedAtMs == other.profileEditedAtMs &&
             pendingAvatarRef.contentEquals(other.pendingAvatarRef) &&
             pendingAvatarSinceMs == other.pendingAvatarSinceMs &&
-            ktStatus == other.ktStatus
+            ktStatus == other.ktStatus &&
+            addedAtMs == other.addedAtMs
     }
 
     override fun hashCode(): Int {

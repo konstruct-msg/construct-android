@@ -98,6 +98,8 @@ fun ChatScreen(
     onOpenProfile: () -> Unit,
     /** Another chat, opened over this one — where a forward went. */
     onOpenChat: (String) -> Unit = {},
+    /** The chat went on with this account (todo 459): its screen takes this one's place. */
+    onChatContinued: (String) -> Unit = {},
     viewModel: ChatViewModel = hiltViewModel(),
     /** The call log, for the calls that stand in this conversation (`CallTranscript`). */
     callsViewModel: com.construct.messenger.viewmodel.CallsViewModel = hiltViewModel(),
@@ -292,6 +294,9 @@ fun ChatScreen(
         }
     }
 
+    val nextAccount by viewModel.nextAccount.collectAsStateWithLifecycle()
+    LaunchedEffect(nextAccount) { nextAccount?.let(onChatContinued) }
+
     // Visible means started, not merely composed: a chat left open behind the home screen is
     // not being read (iOS learned this the hard way — see ChatPresence).
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -437,8 +442,13 @@ fun ChatScreen(
         ) {
             itemsIndexed(rows, key = { _, message -> message.id }) { index, message ->
               // A mark is part of the row under it, so a row's index is its message's.
+              Column {
               Column(Modifier.pointedOut(pointedOut, message.id)) {
-                TranscriptMark(day = sections.dayAbove(index)?.let { dayText(it) }, unreadLine = sections.isUnreadLine(index))
+                TranscriptMark(
+                    day = sections.dayAbove(index)?.let { dayText(it) },
+                    unreadLine = sections.isUnreadLine(index),
+                    accountLine = sections.isAccountLine(index),
+                )
                 // A message of a type this version does not know: the row says so (todo 427).
                 if (message.isUnsupported) {
                     UnsupportedMessageRow(message)
@@ -564,6 +574,8 @@ fun ChatScreen(
                         selectedIds = selectedIds?.let { if (message.id in it) it - message.id else it + message.id }
                     },
                 )
+              }
+              if (message.endsPastAccount) AccountLine()
               }
             }
         }

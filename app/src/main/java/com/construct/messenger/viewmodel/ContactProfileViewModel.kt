@@ -12,14 +12,19 @@ import com.construct.messenger.data.model.KtStatus
 import com.construct.messenger.data.model.SecurityNotice
 import com.construct.messenger.data.repository.SessionSecurity
 import com.construct.messenger.data.repository.SessionSecurityRepository
+import com.construct.messenger.domain.usecase.ChatContinuationUseCase
 import com.construct.messenger.domain.usecase.ContactActionsUseCase
+import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.domain.usecase.ShareProfileUseCase
 import com.construct.messenger.security.SecurityNotices
 import com.construct.messenger.util.DisplayNameGenerator
 import com.construct.messenger.util.IdentityFingerprint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,6 +74,7 @@ class ContactProfileViewModel @Inject constructor(
     private val shareProfile: ShareProfileUseCase,
     private val chats: ChatStore,
     private val keystoreManager: KeystoreManager,
+    private val continuation: ChatContinuationUseCase,
 ) : ViewModel() {
     val userId: String = requireNotNull(savedStateHandle.get<String>("contactId"))
 
@@ -92,7 +98,42 @@ class ContactProfileViewModel @Inject constructor(
     /** Again on return: a first message may have opened the chat meanwhile. */
     fun refreshChat() {
         if (keystoreManager.getUserId() == null) return
-        viewModelScope.launch { _hasChat.value = chats.forPeer(userId) != null }
+        viewModelScope.launch { _hasChat.value = chats.ofAccount(userId) != null }
+    }
+
+    /** What the card can do about their chat (todo 459); null while there is none. */
+    val offer: StateFlow<ChatContinuationUseCase.Offer?> =
+        continuation.observe(userId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val newAccounts: StateFlow<List<ChatContinuationUseCase.Candidate>> =
+        continuation.candidates(insteadOf = userId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _continued = MutableStateFlow<String?>(null)
+
+    /** The account the chat went on with just now: the card was about the one before it, and closes. */
+    val continued: StateFlow<String?> = _continued.asStateFlow()
+
+    private val _chatUnchanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Continuing or separating did not happen. */
+    val chatUnchanged: SharedFlow<Unit> = _chatUnchanged
+
+    fun continueChat(with: String) = changeChat { offer ->
+        continuation.continueWith(offer.chatId, with).also { if (it) _continued.value = with }
+    }
+
+    fun separate(pastAccount: String) = changeChat { offer -> continuation.separate(offer.chatId, pastAccount) }
+
+    private fun changeChat(change: suspend (ChatContinuationUseCase.Offer) -> Boolean) = run {
+        val done = try {
+            offer.value?.let { change(it) } ?: false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("ContactProfile", "chat of ${userId.take(8)}… not changed", e)
+            false
+        }
+        if (!done) _chatUnchanged.tryEmit(Unit)
     }
 
     val uiState: StateFlow<ContactProfileUiState> = combine(
