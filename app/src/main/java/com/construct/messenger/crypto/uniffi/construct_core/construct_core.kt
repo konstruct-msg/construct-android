@@ -617,6 +617,9 @@ internal open class UniffiForeignFutureResultVoid(
 internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
     fun callback(`callbackData`: Long,`result`: UniffiForeignFutureResultVoid.UniffiByValue,)
 }
+internal interface UniffiCallbackInterfaceCoreLogMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`level`: RustBuffer.ByValue,`area`: RustBuffer.ByValue,`line`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 internal interface UniffiCallbackInterfaceLocalStoreObserverMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`change`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
@@ -625,6 +628,25 @@ internal interface UniffiCallbackInterfacePeekSessionSourceMethod0 : com.sun.jna
 }
 internal interface UniffiCallbackInterfacePowProgressCallbackMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`currentNonce`: Long,`attempts`: Long,`estimatedProgress`: Float,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "write")
+internal open class UniffiVTableCallbackInterfaceCoreLog(
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+    @JvmField internal var `write`: UniffiCallbackInterfaceCoreLogMethod0? = null,
+) : Structure() {
+    class UniffiByValue(
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+        `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+        `write`: UniffiCallbackInterfaceCoreLogMethod0? = null,
+    ): UniffiVTableCallbackInterfaceCoreLog(`uniffiFree`,`uniffiClone`,`write`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceCoreLog) {
+        `uniffiFree` = other.`uniffiFree`
+        `uniffiClone` = other.`uniffiClone`
+        `write` = other.`write`
+    }
+
 }
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "onChange")
 internal open class UniffiVTableCallbackInterfaceLocalStoreObserver(
@@ -993,6 +1015,8 @@ external fun uniffi_construct_core_checksum_func_sealed_copy_name(
 external fun uniffi_construct_core_checksum_func_sealed_seal_sender_cert(
 ): Short
 external fun uniffi_construct_core_checksum_func_session_token_claims(
+): Short
+external fun uniffi_construct_core_checksum_func_set_core_log(
 ): Short
 external fun uniffi_construct_core_checksum_func_share_draft_decode(
 ): Short
@@ -1720,6 +1744,8 @@ external fun uniffi_construct_core_checksum_constructor_tokenwallet_from_bytes(
 ): Short
 external fun uniffi_construct_core_checksum_constructor_tokenwallet_new(
 ): Short
+external fun uniffi_construct_core_checksum_method_corelog_write(
+): Short
 external fun uniffi_construct_core_checksum_method_localstoreobserver_on_change(
 ): Short
 external fun uniffi_construct_core_checksum_method_peeksessionsource_session(
@@ -1742,6 +1768,7 @@ internal object UniffiLib {
 
     init {
         Native.register(UniffiLib::class.java, findLibraryName(componentName = "construct_core"))
+        uniffiCallbackInterfaceCoreLog.register(this)
         uniffiCallbackInterfaceLocalStoreObserver.register(this)
         uniffiCallbackInterfacePeekSessionSource.register(this)
         uniffiCallbackInterfacePowProgressCallback.register(this)
@@ -2513,6 +2540,8 @@ external fun uniffi_construct_core_fn_method_tokenwallet_spend(`ptr`: Long,`serv
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_tokenwallet_to_bytes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_init_callback_vtable_corelog(`vtable`: UniffiVTableCallbackInterfaceCoreLog,
+): Unit
 external fun uniffi_construct_core_fn_init_callback_vtable_localstoreobserver(`vtable`: UniffiVTableCallbackInterfaceLocalStoreObserver,
 ): Unit
 external fun uniffi_construct_core_fn_init_callback_vtable_peeksessionsource(`vtable`: UniffiVTableCallbackInterfacePeekSessionSource,
@@ -2807,6 +2836,8 @@ external fun uniffi_construct_core_fn_func_sealed_seal_sender_cert(`certBytes`: 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_session_token_claims(`token`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_set_core_log(`log`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_construct_core_fn_func_share_draft_decode(`kept`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_share_draft_encode(`draft`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3400,6 +3431,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_session_token_claims() != 18331.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_set_core_log() != 57415.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_share_draft_decode() != 28972.toShort()) {
@@ -4489,6 +4523,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_constructor_tokenwallet_new() != 47746.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_corelog_write() != 48071.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstoreobserver_on_change() != 28445.toShort()) {
@@ -24765,12 +24802,86 @@ public object FfiConverterTypeControlType : FfiConverterRustBuffer<ControlType>{
 
 
 
+sealed class CoreLogException(message: String): kotlin.Exception(message) {
+        
+        class Failed(message: String) : CoreLogException(message)
+        
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<CoreLogException> {
+        override fun lift(error_buf: RustBuffer.ByValue): CoreLogException = FfiConverterTypeCoreLogError.lift(error_buf)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCoreLogError : FfiConverterRustBuffer<CoreLogException> {
+    override fun read(buf: ByteBuffer): CoreLogException {
+        
+            return when(buf.getInt()) {
+            1 -> CoreLogException.Failed(FfiConverterString.read(buf))
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+        
+    }
+
+    override fun allocationSize(value: CoreLogException): ULong {
+        return 4UL
+    }
+
+    override fun write(value: CoreLogException, buf: ByteBuffer) {
+        when(value) {
+            is CoreLogException.Failed -> {
+                buf.putInt(1)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
+
+
+
+
+enum class CoreLogLevel {
+    
+    WARNING,
+    ERROR;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCoreLogLevel: FfiConverterRustBuffer<CoreLogLevel> {
+    override fun read(buf: ByteBuffer) = try {
+        CoreLogLevel.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: CoreLogLevel) = 4UL
+
+    override fun write(value: CoreLogLevel, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+
 sealed class CryptoException: kotlin.Exception() {
     
-    class InitializationFailed(
+    class OperationFailed(
+        
+        val `detail`: kotlin.String
         ) : CryptoException() {
         override val message
-            get() = ""
+            get() = "detail=${ `detail` }"
     }
     
     class SessionNotFound(
@@ -24821,12 +24932,6 @@ sealed class CryptoException: kotlin.Exception() {
         ) : CryptoException() {
         override val message
             get() = "detail=${ `detail` }"
-    }
-    
-    class MessagePackDeserializationFailed(
-        ) : CryptoException() {
-        override val message
-            get() = ""
     }
     
     class PeerSpkStale(
@@ -24889,7 +24994,9 @@ public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoExcepti
         
 
         return when(buf.getInt()) {
-            1 -> CryptoException.InitializationFailed()
+            1 -> CryptoException.OperationFailed(
+                FfiConverterString.read(buf),
+                )
             2 -> CryptoException.SessionNotFound()
             3 -> CryptoException.SessionInitializationFailed(
                 FfiConverterString.read(buf),
@@ -24905,22 +25012,21 @@ public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoExcepti
             8 -> CryptoException.SerializationFailed(
                 FfiConverterString.read(buf),
                 )
-            9 -> CryptoException.MessagePackDeserializationFailed()
-            10 -> CryptoException.PeerSpkStale(
+            9 -> CryptoException.PeerSpkStale(
                 FfiConverterULong.read(buf),
                 )
-            11 -> CryptoException.PowDifficultyTooHigh(
+            10 -> CryptoException.PowDifficultyTooHigh(
                 FfiConverterUInt.read(buf),
                 FfiConverterUInt.read(buf),
                 )
-            12 -> CryptoException.PeerSpkEpochRegressed(
+            11 -> CryptoException.PeerSpkEpochRegressed(
                 FfiConverterUInt.read(buf),
                 FfiConverterUInt.read(buf),
                 )
-            13 -> CryptoException.PqRequired(
+            12 -> CryptoException.PqRequired(
                 FfiConverterTypePqxdhRefusal.read(buf),
                 )
-            14 -> CryptoException.StoreUnavailable(
+            13 -> CryptoException.StoreUnavailable(
                 FfiConverterString.read(buf),
                 )
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
@@ -24929,9 +25035,10 @@ public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoExcepti
 
     override fun allocationSize(value: CryptoException): ULong {
         return when(value) {
-            is CryptoException.InitializationFailed -> (
+            is CryptoException.OperationFailed -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is CryptoException.SessionNotFound -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
@@ -24965,10 +25072,6 @@ public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoExcepti
                 4UL
                 + FfiConverterString.allocationSize(value.`detail`)
             )
-            is CryptoException.MessagePackDeserializationFailed -> (
-                // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4UL
-            )
             is CryptoException.PeerSpkStale -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
@@ -25001,8 +25104,9 @@ public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoExcepti
 
     override fun write(value: CryptoException, buf: ByteBuffer) {
         when(value) {
-            is CryptoException.InitializationFailed -> {
+            is CryptoException.OperationFailed -> {
                 buf.putInt(1)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is CryptoException.SessionNotFound -> {
@@ -25037,34 +25141,30 @@ public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoExcepti
                 FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
-            is CryptoException.MessagePackDeserializationFailed -> {
-                buf.putInt(9)
-                Unit
-            }
             is CryptoException.PeerSpkStale -> {
-                buf.putInt(10)
+                buf.putInt(9)
                 FfiConverterULong.write(value.`ageSecs`, buf)
                 Unit
             }
             is CryptoException.PowDifficultyTooHigh -> {
-                buf.putInt(11)
+                buf.putInt(10)
                 FfiConverterUInt.write(value.`difficulty`, buf)
                 FfiConverterUInt.write(value.`max`, buf)
                 Unit
             }
             is CryptoException.PeerSpkEpochRegressed -> {
-                buf.putInt(12)
+                buf.putInt(11)
                 FfiConverterUInt.write(value.`received`, buf)
                 FfiConverterUInt.write(value.`known`, buf)
                 Unit
             }
             is CryptoException.PqRequired -> {
-                buf.putInt(13)
+                buf.putInt(12)
                 FfiConverterTypePqxdhRefusal.write(value.`reason`, buf)
                 Unit
             }
             is CryptoException.StoreUnavailable -> {
-                buf.putInt(14)
+                buf.putInt(13)
                 FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
@@ -30893,6 +30993,84 @@ public object FfiConverterTypeTranscriptDayLabel: FfiConverterRustBuffer<Transcr
 
 
 /**
+ * The app's log, as the core writes to it. An ordinary conversation writes nothing.
+ *
+ * Called from any thread, in the middle of the operation the line is about and under the core's
+ * lock: be quick, and do not call the core. A throw is ignored: a log that fails does not fail
+ * the message.
+ */
+public interface CoreLog {
+    
+    /**
+     * `area` is the part of the core, e.g. `crypto::lifecycle`. `line` holds no key material and
+     * no text a person wrote; long identifiers are cut to eight characters.
+     */
+    fun `write`(`level`: CoreLogLevel, `area`: kotlin.String, `line`: kotlin.String)
+    
+    companion object
+}
+
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceCoreLog {
+    internal object `write`: UniffiCallbackInterfaceCoreLogMethod0 {
+        override fun callback(`uniffiHandle`: Long,`level`: RustBuffer.ByValue,`area`: RustBuffer.ByValue,`line`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeCoreLog.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`write`(
+                    FfiConverterTypeCoreLogLevel.lift(`level`),
+                    FfiConverterString.lift(`area`),
+                    FfiConverterString.lift(`line`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCallWithError(
+                uniffiCallStatus,
+                makeCall,
+                writeReturn,
+                { e: CoreLogException -> FfiConverterTypeCoreLogError.lower(e) }
+            )
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeCoreLog.handleMap.remove(handle)
+        }
+    }
+
+    internal object uniffiClone: UniffiCallbackInterfaceClone {
+        override fun callback(handle: Long): Long {
+            return FfiConverterTypeCoreLog.handleMap.clone(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceCoreLog.UniffiByValue(
+        uniffiFree,
+        uniffiClone,
+        `write`,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_construct_core_fn_init_callback_vtable_corelog(vtable)
+    }
+}
+
+/**
+ * The ffiConverter which transforms the Callbacks in to handles to pass to Rust.
+ *
+ * @suppress
+ */
+public object FfiConverterTypeCoreLog: FfiConverterCallbackInterface<CoreLog>()
+
+
+
+
+
+/**
  * Told after every committed write, on the writing thread, never under the store's lock.
  */
 public interface LocalStoreObserver {
@@ -36174,6 +36352,19 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
 }
     )
     }
+    
+
+        /**
+         * The core's warnings and errors go to `log` from now on. Call it once, before the first other
+         * call into the core: a line written earlier is lost. A second call replaces the first.
+         */ fun `setCoreLog`(`log`: CoreLog)
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_set_core_log(
+    
+        FfiConverterTypeCoreLog.lower(`log`),_status)
+}
+    
     
 
     @Throws(CryptoException::class) fun `shareDraftDecode`(`kept`: kotlin.ByteArray): ShareDraft {
