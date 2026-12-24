@@ -25,7 +25,19 @@ data class Message(
     val callId: String? = null,
     /** A message of a type this version does not know: the row says so ([CONTENT_TYPE_UNSUPPORTED]). */
     val isUnsupported: Boolean = false,
+    /** Exchanged with an account the chat went on from (`MessageRecord.pastAccount`). */
+    val isOfPastAccount: Boolean = false,
+    /** From this message on the chat is with another account of the same person: a line says so above it. */
+    val startsNextAccount: Boolean = false,
+    /** The last message, and nothing was said with the account the chat is with now: the line stands under it. */
+    val endsPastAccount: Boolean = false,
 ) {
+    /**
+     * Whether it can be answered, quoted, edited, reacted to or sent again. All of that goes to
+     * the chat's peer, and a past account's message with its words is not theirs to get.
+     */
+    val isAnswerable: Boolean get() = !isOfPastAccount
+
     /** The emoji this account has on it, if any — what a repeat tap takes off. */
     val myReaction: String? get() = reactions.firstOrNull { it.isMine }?.emoji
 
@@ -34,7 +46,7 @@ data class Message(
      * their text is not what the bubble is about, and a voice note has none.
      */
     val isEditable: Boolean
-        get() = isOutgoing && when (val m = media) {
+        get() = isAnswerable && isOutgoing && when (val m = media) {
             null -> body.isNotBlank()
             is MessageMedia.Album -> !m.isFiles && !com.construct.messenger.util.MediaWire.isStaged(m)
             is MessageMedia.Voice, is MessageMedia.Sticker -> false

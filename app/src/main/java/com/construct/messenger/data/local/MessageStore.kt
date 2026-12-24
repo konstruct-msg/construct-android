@@ -43,6 +43,12 @@ data class MessageRecord(
     val transcript: String? = null,
     /** The language whisper heard it in (ISO 639-1). */
     val transcriptLanguage: String? = null,
+    /**
+     * The account it was exchanged with, when the chat went on from it with another one; null when
+     * that is the chat's peer. Nothing about such a message is sent: it would go to the peer, who
+     * never had it.
+     */
+    val pastAccount: String? = null,
 ) {
     // ByteArray field: structural equality must be explicit.
     override fun equals(other: Any?): Boolean {
@@ -52,7 +58,8 @@ data class MessageRecord(
             timestampMs == other.timestampMs && deliveryStatus == other.deliveryStatus && replyToId == other.replyToId &&
             replyPreview == other.replyPreview && replyMediaType == other.replyMediaType && isEdited == other.isEdited &&
             mediaType == other.mediaType && contentType == other.contentType && mediaPayload.contentEquals(other.mediaPayload) &&
-            orderKey == other.orderKey && transcript == other.transcript && transcriptLanguage == other.transcriptLanguage
+            orderKey == other.orderKey && transcript == other.transcript && transcriptLanguage == other.transcriptLanguage &&
+            pastAccount == other.pastAccount
     }
 
     override fun hashCode(): Int {

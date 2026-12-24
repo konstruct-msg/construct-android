@@ -14,6 +14,9 @@ interface MessagesRepository {
     /** Messages in the `direct:<me>:<contact>` conversation, oldest first. */
     fun observeContact(contactId: String): Flow<List<Message>>
 
+    /** The account the chat of [contactId] went on with; null while [contactId] has a chat of their own, or none. */
+    fun observeNextAccount(contactId: String): Flow<String?>
+
     /**
      * Send [text] to [contactId]. [reply] quotes one message in this chat; the quote
      * travels inside the ciphertext and is stored on the outgoing row.

@@ -23,6 +23,11 @@ class GatedChatStore(private val gate: LocalStoreGate) : ChatStore {
     override fun observeActivity(): Flow<List<ChatActivity>> = gate.watch { it.chats.observeActivity() }
     override suspend fun get(id: String) = s().get(id)
     override suspend fun forPeer(peerId: String) = s().forPeer(peerId)
+    override suspend fun ofAccount(accountId: String) = s().ofAccount(accountId)
+    override fun observeOfAccount(accountId: String) = gate.watch { it.chats.observeOfAccount(accountId) }
+    override suspend fun continuations(id: String) = s().continuations(id)
+    override suspend fun continueWith(id: String, accountId: String, atMs: Long) = s().continueWith(id, accountId, atMs)
+    override suspend fun separate(id: String, pastAccount: String) = s().separate(id, pastAccount)
     override fun observeIdForPeer(peerId: String) = gate.watch { it.chats.observeIdForPeer(peerId) }
     override suspend fun insert(chat: ChatRecord) = s().insert(chat)
     override suspend fun setPreview(id: String, text: String?, timeMs: Long?) = s().setPreview(id, text, timeMs)

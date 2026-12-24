@@ -48,6 +48,15 @@ class MessageBubbleSwipeTest {
         compose.runOnIdle { assertEquals(listOf("reply"), actions) }
     }
 
+    /** Sent to a past account of the chat (459): an answer would go to the new one. Mutation: the swipe offered whatever the message. */
+    @Test
+    fun aMessageOfAPastAccountDoesNotSwipe() {
+        val actions = showBubble(mutableStateOf(true), mutableStateOf(null), past = true)
+        swipe(120f)
+        swipe(-120f)
+        compose.runOnIdle { assertEquals(emptyList<String>(), actions) }
+    }
+
     private fun swipe(dx: Float) {
         compose.onNodeWithTag("bubble").performTouchInput {
             swipe(center, center + Offset(dx, 0f), durationMillis = 280)
@@ -59,12 +68,13 @@ class MessageBubbleSwipeTest {
     private fun showBubble(
         outgoing: androidx.compose.runtime.State<Boolean>,
         selected: androidx.compose.runtime.State<Boolean?>,
+        past: Boolean = false,
     ): MutableList<String> {
         val actions = mutableListOf<String>()
         compose.setContent {
             KonstructMessengerTheme {
                 MessageBubble(
-                    message = Message(id = "message", chatId = "chat", body = "Hello", isOutgoing = outgoing.value),
+                    message = Message(id = "message", chatId = "chat", body = "Hello", isOutgoing = outgoing.value, isOfPastAccount = past),
                     modifier = Modifier.testTag("bubble"),
                     selected = selected.value,
                     onReply = { actions += "reply" },

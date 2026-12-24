@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
  *
  * Every write runs under one lock. Most are single statements in the core already; the lock is
  * for the two that read first — [ensure] and [upsert] (it keeps `added_at` and
- * `shared_with_me_at`, which [ContactRecord] does not carry). Every contact write on the device
+ * `shared_with_me_at`, which no caller writes). Every contact write on the device
  * goes through this one instance, so the lock makes those read-then-writes atomic against each
  * other. The pending-avatar guard is the core's own since 0.42.0: one statement, no read before it.
  *
@@ -119,7 +119,7 @@ class CoreContactStore(
     override suspend fun completePendingAvatar(id: String, stored: ByteArray, avatar: ByteArray): Boolean =
         write { it.completePendingAvatar(id, stored, avatar) }
 
-    /** The core's row for [this]; the two times [ContactRecord] does not carry come from [held]. */
+    /** The core's row for [this]; the two times a write does not change come from [held]. */
     private fun ContactRecord.local(held: LocalContact?) = LocalContact(
         id = id,
         username = username,
@@ -159,4 +159,5 @@ private fun LocalContact.record() = ContactRecord(
     pendingAvatarRef = pendingAvatarRef,
     pendingAvatarSinceMs = pendingAvatarSince,
     ktStatus = ktStatus.toInt(),
+    addedAtMs = addedAt,
 )

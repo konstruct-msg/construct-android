@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,9 +58,10 @@ private val SEEN_HEIGHT = 40.dp
 /** The floating date stays this long after the list has stopped. */
 private const val DATE_LINGER_MS = 1_000L
 
-/** What stands above one row: its day, the "new messages" line, or nothing. */
+/** What stands above one row: the "new account" line, its day, the "new messages" line, or nothing. */
 @Composable
-internal fun TranscriptMark(day: String?, unreadLine: Boolean) {
+internal fun TranscriptMark(day: String?, unreadLine: Boolean, accountLine: Boolean = false) {
+    if (accountLine) AccountLine()
     if (day != null) {
         Box(
             Modifier.fillMaxWidth().heightIn(min = MARK_HEIGHT).semantics { heading() },
@@ -68,20 +70,27 @@ internal fun TranscriptMark(day: String?, unreadLine: Boolean) {
             Text(day, style = CTFont.secondary, color = CTColor.textDim)
         }
     }
-    if (unreadLine) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MARK_HEIGHT)
-                .padding(horizontal = CTLayout.edgePad)
-                .semantics(mergeDescendants = true) { heading() },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CTSpace.s),
-        ) {
-            HorizontalDivider(Modifier.weight(1f), color = CTColor.accent)
-            Text(stringResource(R.string.new_messages), style = CTFont.secondary, color = CTColor.accent)
-            HorizontalDivider(Modifier.weight(1f), color = CTColor.accent)
-        }
+    if (unreadLine) TranscriptLine(stringResource(R.string.new_messages), CTColor.accent)
+}
+
+/** From here on the chat is with another account of the same person (todo 459). */
+@Composable
+internal fun AccountLine() = TranscriptLine(stringResource(R.string.chat_continues_line), CTColor.textDim)
+
+@Composable
+private fun TranscriptLine(title: String, color: Color) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MARK_HEIGHT)
+            .padding(horizontal = CTLayout.edgePad)
+            .semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CTSpace.s),
+    ) {
+        HorizontalDivider(Modifier.weight(1f), color = color)
+        Text(title, style = CTFont.secondary, color = color)
+        HorizontalDivider(Modifier.weight(1f), color = color)
     }
 }
 
@@ -193,6 +202,7 @@ private fun TranscriptMarksPreview() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         TranscriptMark(day = "12 December", unreadLine = false)
         TranscriptMark(day = "Today", unreadLine = true)
+        TranscriptMark(day = "Today", unreadLine = false, accountLine = true)
         FloatingDate("12 December 2025")
         Row(Modifier.padding(CTSpace.l), horizontalArrangement = Arrangement.spacedBy(CTSpace.xl)) {
             JumpToNewestButton(newBelow = 0, onClick = {})

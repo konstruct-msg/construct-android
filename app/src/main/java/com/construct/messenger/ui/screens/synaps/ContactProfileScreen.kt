@@ -1,5 +1,6 @@
 package com.construct.messenger.ui.screens.synaps
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,12 +41,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -55,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.BuildConfig
 import com.construct.messenger.R
 import com.construct.messenger.data.model.ContactTrustAlert
+import com.construct.messenger.domain.usecase.ChatContinuationUseCase
 import com.construct.messenger.ui.components.CTAvatar
 import com.construct.messenger.ui.components.CTConfirmDialog
 import com.construct.messenger.ui.components.CTNavBar
@@ -92,6 +96,8 @@ fun ContactProfileScreen(
     onOpenSafetyNumbers: (String) -> Unit,
     onOpenMedia: (String) -> Unit,
     onOpenCalls: (String) -> Unit = {},
+    /** Their chat went on with this account; the card closes. */
+    onChatContinued: (String) -> Unit = {},
     viewModel: ContactProfileViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
@@ -219,6 +225,7 @@ fun ContactProfileScreen(
                 onAcknowledge = viewModel::acknowledgeSecurityNotice,
             )
             FlatDivider(thick = true)
+            ContinuationSection(viewModel, enabled = !ui.busy, onContinued = onChatContinued)
             SectionHeader(stringResource(R.string.contact_danger_zone), color = CTColor.danger)
             RowDivider()
             ActionRow(
@@ -244,6 +251,93 @@ fun ContactProfileScreen(
                     .padding(horizontal = ROW_H, vertical = CTSpace.m),
             )
         }
+    }
+}
+
+/** Their chat goes on with a new account of theirs, and back (todo 459); nothing while there is no chat. */
+@Composable
+private fun ContinuationSection(viewModel: ContactProfileViewModel, enabled: Boolean, onContinued: (String) -> Unit) {
+    val offer by viewModel.offer.collectAsStateWithLifecycle()
+    val candidates by viewModel.newAccounts.collectAsStateWithLifecycle()
+    val continued by viewModel.continued.collectAsStateWithLifecycle()
+    var picking by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<ChatContinuationUseCase.Candidate?>(null) }
+    var separating by remember { mutableStateOf<ChatContinuationUseCase.Past?>(null) }
+    val context = LocalContext.current
+    LaunchedEffect(continued) { continued?.let(onContinued) }
+    LaunchedEffect(Unit) {
+        viewModel.chatUnchanged.collect {
+            Toast.makeText(context, context.getString(R.string.chat_continue_failed), Toast.LENGTH_SHORT).show()
+        }
+    }
+    if (picking) {
+        NewAccountPickerSheet(candidates, onPick = { picking = false; picked = it }, onDismiss = { picking = false })
+    }
+    picked?.let { account ->
+        CTConfirmDialog(
+            title = stringResource(R.string.chat_continue_title, account.name),
+            message = stringResource(R.string.chat_continue_message),
+            confirmLabel = stringResource(R.string.chat_continue_confirm),
+            dismissLabel = stringResource(R.string.action_cancel),
+            onConfirm = { picked = null; viewModel.continueChat(account.accountId) },
+            onDismiss = { picked = null },
+        )
+    }
+    separating?.let { past ->
+        CTConfirmDialog(
+            title = stringResource(R.string.chat_separate_title),
+            message = stringResource(R.string.chat_separate_message),
+            confirmLabel = stringResource(R.string.chat_separate_confirm),
+            dismissLabel = stringResource(R.string.action_cancel),
+            onConfirm = { separating = null; viewModel.separate(past.accountId) },
+            onDismiss = { separating = null },
+        )
+    }
+    offer?.let { ContinuationRows(it, enabled, onContinue = { picking = true }, onSeparate = { separating = it }) }
+}
+
+@Composable
+private fun ContinuationRows(
+    offer: ChatContinuationUseCase.Offer,
+    enabled: Boolean,
+    onContinue: () -> Unit,
+    onSeparate: (ChatContinuationUseCase.Past) -> Unit,
+) {
+    SectionHeader(stringResource(R.string.chat_continue_section))
+    if (offer.canContinue) {
+        RowDivider()
+        ActionRow(
+            label = stringResource(R.string.chat_continue_action),
+            detail = stringResource(R.string.chat_continue_hint),
+            color = CTColor.text,
+            enabled = enabled,
+            onClick = onContinue,
+        )
+    }
+    offer.past.forEach { past ->
+        RowDivider()
+        ActionRow(
+            label = stringResource(R.string.chat_separate_action),
+            detail = offer.continuesWith?.let { stringResource(R.string.chat_continues_with, it) } ?: stringResource(
+                R.string.chat_past_account_until,
+                past.name ?: stringResource(R.string.chat_past_account_deleted),
+                dayOf(past.untilMs),
+            ),
+            color = CTColor.text,
+            enabled = enabled,
+            onClick = { onSeparate(past) },
+        )
+    }
+    FlatDivider(thick = true)
+}
+
+@Preview(backgroundColor = 0xFF090909, showBackground = true, widthDp = 360)
+@Composable
+private fun ContinuationRowsPreview() {
+    val past = ChatContinuationUseCase.Past("old", "Kim", 1_798_100_000_000)
+    Column {
+        ContinuationRows(ChatContinuationUseCase.Offer("c", canContinue = true, listOf(past, past.copy(name = null)), null), true, {}, {})
+        ContinuationRows(ChatContinuationUseCase.Offer("c", canContinue = false, listOf(past), "Kim"), true, {}, {})
     }
 }
 
@@ -524,6 +618,7 @@ private fun ProfileRow(label: String, modifier: Modifier = Modifier, value: @Com
 private fun ActionRow(
     label: String,
     color: Color,
+    detail: String? = null,
     enabled: Boolean = true,
     loading: Boolean = false,
     onClick: () -> Unit,
@@ -535,7 +630,10 @@ private fun ActionRow(
             .padding(horizontal = ROW_H, vertical = ROW_V),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label.lowercase(), style = CTFont.ui(14), color = color, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CTSpace.xs)) {
+            Text(label.lowercase(), style = CTFont.ui(14), color = color)
+            if (detail != null) Text(detail, style = CTFont.caption, color = CTColor.textDim)
+        }
         // iOS `actionRow(isLoading:)`: a share can take as long as opening a session does.
         if (loading) {
             CircularProgressIndicator(color = CTColor.textDim, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))

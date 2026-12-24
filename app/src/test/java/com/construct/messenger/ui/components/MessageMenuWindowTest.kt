@@ -8,9 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import com.construct.messenger.R
+import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.model.Message
 import com.construct.messenger.ui.theme.KonstructMessengerTheme
 import org.junit.Assert.assertEquals
@@ -49,5 +51,31 @@ class MessageMenuWindowTest {
                 .single { it.type == LayoutParams.TYPE_APPLICATION_SUB_PANEL }
             assertEquals(LayoutParams.FLAG_NOT_FOCUSABLE, popup.flags and LayoutParams.FLAG_NOT_FOCUSABLE)
         }
+    }
+
+    /**
+     * A message exchanged with a past account of the chat (459) is read, copied, forwarded and
+     * deleted; what would send something is not offered. Mutations: any of the three groups
+     * shown whatever the message.
+     */
+    @Test
+    fun aMessageOfAPastAccountOffersNothingThatSends() {
+        val message = mutableStateOf(
+            Message(
+                id = "msg", chatId = "chat", body = "To the old account", isOutgoing = true,
+                deliveryStatus = DeliveryStatus.FAILED, isOfPastAccount = true,
+            ),
+        )
+        compose.setContent {
+            KonstructMessengerTheme { MessageBubble(message = message.value, menuExpanded = true, onForward = {}) }
+        }
+        val sending = listOf(R.string.reply, R.string.quote_reply, R.string.edit_message, R.string.retry)
+        fun shown(items: List<Int>) = items.filter {
+            compose.onAllNodesWithText(compose.activity.getString(it)).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(emptyList<Int>(), shown(sending))
+        assertEquals(listOf(R.string.copy, R.string.forward, R.string.delete), shown(listOf(R.string.copy, R.string.forward, R.string.delete)))
+        compose.runOnIdle { message.value = message.value.copy(isOfPastAccount = false) }
+        assertEquals(sending, shown(sending))
     }
 }

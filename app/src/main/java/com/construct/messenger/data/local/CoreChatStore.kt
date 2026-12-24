@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import uniffi.construct_core.LocalChat
+import uniffi.construct_core.LocalChatContinued
 import uniffi.construct_core.LocalInsert
 import uniffi.construct_core.LocalStore
 import uniffi.construct_core.LocalStoreTable
@@ -40,6 +41,20 @@ class CoreChatStore(private val feed: LocalStoreFeed, private val myUserId: () -
     override suspend fun get(id: String): ChatRecord? = io { it.chat(id)?.record() }
 
     override suspend fun forPeer(peerId: String): ChatRecord? = io { it.chatForPeer(peerId)?.record() }
+
+    override suspend fun ofAccount(accountId: String): ChatRecord? = io { it.chatOfAccount(accountId)?.record() }
+
+    override fun observeOfAccount(accountId: String): Flow<AccountChat?> = feed.watch(LocalStoreTable.CHATS) { s ->
+        s.chatOfAccount(accountId)?.let { AccountChat(it.record(), s.past(it.id)) }
+    }
+
+    override suspend fun continuations(id: String): List<ChatContinuation> = io { it.past(id) }
+
+    override suspend fun continueWith(id: String, accountId: String, atMs: Long): Boolean =
+        io { it.continueChat(id, accountId, atMs) == LocalChatContinued.CONTINUED }
+
+    override suspend fun separate(id: String, pastAccount: String): List<String>? =
+        io { s -> s.undoChatContinuation(id, pastAccount)?.let { listOf(it.pastChatId, it.chatId) } }
 
     override fun observeIdForPeer(peerId: String): Flow<String?> =
         feed.watch(LocalStoreTable.CHATS) { it.chatForPeer(peerId)?.id }
@@ -84,3 +99,6 @@ private fun LocalChat.record() = ChatRecord(
     unreadCount = unreadCount,
     isPinned = isPinned,
 )
+
+private fun LocalStore.past(chatId: String) =
+    chatContinuations(chatId).map { ChatContinuation(it.accountId, it.nextAccountId, it.continuedAt, it.starts) }

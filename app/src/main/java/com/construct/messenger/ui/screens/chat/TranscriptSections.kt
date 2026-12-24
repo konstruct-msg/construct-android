@@ -47,8 +47,9 @@ internal fun rememberToday(): Today {
 }
 
 /**
- * What stands between the messages of a transcript: the day they were sent, and the "new messages"
- * line. Where a day begins and what it is called is the core's (`transcript_day_headers`), so
+ * What stands between the messages of a transcript: the day they were sent, the "new messages"
+ * line, and the one where the chat went on with another account ([Message.startsNextAccount]).
+ * Where a day begins and what it is called is the core's (`transcript_day_headers`), so
  * every client draws the same; the words of a date are the platform's ([dayText]).
  */
 internal class TranscriptSections(private val messages: List<Message>, unreadLine: String?, private val today: Today) {
@@ -73,8 +74,10 @@ internal class TranscriptSections(private val messages: List<Message>, unreadLin
 
     fun isUnreadLine(index: Int): Boolean = index == lineIndex && index >= 0
 
-    /** How many marks stand above the row: its day, the line, both or none. */
-    fun marksAbove(index: Int): Int = (if (index in days) 1 else 0) + (if (isUnreadLine(index)) 1 else 0)
+    fun isAccountLine(index: Int): Boolean = messages.getOrNull(index)?.startsNextAccount == true
+
+    /** How many marks stand above the row: its day, a line, all or none. */
+    fun marksAbove(index: Int): Int = listOf(index in days, isUnreadLine(index), isAccountLine(index)).count { it }
 
     /**
      * The message after this one in its group. A date or the line between two messages ends the

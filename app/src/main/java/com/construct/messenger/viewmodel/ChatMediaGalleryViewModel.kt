@@ -49,7 +49,7 @@ class ChatMediaGalleryViewModel @Inject constructor(
     )
 
     private val gallery = ChatMediaGallery(page = { kinds, before, limit ->
-        val chatId = keystoreManager.getUserId()?.let { chats.forPeer(contactId)?.id }
+        val chatId = keystoreManager.getUserId()?.let { chats.ofAccount(contactId)?.id }
         chatId?.let { messages.media(it, kinds, before, limit) } ?: emptyList()
     })
     private val records = mutableMapOf<String, MessageRecord?>()
