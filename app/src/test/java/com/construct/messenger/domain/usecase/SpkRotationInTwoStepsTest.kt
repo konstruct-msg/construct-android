@@ -111,7 +111,7 @@ class SpkRotationInTwoStepsTest {
         useCase.rotateIfNeeded()
 
         val newcomer = CoreTestDevice.create()
-        newcomer.core.initSession(mine.id, served(sent.single().request))
+        newcomer.core.reopenSession(mine.id, served(sent.single().request))
         val first = newcomer.core.encryptToWire(mine.id, "first".toByteArray())
         val core = restarted(sent.single())
         core.setTrustedServerKeys(listOf(server.verifyingKey))

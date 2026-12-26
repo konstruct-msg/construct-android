@@ -53,7 +53,7 @@ internal class CoreTestDevice private constructor(val core: OrchestratorCore, va
 
     /** A session this device and [peer] have both spoken on: their messages to us carry no handshake. */
     fun openSessionFrom(peer: CoreTestDevice, server: TestCertificateServer) {
-        peer.core.initSession(id, pqxdhBundle())
+        peer.core.reopenSession(id, pqxdhBundle())
         val first = peer.core.encryptToWire(id, "first".toByteArray())
         core.setTrustedServerKeys(listOf(server.verifyingKey))
         core.initReceivingSessionFromWirePayload(server.certificate(peer), first)

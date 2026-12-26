@@ -408,7 +408,7 @@ UI / ViewModel / Repository
   снова сохранить. Без ответа откатывать нечего: следующая попытка шлёт те же ключи.
   `rollbackKyberSpkRotation()` только если сервер отверг сам Kyber-ключ (`RotateSignedPreKeyUseCase`).
 - Post-quantum — **PQXDH v2**, обязательный. ML-KEM-1024 входит в начальный ключ сессии:
-  инициатор (`initSession`) отказывает бандлу без Kyber-ключа с обеими подписями и гибридной
+  инициатор (`reopenSession`) отказывает бандлу без Kyber-ключа с обеими подписями и гибридной
   идентичности (`PQ_REQUIRED` в сообщении `CryptoException.SessionInitializationFailed` —
   `CryptoManager.isPeerNotPostQuantum`); ответчик открывается по сертификату отправителя
   (`OpenReceiving`, `ReceivingOpenUseCase`) без запроса к серверу, ядро само декапсулирует
