@@ -1556,10 +1556,6 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_import_sessi
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_init_receiving_session_from_wire_payload(
 ): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_init_session(
-): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_init_session_allowing_stale(
-): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_issue_device_certificate(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_judge_peer_devices(
@@ -2357,10 +2353,6 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_import_orchestrato
 external fun uniffi_construct_core_fn_method_orchestratorcore_import_session(`ptr`: Long,`contactId`: RustBuffer.ByValue,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_init_receiving_session_from_wire_payload(`ptr`: Long,`senderCertificate`: RustBuffer.ByValue,`wirePayload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_orchestratorcore_init_session(`ptr`: Long,`contactId`: RustBuffer.ByValue,`recipientBundle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_orchestratorcore_init_session_allowing_stale(`ptr`: Long,`contactId`: RustBuffer.ByValue,`recipientBundle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_issue_device_certificate(`ptr`: Long,`subject`: RustBuffer.ByValue,`evidence`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4265,12 +4257,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_init_receiving_session_from_wire_payload() != 33168.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_init_session() != 15049.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_init_session_allowing_stale() != 35577.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_issue_device_certificate() != 9657.toShort()) {
@@ -12799,10 +12785,6 @@ public interface OrchestratorCoreInterface {
     
     fun `initReceivingSessionFromWirePayload`(`senderCertificate`: SenderCertificate, `wirePayload`: kotlin.ByteArray): SessionInitResult
     
-    fun `initSession`(`contactId`: kotlin.String, `recipientBundle`: BinaryKeyBundle): kotlin.String
-    
-    fun `initSessionAllowingStale`(`contactId`: kotlin.String, `recipientBundle`: BinaryKeyBundle): kotlin.String
-    
     /**
      * Vouch for a device being linked to this account. Refused (`EvidenceMismatch`) unless the
      * evidence from the link QR names exactly these keys: keys the server alone vouches for are
@@ -13695,34 +13677,6 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_init_receiving_session_from_wire_payload(
         it,
         FfiConverterTypeSenderCertificate.lower(`senderCertificate`),FfiConverterByteArray.lower(`wirePayload`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(CryptoException::class)override fun `initSession`(`contactId`: kotlin.String, `recipientBundle`: BinaryKeyBundle): kotlin.String {
-            return FfiConverterString.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_init_session(
-        it,
-        FfiConverterString.lower(`contactId`),FfiConverterTypeBinaryKeyBundle.lower(`recipientBundle`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(CryptoException::class)override fun `initSessionAllowingStale`(`contactId`: kotlin.String, `recipientBundle`: BinaryKeyBundle): kotlin.String {
-            return FfiConverterString.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CryptoException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_init_session_allowing_stale(
-        it,
-        FfiConverterString.lower(`contactId`),FfiConverterTypeBinaryKeyBundle.lower(`recipientBundle`),_status)
 }
     }
     )
@@ -17019,7 +16973,6 @@ public object FfiConverterTypeAvatarRef: FfiConverterRustBuffer<AvatarRef> {
 
 /**
  * Binary key bundle passed across the FFI boundary — no JSON encoding.
- * Replaces the former bytes JSON payload for init_session / init_receiving_session.
  */
 data class BinaryKeyBundle (
     var `identityPublic`: kotlin.ByteArray
@@ -24606,8 +24559,8 @@ sealed class CfeIncomingEvent {
      * A send of ours needs a session with `contact_id` — a device — and none is held. Answered
      * with `OpenSession` (open it: fetch the bundle, answer with `SessionBundleFetched`),
      * `OpenInFlight` (an open is already running: the send waits in the outbox until it is
-     * answered) or `SessionHeld` (one was opened meanwhile: send now). Instead of calling
-     * `init_session` for a first send: two sends at once opened twice and the second failed.
+     * answered) or `SessionHeld` (one was opened meanwhile: send now). A first send does not
+     * open by itself: two sends at once would open twice.
      */
     data class SessionNeeded(
         val `contactId`: kotlin.String) : CfeIncomingEvent()
