@@ -67,7 +67,7 @@
     "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
     "tests": "HistoryTransferRepositoryTest",
     "find": "withContext(NonCancellable) { settleChats(it.summary().chats) }",
-    "replace": "if (it.summary().senderFingerprint != null) withContext(NonCancellable) { settleChats(it.summary().chats) }"
+    "replace": "if (it.summary().pins != null) withContext(NonCancellable) { settleChats(it.summary().chats) }"
   },
   {
     "name": "unsent-not-told",
@@ -229,5 +229,12 @@
     "tests": "HistoryTransferRepositoryTest",
     "find": "suspend fun current(): ByteArray? = blobs.get(KEY)",
     "replace": "suspend fun current(): ByteArray? = blobs.get(KEY) ?: ByteArray(0)"
+  },
+  {
+    "name": "left-at-once-goes-on",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "scope.launch(start = CoroutineStart.ATOMIC)",
+    "replace": "scope.launch"
   }
 ]

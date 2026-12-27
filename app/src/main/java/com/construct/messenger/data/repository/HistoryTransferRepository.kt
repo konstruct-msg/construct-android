@@ -38,12 +38,16 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -263,7 +267,11 @@ class HistoryTransferRepositoryImpl internal constructor(
         if (!current.value.isUnderWay) current.value = HistoryTransferState.Idle
     }
 
-    /** Runs [transfer] from [first] to the state it answers with. */
+    /**
+     * Runs [transfer] from [first] to the state it answers with. ATOMIC: a run cancelled before it had
+     * begun still ends the one it replaced, which nothing else can reach any more.
+     */
+    @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
     @Synchronized
     private fun start(first: HistoryTransferState, transfer: suspend () -> HistoryTransferState) {
         val before = job?.takeIf { it.isActive }
@@ -273,9 +281,10 @@ class HistoryTransferRepositoryImpl internal constructor(
             else -> (first as HistoryTransferState.Waiting).sending to true
         }
         if (before == null) current.value = first
-        val started = scope.launch {
+        val started = scope.launch(start = CoroutineStart.ATOMIC) {
             if (before != null) {
-                before.cancelAndJoin()
+                withContext(NonCancellable) { before.cancelAndJoin() }
+                ensureActive()
                 current.value = first
             }
             val patience = launch {

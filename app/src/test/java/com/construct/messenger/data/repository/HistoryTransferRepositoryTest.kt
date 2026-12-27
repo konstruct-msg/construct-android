@@ -48,12 +48,15 @@ import com.google.protobuf.ByteString
 import java.io.File
 import java.net.InetAddress
 import java.net.Socket
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
@@ -129,7 +132,7 @@ class HistoryTransferRepositoryTest {
     private var directory: List<PeerBundle> = emptyList()
 
     /** One of the account's devices: its keys, its store in a file, its folders. */
-    private inner class Phone(name: String) {
+    private inner class Phone(name: String, transfersOn: CoroutineScope = scope) {
         val device = CoreTestDevice.create()
         private val root = dir.newFolder(name)
         val context: Context = object : ContextWrapper(ApplicationProvider.getApplicationContext<Application>()) {
@@ -170,7 +173,7 @@ class HistoryTransferRepositoryTest {
         val previews = AndroidMediaPreviewText(context)
         val codes = DeviceCodeRepositoryImpl(crypto, keystore, sessions, pins)
         val transfers = HistoryTransferRepositoryImpl(
-            context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, HistoryNearby(wifi), scope,
+            context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, HistoryNearby(wifi), transfersOn,
         )
 
         fun served(certificate: ByteArray? = null) = device.served(certificate).copy(bundle = device.pqxdhBundle())
@@ -554,6 +557,24 @@ class HistoryTransferRepositoryTest {
         Unit
     }
 
+    /**
+     * Asked for again and left at once: the second wait is cancelled before it had begun, and the
+     * first one ends with it. Mutation: let the second end without ending the first.
+     */
+    @Test
+    fun aWaitLeftAtOnceEndsTheOneItReplaced() {
+        val door = HeldDispatcher()
+        val work = CoroutineScope(SupervisorJob() + door)
+        val left = Phone("left", work).transfers
+        left.receiveNearby()
+        door.hold()
+        left.receiveNearby()
+        left.stopWaiting()
+        door.open()
+        runBlocking { withTimeout(30_000) { work.coroutineContext.job.children.forEach { it.join() } } }
+        assertEquals(HistoryTransferState.Idle, left.state.value)
+    }
+
     /** Some other file. Mutation: map `Malformed` to `UNKNOWN`. */
     @Test
     fun anotherFileIsNotAHistory() {
@@ -566,5 +587,28 @@ class HistoryTransferRepositoryTest {
         const val PEER = "b0b00000-0000-4000-8000-000000000002"
         const val PHOTO = "11111111-0000-4000-8000-00000000000a"
         const val TRACK = "22222222-0000-4000-8000-00000000000b"
+    }
+}
+
+/** Runs nothing between [hold] and [open]. */
+private class HeldDispatcher : CoroutineDispatcher() {
+    private val kept = mutableListOf<Pair<CoroutineContext, Runnable>>()
+    private var held = false
+
+    @Synchronized
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        if (held) kept += context to block else Dispatchers.IO.dispatch(context, block)
+    }
+
+    @Synchronized
+    fun hold() {
+        held = true
+    }
+
+    @Synchronized
+    fun open() {
+        held = false
+        kept.forEach { (context, block) -> Dispatchers.IO.dispatch(context, block) }
+        kept.clear()
     }
 }
