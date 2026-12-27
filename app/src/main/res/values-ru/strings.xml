@@ -923,6 +923,8 @@
     <string name="history_sent_unsent">Ещё не отправленных сообщений: %1$d. Они останутся здесь, их отправит это устройство.</string>
     <string name="history_sent_media_missing">Не вошло фото и файлов: %1$d. Их уже нет на этом устройстве, или они слишком большие.</string>
     <string name="history_received_title">История перенесена</string>
+    <string name="history_received_chats_title">Чаты перенесены</string>
+    <string name="history_received_chats_only">Фото и файлы другое устройство не отправило. Чтобы перенести и их, снова откройте этот экран, а на iPhone выберите «Только медиа».</string>
     <string name="history_received_messages">Добавлено сообщений: %1$d</string>
     <string name="history_received_kept">Уже были здесь: %1$d</string>
     <string name="history_received_left_out">Не удалось добавить фото и файлов: %1$d</string>

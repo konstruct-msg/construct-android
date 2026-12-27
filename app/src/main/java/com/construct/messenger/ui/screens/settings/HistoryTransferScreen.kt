@@ -305,11 +305,12 @@ private fun Sent(sent: HistoryTransferState.Sent, actions: HistoryTransferAction
 
 @Composable
 private fun Received(got: HistoryTransferState.Received, actions: HistoryTransferActions) {
-    Headline(stringResource(R.string.history_received_title))
+    Headline(stringResource(if (got.chatsOnly) R.string.history_received_chats_title else R.string.history_received_title))
     Said(stringResource(R.string.history_received_messages, got.messages))
     if (got.kept > 0) Said(stringResource(R.string.history_received_kept, got.kept))
     if (got.media > 0) Said(stringResource(R.string.history_count_media, got.media))
     if (got.mediaLeftOut > 0) Note(stringResource(R.string.history_received_left_out, got.mediaLeftOut))
+    if (got.chatsOnly) Note(stringResource(R.string.history_received_chats_only))
     if (!got.nearby) Note(stringResource(R.string.history_received_delete_file))
     Primary(stringResource(R.string.history_done), onClick = { actions.dismiss(); actions.leave() })
 }
@@ -382,6 +383,13 @@ private fun HistoryRunningPreview() = HistoryTransferScreen(
 @Composable
 private fun HistorySentPreview() = HistoryTransferScreen(
     HistoryTransferUiState(sending = true, transfer = HistoryTransferState.Sent(8123, 412, unsent = 2, mediaMissing = 37)),
+    HistoryTransferActions(),
+)
+
+@Preview(backgroundColor = 0xFF090909, showBackground = true, heightDp = 640, widthDp = 360)
+@Composable
+private fun HistoryChatsOnlyPreview() = HistoryTransferScreen(
+    HistoryTransferUiState(sending = false, transfer = HistoryTransferState.Received(283, 0, 0, 0, nearby = true, chatsOnly = true)),
     HistoryTransferActions(),
 )
 

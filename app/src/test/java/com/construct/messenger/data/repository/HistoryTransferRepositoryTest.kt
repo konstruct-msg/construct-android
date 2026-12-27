@@ -132,7 +132,7 @@ class HistoryTransferRepositoryTest {
     private var directory: List<PeerBundle> = emptyList()
 
     /** One of the account's devices: its keys, its store in a file, its folders. */
-    private inner class Phone(name: String, transfersOn: CoroutineScope = scope) {
+    private inner class Phone(name: String, transfersOn: CoroutineScope = scope, comesBackMs: Long = 60_000) {
         val device = CoreTestDevice.create()
         private val root = dir.newFolder(name)
         val context: Context = object : ContextWrapper(ApplicationProvider.getApplicationContext<Application>()) {
@@ -173,7 +173,7 @@ class HistoryTransferRepositoryTest {
         val previews = AndroidMediaPreviewText(context)
         val codes = DeviceCodeRepositoryImpl(crypto, keystore, sessions, pins)
         val transfers = HistoryTransferRepositoryImpl(
-            context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, HistoryNearby(wifi), transfersOn,
+            context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, HistoryNearby(wifi), transfersOn, comesBackMs,
         )
 
         fun served(certificate: ByteArray? = null) = device.served(certificate).copy(bundle = device.pqxdhBundle())
@@ -478,6 +478,24 @@ class HistoryTransferRepositoryTest {
         assertEquals(HistoryTransferState.Waiting(sending = true), old.transfers.state.value)
         directory = whole
         assertTrue(old.ended() is HistoryTransferState.Sent)
+    }
+
+    /**
+     * An iPhone asked for the chats alone does not come back for the files: that is an outcome, not a
+     * break. Mutation: say the connection was lost.
+     */
+    @Test
+    fun chatsAloneAreAnOutcome() {
+        old.live()
+        val alone = Phone("alone", comesBackMs = 300)
+        directory = listOf(old.served(), alone.served(old.device.vouch(alone.device)))
+        runBlocking { alone.pins.holdScanned(old.device.fingerprint) }
+        wifi.once = true
+        alone.transfers.receiveNearby()
+        old.transfers.sendNearby(alone.device.id)
+        val got = alone.ended() as HistoryTransferState.Received
+        assertTrue(got.chatsOnly)
+        assertTrue(got.messages > 0)
     }
 
     /**

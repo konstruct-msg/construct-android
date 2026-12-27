@@ -236,5 +236,19 @@
     "tests": "HistoryTransferRepositoryTest",
     "find": "scope.launch(start = CoroutineStart.ATOMIC)",
     "replace": "scope.launch"
+  },
+  {
+    "name": "chats-alone-are-a-break",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "?: return@start receivedState(got, nearby = true, chatsOnly = true)",
+    "replace": "?: throw SocketTimeoutException()"
+  },
+  {
+    "name": "chats-alone-not-said",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "nearby = true, chatsOnly = true)",
+    "replace": "nearby = true)"
   }
 ]

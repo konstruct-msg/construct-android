@@ -921,6 +921,8 @@
     <string name="history_sent_unsent">Messages not sent yet: %1$d. They stay here, and this device sends them.</string>
     <string name="history_sent_media_missing">Photos and files not included: %1$d. This device no longer has them, or they are too large.</string>
     <string name="history_received_title">History transferred</string>
+    <string name="history_received_chats_title">Chats transferred</string>
+    <string name="history_received_chats_only">The other device sent no photos and files. To bring them too, open this screen again and choose “Media only” on the iPhone.</string>
     <string name="history_received_messages">Messages added: %1$d</string>
     <string name="history_received_kept">Already here: %1$d</string>
     <string name="history_received_left_out">Photos and files that could not be added: %1$d</string>

@@ -89,13 +89,17 @@ sealed interface HistoryTransferState {
         val nearby: Boolean = false,
     ) : HistoryTransferState
 
-    /** [messages] were not here before; [kept] were. */
+    /**
+     * [messages] were not here before; [kept] were. [chatsOnly]: the other device did not come back for the
+     * photos and files. An iPhone sends the two apart, and its word that files follow says nothing of when.
+     */
     data class Received(
         val messages: Long,
         val kept: Long,
         val media: Long,
         val mediaLeftOut: Long,
         val nearby: Boolean = false,
+        val chatsOnly: Boolean = false,
     ) : HistoryTransferState
 
     /** The other device answered that it sends no history. */
@@ -176,6 +180,7 @@ class HistoryTransferRepositoryImpl internal constructor(
     private val previews: MediaPreviewText,
     private val nearby: HistoryNearby,
     private val scope: CoroutineScope,
+    private val comesBackMs: Long = COMES_BACK_MS,
 ) : HistoryTransferRepository {
     @Inject constructor(
         @ApplicationContext context: Context,
@@ -249,7 +254,11 @@ class HistoryTransferRepositoryImpl internal constructor(
             val so = HistoryTransferState.Running(
                 sending = false, nearby = true, messages = got.sumOf { (it.messagesAdded + it.messagesKept).toLong() },
             )
-            val connection = if (got.isEmpty()) nearby.connect(name) else secondConnection { nearby.connect(name) }
+            val connection = if (got.isEmpty()) {
+                nearby.connect(name)
+            } else {
+                withTimeoutOrNull(comesBackMs) { nearby.connect(name) } ?: return@start receivedState(got, nearby = true, chatsOnly = true)
+            }
             got += connection.use { readFrom(it, reply = it, so) } ?: return@start HistoryTransferState.Declined
         } while (got.last().mediaFollows)
         receivedState(got, nearby = true)
@@ -341,7 +350,7 @@ class HistoryTransferRepositoryImpl internal constructor(
 
     /** The other device comes back for the files at once, or it is gone. */
     private suspend fun <T : Any> secondConnection(open: suspend () -> T): T =
-        withTimeoutOrNull(COMES_BACK_MS) { open() } ?: throw SocketTimeoutException("the other device did not come back for the files")
+        withTimeoutOrNull(comesBackMs) { open() } ?: throw SocketTimeoutException("the other device did not come back for the files")
 
     private suspend fun exportFor(
         account: String,
@@ -458,12 +467,13 @@ class HistoryTransferRepositoryImpl internal constructor(
         nearby = nearby,
     )
 
-    private fun receivedState(got: List<HistoryImportSummary>, nearby: Boolean) = HistoryTransferState.Received(
+    private fun receivedState(got: List<HistoryImportSummary>, nearby: Boolean, chatsOnly: Boolean = false) = HistoryTransferState.Received(
         messages = got.sumOf { it.messagesAdded.toLong() },
         kept = got.sumOf { it.messagesKept.toLong() },
         media = got.sumOf { it.mediaAdded.toLong() },
         mediaLeftOut = got.sumOf { it.mediaRefused.toLong() },
         nearby = nearby,
+        chatsOnly = chatsOnly,
     )
 
     private fun HistoryExportSummary.told() =
