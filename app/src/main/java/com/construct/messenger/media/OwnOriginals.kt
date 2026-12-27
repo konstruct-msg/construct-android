@@ -58,6 +58,11 @@ class OwnOriginals @Inject constructor(@ApplicationContext private val context: 
         return bytes
     }
 
+    /** Every original this device keeps a link to, with its size; [read] says whether it is still that file. */
+    fun sizes(): Map<String, Long> = prefs.all.mapNotNull { (mediaId, kept) ->
+        (kept as? String)?.let(::decode)?.let { mediaId to it.size }
+    }.toMap()
+
     internal data class Entry(val uri: String, val size: Long, val sha256: ByteArray)
 
     internal companion object {

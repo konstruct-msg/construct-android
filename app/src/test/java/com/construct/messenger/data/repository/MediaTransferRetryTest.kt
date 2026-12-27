@@ -46,7 +46,7 @@ class MediaTransferRetryTest {
             on { cacheDir } doReturn folder.newFolder("cache")
             on { packageName } doReturn "test"
         }
-        media = MediaRepositoryImpl(context, service, mock(), mock<OwnOriginals>(), router)
+        media = MediaRepositoryImpl(context, service, mock(), mock<OwnOriginals>(), mock(), router)
         whenever(service.downloadLink()).thenReturn("IDLE")
         whenever(service.uploadLink()).thenReturn("IDLE")
         media.downloadRetryMs = listOf(1, 1, 1)

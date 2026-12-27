@@ -6,6 +6,7 @@ import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.api.SendFailureReading
 import com.construct.messenger.data.api.StreamCursorStore
 import com.construct.messenger.data.auth.authenticateDevice
+import com.construct.messenger.data.local.HistoryPinStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.diagnostics.Log
 import com.google.protobuf.ByteString
@@ -49,6 +50,7 @@ class LinkDeviceUseCase @Inject constructor(
     private val keystoreManager: KeystoreManager,
     private val streamCursor: StreamCursorStore,
     private val uploadPreKeysUseCase: UploadPreKeysUseCase,
+    private val historyPins: HistoryPinStore,
 ) {
     /** Flow A. Returns this device's id once it is an account device. */
     suspend fun confirm(offer: DeviceLinkQr.Offer): String {
@@ -61,6 +63,8 @@ class LinkDeviceUseCase @Inject constructor(
                 .setLinkKeyProof(ByteString.copyFrom(identity.keyProof ?: ByteArray(0)))
                 .build(),
         )
+        // Before anything after the link can fail: the QR is not shown twice.
+        historyPins.holdScanned(offer.fingerprint)
         finish(response.tokens, identity.deviceId)
         return identity.deviceId
     }
@@ -127,6 +131,7 @@ class LinkDeviceUseCase @Inject constructor(
             return SendFailureReading.kindOf(e)
         }
         return try {
+            historyPins.holdDirectoryOnly()
             finish(tokens, deviceId)
             null
         } catch (e: Exception) {

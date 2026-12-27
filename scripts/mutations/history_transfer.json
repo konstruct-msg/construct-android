@@ -1,0 +1,247 @@
+[
+  {
+    "name": "no-elsewhere",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "elsewhere = onlyOriginals(),",
+    "replace": "elsewhere = emptyList(),"
+  },
+  {
+    "name": "calls-without-words",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "(messages as? CoreMessageStore)?.nameCalls(chatIds) {",
+    "replace": "(messages as? CoreMessageStore)?.nameCalls(emptyList()) {"
+  },
+  {
+    "name": "no-previews",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "for (chatId in chatIds) messages.refresh",
+    "replace": "for (chatId in chatIds.drop(1)) messages.refresh"
+  },
+  {
+    "name": "no-media-index",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "        (messages as? CoreMessageStore)?.indexUnindexedMedia()\n",
+    "replace": ""
+  },
+  {
+    "name": "kept-counted-as-added",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "messages = got.messagesAdded.toLong(),",
+    "replace": "messages = (got.messagesAdded + got.messagesKept).toLong(),"
+  },
+  {
+    "name": "sender-not-settled",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "got.senderFingerprint?.let { sender -> pins.settle(sender) }",
+    "replace": "got.senderFingerprint?.let { _ -> }"
+  },
+  {
+    "name": "directory-word-sends",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "pin = if (pin is HistoryPin.Fingerprint) pin else HistoryPin.Absent,",
+    "replace": "pin = pin,"
+  },
+  {
+    "name": "half-a-file-stays",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "runCatching { DocumentsContract.deleteDocument(resolver, place) }",
+    "replace": "runCatching { }"
+  },
+  {
+    "name": "keys-not-named",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "throw HistoryTargetException(HistoryTransferFailure.DEVICE_NOT_READY)",
+    "replace": "throw HistoryTargetException(HistoryTransferFailure.UNKNOWN)"
+  },
+  {
+    "name": "partly-not-said",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "!sending && it.messages > 0",
+    "replace": "sending && it.messages > 0"
+  },
+  {
+    "name": "chats-settled-only-after-a-whole",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "withContext(NonCancellable) { settleChats(it.summary().chats) }",
+    "replace": "if (it.summary().senderFingerprint != null) withContext(NonCancellable) { settleChats(it.summary().chats) }"
+  },
+  {
+    "name": "unsent-not-told",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "unsent = sent.messagesUnsent.toLong(),",
+    "replace": "unsent = 0,"
+  },
+  {
+    "name": "absent-pin-is-the-directory",
+    "file": "app/src/main/java/com/construct/messenger/data/local/HistoryPinStore.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "?: return HistoryPin.Absent",
+    "replace": "?: return HistoryPin.BundleOnly"
+  },
+  {
+    "name": "settle-over-any-pin",
+    "file": "app/src/main/java/com/construct/messenger/data/local/HistoryPinStore.kt",
+    "tests": "HistoryPinStoreTest",
+    "find": "current() is HistoryPin.BundleOnly && ",
+    "replace": ""
+  },
+  {
+    "name": "old-pin-kept",
+    "file": "app/src/main/java/com/construct/messenger/data/local/HistoryPinStore.kt",
+    "tests": "HistoryPinStoreTest",
+    "find": "else blobs.remove(KEY)",
+    "replace": "else Unit"
+  },
+  {
+    "name": "transferred-not-read",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MediaRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "        transferred.read(item.mediaId)?.let { return@withContext it }\n",
+    "replace": ""
+  },
+  {
+    "name": "transferred-prefetched",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MediaRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": " && transferred.file(item.mediaId) == null",
+    "replace": ""
+  },
+  {
+    "name": "damaged-unnamed",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryTransferFailure.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "        -> HistoryTransferFailure.DAMAGED\n",
+    "replace": "        -> HistoryTransferFailure.UNKNOWN\n"
+  },
+  {
+    "name": "stale-as-damaged",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryTransferFailure.kt",
+    "tests": "HistoryStreamsTest",
+    "find": "-> HistoryTransferFailure.STALE",
+    "replace": "-> HistoryTransferFailure.DAMAGED"
+  },
+  {
+    "name": "signature-one-way",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryTransferFailure.kt",
+    "tests": "HistoryStreamsTest",
+    "find": "if (sending) HistoryTransferFailure.NOT_VERIFIED else",
+    "replace": "if (!sending) HistoryTransferFailure.NOT_VERIFIED else"
+  },
+  {
+    "name": "cancel-leaves-it-open",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryStreams.kt",
+    "tests": "HistoryStreamsTest",
+    "find": "        runCatching { endOfInput() }\n",
+    "replace": ""
+  },
+  {
+    "name": "halves-swapped",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryStreams.kt",
+    "tests": "HistoryStreamsTest",
+    "find": ".putLong(it.mostSignificantBits).putLong(it.leastSignificantBits)",
+    "replace": ".putLong(it.leastSignificantBits).putLong(it.mostSignificantBits)"
+  },
+  {
+    "name": "scanned-not-kept",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/LinkDeviceUseCase.kt",
+    "tests": "LinkIdentityTest",
+    "find": "        historyPins.holdScanned(offer.fingerprint)\n",
+    "replace": ""
+  },
+  {
+    "name": "shown-not-said",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/LinkDeviceUseCase.kt",
+    "tests": "LinkIdentityTest",
+    "find": "            historyPins.holdDirectoryOnly()\n",
+    "replace": ""
+  },
+  {
+    "name": "vouched-not-said",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/DeviceCertificateIssuer.kt",
+    "tests": "DeviceCertificateIssuerTest",
+    "find": "                vouched.value = deviceId\n",
+    "replace": ""
+  },
+  {
+    "name": "vouched-said-early",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/DeviceCertificateIssuer.kt",
+    "tests": "DeviceCertificateIssuerTest",
+    "find": "                cryptoManager.issueDeviceCertificate(subject, evidence)\n",
+    "replace": "                vouched.value = deviceId\n                cryptoManager.issueDeviceCertificate(subject, evidence)\n"
+  },
+  {
+    "name": "brought-not-counted",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/StorageRepository.kt",
+    "tests": "StorageRepositoryTest",
+    "find": "(cached(held) + brought(held)).sumOf",
+    "replace": "cached(held).sumOf"
+  },
+  {
+    "name": "brought-not-cleared",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/StorageRepository.kt",
+    "tests": "StorageRepositoryTest",
+    "find": "for (file in cached(held) + brought(held)) {",
+    "replace": "for (file in cached(held)) {"
+  },
+  {
+    "name": "brought-not-aged",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/StorageRepository.kt",
+    "tests": "StorageRepositoryTest",
+    "find": "(cached(held) + brought(held)).filter",
+    "replace": "cached(held).filter"
+  },
+  {
+    "name": "note-file-cleared",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/StorageRepository.kt",
+    "tests": "StorageRepositoryTest",
+    "find": "transferred.files().filter { it.name.lowercase() !in held }",
+    "replace": "transferred.files().filter { it.name.uppercase() !in held }"
+  },
+  {
+    "name": "part-counted",
+    "file": "app/src/main/java/com/construct/messenger/data/local/TransferredMedia.kt",
+    "tests": "StorageRepositoryTest",
+    "find": "it.isFile && !it.isHidden",
+    "replace": "it.isFile"
+  },
+  {
+    "name": "first-of-many",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/HistoryTransferViewModel.kt",
+    "tests": "HistoryTransferViewModelTest",
+    "find": "others.singleOrNull()?.id",
+    "replace": "others.firstOrNull()?.id"
+  },
+  {
+    "name": "this-device-listed",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/HistoryTransferViewModel.kt",
+    "tests": "HistoryTransferViewModelTest",
+    "find": "devices.list().filterNot { it.isCurrent }",
+    "replace": "devices.list()"
+  },
+  {
+    "name": "gone-device-kept",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/HistoryTransferViewModel.kt",
+    "tests": "HistoryTransferViewModelTest",
+    "find": "s.chosen?.takeIf { id -> others.any { it.id == id } }",
+    "replace": "s.chosen"
+  },
+  {
+    "name": "earlier-link-offered",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLinkViewModel.kt",
+    "tests": "HistoryTransferViewModelTest",
+    "find": "issuer.lastVouched.drop(1)",
+    "replace": "issuer.lastVouched.drop(0)"
+  }
+]

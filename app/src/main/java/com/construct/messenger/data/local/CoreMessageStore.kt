@@ -1,5 +1,6 @@
 package com.construct.messenger.data.local
 
+import com.construct.messenger.calls.CallTranscript
 import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.diagnostics.Log
 import kotlinx.coroutines.Dispatchers
@@ -183,6 +184,31 @@ class CoreMessageStore(
         indexed
     }
 
+    /**
+     * Give the call rows a history transfer brought their words: it carries a call as its facts, and
+     * here the row's text is the call's line ([CallTranscript]). A row with words keeps them.
+     */
+    internal suspend fun nameCalls(chatIds: List<String>, words: (CallRecord) -> String): Int = io { s ->
+        val calls by lazy { s.calls(UInt.MAX_VALUE).associate { it.id.lowercase() to it.record() } }
+        var named = 0
+        for (chatId in chatIds) {
+            var page = s.messagesBefore(chatId, null, null, CALLS_PAGE)
+            while (page.isNotEmpty()) {
+                for (message in page) {
+                    if (message.contentType.toInt() != CONTENT_TYPE_CALL) continue
+                    val row = message.record()
+                    if (row.text.isNotBlank()) continue
+                    val call = calls[CallTranscript.callId(message.id)] ?: continue
+                    val written = row.copy(text = words(call))
+                    if (s.setMessageBody(message.id, LocalMessagePayload.encode(written), written.searchText())) named++
+                }
+                if (page.size.toUInt() < CALLS_PAGE) break
+                page = s.messagesBefore(chatId, page.first().orderKey, page.first().id, CALLS_PAGE)
+            }
+        }
+        named
+    }
+
     private fun visible(s: LocalStore, chatId: String) = s.chatMessages(chatId).filter { isListedContentType(it.contentType.toInt()) }
 
     private fun MessageRecord.local(s: LocalStore): LocalMessage? {
@@ -216,6 +242,7 @@ class CoreMessageStore(
 }
 
 private const val LATEST_PAGE = 50u
+private const val CALLS_PAGE = 500u
 private const val TAG = "CoreMessageStore"
 
 /** The chat's messages in the store's order, oldest first: newest page, then the pages before it. */

@@ -7,6 +7,8 @@ import com.construct.messenger.security.PeerDeviceVetting
 import com.construct.messenger.service.SessionManager.PeerBundle
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.api.StreamCursorStore
+import com.construct.messenger.data.local.FakeSessionBlobStore
+import com.construct.messenger.data.local.HistoryPinStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.domain.usecase.LinkDeviceUseCase
 import com.construct.messenger.domain.usecase.UploadPreKeysUseCase
@@ -51,6 +53,7 @@ import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.DeviceJoinEnd
 import uniffi.construct_core.DeviceLinkEvidence
 import uniffi.construct_core.DeviceLinkQr
+import uniffi.construct_core.HistoryPin
 import uniffi.construct_core.PeerDeviceVerdict
 import uniffi.construct_core.newDeviceLinkSecret
 import uniffi.construct_core.readDeviceLinkQr
@@ -65,6 +68,7 @@ import uniffi.construct_core.registrationBundleFieldsFromKeys
 class LinkIdentityTest {
     private val old = CoreTestDevice.create()
     private val peer = CoreTestDevice.create()
+    private val pins = HistoryPinStore(FakeSessionBlobStore())
 
     /** The new device's bundle as it publishes it once it has an account. */
     private fun published(crypto: CryptoManager): PeerBundle {
@@ -137,8 +141,8 @@ class LinkIdentityTest {
         )
         val secret = newDeviceLinkSecret()
 
-        val deviceId = LinkDeviceUseCase(crypto, grpc, keystore, cursor, mock<UploadPreKeysUseCase>())
-            .confirm(DeviceLinkQr.Offer("tok", fingerprint = null, secret = secret))
+        val deviceId = LinkDeviceUseCase(crypto, grpc, keystore, cursor, mock<UploadPreKeysUseCase>(), pins)
+            .confirm(DeviceLinkQr.Offer("tok", fingerprint = old.fingerprint, secret = secret))
 
         val sent = argumentCaptor<ConfirmDeviceLinkRequest>()
         inOrder(keystore, stub) {
@@ -148,6 +152,8 @@ class LinkIdentityTest {
         assertEquals("tok", sent.firstValue.linkToken)
         assertEquals(deviceId, sent.firstValue.deviceId)
         assertEquals(32, sent.firstValue.linkKeyProof.size())
+        // The device whose QR this was: a history transfer is held to it (mutation: do not keep it).
+        assertArrayEquals(old.fingerprint, (pins.current() as HistoryPin.Fingerprint).fingerprint)
         verify(cursor).save("1800000000000-0")
     }
 
@@ -163,7 +169,7 @@ class LinkIdentityTest {
             whenever(it.veilPort).thenReturn(null)
         }
         val cursor: StreamCursorStore = mock()
-        val useCase = LinkDeviceUseCase(crypto, grpc, keystore, cursor, mock<UploadPreKeysUseCase>())
+        val useCase = LinkDeviceUseCase(crypto, grpc, keystore, cursor, mock<UploadPreKeysUseCase>(), pins)
         var qr = ""
         val sent = argumentCaptor<JoinRequestPayload>()
         private val answers = statuses.map { CheckJoinRequestStatusResponse.newBuilder().setStatus(it).build() }
@@ -212,6 +218,8 @@ class LinkIdentityTest {
         }
         assertTrue(verifier.verify(r.signature.toByteArray()))
         verify(join.keystore).saveTokens(any(), eq(deviceId))
+        // Our QR was scanned, so nothing named the other device (mutation: do not say so).
+        assertEquals(HistoryPin.BundleOnly, pins.current())
         verify(join.cursor).save("1800000000000-0")
     }
 

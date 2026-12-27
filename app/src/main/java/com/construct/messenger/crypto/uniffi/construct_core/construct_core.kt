@@ -1152,15 +1152,23 @@ external fun uniffi_construct_core_checksum_method_fanoutretrystate_replace_owed
 ): Short
 external fun uniffi_construct_core_checksum_method_fanoutretrystate_to_bytes(
 ): Short
-external fun uniffi_construct_core_checksum_method_historyfileimport_accept_source(
+external fun uniffi_construct_core_checksum_method_historyexport_accept_reply(
 ): Short
-external fun uniffi_construct_core_checksum_method_historyfileimport_end_of_input(
+external fun uniffi_construct_core_checksum_method_historyexport_next(
 ): Short
-external fun uniffi_construct_core_checksum_method_historyfileimport_feed(
+external fun uniffi_construct_core_checksum_method_historyexport_summary(
 ): Short
-external fun uniffi_construct_core_checksum_method_historyfileimport_need(
+external fun uniffi_construct_core_checksum_method_historyexport_supply_media(
 ): Short
-external fun uniffi_construct_core_checksum_method_historyfileimport_summary(
+external fun uniffi_construct_core_checksum_method_historyimport_accept_sender(
+): Short
+external fun uniffi_construct_core_checksum_method_historyimport_end_of_input(
+): Short
+external fun uniffi_construct_core_checksum_method_historyimport_feed(
+): Short
+external fun uniffi_construct_core_checksum_method_historyimport_need(
+): Short
+external fun uniffi_construct_core_checksum_method_historyimport_summary(
 ): Short
 external fun uniffi_construct_core_checksum_method_historyreceiver_accept(
 ): Short
@@ -1530,9 +1538,11 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_handle_event
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_has_session(
 ): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_history_export(
+): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_history_file_channel_key(
 ): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_history_import_file(
+external fun uniffi_construct_core_checksum_method_orchestratorcore_history_import(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_history_offer_file(
 ): Short
@@ -1904,19 +1914,31 @@ external fun uniffi_construct_core_fn_method_fanoutretrystate_replace_owed(`ptr`
 ): Unit
 external fun uniffi_construct_core_fn_method_fanoutretrystate_to_bytes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_clone_historyfileimport(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_clone_historyexport(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
-external fun uniffi_construct_core_fn_free_historyfileimport(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_free_historyexport(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-external fun uniffi_construct_core_fn_method_historyfileimport_accept_source(`ptr`: Long,`known`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_method_historyexport_accept_reply(`ptr`: Long,`reply`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-external fun uniffi_construct_core_fn_method_historyfileimport_end_of_input(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_method_historyexport_next(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_historyfileimport_feed(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_method_historyexport_summary(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_historyfileimport_need(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_method_historyexport_supply_media(`ptr`: Long,`bytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_clone_historyimport(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_free_historyimport(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_method_historyimport_accept_sender(`ptr`: Long,`account`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_historyimport_end_of_input(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_historyimport_feed(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_historyimport_need(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_construct_core_fn_method_historyfileimport_summary(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_method_historyimport_summary(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_clone_historyreceiver(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -2328,9 +2350,11 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_handle_event(`ptr`
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_has_session(`ptr`: Long,`contactId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+external fun uniffi_construct_core_fn_method_orchestratorcore_history_export(`ptr`: Long,`store`: Long,`userId`: RustBuffer.ByValue,`toFile`: Byte,`contents`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,`mediaKey`: RustBuffer.ByValue,`blobCache`: RustBuffer.ByValue,`elsewhere`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_history_file_channel_key(`ptr`: Long,`senderEphPub`: RustBuffer.ByValue,`kemKeyId`: Int,`kemCiphertext`: RustBuffer.ByValue,`snapshotId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_orchestratorcore_history_import_file(`ptr`: Long,`store`: Long,`userId`: RustBuffer.ByValue,`qrFingerprint`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_method_orchestratorcore_history_import(`ptr`: Long,`store`: Long,`userId`: RustBuffer.ByValue,`fromFile`: Byte,`pin`: RustBuffer.ByValue,`mediaKey`: RustBuffer.ByValue,`blobCache`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_history_offer_file(`ptr`: Long,`userId`: RustBuffer.ByValue,`peer`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -3653,19 +3677,31 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_fanoutretrystate_to_bytes() != 21926.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_historyfileimport_accept_source() != 6302.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_historyexport_accept_reply() != 45541.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_historyfileimport_end_of_input() != 27834.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_historyexport_next() != 16136.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_historyfileimport_feed() != 6410.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_historyexport_summary() != 39952.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_historyfileimport_need() != 52351.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_historyexport_supply_media() != 38238.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_historyfileimport_summary() != 29486.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_historyimport_accept_sender() != 15149.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_historyimport_end_of_input() != 43321.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_historyimport_feed() != 60504.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_historyimport_need() != 51829.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_historyimport_summary() != 58417.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_historyreceiver_accept() != 5082.toShort()) {
@@ -4220,10 +4256,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_has_session() != 45817.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_export() != 26850.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_file_channel_key() != 35330.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_import_file() != 21898.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_import() != 16002.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_offer_file() != 50870.toShort()) {
@@ -7240,42 +7279,33 @@ public object FfiConverterTypeFanoutRetryState: FfiConverter<FanoutRetryState, L
 
 //
 /**
- * One verified CTHF transcript import into an existing store. No media writes.
+ * One outgoing history transfer: call `next()` and do what it says until `Done`. An error stops
+ * it, and the other device sees a stream cut short; dropping it cancels.
  */
-public interface HistoryFileImportInterface {
+public interface HistoryExportInterface {
+    
+    fun `acceptReply`(`reply`: kotlin.ByteArray)
+    
+    fun `next`(): HistoryExportStep
     
     /**
-     * After AwaitKeys: the requested device's public keys from the current account's directory.
+     * What is written so far, on a stopped export too.
      */
-    fun `acceptSource`(`known`: HistoryKnownKeys)
+    fun `summary`(): HistoryExportSummary
     
     /**
-     * Call only at actual EOF. A truncated or otherwise failed file cannot finish successfully.
+     * The whole file in the clear; null when it is gone.
      */
-    fun `endOfInput`(): HistoryFileImportSummary
-    
-    /**
-     * Apply verified batches. After Done, passing any trailing byte is an error.
-     */
-    fun `feed`(`data`: kotlin.ByteArray): HistoryStatus
-    
-    /**
-     * Read at most this many bytes. Zero while waiting for keys or after protocol EOF.
-     */
-    fun `need`(): kotlin.UInt
-    
-    /**
-     * Counts for already committed batches, even on a stopped import.
-     */
-    fun `summary`(): HistoryFileImportSummary
+    fun `supplyMedia`(`bytes`: kotlin.ByteArray?)
     
     companion object
 }
 
 /**
- * One verified CTHF transcript import into an existing store. No media writes.
+ * One outgoing history transfer: call `next()` and do what it says until `Done`. An error stops
+ * it, and the other device sees a stream cut short; dropping it cancels.
  */
-open class HistoryFileImport: Disposable, AutoCloseable, HistoryFileImportInterface
+open class HistoryExport: Disposable, AutoCloseable, HistoryExportInterface
 {
 
     @Suppress("UNUSED_PARAMETER")
@@ -7354,7 +7384,7 @@ open class HistoryFileImport: Disposable, AutoCloseable, HistoryFileImportInterf
                 return;
             }
             uniffiRustCall { status ->
-                UniffiLib.uniffi_construct_core_fn_free_historyfileimport(handle, status)
+                UniffiLib.uniffi_construct_core_fn_free_historyexport(handle, status)
             }
         }
     }
@@ -7367,35 +7397,29 @@ open class HistoryFileImport: Disposable, AutoCloseable, HistoryFileImportInterf
             throw InternalException("uniffiCloneHandle() called on NoHandle object");
         }
         return uniffiRustCall() { status ->
-            UniffiLib.uniffi_construct_core_fn_clone_historyfileimport(handle, status)
+            UniffiLib.uniffi_construct_core_fn_clone_historyexport(handle, status)
         }
     }
 
     
-    /**
-     * After AwaitKeys: the requested device's public keys from the current account's directory.
-     */
-    @Throws(HistoryFileImportException::class)override fun `acceptSource`(`known`: HistoryKnownKeys)
+    @Throws(HistoryExportException::class)override fun `acceptReply`(`reply`: kotlin.ByteArray)
         = 
     callWithHandle {
-    uniffiRustCallWithError(HistoryFileImportException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_historyfileimport_accept_source(
+    uniffiRustCallWithError(HistoryExportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyexport_accept_reply(
         it,
-        FfiConverterTypeHistoryKnownKeys.lower(`known`),_status)
+        FfiConverterByteArray.lower(`reply`),_status)
 }
     }
     
     
 
     
-    /**
-     * Call only at actual EOF. A truncated or otherwise failed file cannot finish successfully.
-     */
-    @Throws(HistoryFileImportException::class)override fun `endOfInput`(): HistoryFileImportSummary {
-            return FfiConverterTypeHistoryFileImportSummary.lift(
+    @Throws(HistoryExportException::class)override fun `next`(): HistoryExportStep {
+            return FfiConverterTypeHistoryExportStep.lift(
     callWithHandle {
-    uniffiRustCallWithError(HistoryFileImportException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_historyfileimport_end_of_input(
+    uniffiRustCallWithError(HistoryExportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyexport_next(
         it,
         _status)
 }
@@ -7406,13 +7430,358 @@ open class HistoryFileImport: Disposable, AutoCloseable, HistoryFileImportInterf
 
     
     /**
-     * Apply verified batches. After Done, passing any trailing byte is an error.
+     * What is written so far, on a stopped export too.
+     */override fun `summary`(): HistoryExportSummary {
+            return FfiConverterTypeHistoryExportSummary.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyexport_summary(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The whole file in the clear; null when it is gone.
      */
-    @Throws(HistoryFileImportException::class)override fun `feed`(`data`: kotlin.ByteArray): HistoryStatus {
+    @Throws(HistoryExportException::class)override fun `supplyMedia`(`bytes`: kotlin.ByteArray?)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(HistoryExportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyexport_supply_media(
+        it,
+        FfiConverterOptionalByteArray.lower(`bytes`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHistoryExport: FfiConverter<HistoryExport, Long> {
+    override fun lower(value: HistoryExport): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): HistoryExport {
+        return HistoryExport(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): HistoryExport {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: HistoryExport) = 8UL
+
+    override fun write(value: HistoryExport, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+//
+/**
+ * One incoming history transfer. Read `need()` bytes, `feed` them, act on the status. The import
+ * only adds: nothing held is replaced, and the stream cursor and unread counts stay.
+ */
+public interface HistoryImportInterface {
+    
+    /**
+     * After `AwaitKeys`: every device the directory lists for our account, certificates included
+     * (fetched without consuming one-time prekeys). The core believes the device the QR pinned,
+     * or one a certificate leads to from it or from this device. Returns the reply to write back
+     * over the network; nothing for a file or a skip.
+     */
+    fun `acceptSender`(`account`: List<OfferedPeerDevice>): kotlin.ByteArray?
+    
+    /**
+     * After `Done` or `Skipped`, at the actual end of the input. A transfer cut short is an error;
+     * call it when the person cancels too: it drops the half of a file in progress.
+     */
+    fun `endOfInput`(): HistoryImportSummary
+    
+    /**
+     * Writes what the block completed. An error stops the import; what earlier blocks wrote stays,
+     * and a new import of the same transfer adds the rest.
+     */
+    fun `feed`(`data`: kotlin.ByteArray): HistoryStatus
+    
+    /**
+     * Read at most this many bytes. Zero while waiting for the sender and after the end.
+     */
+    fun `need`(): kotlin.UInt
+    
+    /**
+     * What is written so far, on a stopped import too.
+     */
+    fun `summary`(): HistoryImportSummary
+    
+    companion object
+}
+
+/**
+ * One incoming history transfer. Read `need()` bytes, `feed` them, act on the status. The import
+ * only adds: nothing held is replaced, and the stream cursor and unread counts stay.
+ */
+open class HistoryImport: Disposable, AutoCloseable, HistoryImportInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_construct_core_fn_free_historyimport(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_construct_core_fn_clone_historyimport(handle, status)
+        }
+    }
+
+    
+    /**
+     * After `AwaitKeys`: every device the directory lists for our account, certificates included
+     * (fetched without consuming one-time prekeys). The core believes the device the QR pinned,
+     * or one a certificate leads to from it or from this device. Returns the reply to write back
+     * over the network; nothing for a file or a skip.
+     */
+    @Throws(HistoryImportException::class)override fun `acceptSender`(`account`: List<OfferedPeerDevice>): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyimport_accept_sender(
+        it,
+        FfiConverterSequenceTypeOfferedPeerDevice.lower(`account`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * After `Done` or `Skipped`, at the actual end of the input. A transfer cut short is an error;
+     * call it when the person cancels too: it drops the half of a file in progress.
+     */
+    @Throws(HistoryImportException::class)override fun `endOfInput`(): HistoryImportSummary {
+            return FfiConverterTypeHistoryImportSummary.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyimport_end_of_input(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Writes what the block completed. An error stops the import; what earlier blocks wrote stays,
+     * and a new import of the same transfer adds the rest.
+     */
+    @Throws(HistoryImportException::class)override fun `feed`(`data`: kotlin.ByteArray): HistoryStatus {
             return FfiConverterTypeHistoryStatus.lift(
     callWithHandle {
-    uniffiRustCallWithError(HistoryFileImportException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_historyfileimport_feed(
+    uniffiRustCallWithError(HistoryImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyimport_feed(
         it,
         FfiConverterByteArray.lower(`data`),_status)
 }
@@ -7423,13 +7792,13 @@ open class HistoryFileImport: Disposable, AutoCloseable, HistoryFileImportInterf
 
     
     /**
-     * Read at most this many bytes. Zero while waiting for keys or after protocol EOF.
+     * Read at most this many bytes. Zero while waiting for the sender and after the end.
      */
-    @Throws(HistoryFileImportException::class)override fun `need`(): kotlin.UInt {
+    @Throws(HistoryImportException::class)override fun `need`(): kotlin.UInt {
             return FfiConverterUInt.lift(
     callWithHandle {
-    uniffiRustCallWithError(HistoryFileImportException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_historyfileimport_need(
+    uniffiRustCallWithError(HistoryImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyimport_need(
         it,
         _status)
 }
@@ -7440,12 +7809,12 @@ open class HistoryFileImport: Disposable, AutoCloseable, HistoryFileImportInterf
 
     
     /**
-     * Counts for already committed batches, even on a stopped import.
-     */override fun `summary`(): HistoryFileImportSummary {
-            return FfiConverterTypeHistoryFileImportSummary.lift(
+     * What is written so far, on a stopped import too.
+     */override fun `summary`(): HistoryImportSummary {
+            return FfiConverterTypeHistoryImportSummary.lift(
     callWithHandle {
     uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_historyfileimport_summary(
+    UniffiLib.uniffi_construct_core_fn_method_historyimport_summary(
         it,
         _status)
 }
@@ -7472,22 +7841,22 @@ open class HistoryFileImport: Disposable, AutoCloseable, HistoryFileImportInterf
 /**
  * @suppress
  */
-public object FfiConverterTypeHistoryFileImport: FfiConverter<HistoryFileImport, Long> {
-    override fun lower(value: HistoryFileImport): Long {
+public object FfiConverterTypeHistoryImport: FfiConverter<HistoryImport, Long> {
+    override fun lower(value: HistoryImport): Long {
         return value.uniffiCloneHandle()
     }
 
-    override fun lift(value: Long): HistoryFileImport {
-        return HistoryFileImport(UniffiWithHandle, value)
+    override fun lift(value: Long): HistoryImport {
+        return HistoryImport(UniffiWithHandle, value)
     }
 
-    override fun read(buf: ByteBuffer): HistoryFileImport {
+    override fun read(buf: ByteBuffer): HistoryImport {
         return lift(buf.getLong())
     }
 
-    override fun allocationSize(value: HistoryFileImport) = 8UL
+    override fun allocationSize(value: HistoryImport) = 8UL
 
-    override fun write(value: HistoryFileImport, buf: ByteBuffer) {
+    override fun write(value: HistoryImport, buf: ByteBuffer) {
         buf.putLong(lower(value))
     }
 }
@@ -12731,6 +13100,16 @@ public interface OrchestratorCoreInterface {
     fun `hasSession`(`contactId`: kotlin.String): kotlin.Boolean
     
     /**
+     * Send `store`'s history to `target`, one of our account's devices: over the local network, or
+     * as a CTHF file only it can open. Nothing is sent to a device neither the link QR nor a
+     * certificate vouches for (`QrPinAbsent`, `QrPinMismatch`). The media are read from `media/<id>`
+     * beside the store's file, then from `blob_cache`, Android's `filesDir/media` with the blobs as
+     * the server served them. `elsewhere` lists the files in neither that the platform can read
+     * itself.
+     */
+    fun `historyExport`(`store`: LocalStore, `userId`: kotlin.ByteArray, `toFile`: kotlin.Boolean, `contents`: HistoryContents, `target`: HistoryTarget, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `elsewhere`: List<HistoryMediaElsewhere>): HistoryExport
+    
+    /**
      * The history-file (CTHF) channel key on the receiving side: HKDF-SHA256 over
      * X25519(identity, sender_eph) ‖ the ML-KEM decapsulation of `kem_ciphertext` under Kyber
      * prekey `kem_key_id`, salt "construct_history_file_v1", info `snapshot_id`. The channel key,
@@ -12739,10 +13118,12 @@ public interface OrchestratorCoreInterface {
     fun `historyFileChannelKey`(`senderEphPub`: kotlin.ByteArray, `kemKeyId`: kotlin.UInt, `kemCiphertext`: kotlin.ByteArray, `snapshotId`: kotlin.ByteArray): kotlin.ByteArray
     
     /**
-     * Apply a file only after Flow A. A missing QR fingerprint is an error, not a directory-only
-     * fallback. `store` must be the current account's already opened local store.
+     * Receive history into `store`, the current account's open store: transcript, calls and
+     * media, over the local network or from a file. `pin` is what this device keeps of the link.
+     * `media_key` seals the media, `media/<id>` beside the store's file (`open_local_media` reads
+     * them); `blob_cache` is Android's `filesDir/media`, null elsewhere: nothing is written there.
      */
-    fun `historyImportFile`(`store`: LocalStore, `userId`: kotlin.ByteArray, `qrFingerprint`: kotlin.ByteArray?, `nowMs`: kotlin.Long): HistoryFileImport
+    fun `historyImport`(`store`: LocalStore, `userId`: kotlin.ByteArray, `fromFile`: kotlin.Boolean, `pin`: HistoryPin, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `nowMs`: kotlin.Long): HistoryImport
     
     /**
      * Offer history as a CTHF file for `peer`: write `first_frame()`, then stream.
@@ -13480,6 +13861,28 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 
     
     /**
+     * Send `store`'s history to `target`, one of our account's devices: over the local network, or
+     * as a CTHF file only it can open. Nothing is sent to a device neither the link QR nor a
+     * certificate vouches for (`QrPinAbsent`, `QrPinMismatch`). The media are read from `media/<id>`
+     * beside the store's file, then from `blob_cache`, Android's `filesDir/media` with the blobs as
+     * the server served them. `elsewhere` lists the files in neither that the platform can read
+     * itself.
+     */
+    @Throws(HistoryExportException::class)override fun `historyExport`(`store`: LocalStore, `userId`: kotlin.ByteArray, `toFile`: kotlin.Boolean, `contents`: HistoryContents, `target`: HistoryTarget, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `elsewhere`: List<HistoryMediaElsewhere>): HistoryExport {
+            return FfiConverterTypeHistoryExport.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryExportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_history_export(
+        it,
+        FfiConverterTypeLocalStore.lower(`store`),FfiConverterByteArray.lower(`userId`),FfiConverterBoolean.lower(`toFile`),FfiConverterTypeHistoryContents.lower(`contents`),FfiConverterTypeHistoryTarget.lower(`target`),FfiConverterByteArray.lower(`mediaKey`),FfiConverterOptionalString.lower(`blobCache`),FfiConverterSequenceTypeHistoryMediaElsewhere.lower(`elsewhere`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The history-file (CTHF) channel key on the receiving side: HKDF-SHA256 over
      * X25519(identity, sender_eph) ‖ the ML-KEM decapsulation of `kem_ciphertext` under Kyber
      * prekey `kem_key_id`, salt "construct_history_file_v1", info `snapshot_id`. The channel key,
@@ -13500,16 +13903,18 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 
     
     /**
-     * Apply a file only after Flow A. A missing QR fingerprint is an error, not a directory-only
-     * fallback. `store` must be the current account's already opened local store.
+     * Receive history into `store`, the current account's open store: transcript, calls and
+     * media, over the local network or from a file. `pin` is what this device keeps of the link.
+     * `media_key` seals the media, `media/<id>` beside the store's file (`open_local_media` reads
+     * them); `blob_cache` is Android's `filesDir/media`, null elsewhere: nothing is written there.
      */
-    @Throws(HistoryFileImportException::class)override fun `historyImportFile`(`store`: LocalStore, `userId`: kotlin.ByteArray, `qrFingerprint`: kotlin.ByteArray?, `nowMs`: kotlin.Long): HistoryFileImport {
-            return FfiConverterTypeHistoryFileImport.lift(
+    @Throws(HistoryImportException::class)override fun `historyImport`(`store`: LocalStore, `userId`: kotlin.ByteArray, `fromFile`: kotlin.Boolean, `pin`: HistoryPin, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `nowMs`: kotlin.Long): HistoryImport {
+            return FfiConverterTypeHistoryImport.lift(
     callWithHandle {
-    uniffiRustCallWithError(HistoryFileImportException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_history_import_file(
+    uniffiRustCallWithError(HistoryImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_history_import(
         it,
-        FfiConverterTypeLocalStore.lower(`store`),FfiConverterByteArray.lower(`userId`),FfiConverterOptionalByteArray.lower(`qrFingerprint`),FfiConverterLong.lower(`nowMs`),_status)
+        FfiConverterTypeLocalStore.lower(`store`),FfiConverterByteArray.lower(`userId`),FfiConverterBoolean.lower(`fromFile`),FfiConverterTypeHistoryPin.lower(`pin`),FfiConverterByteArray.lower(`mediaKey`),FfiConverterOptionalString.lower(`blobCache`),FfiConverterLong.lower(`nowMs`),_status)
 }
     }
     )
@@ -18171,7 +18576,103 @@ public object FfiConverterTypeHistoryChatImport: FfiConverterRustBuffer<HistoryC
 
 
 
-data class HistoryFileImportSummary (
+data class HistoryExportSummary (
+    var `messages`: kotlin.ULong
+    , 
+    var `reactions`: kotlin.ULong
+    , 
+    var `calls`: kotlin.ULong
+    , 
+    var `media`: kotlin.ULong
+    , 
+    /**
+     * Our own messages nobody has received yet: they stay with this device, which sends them.
+     */
+    var `messagesUnsent`: kotlin.ULong
+    , 
+    /**
+     * Messages this device never read, and rows from before CTM1.
+     */
+    var `messagesUnreadable`: kotlin.ULong
+    , 
+    /**
+     * Rows with an account or a value no import takes.
+     */
+    var `rowsInvalid`: kotlin.ULong
+    , 
+    /**
+     * Files a message names that this device does not hold, or cannot open.
+     */
+    var `mediaMissing`: kotlin.ULong
+    , 
+    /**
+     * Files over `history_max_blob_bytes()`.
+     */
+    var `mediaTooLarge`: kotlin.ULong
+    , 
+    var `mediaBytesTotal`: kotlin.ULong
+    , 
+    var `mediaBytesSent`: kotlin.ULong
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHistoryExportSummary: FfiConverterRustBuffer<HistoryExportSummary> {
+    override fun read(buf: ByteBuffer): HistoryExportSummary {
+        return HistoryExportSummary(
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HistoryExportSummary) = (
+            FfiConverterULong.allocationSize(value.`messages`) +
+            FfiConverterULong.allocationSize(value.`reactions`) +
+            FfiConverterULong.allocationSize(value.`calls`) +
+            FfiConverterULong.allocationSize(value.`media`) +
+            FfiConverterULong.allocationSize(value.`messagesUnsent`) +
+            FfiConverterULong.allocationSize(value.`messagesUnreadable`) +
+            FfiConverterULong.allocationSize(value.`rowsInvalid`) +
+            FfiConverterULong.allocationSize(value.`mediaMissing`) +
+            FfiConverterULong.allocationSize(value.`mediaTooLarge`) +
+            FfiConverterULong.allocationSize(value.`mediaBytesTotal`) +
+            FfiConverterULong.allocationSize(value.`mediaBytesSent`)
+    )
+
+    override fun write(value: HistoryExportSummary, buf: ByteBuffer) {
+            FfiConverterULong.write(value.`messages`, buf)
+            FfiConverterULong.write(value.`reactions`, buf)
+            FfiConverterULong.write(value.`calls`, buf)
+            FfiConverterULong.write(value.`media`, buf)
+            FfiConverterULong.write(value.`messagesUnsent`, buf)
+            FfiConverterULong.write(value.`messagesUnreadable`, buf)
+            FfiConverterULong.write(value.`rowsInvalid`, buf)
+            FfiConverterULong.write(value.`mediaMissing`, buf)
+            FfiConverterULong.write(value.`mediaTooLarge`, buf)
+            FfiConverterULong.write(value.`mediaBytesTotal`, buf)
+            FfiConverterULong.write(value.`mediaBytesSent`, buf)
+    }
+}
+
+
+
+data class HistoryImportSummary (
     var `messagesAdded`: kotlin.ULong
     , 
     var `messagesKept`: kotlin.ULong
@@ -18188,11 +18689,31 @@ data class HistoryFileImportSummary (
     , 
     var `callsKept`: kotlin.ULong
     , 
-    var `deviceHintsMatched`: kotlin.ULong
+    var `mediaAdded`: kotlin.ULong
     , 
-    var `deviceHintsUnmatched`: kotlin.ULong
+    var `mediaKept`: kotlin.ULong
     , 
-    var `deviceHintsInvalid`: kotlin.ULong
+    var `mediaRefused`: kotlin.ULong
+    , 
+    var `mediaBytesTotal`: kotlin.ULong
+    , 
+    var `mediaBytesReceived`: kotlin.ULong
+    , 
+    /**
+     * This transfer is the transcript alone: keep listening, its media come in the next one.
+     */
+    var `mediaFollows`: kotlin.Boolean
+    , 
+    /**
+     * The chats that got a message or a call. Set the preview of each from its last message, and
+     * index the media (`unindexed_media_messages`), on a stopped import too.
+     */
+    var `chats`: List<kotlin.String>
+    , 
+    /**
+     * Set by `end_of_input`: keep it as this device's `HistoryPin.Fingerprint`.
+     */
+    var `senderFingerprint`: kotlin.ByteArray?
     
 ){
     
@@ -18204,9 +18725,9 @@ data class HistoryFileImportSummary (
 /**
  * @suppress
  */
-public object FfiConverterTypeHistoryFileImportSummary: FfiConverterRustBuffer<HistoryFileImportSummary> {
-    override fun read(buf: ByteBuffer): HistoryFileImportSummary {
-        return HistoryFileImportSummary(
+public object FfiConverterTypeHistoryImportSummary: FfiConverterRustBuffer<HistoryImportSummary> {
+    override fun read(buf: ByteBuffer): HistoryImportSummary {
+        return HistoryImportSummary(
             FfiConverterULong.read(buf),
             FfiConverterULong.read(buf),
             FfiConverterULong.read(buf),
@@ -18218,10 +18739,15 @@ public object FfiConverterTypeHistoryFileImportSummary: FfiConverterRustBuffer<H
             FfiConverterULong.read(buf),
             FfiConverterULong.read(buf),
             FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
         )
     }
 
-    override fun allocationSize(value: HistoryFileImportSummary) = (
+    override fun allocationSize(value: HistoryImportSummary) = (
             FfiConverterULong.allocationSize(value.`messagesAdded`) +
             FfiConverterULong.allocationSize(value.`messagesKept`) +
             FfiConverterULong.allocationSize(value.`recordsSkipped`) +
@@ -18230,12 +18756,17 @@ public object FfiConverterTypeHistoryFileImportSummary: FfiConverterRustBuffer<H
             FfiConverterULong.allocationSize(value.`reactionsMissingMessage`) +
             FfiConverterULong.allocationSize(value.`callsAdded`) +
             FfiConverterULong.allocationSize(value.`callsKept`) +
-            FfiConverterULong.allocationSize(value.`deviceHintsMatched`) +
-            FfiConverterULong.allocationSize(value.`deviceHintsUnmatched`) +
-            FfiConverterULong.allocationSize(value.`deviceHintsInvalid`)
+            FfiConverterULong.allocationSize(value.`mediaAdded`) +
+            FfiConverterULong.allocationSize(value.`mediaKept`) +
+            FfiConverterULong.allocationSize(value.`mediaRefused`) +
+            FfiConverterULong.allocationSize(value.`mediaBytesTotal`) +
+            FfiConverterULong.allocationSize(value.`mediaBytesReceived`) +
+            FfiConverterBoolean.allocationSize(value.`mediaFollows`) +
+            FfiConverterSequenceString.allocationSize(value.`chats`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`senderFingerprint`)
     )
 
-    override fun write(value: HistoryFileImportSummary, buf: ByteBuffer) {
+    override fun write(value: HistoryImportSummary, buf: ByteBuffer) {
             FfiConverterULong.write(value.`messagesAdded`, buf)
             FfiConverterULong.write(value.`messagesKept`, buf)
             FfiConverterULong.write(value.`recordsSkipped`, buf)
@@ -18244,9 +18775,14 @@ public object FfiConverterTypeHistoryFileImportSummary: FfiConverterRustBuffer<H
             FfiConverterULong.write(value.`reactionsMissingMessage`, buf)
             FfiConverterULong.write(value.`callsAdded`, buf)
             FfiConverterULong.write(value.`callsKept`, buf)
-            FfiConverterULong.write(value.`deviceHintsMatched`, buf)
-            FfiConverterULong.write(value.`deviceHintsUnmatched`, buf)
-            FfiConverterULong.write(value.`deviceHintsInvalid`, buf)
+            FfiConverterULong.write(value.`mediaAdded`, buf)
+            FfiConverterULong.write(value.`mediaKept`, buf)
+            FfiConverterULong.write(value.`mediaRefused`, buf)
+            FfiConverterULong.write(value.`mediaBytesTotal`, buf)
+            FfiConverterULong.write(value.`mediaBytesReceived`, buf)
+            FfiConverterBoolean.write(value.`mediaFollows`, buf)
+            FfiConverterSequenceString.write(value.`chats`, buf)
+            FfiConverterOptionalByteArray.write(value.`senderFingerprint`, buf)
     }
 }
 
@@ -18287,6 +18823,45 @@ public object FfiConverterTypeHistoryKnownKeys: FfiConverterRustBuffer<HistoryKn
     override fun write(value: HistoryKnownKeys, buf: ByteBuffer) {
             FfiConverterByteArray.write(value.`identityPublic`, buf)
             FfiConverterByteArray.write(value.`hybridPublic`, buf)
+    }
+}
+
+
+
+/**
+ * A media file that only the platform can read, and its size.
+ */
+data class HistoryMediaElsewhere (
+    var `mediaId`: kotlin.String
+    , 
+    var `byteLen`: kotlin.ULong
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHistoryMediaElsewhere: FfiConverterRustBuffer<HistoryMediaElsewhere> {
+    override fun read(buf: ByteBuffer): HistoryMediaElsewhere {
+        return HistoryMediaElsewhere(
+            FfiConverterString.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HistoryMediaElsewhere) = (
+            FfiConverterString.allocationSize(value.`mediaId`) +
+            FfiConverterULong.allocationSize(value.`byteLen`)
+    )
+
+    override fun write(value: HistoryMediaElsewhere, buf: ByteBuffer) {
+            FfiConverterString.write(value.`mediaId`, buf)
+            FfiConverterULong.write(value.`byteLen`, buf)
     }
 }
 
@@ -18450,6 +19025,81 @@ public object FfiConverterTypeHistoryStep: FfiConverterRustBuffer<HistoryStep> {
     override fun write(value: HistoryStep, buf: ByteBuffer) {
             FfiConverterSequenceTypeHistoryEvent.write(value.`events`, buf)
             FfiConverterTypeHistoryStatus.write(value.`status`, buf)
+    }
+}
+
+
+
+/**
+ * The device the history is for.
+ */
+data class HistoryTarget (
+    var `deviceId`: kotlin.String
+    , 
+    /**
+     * Every device the directory lists for our account, certificates included (fetched without
+     * consuming one-time prekeys).
+     */
+    var `account`: List<OfferedPeerDevice>
+    , 
+    /**
+     * What this device keeps of the link. `BundleOnly` sends the whole history on the
+     * directory's word: only if the person confirmed the device themselves.
+     */
+    var `pin`: HistoryPin
+    , 
+    /**
+     * The device's Kyber signed prekey from its bundle; the signature is checked.
+     */
+    var `kyberPrekeyId`: kotlin.UInt
+    , 
+    var `kyberPrekeyPublic`: kotlin.ByteArray
+    , 
+    var `kyberPrekeyCreatedAt`: kotlin.ULong
+    , 
+    var `kyberPrekeyHybridSignature`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHistoryTarget: FfiConverterRustBuffer<HistoryTarget> {
+    override fun read(buf: ByteBuffer): HistoryTarget {
+        return HistoryTarget(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeOfferedPeerDevice.read(buf),
+            FfiConverterTypeHistoryPin.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HistoryTarget) = (
+            FfiConverterString.allocationSize(value.`deviceId`) +
+            FfiConverterSequenceTypeOfferedPeerDevice.allocationSize(value.`account`) +
+            FfiConverterTypeHistoryPin.allocationSize(value.`pin`) +
+            FfiConverterUInt.allocationSize(value.`kyberPrekeyId`) +
+            FfiConverterByteArray.allocationSize(value.`kyberPrekeyPublic`) +
+            FfiConverterULong.allocationSize(value.`kyberPrekeyCreatedAt`) +
+            FfiConverterByteArray.allocationSize(value.`kyberPrekeyHybridSignature`)
+    )
+
+    override fun write(value: HistoryTarget, buf: ByteBuffer) {
+            FfiConverterString.write(value.`deviceId`, buf)
+            FfiConverterSequenceTypeOfferedPeerDevice.write(value.`account`, buf)
+            FfiConverterTypeHistoryPin.write(value.`pin`, buf)
+            FfiConverterUInt.write(value.`kyberPrekeyId`, buf)
+            FfiConverterByteArray.write(value.`kyberPrekeyPublic`, buf)
+            FfiConverterULong.write(value.`kyberPrekeyCreatedAt`, buf)
+            FfiConverterByteArray.write(value.`kyberPrekeyHybridSignature`, buf)
     }
 }
 
@@ -26409,6 +27059,50 @@ public object FfiConverterTypeFrontTicket: FfiConverterRustBuffer<FrontTicket> {
 
 
 
+enum class HistoryContents {
+    
+    /**
+     * Contacts, chats, calls, messages and reactions.
+     */
+    TRANSCRIPT,
+    /**
+     * The files alone, for the messages an earlier transfer brought.
+     */
+    MEDIA,
+    /**
+     * The transcript, then the files: what a file is made of.
+     */
+    ALL,
+    /**
+     * A signed answer that this device sends no history. Over the network only.
+     */
+    SKIP;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHistoryContents: FfiConverterRustBuffer<HistoryContents> {
+    override fun read(buf: ByteBuffer) = try {
+        HistoryContents.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: HistoryContents) = 4UL
+
+    override fun write(value: HistoryContents, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 
 /**
  * Why a transfer was refused. Each case's message is the spec's name for it (`record_order`,
@@ -26752,51 +27446,49 @@ public object FfiConverterTypeHistoryEvent : FfiConverterRustBuffer<HistoryEvent
 
 
 
-sealed class HistoryFileImportException: kotlin.Exception() {
+sealed class HistoryExportException: kotlin.Exception() {
     
     class Protocol(
         
         val `reason`: HistoryException
-        ) : HistoryFileImportException() {
+        ) : HistoryExportException() {
         override val message
             get() = "reason=${ `reason` }"
     }
     
-    class MediaUnsupported(
-        ) : HistoryFileImportException() {
+    /**
+     * Our account lists no such device.
+     */
+    class UnknownReceiver(
+        ) : HistoryExportException() {
         override val message
             get() = ""
-    }
-    
-    class UnsupportedRecord(
-        
-        val `recordType`: kotlin.UByte
-        ) : HistoryFileImportException() {
-        override val message
-            get() = "recordType=${ `recordType` }"
     }
     
     class StoreClosed(
-        ) : HistoryFileImportException() {
+        ) : HistoryExportException() {
         override val message
             get() = ""
     }
     
+    /**
+     * The store or a media file could not be read.
+     */
     class Storage(
-        ) : HistoryFileImportException() {
+        ) : HistoryExportException() {
         override val message
             get() = ""
     }
     
     class Stopped(
-        ) : HistoryFileImportException() {
+        ) : HistoryExportException() {
         override val message
             get() = ""
     }
     
 
-    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<HistoryFileImportException> {
-        override fun lift(error_buf: RustBuffer.ByValue): HistoryFileImportException = FfiConverterTypeHistoryFileImportError.lift(error_buf)
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<HistoryExportException> {
+        override fun lift(error_buf: RustBuffer.ByValue): HistoryExportException = FfiConverterTypeHistoryExportError.lift(error_buf)
     }
 
     
@@ -26805,82 +27497,312 @@ sealed class HistoryFileImportException: kotlin.Exception() {
 /**
  * @suppress
  */
-public object FfiConverterTypeHistoryFileImportError : FfiConverterRustBuffer<HistoryFileImportException> {
-    override fun read(buf: ByteBuffer): HistoryFileImportException {
+public object FfiConverterTypeHistoryExportError : FfiConverterRustBuffer<HistoryExportException> {
+    override fun read(buf: ByteBuffer): HistoryExportException {
         
 
         return when(buf.getInt()) {
-            1 -> HistoryFileImportException.Protocol(
+            1 -> HistoryExportException.Protocol(
                 FfiConverterTypeHistoryError.read(buf),
                 )
-            2 -> HistoryFileImportException.MediaUnsupported()
-            3 -> HistoryFileImportException.UnsupportedRecord(
-                FfiConverterUByte.read(buf),
-                )
-            4 -> HistoryFileImportException.StoreClosed()
-            5 -> HistoryFileImportException.Storage()
-            6 -> HistoryFileImportException.Stopped()
+            2 -> HistoryExportException.UnknownReceiver()
+            3 -> HistoryExportException.StoreClosed()
+            4 -> HistoryExportException.Storage()
+            5 -> HistoryExportException.Stopped()
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
     }
 
-    override fun allocationSize(value: HistoryFileImportException): ULong {
+    override fun allocationSize(value: HistoryExportException): ULong {
         return when(value) {
-            is HistoryFileImportException.Protocol -> (
+            is HistoryExportException.Protocol -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
                 + FfiConverterTypeHistoryError.allocationSize(value.`reason`)
             )
-            is HistoryFileImportException.MediaUnsupported -> (
+            is HistoryExportException.UnknownReceiver -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
             )
-            is HistoryFileImportException.UnsupportedRecord -> (
-                // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4UL
-                + FfiConverterUByte.allocationSize(value.`recordType`)
-            )
-            is HistoryFileImportException.StoreClosed -> (
+            is HistoryExportException.StoreClosed -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
             )
-            is HistoryFileImportException.Storage -> (
+            is HistoryExportException.Storage -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
             )
-            is HistoryFileImportException.Stopped -> (
+            is HistoryExportException.Stopped -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
             )
         }
     }
 
-    override fun write(value: HistoryFileImportException, buf: ByteBuffer) {
+    override fun write(value: HistoryExportException, buf: ByteBuffer) {
         when(value) {
-            is HistoryFileImportException.Protocol -> {
+            is HistoryExportException.Protocol -> {
                 buf.putInt(1)
                 FfiConverterTypeHistoryError.write(value.`reason`, buf)
                 Unit
             }
-            is HistoryFileImportException.MediaUnsupported -> {
+            is HistoryExportException.UnknownReceiver -> {
                 buf.putInt(2)
                 Unit
             }
-            is HistoryFileImportException.UnsupportedRecord -> {
+            is HistoryExportException.StoreClosed -> {
                 buf.putInt(3)
-                FfiConverterUByte.write(value.`recordType`, buf)
                 Unit
             }
-            is HistoryFileImportException.StoreClosed -> {
+            is HistoryExportException.Storage -> {
                 buf.putInt(4)
                 Unit
             }
-            is HistoryFileImportException.Storage -> {
+            is HistoryExportException.Stopped -> {
                 buf.putInt(5)
                 Unit
             }
-            is HistoryFileImportException.Stopped -> {
-                buf.putInt(6)
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
+
+
+
+sealed class HistoryExportStep {
+    
+    /**
+     * Write these bytes, possibly none, and ask again.
+     */
+    data class Write(
+        val `data`: kotlin.ByteArray) : HistoryExportStep()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Read `history_reply_len()` bytes and pass them to `accept_reply`.
+     */
+    object AwaitReply : HistoryExportStep()
+    
+    
+    /**
+     * Pass this file, one of `elsewhere`, to `supply_media`.
+     */
+    data class NeedMedia(
+        val `mediaId`: kotlin.String) : HistoryExportStep()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Everything is written.
+     */
+    object Done : HistoryExportStep()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHistoryExportStep : FfiConverterRustBuffer<HistoryExportStep>{
+    override fun read(buf: ByteBuffer): HistoryExportStep {
+        return when(buf.getInt()) {
+            1 -> HistoryExportStep.Write(
+                FfiConverterByteArray.read(buf),
+                )
+            2 -> HistoryExportStep.AwaitReply
+            3 -> HistoryExportStep.NeedMedia(
+                FfiConverterString.read(buf),
+                )
+            4 -> HistoryExportStep.Done
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: HistoryExportStep) = when(value) {
+        is HistoryExportStep.Write -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterByteArray.allocationSize(value.`data`)
+            )
+        }
+        is HistoryExportStep.AwaitReply -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is HistoryExportStep.NeedMedia -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`mediaId`)
+            )
+        }
+        is HistoryExportStep.Done -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: HistoryExportStep, buf: ByteBuffer) {
+        when(value) {
+            is HistoryExportStep.Write -> {
+                buf.putInt(1)
+                FfiConverterByteArray.write(value.`data`, buf)
+                Unit
+            }
+            is HistoryExportStep.AwaitReply -> {
+                buf.putInt(2)
+                Unit
+            }
+            is HistoryExportStep.NeedMedia -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`mediaId`, buf)
+                Unit
+            }
+            is HistoryExportStep.Done -> {
+                buf.putInt(4)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+
+sealed class HistoryImportException: kotlin.Exception() {
+    
+    class Protocol(
+        
+        val `reason`: HistoryException
+        ) : HistoryImportException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
+    /**
+     * Our account lists no device with the id the transfer names.
+     */
+    class UnknownSender(
+        ) : HistoryImportException() {
+        override val message
+            get() = ""
+    }
+    
+    class StoreClosed(
+        ) : HistoryImportException() {
+        override val message
+            get() = ""
+    }
+    
+    /**
+     * The store or a media file could not be written: most likely the disk is full.
+     */
+    class Storage(
+        ) : HistoryImportException() {
+        override val message
+            get() = ""
+    }
+    
+    class Stopped(
+        ) : HistoryImportException() {
+        override val message
+            get() = ""
+    }
+    
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<HistoryImportException> {
+        override fun lift(error_buf: RustBuffer.ByValue): HistoryImportException = FfiConverterTypeHistoryImportError.lift(error_buf)
+    }
+
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHistoryImportError : FfiConverterRustBuffer<HistoryImportException> {
+    override fun read(buf: ByteBuffer): HistoryImportException {
+        
+
+        return when(buf.getInt()) {
+            1 -> HistoryImportException.Protocol(
+                FfiConverterTypeHistoryError.read(buf),
+                )
+            2 -> HistoryImportException.UnknownSender()
+            3 -> HistoryImportException.StoreClosed()
+            4 -> HistoryImportException.Storage()
+            5 -> HistoryImportException.Stopped()
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: HistoryImportException): ULong {
+        return when(value) {
+            is HistoryImportException.Protocol -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterTypeHistoryError.allocationSize(value.`reason`)
+            )
+            is HistoryImportException.UnknownSender -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is HistoryImportException.StoreClosed -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is HistoryImportException.Storage -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is HistoryImportException.Stopped -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: HistoryImportException, buf: ByteBuffer) {
+        when(value) {
+            is HistoryImportException.Protocol -> {
+                buf.putInt(1)
+                FfiConverterTypeHistoryError.write(value.`reason`, buf)
+                Unit
+            }
+            is HistoryImportException.UnknownSender -> {
+                buf.putInt(2)
+                Unit
+            }
+            is HistoryImportException.StoreClosed -> {
+                buf.putInt(3)
+                Unit
+            }
+            is HistoryImportException.Storage -> {
+                buf.putInt(4)
+                Unit
+            }
+            is HistoryImportException.Stopped -> {
+                buf.putInt(5)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -33742,6 +34664,34 @@ public object FfiConverterSequenceTypeHeldFront: FfiConverterRustBuffer<List<Hel
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeHeldFront.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeHistoryMediaElsewhere: FfiConverterRustBuffer<List<HistoryMediaElsewhere>> {
+    override fun read(buf: ByteBuffer): List<HistoryMediaElsewhere> {
+        val len = buf.getInt()
+        return List<HistoryMediaElsewhere>(len) {
+            FfiConverterTypeHistoryMediaElsewhere.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<HistoryMediaElsewhere>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeHistoryMediaElsewhere.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<HistoryMediaElsewhere>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeHistoryMediaElsewhere.write(it, buf)
         }
     }
 }

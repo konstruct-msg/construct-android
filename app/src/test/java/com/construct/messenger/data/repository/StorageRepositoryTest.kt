@@ -3,6 +3,7 @@ package com.construct.messenger.data.repository
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.construct.messenger.data.local.NoteStore
+import com.construct.messenger.data.local.TransferredMedia
 import java.io.File
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,13 +34,17 @@ class StorageRepositoryTest {
         }
     }
     private lateinit var repo: StorageRepository
+    private val broughtDir = File(context.noBackupFilesDir, "media")
+    private val transferred = TransferredMedia(File(context.noBackupFilesDir, "construct.db"), mock(), dir)
 
     @Before
     fun setUp() {
         dir.deleteRecursively()
         dir.mkdirs()
+        broughtDir.deleteRecursively()
+        broughtDir.mkdirs()
         context.getSharedPreferences("storage_prefs", 0).edit().clear().commit()
-        repo = StorageRepository(context, notes)
+        repo = StorageRepository(context, notes, transferred)
     }
 
     private fun file(name: String, bytes: Int, daysAgo: Long) = File(dir, name).apply {
@@ -85,7 +90,7 @@ class StorageRepositoryTest {
         assertEquals(StorageRepository.DEFAULT_LIMIT_BYTES, repo.settings.value.limitBytes)
         assertEquals(0, repo.settings.value.keepDays)
         runTest { repo.setLimit(0); repo.setKeepDays(7) }
-        val again = StorageRepository(context, notes)
+        val again = StorageRepository(context, notes, transferred)
         assertEquals(0L, again.settings.value.limitBytes)
         assertEquals(7, again.settings.value.keepDays)
         assertFalse(again.settings.value.limitBytes > 0)
@@ -112,6 +117,37 @@ class StorageRepositoryTest {
         file("aaaa", 100, 1)
         assertEquals(100L, repo.clear())
         assertEquals(setOf("bbbb"), dir.list()!!.toSet())
+    }
+
+    /**
+     * What a history transfer brought is counted, cleared and aged; the limit does not touch it, as
+     * its date is not the server's. A note's stays. Mutations: evict it by the limit; leave it out of
+     * `cachedBytes`, `clear` or `evictOld`; count the file still being written — each reddens.
+     */
+    @Test
+    fun transferredMediaIsClearedAndAgedButNotEvicted() = runTest {
+        fun brought(name: String, bytes: Int, daysAgo: Long) = File(broughtDir, name).apply {
+            writeBytes(ByteArray(bytes))
+            setLastModified(now - daysAgo * DAY)
+        }
+        val (one, two, note) = listOf("a", "b", "c").map { "00000000-0000-4000-8000-00000000000$it" }
+        brought(one, 100, 1)
+        brought(two, 100, 40)
+        brought(note, 50, 40)
+        brought(".$one.history-part", 1_000, 1)
+        file("aaaa", 10, 1)
+        held += note
+        assertEquals(210L, repo.cachedBytes())
+        assertEquals(50L, repo.notesBytes())
+        repo.setLimit(50)
+        assertEquals(4, broughtDir.list()!!.size)
+        assertEquals(setOf("aaaa"), dir.list()!!.toSet())
+        repo.setKeepDays(30)
+        assertFalse(File(broughtDir, two).exists())
+        assertEquals(110L, repo.clear())
+        assertEquals(setOf(note, ".$one.history-part"), broughtDir.list()!!.toSet())
+        repo.deleteFiles(listOf(note.uppercase()))
+        assertFalse(File(broughtDir, note).exists())
     }
 
     /** Any file might be a note's. Mutation: read a failure as no notes. */
