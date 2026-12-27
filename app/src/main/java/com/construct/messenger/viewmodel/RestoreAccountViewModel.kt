@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.construct.messenger.R
+import com.construct.messenger.data.local.OrientationStore
 import com.construct.messenger.data.repository.AuthRepository
 import com.construct.messenger.domain.usecase.InvalidRecoveryPhrase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +33,7 @@ data class RestoreAccountUiState(
 @HiltViewModel
 class RestoreAccountViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val orientationStore: OrientationStore,
 ) : ViewModel() {
     private val state = MutableStateFlow(RestoreAccountUiState())
     val uiState: StateFlow<RestoreAccountUiState> = state.asStateFlow()
@@ -58,8 +60,10 @@ class RestoreAccountViewModel @Inject constructor(
         if (current.working) return
         state.update { it.copy(working = true, errorRes = null) }
         viewModelScope.launch {
-            val error = runCatching { authRepository.recoverAccount(current.phrase) }
-                .exceptionOrNull()
+            val error = runCatching {
+                authRepository.recoverAccount(current.phrase)
+                orientationStore.setCompleted()
+            }.exceptionOrNull()
             state.update {
                 if (error == null) {
                     // The words are not kept in memory past the moment they were needed.
