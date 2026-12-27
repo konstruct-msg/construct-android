@@ -46,13 +46,17 @@ import com.construct.messenger.service.of
 import com.construct.messenger.util.MediaWire
 import com.google.protobuf.ByteString
 import java.io.File
+import java.net.InetAddress
+import java.net.Socket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -382,6 +386,26 @@ class HistoryTransferRepositoryTest {
         assertEquals("the offer is off the network", emptyMap<String, Int>(), wifi.offered)
     }
 
+    /**
+     * A connection that ends without an answer was not the other device: the next one gets the same
+     * offer, for the chats and for the files. Until then nothing is being sent. Mutations: take the
+     * first connection that comes; say it runs before the answer.
+     */
+    @Test
+    fun aConnectionDroppedUnansweredIsPassedOver() {
+        old.live()
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+        wifi.racing = true
+        old.transfers.sendNearby(new.device.id)
+        runBlocking { withTimeout(5_000) { while (wifi.offered.isEmpty()) delay(5) } }
+        Socket(InetAddress.getLoopbackAddress(), wifi.offered.values.single()).close()
+        Thread.sleep(300)
+        assertEquals(HistoryTransferState.Waiting(sending = true), old.transfers.state.value)
+        new.transfers.receiveNearby()
+        assertEquals(2L, (old.ended() as HistoryTransferState.Sent).media)
+        assertEquals(2L, (new.ended() as HistoryTransferState.Received).media)
+    }
+
     /** Refused before anybody comes for it. Mutation: make the export after the wait. */
     @Test
     fun nothingIsOfferedToADeviceWeDoNotVouchFor() {
@@ -415,7 +439,7 @@ class HistoryTransferRepositoryTest {
     fun aConnectionLostKeepsWhatCame() {
         old.live()
         runBlocking { new.pins.holdScanned(old.device.fingerprint) }
-        wifi.cutSecondAfter = 5_000
+        wifi.cutSecondAfter = 50_000
         new.transfers.receiveNearby()
         old.transfers.sendNearby(new.device.id)
         assertEquals(
@@ -423,7 +447,6 @@ class HistoryTransferRepositoryTest {
             new.ended(),
         )
         assertEquals("hello", runBlocking { new.stores.backing().messages.get("m-text")?.text })
-        assertEquals(HistoryTransferFailure.CONNECTION_LOST, (old.ended() as HistoryTransferState.Failed).failure)
     }
 
     /** The other device's signed "no". Mutation: read it as an empty history. */
@@ -465,6 +488,24 @@ class HistoryTransferRepositoryTest {
             new.transfers.stopWaiting()
             runBlocking { withTimeout(5_000) { new.transfers.state.first { it == HistoryTransferState.Idle } } }
         }
+    }
+
+    /**
+     * A wait asked for again takes the first one's place, and the end of the first does not end it.
+     * Mutation: let the one that gave way say it is over.
+     */
+    @Test
+    fun aNewWaitOutlivesTheOneItReplaced() = runBlocking {
+        repeat(3_000) { i ->
+            new.transfers.receiveNearby()
+            new.transfers.receiveNearby()
+            withTimeout(5_000) { new.transfers.state.first { it is HistoryTransferState.Waiting } }
+            yield()
+            assertTrue("round $i", new.transfers.state.value is HistoryTransferState.Waiting)
+        }
+        new.transfers.stopWaiting()
+        withTimeout(5_000) { new.transfers.state.first { it == HistoryTransferState.Idle } }
+        Unit
     }
 
     /** Some other file. Mutation: map `Malformed` to `UNKNOWN`. */

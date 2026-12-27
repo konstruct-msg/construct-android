@@ -40,6 +40,9 @@ class FakeNearbyNames : NearbyNames {
     /** Places remembered from before, told ahead of the real one. */
     val stale = mutableListOf<Int>()
 
+    /** Before each connection another one comes and goes: an iPhone tries every address at once and keeps one. */
+    var racing = false
+
     /** The second connection breaks after this many bytes. */
     var cutSecondAfter: Int? = null
     private val found = AtomicInteger()
@@ -58,6 +61,7 @@ class FakeNearbyNames : NearbyNames {
         while (true) {
             if (stale.isNotEmpty()) return listOf(place(stale.removeAt(0)))
             offered[name]?.let { port ->
+                if (racing) Socket(InetAddress.getLoopbackAddress(), port).close()
                 val cut = cutSecondAfter?.takeIf { found.incrementAndGet() == 2 } ?: return listOf(place(port))
                 return listOf(place(cutting(port, cut)))
             }

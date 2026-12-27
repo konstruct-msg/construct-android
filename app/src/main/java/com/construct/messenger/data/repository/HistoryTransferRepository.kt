@@ -13,9 +13,11 @@ import com.construct.messenger.data.local.LocalStores
 import com.construct.messenger.data.local.TransferredMedia
 import com.construct.messenger.data.local.refreshChatPreview
 import com.construct.messenger.diagnostics.Log
+import com.construct.messenger.history.HistoryCall
 import com.construct.messenger.history.HistoryConnection
 import com.construct.messenger.history.HistoryInput
 import com.construct.messenger.history.HistoryNearby
+import com.construct.messenger.history.HistoryOffer
 import com.construct.messenger.history.HistoryOutput
 import com.construct.messenger.history.HistoryTargetException
 import com.construct.messenger.history.HistoryTransferFailure
@@ -227,10 +229,10 @@ class HistoryTransferRepositoryImpl internal constructor(
         // Made before the wait: a device nothing vouches for is refused now, not when it connects.
         exportFor(account, target, HistoryContents.TRANSCRIPT).use { export ->
             nearby.offered(offerName(account, deviceId)) { offer ->
-                val chats = offer.accept().use { sendOver(it, export, running) }
+                val chats = sendOver(offer, export, running)
                 Log.i(TAG, "chats sent to ${deviceId.take(8)}…: ${chats.told()}")
                 val files = exportFor(account, target, HistoryContents.MEDIA).use { media ->
-                    secondConnection { offer.accept() }.use { sendOver(it, media, running.copy(messages = chats.messages.toLong())) }
+                    sendOver(offer, media, running.copy(messages = chats.messages.toLong()), comesBack = true)
                 }
                 Log.i(TAG, "files sent to ${deviceId.take(8)}…: ${files.told()}")
                 sentState(chats, files, nearby = true)
@@ -273,7 +275,7 @@ class HistoryTransferRepositoryImpl internal constructor(
             else -> (first as HistoryTransferState.Waiting).sending to true
         }
         if (before == null) current.value = first
-        job = scope.launch {
+        val started = scope.launch {
             if (before != null) {
                 before.cancelAndJoin()
                 current.value = first
@@ -294,15 +296,17 @@ class HistoryTransferRepositoryImpl internal constructor(
             } finally {
                 patience.cancel()
             }
-        }.apply {
-            // Not inside: cancelled before it had begun, the transfer would never say it is over.
-            invokeOnCompletion { cause ->
-                if (cause is CancellationException) {
-                    Log.i(TAG, "history transfer cancelled, sending=$sending nearby=$nearby")
-                    if (current.value.isUnderWay) current.value = HistoryTransferState.Idle
-                }
-            }
         }
+        job = started
+        // Not inside: cancelled before it had begun, the transfer would never say it is over.
+        started.invokeOnCompletion { cause -> if (cause is CancellationException) cancelled(started, sending, nearby) }
+    }
+
+    /** The next transfer may be under way before this is called: the state is its own then. */
+    @Synchronized
+    private fun cancelled(ended: Job, sending: Boolean, nearby: Boolean) {
+        Log.i(TAG, "history transfer cancelled, sending=$sending nearby=$nearby")
+        if (job === ended && current.value.isUnderWay) current.value = HistoryTransferState.Idle
     }
 
     private fun account(): String =
@@ -329,7 +333,7 @@ class HistoryTransferRepositoryImpl internal constructor(
     }
 
     /** The other device comes back for the files at once, or it is gone. */
-    private suspend fun secondConnection(open: suspend () -> HistoryConnection): HistoryConnection =
+    private suspend fun <T : Any> secondConnection(open: suspend () -> T): T =
         withTimeoutOrNull(COMES_BACK_MS) { open() } ?: throw SocketTimeoutException("the other device did not come back for the files")
 
     private suspend fun exportFor(
@@ -362,13 +366,18 @@ class HistoryTransferRepositoryImpl internal constructor(
         }
     }
 
+    /** Until the other device answers nothing is being sent, whoever connects. */
     private suspend fun sendOver(
-        connection: HistoryConnection,
+        offer: HistoryOffer,
         export: HistoryExport,
         so: HistoryTransferState.Running,
-    ): HistoryExportSummary {
-        current.value = so
-        return export.run(connection, media = originals::read, answer = connection::readExactly) { current.value = it.over(so) }
+        comesBack: Boolean = false,
+    ): HistoryExportSummary = HistoryCall(offer).use { call ->
+        export.run(
+            call,
+            media = originals::read,
+            answer = { size -> if (comesBack) secondConnection { call.answer(size) } else call.answer(size) },
+        ) { if (call.isAnswered) current.value = it.over(so) }
     }
 
     /** Files we sent whose own copy was dropped: only [OwnOriginals] reads them (TODO 154). */
