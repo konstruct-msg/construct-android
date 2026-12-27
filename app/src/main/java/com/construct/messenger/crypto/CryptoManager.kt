@@ -2,38 +2,44 @@ package com.construct.messenger.crypto
 
 import com.construct.messenger.data.local.OrchestratorStateSource
 import com.construct.messenger.service.OrchestratorGateway
-import uniffi.construct_core.LocalStore
 import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
-import uniffi.construct_core.computeSafetyNumber
 import uniffi.construct_core.DeliveryTarget
 import uniffi.construct_core.DeviceCertKeys
 import uniffi.construct_core.DeviceLinkEvidence
-import uniffi.construct_core.KyberPrekeyUpload
+import uniffi.construct_core.HistoryContents
+import uniffi.construct_core.HistoryExport
+import uniffi.construct_core.HistoryImport
+import uniffi.construct_core.HistoryMediaElsewhere
+import uniffi.construct_core.HistoryPin
+import uniffi.construct_core.HistoryTarget
+import uniffi.construct_core.Invite
+import uniffi.construct_core.InviteUse
 import uniffi.construct_core.KtInclusionProof
 import uniffi.construct_core.KtSignedTreeHead
 import uniffi.construct_core.KtVerdicts
+import uniffi.construct_core.KyberPrekeyUpload
+import uniffi.construct_core.LocalStore
 import uniffi.construct_core.OfferedPeerDevice
 import uniffi.construct_core.OrchestratorCore
 import uniffi.construct_core.OtpkPair
 import uniffi.construct_core.PeerDeviceVerdict
+import uniffi.construct_core.PowProgressCallback
 import uniffi.construct_core.PowSolution
-import uniffi.construct_core.RecoverySigned
 import uniffi.construct_core.ReceivingOpenResult
+import uniffi.construct_core.RecoverySigned
 import uniffi.construct_core.RegistrationBundleFields
 import uniffi.construct_core.SenderCertificate
 import uniffi.construct_core.SpkRotation
-import uniffi.construct_core.PowProgressCallback
 import uniffi.construct_core.computePow
 import uniffi.construct_core.computePowWithProgress
+import uniffi.construct_core.computeSafetyNumber
 import uniffi.construct_core.createOrchestratorCoreFromKeys
 import uniffi.construct_core.deriveDeviceId
 import uniffi.construct_core.generateMnemonic
 import uniffi.construct_core.generatePrivateKeys
 import uniffi.construct_core.historyQrFingerprint
-import uniffi.construct_core.Invite
-import uniffi.construct_core.InviteUse
 import uniffi.construct_core.planSend as planSendTargets
 import uniffi.construct_core.registrationBundleFieldsFromKeys
 import uniffi.construct_core.sealToDeviceKey as sealToDeviceKeyCore
@@ -279,6 +285,21 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
         // The core signs only with a hybrid key it holds; every registered device published one.
         orch.ensureHybridSignatureKey()
         orch.issueDeviceCertificate(subject, evidence)
+    }
+
+    /**
+     * Receive a history transfer into [store]. [mediaKey] seals the files it brings; [downloads] is
+     * the cache of the server's blobs, never written.
+     */
+    fun historyImport(store: LocalStore, account: ByteArray, fromFile: Boolean, pin: HistoryPin, mediaKey: ByteArray, downloads: String, nowMs: Long): HistoryImport =
+        synchronized(coreLock) { requireOrchestrator().historyImport(store, account, fromFile, pin, mediaKey, downloads, nowMs) }
+
+    /** Send [store]'s history to [target], one of this account's devices. [elsewhere]: files only the app can read. */
+    fun historyExport(
+        store: LocalStore, account: ByteArray, toFile: Boolean, contents: HistoryContents, target: HistoryTarget,
+        mediaKey: ByteArray, downloads: String, elsewhere: List<HistoryMediaElsewhere>,
+    ): HistoryExport = synchronized(coreLock) {
+        requireOrchestrator().historyExport(store, account, toFile, contents, target, mediaKey, downloads, elsewhere)
     }
 
     /** What a device about to be linked shows of its keys. [privateKeys] must be saved before any of it is shown. */

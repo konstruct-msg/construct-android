@@ -2,6 +2,7 @@ package com.construct.messenger.data.repository
 
 import android.content.Context
 import com.construct.messenger.data.api.MediaService
+import com.construct.messenger.data.local.TransferredMedia
 import com.construct.messenger.data.model.MediaItem
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.media.FileContent
@@ -78,7 +79,8 @@ interface MediaRepository {
 class MediaUnavailable(message: String) : Exception(message)
 
 /**
- * **Canon:** iOS `MediaManager.downloadAndDecrypt` — disk cache, then the store; one download per
+ * **Canon:** iOS `MediaManager.downloadAndDecrypt` — disk cache, then the store ([TransferredMedia]
+ * before both: what a history transfer brought); one download per
  * id however many ask; a `notFound` remembered 30 minutes.
  *
  * What is cached is the blob as the store served it, still encrypted, under `files/media/<id>`:
@@ -92,6 +94,7 @@ class MediaRepositoryImpl @Inject constructor(
     private val mediaService: MediaService,
     private val storage: StorageRepository,
     private val originals: com.construct.messenger.media.OwnOriginals,
+    private val transferred: TransferredMedia,
     private val router: TransportRouter,
 ) : MediaRepository {
     private val dir = File(context.filesDir, StorageRepository.MEDIA_DIR)
@@ -110,6 +113,8 @@ class MediaRepositoryImpl @Inject constructor(
     override suspend fun bytes(item: MediaItem): ByteArray = withContext(Dispatchers.IO) {
         // A file this device sent, read from where it is, if it still is that file (TODO 154).
         originals.read(item.mediaId)?.let { return@withContext it }
+        // One a history transfer brought: the server has most likely dropped its blob.
+        transferred.read(item.mediaId)?.let { return@withContext it }
         val name = fileName(item.mediaId) ?: throw MediaUnavailable("malformed media id")
         val file = File(dir, name)
         val cached = file.takeIf { it.exists() }?.readBytes()
@@ -127,7 +132,7 @@ class MediaRepositoryImpl @Inject constructor(
     override suspend fun prefetch(item: MediaItem) = withContext(Dispatchers.IO) {
         val name = fileName(item.mediaId) ?: throw MediaUnavailable("malformed media id")
         val file = File(dir, name)
-        if (!file.exists()) blob(item.mediaId, file)
+        if (!file.exists() && transferred.file(item.mediaId) == null) blob(item.mediaId, file)
         Unit
     }
 

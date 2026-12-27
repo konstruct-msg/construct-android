@@ -103,6 +103,20 @@ class LocalStores(
     /** The open store, null until it is. */
     val opened: LocalStore? get() = installed.value?.core
 
+    /**
+     * The open store and the key it opened under, which also seals the files a history transfer
+     * brings; the key is zeroed after [block]. Null when the Keystore does not hand it over.
+     */
+    suspend fun <T : Any> withKey(block: suspend (Backing, ByteArray) -> T): T? {
+        val backing = backing()
+        val held = key.current() ?: return null
+        return try {
+            block(backing, held)
+        } finally {
+            held.fill(0)
+        }
+    }
+
     override suspend fun backing(): Backing = installed.filterNotNull().first()
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -1,0 +1,361 @@
+package com.construct.messenger.data.repository
+
+import android.app.Application
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.ContextWrapper
+import android.net.Uri
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import androidx.test.core.app.ApplicationProvider
+import com.construct.messenger.R
+import com.construct.messenger.calls.CallRecordStatus
+import com.construct.messenger.calls.CallTranscript
+import com.construct.messenger.crypto.CryptoManager
+import com.construct.messenger.data.api.MediaService
+import com.construct.messenger.data.local.CallRecord
+import com.construct.messenger.data.local.CallStore
+import com.construct.messenger.data.local.ContactStore
+import com.construct.messenger.data.local.FakeSessionBlobStore
+import com.construct.messenger.data.local.FakeWrap
+import com.construct.messenger.data.local.HistoryPinStore
+import com.construct.messenger.data.local.KeystoreManager
+import com.construct.messenger.data.local.LocalStoreKey
+import com.construct.messenger.data.local.LocalStores
+import com.construct.messenger.data.local.MessageRecord
+import com.construct.messenger.data.local.TransferredMedia
+import com.construct.messenger.data.local.ensure
+import com.construct.messenger.data.local.ensureForPeer
+import com.construct.messenger.data.local.refreshChatPreview
+import com.construct.messenger.data.model.DeliveryStatus
+import com.construct.messenger.data.model.MediaItem
+import com.construct.messenger.data.model.MessageMedia
+import com.construct.messenger.history.HistoryTransferFailure
+import com.construct.messenger.media.MediaCrypto
+import com.construct.messenger.media.OwnOriginals
+import com.construct.messenger.security.CoreTestDevice
+import com.construct.messenger.service.AndroidMediaPreviewText
+import com.construct.messenger.service.SessionManager
+import com.construct.messenger.service.SessionManager.PeerBundle
+import com.construct.messenger.service.of
+import com.construct.messenger.util.MediaWire
+import com.google.protobuf.ByteString
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verifyBlocking
+import org.mockito.kotlin.whenever
+import org.mockito.kotlin.wheneverBlocking
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import shared.proto.messaging.v1.Content.MediaAlbumMessage
+import shared.proto.messaging.v1.Content.MediaMessage
+import uniffi.construct_core.HistoryPin
+
+/** The person's folder: files by name, and the system's "delete this document". */
+class FakeDocuments : ContentProvider() {
+    override fun onCreate() = true
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
+        ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.parseMode(mode))
+
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+        @Suppress("DEPRECATION")
+        if (method == "android:deleteDocument") file(extras!!.getParcelable("uri")!!).delete()
+        return Bundle()
+    }
+
+    override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?) = null
+    override fun getType(uri: Uri) = null
+    override fun insert(uri: Uri, values: ContentValues?) = null
+    override fun delete(uri: Uri, s: String?, a: Array<out String>?) = 0
+    override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
+
+    companion object {
+        const val AUTHORITY = "test.documents"
+        lateinit var folder: File
+
+        fun file(uri: Uri) = File(folder, uri.lastPathSegment!!)
+    }
+}
+
+/**
+ * A history file from one device of an account to another, both on the real core and real stores.
+ * Each test names the mutation that must redden it.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class HistoryTransferRepositoryTest {
+    @get:Rule val dir = TemporaryFolder()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val place: Uri = Uri.parse("content://${FakeDocuments.AUTHORITY}/document/history.cthf")
+    private val written get() = FakeDocuments.file(place)
+
+    /** What the server answers for our account. */
+    private var directory: List<PeerBundle> = emptyList()
+
+    /** One of the account's devices: its keys, its store in a file, its folders. */
+    private inner class Phone(name: String) {
+        val device = CoreTestDevice.create()
+        private val root = dir.newFolder(name)
+        val context: Context = object : ContextWrapper(ApplicationProvider.getApplicationContext<Application>()) {
+            override fun getFilesDir() = File(root, "files").apply { mkdirs() }
+        }
+        val downloads = File(context.filesDir, StorageRepository.MEDIA_DIR).apply { mkdirs() }
+        private val key = LocalStoreKey(File(root, "construct.db.key"), FakeWrap())
+        private val database = File(root, "construct.db")
+        val stores = LocalStores(database, key, { false }, { ME }, scope)
+        val transferred = TransferredMedia(database, key, downloads)
+        val pins = HistoryPinStore(FakeSessionBlobStore())
+        val originals: OwnOriginals = mock { on { sizes() } doReturn emptyMap() }
+        private val crypto: CryptoManager = mock<CryptoManager>().also { m ->
+            whenever(m.historyExport(any(), any(), any(), any(), any(), any(), any(), any())).thenAnswer { c ->
+                device.core.historyExport(
+                    c.getArgument(0), c.getArgument(1), c.getArgument(2), c.getArgument(3),
+                    c.getArgument(4), c.getArgument(5), c.getArgument(6), c.getArgument(7),
+                )
+            }
+            whenever(m.historyImport(any(), any(), any(), any(), any(), any(), any())).thenAnswer { c ->
+                device.core.historyImport(
+                    c.getArgument(0), c.getArgument(1), c.getArgument(2), c.getArgument(3),
+                    c.getArgument(4), c.getArgument(5), c.getArgument(6),
+                )
+            }
+        }
+        private val sessions: SessionManager = mock<SessionManager>().also { m ->
+            wheneverBlocking { m.discoverOwnDeviceBundles(ME) }.thenAnswer { directory }
+        }
+        private val keystore: KeystoreManager = mock { on { getUserId() } doReturn ME }
+        val previews = AndroidMediaPreviewText(context)
+        val transfers = HistoryTransferRepositoryImpl(
+            context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, scope,
+        )
+
+        fun served(certificate: ByteArray? = null) = device.served(certificate).copy(bundle = device.pqxdhBundle())
+
+        fun ended(): HistoryTransferState = runBlocking {
+            withTimeout(30_000) { transfers.state.first { it !is HistoryTransferState.Running && it != HistoryTransferState.Idle } }
+        }
+
+        fun preview(): String? = runBlocking { stores.backing().chats.forPeer(PEER)?.lastMessageText }
+    }
+
+    private lateinit var old: Phone
+    private lateinit var new: Phone
+    private val photo = ByteArray(200_000) { it.toByte() }
+    private val track = ByteArray(90_000) { (it * 7).toByte() }
+    private val sealedPhoto by lazy { MediaCrypto.seal(photo) }
+    private val sealedTrack by lazy { MediaCrypto.seal(track) }
+
+    @Before
+    fun setUp() {
+        FakeDocuments.folder = dir.newFolder("documents")
+        Robolectric.buildContentProvider(FakeDocuments::class.java).create(FakeDocuments.AUTHORITY)
+        old = Phone("old")
+        new = Phone("new")
+        directory = listOf(old.served(), new.served(old.device.vouch(new.device)))
+    }
+
+    @After
+    fun close() = scope.cancel()
+
+    private fun album(id: String, sealed: MediaCrypto.Sealed, mime: String, size: Int) = MediaAlbumMessage.newBuilder().addItems(
+        MediaMessage.newBuilder().setMediaId(id).setMimeType(mime).setFileSize(size.toLong())
+            .setEncryptionKey(ByteString.copyFrom(sealed.key)).setFileHash(ByteString.copyFrom(sealed.sha256)),
+    ).build().toByteArray()
+
+    /** A chat with a text, a downloaded photo, a track we sent from its own file, an unsent text, and a call at its end. */
+    private fun Phone.live() = runBlocking {
+        val b = stores.backing()
+        b.contacts.ensure(PEER)
+        val chat = b.chats.ensureForPeer(ME, PEER)
+        fun row(id: String, at: Long, text: String = "", mine: Boolean = false, status: DeliveryStatus = DeliveryStatus.DELIVERED, media: ByteArray? = null) =
+            MessageRecord(
+                id = id, chatId = chat, text = text, isSentByMe = mine, timestampMs = at, deliveryStatus = status,
+                mediaType = media?.let { MediaWire.KIND_ALBUM }, mediaPayload = media,
+            )
+        b.messages.insert(row("m-text", 1_000, "hello"))
+        b.messages.insert(row("m-photo", 2_000, media = album(PHOTO, sealedPhoto, "image/jpeg", photo.size)))
+        b.messages.insert(row("m-track", 3_000, mine = true, media = album(TRACK, sealedTrack, "audio/mpeg", track.size)))
+        b.messages.insert(row("m-unsent", 4_000, "later", mine = true, status = DeliveryStatus.FAILED))
+        File(downloads, PHOTO).writeBytes(sealedPhoto.blob)
+        whenever(originals.sizes()).thenReturn(mapOf(TRACK to track.size.toLong()))
+        whenever(originals.read(TRACK)).thenReturn(track)
+        val call = CallRecord("c1", PEER, "Peer", incoming = true, CallRecordStatus.MISSED, 5_000, 5_000, 0)
+        b.calls.put(call)
+        CallTranscript.write(call, announce = true, ME, "Missed", b.messages, b.chats, b.contacts)
+        b.messages.refreshChatPreview(b.chats, chat, previews::of)
+    }
+
+    private fun send(): HistoryTransferState {
+        old.transfers.send(new.device.id, place)
+        return old.ended()
+    }
+
+    private fun receive(): HistoryTransferState {
+        new.transfers.dismiss()
+        new.transfers.receive(place)
+        return new.ended()
+    }
+
+    /**
+     * All of it arrives: the texts, the photo from the cache of downloads, the track only the app
+     * can read, the call with its words and the chat's line from it. What nobody received yet is
+     * left behind and counted. Mutations: pass no `elsewhere`; skip `nameCalls`; skip the
+     * previews; skip the media index — each reddens.
+     */
+    @Test
+    fun aFileCarriesTheWholeHistory() {
+        old.live()
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+
+        val sent = send() as HistoryTransferState.Sent
+        assertEquals(listOf(2L, 1L, 0L), listOf(sent.media, sent.unsent, sent.mediaMissing))
+        val got = receive() as HistoryTransferState.Received
+        assertEquals(sent.messages, got.messages)
+        assertEquals(2L, got.media)
+
+        assertArrayEquals(photo, new.transferred.read(PHOTO))
+        assertArrayEquals(track, new.transferred.read(TRACK))
+        runBlocking {
+            val b = new.stores.backing()
+            assertEquals("hello", b.messages.get("m-text")?.text)
+            assertNull(b.messages.get("m-unsent"))
+            val missed = new.context.getString(R.string.call_row_missed)
+            assertEquals(missed, b.messages.get(CallTranscript.messageId("c1"))?.text)
+            assertEquals(missed, new.preview())
+            assertEquals(emptyList<String>(), b.core.unindexedMediaMessages(10u))
+        }
+        assertTrue("the person's file is theirs", written.exists())
+    }
+
+    /** The second time nothing is added and nothing changes. Mutation: count `kept` as added. */
+    @Test
+    fun theSameFileAgainAddsNothing() {
+        old.live()
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+        send()
+        val first = receive() as HistoryTransferState.Received
+        assertEquals(HistoryTransferState.Received(messages = 0, kept = first.messages, media = 0, mediaLeftOut = 0), receive())
+    }
+
+    /** A transferred photo is shown without asking the server. Mutation: leave `transferred` out of `bytes`. */
+    @Test
+    fun aTransferredPhotoIsNotDownloaded() {
+        old.live()
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+        send()
+        receive()
+        val service: MediaService = mock()
+        val media = MediaRepositoryImpl(new.context, service, mock(), mock(), new.transferred, mock())
+        runBlocking {
+            val row = new.stores.backing().messages.get("m-photo")!!
+            val item: MediaItem = (MediaWire.decode(row.mediaType, row.mediaPayload) as MessageMedia.Album).items.single()
+            media.prefetch(item)
+            assertArrayEquals(photo, media.bytes(item))
+        }
+        verifyBlocking(service, never()) { download(any(), any()) }
+    }
+
+    /**
+     * A device that showed the QR takes the first history on the directory's word, and holds its
+     * sender from then on. Mutation: do not settle the pin.
+     */
+    @Test
+    fun theFirstImportNamesTheOtherDevice() {
+        old.live()
+        runBlocking { new.pins.holdDirectoryOnly() }
+        send()
+        assertTrue(receive() is HistoryTransferState.Received)
+        val pin = runBlocking { new.pins.current() } as HistoryPin.Fingerprint
+        assertArrayEquals(old.device.fingerprint, pin.fingerprint)
+    }
+
+    /** Nothing vouches for the sender: refused, and nothing is written. Mutation: read an absent pin as the directory's word. */
+    @Test
+    fun aHistoryFromAnUnknownDeviceIsRefused() {
+        old.live()
+        send()
+        assertEquals(HistoryTransferState.Failed(sending = false, HistoryTransferFailure.NOT_VERIFIED), receive())
+        assertNull(runBlocking { new.stores.backing().messages.get("m-text") })
+    }
+
+    /**
+     * No certificate leads to the device: our history is not sealed to it, and no half of a file is
+     * left in the folder. Mutations: hand the held `BundleOnly` to the export; leave the document.
+     */
+    @Test
+    fun ourHistoryGoesOnlyToADeviceWeVouchFor() {
+        old.live()
+        directory = listOf(old.served(), new.served())
+        runBlocking { old.pins.holdDirectoryOnly() }
+        written.createNewFile()
+        assertEquals(HistoryTransferState.Failed(sending = true, HistoryTransferFailure.NOT_VERIFIED), send())
+        assertFalse(written.exists())
+    }
+
+    /** What stopped it is named. Mutation: any refusal of the target as `UNKNOWN`. */
+    @Test
+    fun aDeviceThatCannotReceiveIsNamed() {
+        directory = listOf(old.served())
+        assertEquals(HistoryTransferFailure.DEVICE_GONE, (send() as HistoryTransferState.Failed).failure)
+        old.transfers.dismiss()
+        directory = listOf(old.served(), new.device.served(old.device.vouch(new.device)))
+        assertEquals(HistoryTransferFailure.DEVICE_NOT_READY, (send() as HistoryTransferState.Failed).failure)
+    }
+
+    /**
+     * A file cut short: what came stays with its line in the chat list, and the person is told so;
+     * the whole file adds the rest. Mutations: settle the chats only after a whole import; do not say `partly`.
+     */
+    @Test
+    fun aFileCutShortKeepsWhatCame() {
+        old.live()
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+        send()
+        val whole = written.readBytes()
+        written.writeBytes(whole.copyOf(whole.size - 1_000))
+        assertEquals(HistoryTransferState.Failed(sending = false, HistoryTransferFailure.DAMAGED, partly = true), receive())
+        assertEquals(new.context.getString(R.string.call_row_missed), new.preview())
+        written.writeBytes(whole)
+        assertEquals(0L, (receive() as HistoryTransferState.Received).messages)
+        assertArrayEquals(track, new.transferred.read(TRACK))
+    }
+
+    /** Some other file. Mutation: map `Malformed` to `UNKNOWN`. */
+    @Test
+    fun anotherFileIsNotAHistory() {
+        written.writeBytes(ByteArray(5_000) { 'x'.code.toByte() })
+        assertEquals(HistoryTransferState.Failed(sending = false, HistoryTransferFailure.DAMAGED), receive())
+    }
+
+    private companion object {
+        const val ME = CoreTestDevice.ACCOUNT
+        const val PEER = "b0b00000-0000-4000-8000-000000000002"
+        const val PHOTO = "11111111-0000-4000-8000-00000000000a"
+        const val TRACK = "22222222-0000-4000-8000-00000000000b"
+    }
+}

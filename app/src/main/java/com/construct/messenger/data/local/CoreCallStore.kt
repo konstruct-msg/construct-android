@@ -47,7 +47,7 @@ private fun CallRecord.local() = LocalCall(
     durationSeconds = durationSeconds,
 )
 
-private fun LocalCall.record() = CallRecord(
+internal fun LocalCall.record() = CallRecord(
     id = id,
     peerUserId = peerUserId,
     peerName = peerName,

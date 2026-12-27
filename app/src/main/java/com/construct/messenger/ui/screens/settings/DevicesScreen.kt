@@ -77,6 +77,8 @@ fun DevicesRoute(
     onNavigateBack: () -> Unit,
     onSignedOut: () -> Unit,
     onLinkDevice: () -> Unit,
+    onSendHistory: () -> Unit,
+    onReceiveHistory: () -> Unit,
     viewModel: DevicesViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
@@ -138,6 +140,8 @@ fun DevicesRoute(
         onNavigateBack = onNavigateBack,
         onConfirm = { confirm = it },
         onLinkDevice = onLinkDevice,
+        onSendHistory = onSendHistory,
+        onReceiveHistory = onReceiveHistory,
     )
 }
 
@@ -146,8 +150,8 @@ fun DevicesRoute(
  *
  * **Canon:** iOS `DevicesView` — this device first, then the others, then session management.
  * Removing another device, one or all, is the primary device's only (the server refuses it from a
- * linked device); a linked device says so instead. Linking a new device is offered in every build, as on iOS; history
- * re-transfer is not ported.
+ * linked device); a linked device says so instead. Linking a new device is offered in every build, as on iOS;
+ * the history goes between the devices from here, once there are two.
  */
 @Composable
 private fun DevicesScreen(
@@ -155,6 +159,8 @@ private fun DevicesScreen(
     onNavigateBack: () -> Unit,
     onConfirm: (DevicesConfirm) -> Unit,
     onLinkDevice: () -> Unit = {},
+    onSendHistory: () -> Unit = {},
+    onReceiveHistory: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -213,6 +219,21 @@ private fun DevicesScreen(
                     shape = OutlinedTextFieldDefaults.shape,
                 ) {
                     Text(stringResource(R.string.device_link_title))
+                }
+            }
+
+            if (others.isNotEmpty()) {
+                SettingsHeading(title = stringResource(R.string.history_section))
+                Column(
+                    modifier = Modifier.padding(horizontal = CTSpace.l),
+                    verticalArrangement = Arrangement.spacedBy(CTSpace.xs),
+                ) {
+                    SettingsOutlinedButton(onClick = onSendHistory, modifier = Modifier.fillMaxWidth(), shape = OutlinedTextFieldDefaults.shape) {
+                        Text(stringResource(R.string.history_send_action))
+                    }
+                    SettingsOutlinedButton(onClick = onReceiveHistory, modifier = Modifier.fillMaxWidth(), shape = OutlinedTextFieldDefaults.shape) {
+                        Text(stringResource(R.string.history_receive_action))
+                    }
                 }
             }
 

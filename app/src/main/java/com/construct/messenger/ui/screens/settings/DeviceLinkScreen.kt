@@ -55,7 +55,11 @@ import com.construct.messenger.viewmodel.DeviceLinkViewModel
  * QR the new device shows (flow B). **Canon:** iOS `DeviceLinkQRSheet` / `DeviceLinkActions`.
  */
 @Composable
-fun DeviceLinkRoute(onNavigateBack: () -> Unit, viewModel: DeviceLinkViewModel = hiltViewModel()) {
+fun DeviceLinkRoute(
+    onNavigateBack: () -> Unit,
+    onSendHistory: (deviceId: String) -> Unit,
+    viewModel: DeviceLinkViewModel = hiltViewModel(),
+) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var granted by remember { mutableStateOf(context.hasCameraPermission()) }
@@ -124,6 +128,12 @@ fun DeviceLinkRoute(onNavigateBack: () -> Unit, viewModel: DeviceLinkViewModel =
                 }
                 Text(stringResource(R.string.device_link_show_qr_hint), style = CTFont.body, color = CTColor.textDim, textAlign = TextAlign.Center)
                 CopyLinkButton(qr)
+            }
+            ui.confirmed?.let { deviceId ->
+                Text(stringResource(R.string.device_link_confirmed), style = CTFont.body, color = CTColor.text, textAlign = TextAlign.Center)
+                SettingsOutlinedButton(onClick = { onSendHistory(deviceId) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.history_send_after_link))
+                }
             }
             ui.approved?.let { name ->
                 Text(stringResource(R.string.device_link_approved_fmt, name), style = CTFont.body, color = CTColor.text, textAlign = TextAlign.Center)

@@ -16,6 +16,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import uniffi.construct_core.DeviceCertException
@@ -50,6 +53,10 @@ class DeviceCertificateIssuer internal constructor(
     ) : this(devices, sessionManager, cryptoManager, keystoreManager, CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
     private val jobs = ConcurrentHashMap<String, Job>()
+    private val vouched = MutableStateFlow<String?>(null)
+
+    /** The device last vouched for in this run of the app: from now on it can be sent our history. */
+    val lastVouched: StateFlow<String?> = vouched.asStateFlow()
 
     /** Flow A, after our QR was shown: wait for the device that uses [token], then vouch for it
      * with the proof it sent under [secret]. */
@@ -127,6 +134,7 @@ class DeviceCertificateIssuer internal constructor(
             try {
                 devices.publishCertificate(deviceId, certificate)
                 Log.i(TAG, "device=${deviceId.take(8)}… vouched")
+                vouched.value = deviceId
                 return
             } catch (e: CancellationException) {
                 throw e

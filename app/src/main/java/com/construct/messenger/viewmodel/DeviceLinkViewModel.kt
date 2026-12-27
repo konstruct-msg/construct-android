@@ -14,6 +14,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import uniffi.construct_core.newDeviceLinkSecret
@@ -31,6 +33,8 @@ data class DeviceLinkUiState(
     val pending: DeviceLinkQr.JoinRequest? = null,
     /** Flow B: the name of the device just approved. */
     val approved: String? = null,
+    /** The device this one has just vouched for: it can be sent the account's history now. */
+    val confirmed: String? = null,
     @StringRes val error: Int? = null,
 )
 
@@ -50,6 +54,15 @@ class DeviceLinkViewModel @Inject constructor(
     private val state = MutableStateFlow(DeviceLinkUiState())
     val uiState: StateFlow<DeviceLinkUiState> = state.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            // Not one confirmed before this screen opened.
+            issuer.lastVouched.drop(1).filterNotNull().collect { deviceId ->
+                state.update { it.copy(confirmed = deviceId, approved = null, offerQr = null) }
+            }
+        }
+    }
+
     /** Flow A: a token from the server, and a QR with our fingerprint and the link secret. */
     fun showOffer() {
         if (state.value.busy) return
@@ -63,7 +76,7 @@ class DeviceLinkViewModel @Inject constructor(
                 // The secret the new device proves its keys under. In the QR and nowhere else.
                 val secret = newDeviceLinkSecret()
                 issuer.awaitLink(token, secret)
-                state.update { it.copy(busy = false, offerQr = deviceLinkOfferQr(token, fingerprint, secret), offerExpiresAt = expiresAt) }
+                state.update { it.copy(busy = false, offerQr = deviceLinkOfferQr(token, fingerprint, secret), offerExpiresAt = expiresAt, confirmed = null) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -74,7 +87,7 @@ class DeviceLinkViewModel @Inject constructor(
     }
 
     fun startScan() {
-        state.update { it.copy(scanning = true, offerQr = null, error = null, approved = null) }
+        state.update { it.copy(scanning = true, offerQr = null, error = null, approved = null, confirmed = null) }
     }
 
     fun stopScan() = state.update { it.copy(scanning = false) }

@@ -49,6 +49,18 @@ sealed class Screen(val route: String) {
     data object Devices : Screen("settings/devices")
     /** Link a new device to this account. */
     data object DeviceLink : Screen("settings/devices/link")
+
+    /** The account's history to another of its devices, or from one. */
+    data object HistoryTransfer : Screen("settings/devices/history?sending={sending}&device={device}&justLinked={justLinked}") {
+        const val SENDING = "sending"
+        const val DEVICE = "device"
+        const val JUST_LINKED = "justLinked"
+
+        /** [deviceId]: the device already chosen, if one is. */
+        fun send(deviceId: String = "") = "settings/devices/history?sending=true&device=$deviceId"
+
+        fun receive(justLinked: Boolean = false) = "settings/devices/history?sending=false&justLinked=$justLinked"
+    }
     /** The app's switch, the system permission, channels, delivery (iOS `NotificationsSettingsView`). */
     data object Notifications : Screen("settings/notifications")
 

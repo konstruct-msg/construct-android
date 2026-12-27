@@ -75,6 +75,12 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindHistoryTransferRepository(
+        repository: com.construct.messenger.data.repository.HistoryTransferRepositoryImpl
+    ): com.construct.messenger.data.repository.HistoryTransferRepository
+
+    @Binds
+    @Singleton
     abstract fun bindDevicesRepository(
         repository: DevicesRepositoryImpl
     ): DevicesRepository

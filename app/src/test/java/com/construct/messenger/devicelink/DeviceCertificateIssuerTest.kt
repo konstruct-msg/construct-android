@@ -10,6 +10,7 @@ import com.construct.messenger.service.SessionManager
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -63,9 +64,12 @@ class DeviceCertificateIssuerTest {
             .thenReturn(listOf(old.served()))
             .thenReturn(listOf(old.served(), new.served()))
 
-        issuer().vouchNow(new.id, DeviceLinkEvidence.QrFingerprint(new.fingerprint))
+        val issuer = issuer()
+        issuer.vouchNow(new.id, DeviceLinkEvidence.QrFingerprint(new.fingerprint))
 
         assertEquals(PeerDeviceVerdict.Vouched(old.id), publishedVerdict())
+        // Only now can it be sent the history (mutation: say so before the certificate is out).
+        assertEquals(new.id, issuer.lastVouched.value)
     }
 
     /**
@@ -97,9 +101,11 @@ class DeviceCertificateIssuerTest {
         whenever(sessionManager.discoverOwnDeviceBundles(ACCOUNT))
             .thenReturn(listOf(rogue.served().copy(deviceId = new.id)))
 
-        issuer().vouchNow(new.id, DeviceLinkEvidence.QrFingerprint(new.fingerprint))
+        val issuer = issuer()
+        issuer.vouchNow(new.id, DeviceLinkEvidence.QrFingerprint(new.fingerprint))
 
         verify(devices, never()).publishCertificate(any(), any())
+        assertNull(issuer.lastVouched.value)
     }
 
     /** A new device older than certificates sends no proof: nothing to sign. */

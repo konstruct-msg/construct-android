@@ -66,7 +66,7 @@ class NotesRepositoryTest {
     }
 
     private suspend fun TestScope.repository(kv: SessionBlobStore = FakeSessionBlobStore(), notes: NoteStore = store) =
-        NotesRepository(notes, StorageRepository(context, notes), prefs, kv, TestScope(UnconfinedTestDispatcher(testScheduler)))
+        NotesRepository(notes, StorageRepository(context, notes, org.mockito.kotlin.mock()), prefs, kv, TestScope(UnconfinedTestDispatcher(testScheduler)))
             .also { it.ready.join() }
 
     private suspend fun texts() = store.observe(50).first().map { it.text }

@@ -2,6 +2,7 @@ package com.construct.messenger.data.repository
 
 import android.content.Context
 import com.construct.messenger.data.local.NoteStore
+import com.construct.messenger.data.local.TransferredMedia
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.media.MediaAutoDownload
 import com.construct.messenger.media.MediaEvictionPolicy
@@ -38,6 +39,9 @@ data class StorageSettings(
  *   saying they do not want older media. Runs at launch and when the setting changes.
  * - "Clear" removes everything; the screen says first what cannot come back.
  *
+ * What a history transfer brought ([TransferredMedia]) is counted, cleared and aged with the rest, but
+ * the limit neither counts nor deletes it: its date says when it came here, not when the store got it.
+ *
  * Never touched: our own media not yet uploaded (`local-…`, the only copy and the retry's source),
  * downloads in progress (`.part`), and the files notes hold (vault todo 279): they are not cache.
  * When the store cannot say which those are, nothing is deleted. Keys are iOS's `@AppStorage` names.
@@ -48,6 +52,7 @@ data class StorageSettings(
 class StorageRepository @Inject constructor(
     @param:ApplicationContext context: Context,
     private val notes: NoteStore,
+    private val transferred: TransferredMedia,
 ) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val dir = File(context.filesDir, MEDIA_DIR)
@@ -79,22 +84,27 @@ class StorageRepository @Inject constructor(
     }
 
     /** What the cached media takes, in bytes. */
-    suspend fun cachedBytes(): Long = withContext(Dispatchers.IO) { cached(heldByNotes().orEmpty()).sumOf { it.length() } }
+    suspend fun cachedBytes(): Long = withContext(Dispatchers.IO) {
+        val held = heldByNotes().orEmpty()
+        (cached(held) + brought(held)).sumOf { it.length() }
+    }
 
     /** What the files notes hold take, in bytes. */
     suspend fun notesBytes(): Long = withContext(Dispatchers.IO) {
-        heldByNotes().orEmpty().sumOf { File(dir, it).length() }
+        heldByNotes().orEmpty().sumOf { File(dir, it).length() + (transferred.file(it)?.length() ?: 0L) }
     }
 
     /** Deletes the copies of [mediaIds], which no note and no message holds any more. */
     suspend fun deleteFiles(mediaIds: List<String>) = withContext(Dispatchers.IO) {
         mediaIds.mapNotNull(MediaRepositoryImpl::fileName).forEach { File(dir, it).delete() }
+        mediaIds.forEach { transferred.file(it)?.delete() }
     }
 
-    /** Removes every cached download. Returns the bytes freed. */
+    /** Removes every cached download and what transfers brought. Returns the bytes freed. */
     suspend fun clear(): Long = withContext(Dispatchers.IO) {
         var freed = 0L
-        for (file in cached(heldByNotes() ?: return@withContext 0L)) {
+        val held = heldByNotes() ?: return@withContext 0L
+        for (file in cached(held) + brought(held)) {
             val bytes = file.length()
             if (file.delete()) freed += bytes
         }
@@ -132,7 +142,8 @@ class StorageRepository @Inject constructor(
         val days = state.value.keepDays
         if (days <= 0) return@withContext
         val cutoff = now - days * DAY_MS
-        val old = cached(heldByNotes() ?: return@withContext).filter { it.lastModified() < cutoff }
+        val held = heldByNotes() ?: return@withContext
+        val old = (cached(held) + brought(held)).filter { it.lastModified() < cutoff }
         val removed = old.count { it.delete() }
         if (removed > 0) Log.i(TAG, "removed $removed cached file(s) older than $days days")
     }
@@ -151,6 +162,9 @@ class StorageRepository @Inject constructor(
     private fun cached(held: Set<String>): List<File> = dir.listFiles()
         ?.filter { it.isFile && it.name !in held && !it.name.startsWith(MediaWire.LOCAL_PREFIX) && !it.name.endsWith(".part") }
         .orEmpty()
+
+    /** What history transfers brought, but for what notes hold. */
+    private fun brought(held: Set<String>): List<File> = transferred.files().filter { it.name.lowercase() !in held }
 
     companion object {
         private const val TAG = "StorageRepository"

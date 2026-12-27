@@ -32,11 +32,14 @@ import com.construct.messenger.data.local.ReactionStore
 import com.construct.messenger.data.local.HeldCopyStore
 import com.construct.messenger.data.local.ServerMessageIdStore
 import com.construct.messenger.data.local.SessionBlobStore
+import com.construct.messenger.data.local.TransferredMedia
+import com.construct.messenger.data.repository.StorageRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import javax.inject.Singleton
 
 @Module
@@ -55,6 +58,14 @@ object DatabaseModule {
         // Room's file before 2026-10-19; `deleteDatabase` takes its journal with it.
         deleteRoomLeftovers = { context.deleteDatabase(ROOM_FILE) },
         myUserId = keystore::getUserId,
+    )
+
+    @Provides
+    @Singleton
+    fun provideTransferredMedia(@ApplicationContext context: Context): TransferredMedia = TransferredMedia(
+        database = LocalStoreSession.defaultFile(context),
+        key = LocalStoreSession.defaultKey(context),
+        downloads = File(context.filesDir, StorageRepository.MEDIA_DIR),
     )
 
     @Provides

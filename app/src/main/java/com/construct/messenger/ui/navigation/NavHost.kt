@@ -118,11 +118,13 @@ fun KonstructNavHost(
             com.construct.messenger.ui.screens.onboarding.JoinAccountRoute(
                 onBack = { navController.popBackStack() },
                 onLinked = {
-                    // An existing account, as after a restore: straight to its chats.
+                    // An existing account, as after a restore: its chats, and over them the offer
+                    // to bring its history from the other device.
                     navController.navigate(Screen.Main.createRoute()) {
                         popUpTo(Screen.Onboarding.route) { inclusive = true }
                         launchSingleTop = true
                     }
+                    navController.navigate(Screen.HistoryTransfer.receive(justLinked = true))
                 },
             )
         }
@@ -324,12 +326,27 @@ fun KonstructNavHost(
             )
         }
         composable(Screen.DeviceLink.route) {
-            com.construct.messenger.ui.screens.settings.DeviceLinkRoute(onNavigateBack = { navController.popBackStack() })
+            com.construct.messenger.ui.screens.settings.DeviceLinkRoute(
+                onNavigateBack = { navController.popBackStack() },
+                onSendHistory = { deviceId -> navController.navigate(Screen.HistoryTransfer.send(deviceId)) { launchSingleTop = true } },
+            )
+        }
+        composable(
+            route = Screen.HistoryTransfer.route,
+            arguments = listOf(
+                navArgument(Screen.HistoryTransfer.SENDING) { type = NavType.BoolType; defaultValue = false },
+                navArgument(Screen.HistoryTransfer.DEVICE) { type = NavType.StringType; defaultValue = "" },
+                navArgument(Screen.HistoryTransfer.JUST_LINKED) { type = NavType.BoolType; defaultValue = false },
+            ),
+        ) {
+            com.construct.messenger.ui.screens.settings.HistoryTransferRoute(onLeave = { navController.popBackStack() })
         }
         composable(Screen.Devices.route) {
             DevicesRoute(
                 onNavigateBack = { navController.popBackStack() },
                 onLinkDevice = { navController.navigate(Screen.DeviceLink.route) },
+                onSendHistory = { navController.navigate(Screen.HistoryTransfer.send()) { launchSingleTop = true } },
+                onReceiveHistory = { navController.navigate(Screen.HistoryTransfer.receive()) { launchSingleTop = true } },
                 onSignedOut = {
                     navController.navigate(Screen.Onboarding.route) {
                         popUpTo(Screen.Main.route) { inclusive = true }
