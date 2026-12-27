@@ -100,7 +100,7 @@
   {
     "name": "damaged-unnamed",
     "file": "app/src/main/java/com/construct/messenger/history/HistoryTransferFailure.kt",
-    "tests": "HistoryTransferRepositoryTest",
+    "tests": "HistoryStreamsTest",
     "find": "        -> HistoryTransferFailure.DAMAGED\n",
     "replace": "        -> HistoryTransferFailure.UNKNOWN\n"
   },

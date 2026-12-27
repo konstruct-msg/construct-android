@@ -53,6 +53,7 @@ class HistoryStreamsTest {
         fun named(e: Throwable) = historyFailureOf(e, sending = false)
         assertEquals(HistoryTransferFailure.STALE, named(HistoryImportException.Protocol(HistoryException.KemKeyIdMismatch(""))))
         assertEquals(HistoryTransferFailure.OTHER_ACCOUNT, named(HistoryImportException.Protocol(HistoryException.UserMismatch(""))))
+        assertEquals(HistoryTransferFailure.DAMAGED, named(HistoryImportException.Protocol(HistoryException.Malformed(""))))
         assertEquals(HistoryTransferFailure.DEVICE_GONE, named(HistoryImportException.UnknownSender()))
         assertEquals(HistoryTransferFailure.STORAGE, named(HistoryImportException.Storage()))
         assertEquals(HistoryTransferFailure.PLACE, named(IOException("gone")))
