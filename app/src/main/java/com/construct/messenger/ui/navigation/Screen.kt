@@ -50,6 +50,9 @@ sealed class Screen(val route: String) {
     /** Link a new device to this account. */
     data object DeviceLink : Screen("settings/devices/link")
 
+    /** This device's code, for another device of the account that does not know it (TODO 465). */
+    data object DeviceCode : Screen("settings/devices/code")
+
     /** The account's history to another of its devices, or from one. */
     data object HistoryTransfer : Screen("settings/devices/history?sending={sending}&device={device}&justLinked={justLinked}") {
         const val SENDING = "sending"

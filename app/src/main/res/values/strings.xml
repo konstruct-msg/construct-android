@@ -932,7 +932,14 @@
     <string name="history_failed_damaged">This is not a Konstruct history file, or it is damaged. Save a new one on your other device.</string>
     <string name="history_failed_stale">This file was made for another device, or it is out of date. Save a new one on your other device.</string>
     <string name="history_failed_other_account">This history belongs to another account.</string>
-    <string name="history_failed_not_verified">Konstruct cannot confirm that the other device is yours, so nothing was transferred. Sign out on the newer device and link it again.</string>
+    <string name="history_failed_not_verified">This device does not know the other one, so nothing was transferred. Open “Code of this device” on the other device, then scan it here.</string>
+    <string name="device_code_title">Code of this device</string>
+    <string name="device_code_note">Scan this code with your other device, and it will know this one.</string>
+    <string name="device_code_scan">Scan code</string>
+    <string name="device_code_not_a_code">This is not a device code. Open “Code of this device” on the other device.</string>
+    <string name="device_code_this_device">This is this device’s own code. Scan the one the other device shows.</string>
+    <string name="device_code_not_listed">There is no device with this code in your account.</string>
+    <string name="device_code_other_keys">The server names other keys for this device than its code does. The keys may have been replaced: do not exchange history with it.</string>
     <string name="history_failed_device_gone">That device is no longer in this account.</string>
     <string name="history_failed_device_not_ready">The other device has not published its keys. Open Konstruct on it, update it if needed, and try again.</string>
     <string name="history_failed_this_device_not_ready">This device is not ready yet. Try again in a minute.</string>

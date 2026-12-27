@@ -69,6 +69,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -81,7 +82,6 @@ import org.robolectric.annotation.Config
 import shared.proto.messaging.v1.Content.MediaAlbumMessage
 import shared.proto.messaging.v1.Content.MediaMessage
 import uniffi.construct_core.HistoryContents
-import uniffi.construct_core.HistoryPin
 import uniffi.construct_core.historyDiscoveryInstanceName
 import uniffi.construct_core.historyDiscoveryTag
 
@@ -143,13 +143,17 @@ class HistoryTransferRepositoryTest {
         val pins = HistoryPinStore(FakeSessionBlobStore())
         val originals: OwnOriginals = mock { on { sizes() } doReturn emptyMap() }
         private val crypto: CryptoManager = mock<CryptoManager>().also { m ->
+            whenever(m.deviceCheckQr()).thenAnswer { device.core.deviceCheckQr() }
+            whenever(m.checkOwnDevice(any(), any(), anyOrNull())).thenAnswer { c ->
+                device.core.checkOwnDevice(c.getArgument(0), c.getArgument(1), c.getArgument(2))
+            }
             whenever(m.historyExport(any(), any(), any(), any(), any(), any(), any(), any())).thenAnswer { c ->
                 device.core.historyExport(
                     c.getArgument(0), c.getArgument(1), c.getArgument(2), c.getArgument(3),
                     c.getArgument(4), c.getArgument(5), c.getArgument(6), c.getArgument(7),
                 )
             }
-            whenever(m.historyImport(any(), any(), any(), any(), any(), any(), any())).thenAnswer { c ->
+            whenever(m.historyImport(any(), any(), any(), anyOrNull(), any(), any(), any())).thenAnswer { c ->
                 device.core.historyImport(
                     c.getArgument(0), c.getArgument(1), c.getArgument(2), c.getArgument(3),
                     c.getArgument(4), c.getArgument(5), c.getArgument(6),
@@ -164,6 +168,7 @@ class HistoryTransferRepositoryTest {
             on { getDeviceId() } doReturn device.id
         }
         val previews = AndroidMediaPreviewText(context)
+        val codes = DeviceCodeRepositoryImpl(crypto, keystore, sessions, pins)
         val transfers = HistoryTransferRepositoryImpl(
             context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, HistoryNearby(wifi), scope,
         )
@@ -309,8 +314,7 @@ class HistoryTransferRepositoryTest {
         runBlocking { new.pins.holdDirectoryOnly() }
         send()
         assertTrue(receive() is HistoryTransferState.Received)
-        val pin = runBlocking { new.pins.current() } as HistoryPin.Fingerprint
-        assertArrayEquals(old.device.fingerprint, pin.fingerprint)
+        assertArrayEquals(old.device.fingerprint, runBlocking { new.pins.current() })
     }
 
     /** Nothing vouches for the sender: refused, and nothing is written. Mutation: read an absent pin as the directory's word. */
@@ -323,8 +327,50 @@ class HistoryTransferRepositoryTest {
     }
 
     /**
+     * The device refused before its code was read is received from after it, and the one known before
+     * stays known. Mutations: do not keep the answer; do not tell the core what is held.
+     */
+    @Test
+    fun aDeviceIsReceivedFromAfterItsCode() {
+        old.live()
+        val first = Phone("first")
+        directory = directory + first.served()
+        runBlocking { new.pins.holdScanned(first.device.fingerprint) }
+        send()
+        assertEquals(HistoryTransferFailure.NOT_VERIFIED, (receive() as HistoryTransferState.Failed).failure)
+
+        assertEquals(DeviceCodeAnswer.KNOWN, runBlocking { new.codes.check(old.codes.code()) })
+        assertArrayEquals(first.device.fingerprint + old.device.fingerprint, runBlocking { new.pins.current() })
+        assertTrue(receive() is HistoryTransferState.Received)
+    }
+
+    /** …and our own history goes to a device whose code was read. Mutation: hold no pins against the receiver. */
+    @Test
+    fun ourHistoryGoesToADeviceWhoseCodeWasRead() {
+        old.live()
+        directory = listOf(old.served(), new.served())
+        assertEquals(HistoryTransferFailure.NOT_VERIFIED, (send() as HistoryTransferState.Failed).failure)
+        assertEquals(DeviceCodeAnswer.KNOWN, runBlocking { old.codes.check(new.codes.code()) })
+        old.transfers.dismiss()
+        assertTrue(send() is HistoryTransferState.Sent)
+    }
+
+    /** Each answer that is not a yes is its own, and nothing is held after it. Mutation: name them all one. */
+    @Test
+    fun aCodeThatDoesNotFitIsNamed() = runBlocking {
+        val code = old.codes.code()
+        assertEquals(DeviceCodeAnswer.THIS_DEVICE, old.codes.check(code))
+        assertEquals(DeviceCodeAnswer.NOT_A_CODE, new.codes.check("konstruct://link?token=1"))
+        directory = listOf(new.served())
+        assertEquals(DeviceCodeAnswer.NOT_LISTED, new.codes.check(code))
+        directory = listOf(Phone("planted").served().copy(deviceId = old.device.id), new.served())
+        assertEquals(DeviceCodeAnswer.OTHER_KEYS, new.codes.check(code))
+        assertNull(new.pins.current())
+    }
+
+    /**
      * No certificate leads to the device: our history is not sealed to it, and no half of a file is
-     * left in the folder. Mutations: hand the held `BundleOnly` to the export; leave the document.
+     * left in the folder. Mutation: leave the document.
      */
     @Test
     fun ourHistoryGoesOnlyToADeviceWeVouchFor() {
@@ -455,7 +501,7 @@ class HistoryTransferRepositoryTest {
         runBlocking { new.pins.holdScanned(old.device.fingerprint) }
         new.transfers.receiveNearby()
         runBlocking {
-            val target = historyTarget(new.device.id, directory, HistoryPin.Absent)
+            val target = historyTarget(new.device.id, directory, null)
             val name = historyDiscoveryInstanceName(historyDiscoveryTag(ME, new.device.id))
             old.stores.withKey { backing, key ->
                 val no = old.device.core.historyExport(

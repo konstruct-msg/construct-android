@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.construct.messenger.R
 import com.construct.messenger.data.model.LinkedDevice
+import com.construct.messenger.data.repository.DeviceCodeAnswer
+import com.construct.messenger.data.repository.DeviceCodeRepository
 import com.construct.messenger.data.repository.DevicesRepository
 import com.construct.messenger.data.repository.HistoryTransferRepository
 import com.construct.messenger.data.repository.HistoryTransferState
@@ -35,6 +37,10 @@ data class HistoryTransferUiState(
     @StringRes val loadError: Int? = null,
     /** Receiving: the file picked, until the person confirms it. */
     val picked: Uri? = null,
+    /** The camera is up for the other device's code; then the server is asked about it. */
+    val scanning: Boolean = false,
+    val checking: Boolean = false,
+    @StringRes val codeError: Int? = null,
     val transfer: HistoryTransferState = HistoryTransferState.Idle,
 )
 
@@ -44,7 +50,11 @@ class HistoryTransferViewModel @Inject constructor(
     arguments: SavedStateHandle,
     private val devices: DevicesRepository,
     private val transfers: HistoryTransferRepository,
+    private val codes: DeviceCodeRepository,
 ) : ViewModel() {
+    /** The file last read, for when its source becomes known. */
+    private var file: Uri? = null
+
     private val local = MutableStateFlow(
         HistoryTransferUiState(
             sending = arguments[Screen.HistoryTransfer.SENDING] ?: false,
@@ -103,9 +113,46 @@ class HistoryTransferViewModel @Inject constructor(
     fun picked(file: Uri?) = local.update { it.copy(picked = file) }
 
     fun receivePicked() {
-        val file = local.value.picked ?: return
+        val picked = local.value.picked ?: return
         local.update { it.copy(picked = null) }
-        transfers.receive(file)
+        file = picked
+        transfers.receive(picked)
+    }
+
+    fun startScan() = local.update { it.copy(scanning = true) }
+
+    fun stopScan() = local.update { it.copy(scanning = false) }
+
+    fun dismissCodeError() = local.update { it.copy(codeError = null) }
+
+    /** The other device's code. Once its keys are held, the transfer it was refused in starts over. */
+    fun onScanned(text: String) {
+        if (local.value.checking) return
+        local.update { it.copy(scanning = false, checking = true) }
+        viewModelScope.launch {
+            val error = try {
+                errorOf(codes.check(text))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("HistoryTransfer", "the code was not checked", e)
+                R.string.history_failed_network
+            }
+            local.update { it.copy(checking = false, codeError = error) }
+            if (error == null) startOver()
+        }
+    }
+
+    private fun startOver() {
+        val refused = transfers.state.value as? HistoryTransferState.Failed ?: return
+        val read = file
+        when {
+            refused.nearby && refused.sending -> sendNearby()
+            refused.nearby -> receiveNearby()
+            !refused.sending && read != null -> transfers.receive(read)
+            // The file it was writing is gone: the person says again where to.
+            else -> dismiss()
+        }
     }
 
     fun cancel() = transfers.cancel()
@@ -113,6 +160,16 @@ class HistoryTransferViewModel @Inject constructor(
     fun dismiss() = transfers.dismiss()
 
     companion object {
+        /** What the person reads about the code; null when the device is known now. */
+        @StringRes
+        fun errorOf(answer: DeviceCodeAnswer): Int? = when (answer) {
+            DeviceCodeAnswer.KNOWN -> null
+            DeviceCodeAnswer.THIS_DEVICE -> R.string.device_code_this_device
+            DeviceCodeAnswer.NOT_LISTED -> R.string.device_code_not_listed
+            DeviceCodeAnswer.OTHER_KEYS -> R.string.device_code_other_keys
+            DeviceCodeAnswer.NOT_A_CODE -> R.string.device_code_not_a_code
+        }
+
         /** What the person reads when a transfer stops. [nearby]: there is no file to speak of. */
         @StringRes
         fun textOf(failure: HistoryTransferFailure, nearby: Boolean = false): Int = when (failure) {

@@ -55,7 +55,6 @@ import uniffi.construct_core.HistoryExport
 import uniffi.construct_core.HistoryExportSummary
 import uniffi.construct_core.HistoryImportSummary
 import uniffi.construct_core.HistoryMediaElsewhere
-import uniffi.construct_core.HistoryPin
 import uniffi.construct_core.HistoryTarget
 import uniffi.construct_core.historyDiscoveryInstanceName
 import uniffi.construct_core.historyDiscoveryTag
@@ -139,7 +138,7 @@ interface HistoryTransferRepository {
 }
 
 /** The directory's answer about [deviceId], as the core's export takes it. */
-internal fun historyTarget(deviceId: String, bundles: List<PeerBundle>, pin: HistoryPin): HistoryTarget {
+internal fun historyTarget(deviceId: String, bundles: List<PeerBundle>, pins: ByteArray?): HistoryTarget {
     val device = bundles.firstOrNull { it.deviceId == deviceId } ?: throw HistoryTargetException(HistoryTransferFailure.DEVICE_GONE)
     val b = device.bundle
     val signature = b.kyberPreKeyHybridSignature
@@ -152,8 +151,7 @@ internal fun historyTarget(deviceId: String, bundles: List<PeerBundle>, pin: His
     return HistoryTarget(
         deviceId = deviceId,
         account = PeerDeviceVetting.offered(bundles),
-        // The directory's word is enough to receive on, never to send the whole history on.
-        pin = if (pin is HistoryPin.Fingerprint) pin else HistoryPin.Absent,
+        pins = pins,
         kyberPrekeyId = id,
         kyberPrekeyPublic = public,
         kyberPrekeyCreatedAt = createdAt,
@@ -391,13 +389,13 @@ class HistoryTransferRepositoryImpl internal constructor(
     /** Adds what [input] carries, counting on from [so]; null when the other device sends no history. */
     private suspend fun readFrom(input: HistoryInput, reply: HistoryOutput?, so: HistoryTransferState.Running): HistoryImportSummary? {
         val account = account()
-        val pin = pins.current()
+        val held = pins.current()
         val import = stores.withKey { backing, key ->
             crypto.historyImport(
                 store = backing.core,
                 account = historyAccountBytes(account),
                 fromFile = reply == null,
-                pin = pin,
+                pins = held,
                 mediaKey = key,
                 downloads = downloads.path,
                 nowMs = System.currentTimeMillis(),
@@ -417,7 +415,7 @@ class HistoryTransferRepositoryImpl internal constructor(
                         mediaBytes = now.mediaBytesTotal.toLong(),
                     )
                 }
-                got?.senderFingerprint?.let { sender -> pins.settle(sender) }
+                got?.pins?.let { list -> pins.keep(list) }
                 Log.i(TAG, "history received: ${got?.told() ?: "the other device sends none"}")
                 got
             } finally {

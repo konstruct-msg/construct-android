@@ -934,7 +934,14 @@
     <string name="history_failed_damaged">Это не файл истории Konstruct, или он повреждён. Сохраните новый файл на другом устройстве.</string>
     <string name="history_failed_stale">Файл сделан для другого устройства или устарел. Сохраните новый файл на другом устройстве.</string>
     <string name="history_failed_other_account">Эта история принадлежит другому аккаунту.</string>
-    <string name="history_failed_not_verified">Konstruct не может подтвердить, что другое устройство ваше, поэтому ничего не перенесено. Выйдите из аккаунта на более новом устройстве и привяжите его заново.</string>
+    <string name="history_failed_not_verified">Это устройство не знает другое, поэтому ничего не перенесено. Откройте на другом устройстве «Код этого устройства» и отсканируйте его здесь.</string>
+    <string name="device_code_title">Код этого устройства</string>
+    <string name="device_code_note">Отсканируйте этот код другим своим устройством, и оно узнает это.</string>
+    <string name="device_code_scan">Сканировать код</string>
+    <string name="device_code_not_a_code">Это не код устройства. Откройте на другом устройстве «Код этого устройства».</string>
+    <string name="device_code_this_device">Это код этого же устройства. Отсканируйте тот, что показывает другое.</string>
+    <string name="device_code_not_listed">В вашем аккаунте нет устройства с таким кодом.</string>
+    <string name="device_code_other_keys">Сервер называет для этого устройства не те ключи, что в его коде. Ключи могли подменить: не обменивайтесь с ним историей.</string>
     <string name="history_failed_device_gone">Этого устройства больше нет в аккаунте.</string>
     <string name="history_failed_device_not_ready">Другое устройство ещё не опубликовало свои ключи. Откройте на нём Konstruct, при необходимости обновите и попробуйте снова.</string>
     <string name="history_failed_this_device_not_ready">Это устройство ещё не готово. Попробуйте через минуту.</string>

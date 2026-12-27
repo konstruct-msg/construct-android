@@ -53,7 +53,6 @@ import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.DeviceJoinEnd
 import uniffi.construct_core.DeviceLinkEvidence
 import uniffi.construct_core.DeviceLinkQr
-import uniffi.construct_core.HistoryPin
 import uniffi.construct_core.PeerDeviceVerdict
 import uniffi.construct_core.newDeviceLinkSecret
 import uniffi.construct_core.readDeviceLinkQr
@@ -153,7 +152,7 @@ class LinkIdentityTest {
         assertEquals(deviceId, sent.firstValue.deviceId)
         assertEquals(32, sent.firstValue.linkKeyProof.size())
         // The device whose QR this was: a history transfer is held to it (mutation: do not keep it).
-        assertArrayEquals(old.fingerprint, (pins.current() as HistoryPin.Fingerprint).fingerprint)
+        assertArrayEquals(old.fingerprint, pins.current())
         verify(cursor).save("1800000000000-0")
     }
 
@@ -219,7 +218,7 @@ class LinkIdentityTest {
         assertTrue(verifier.verify(r.signature.toByteArray()))
         verify(join.keystore).saveTokens(any(), eq(deviceId))
         // Our QR was scanned, so nothing named the other device (mutation: do not say so).
-        assertEquals(HistoryPin.BundleOnly, pins.current())
+        assertArrayEquals(ByteArray(0), pins.current())
         verify(join.cursor).save("1800000000000-0")
     }
 

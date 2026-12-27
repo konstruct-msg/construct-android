@@ -79,6 +79,7 @@ fun DevicesRoute(
     onLinkDevice: () -> Unit,
     onSendHistory: () -> Unit,
     onReceiveHistory: () -> Unit,
+    onShowCode: () -> Unit,
     viewModel: DevicesViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
@@ -142,6 +143,7 @@ fun DevicesRoute(
         onLinkDevice = onLinkDevice,
         onSendHistory = onSendHistory,
         onReceiveHistory = onReceiveHistory,
+        onShowCode = onShowCode,
     )
 }
 
@@ -161,6 +163,7 @@ private fun DevicesScreen(
     onLinkDevice: () -> Unit = {},
     onSendHistory: () -> Unit = {},
     onReceiveHistory: () -> Unit = {},
+    onShowCode: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -233,6 +236,9 @@ private fun DevicesScreen(
                     }
                     SettingsOutlinedButton(onClick = onReceiveHistory, modifier = Modifier.fillMaxWidth(), shape = OutlinedTextFieldDefaults.shape) {
                         Text(stringResource(R.string.history_receive_action))
+                    }
+                    SettingsOutlinedButton(onClick = onShowCode, modifier = Modifier.fillMaxWidth(), shape = OutlinedTextFieldDefaults.shape) {
+                        Text(stringResource(R.string.device_code_title))
                     }
                 }
             }
