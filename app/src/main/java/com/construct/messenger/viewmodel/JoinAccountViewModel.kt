@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.construct.messenger.R
+import com.construct.messenger.data.local.OrientationStore
 import com.construct.messenger.data.repository.AuthRepository
 import com.construct.messenger.diagnostics.Log
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,6 +39,7 @@ data class JoinAccountUiState(
 @HiltViewModel
 class JoinAccountViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val orientationStore: OrientationStore,
 ) : ViewModel() {
     private val state = MutableStateFlow(JoinAccountUiState())
     val uiState: StateFlow<JoinAccountUiState> = state.asStateFlow()
@@ -62,6 +64,7 @@ class JoinAccountViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 authRepository.linkDevice(offer)
+                orientationStore.setCompleted()
                 state.update { it.copy(busy = false, linked = true) }
             } catch (e: CancellationException) {
                 throw e
@@ -89,7 +92,7 @@ class JoinAccountViewModel @Inject constructor(
             }
             state.update { it.copy(busy = false, joinQr = qr) }
             val end = authRepository.awaitJoin(deviceId)
-            if (end != null) Log.e(TAG, "join request ended: $end")
+            if (end != null) Log.e(TAG, "join request ended: $end") else orientationStore.setCompleted()
             state.update { it.copy(joinQr = null, linked = end == null, error = end?.let(::errorFor)) }
         }
     }

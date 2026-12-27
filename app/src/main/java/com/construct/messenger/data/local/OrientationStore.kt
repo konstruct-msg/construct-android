@@ -15,6 +15,10 @@ interface OrientationStore {
     /** Emits `true` once the user has finished (or skipped) orientation at least once. */
     val completed: Flow<Boolean>
 
-    /** Marks orientation as completed. Idempotent. */
+    /**
+     * Marks orientation as completed. Idempotent. An account that came by a link or a recovery phrase
+     * marks it too: the guide is for a new account, and unmarked it came up at the next start
+     * (2026-12-27).
+     */
     suspend fun setCompleted()
 }

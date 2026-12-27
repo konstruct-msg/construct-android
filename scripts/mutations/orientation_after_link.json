@@ -1,0 +1,30 @@
+[
+  {
+    "name": "guide-after-a-scan",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/JoinAccountViewModel.kt",
+    "tests": "OrientationAfterLinkTest",
+    "find": "authRepository.linkDevice(offer)\n                orientationStore.setCompleted()",
+    "replace": "authRepository.linkDevice(offer)"
+  },
+  {
+    "name": "guide-after-an-approval",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/JoinAccountViewModel.kt",
+    "tests": "OrientationAfterLinkTest",
+    "find": " else orientationStore.setCompleted()",
+    "replace": ""
+  },
+  {
+    "name": "no-guide-after-a-refusal",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/JoinAccountViewModel.kt",
+    "tests": "OrientationAfterLinkTest",
+    "find": "if (end != null) Log.e(TAG, \"join request ended: $end\") else orientationStore.setCompleted()",
+    "replace": "orientationStore.setCompleted()"
+  },
+  {
+    "name": "guide-after-a-phrase",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/RestoreAccountViewModel.kt",
+    "tests": "OrientationAfterLinkTest",
+    "find": "                orientationStore.setCompleted()\n",
+    "replace": ""
+  }
+]

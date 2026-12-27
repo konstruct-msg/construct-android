@@ -1,6 +1,7 @@
 package com.construct.messenger.viewmodel
 
 import com.construct.messenger.data.mock.MockAuthRepository
+import com.construct.messenger.data.mock.MockOrientationStore
 import com.construct.messenger.test.MainDispatcherRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,7 +17,7 @@ class RestoreAccountViewModelTest {
 
     @Test
     fun pastedPhraseFillsTheGridFromTheCell() {
-        val viewModel = RestoreAccountViewModel(MockAuthRepository())
+        val viewModel = RestoreAccountViewModel(MockAuthRepository(), MockOrientationStore())
 
         viewModel.setWord(0, "  Alpha bravo charlie\ndelta echo foxtrot golf hotel india juliet kilo lima ")
 
@@ -25,7 +26,7 @@ class RestoreAccountViewModelTest {
 
     @Test
     fun pasteIntoALaterCellStopsAtTheLastCell() {
-        val viewModel = RestoreAccountViewModel(MockAuthRepository())
+        val viewModel = RestoreAccountViewModel(MockAuthRepository(), MockOrientationStore())
 
         viewModel.setWord(10, "kilo lima mike november")
 
@@ -36,7 +37,7 @@ class RestoreAccountViewModelTest {
 
     @Test
     fun submitNeedsAllTwelveWordsAndNothingElse() {
-        val viewModel = RestoreAccountViewModel(MockAuthRepository())
+        val viewModel = RestoreAccountViewModel(MockAuthRepository(), MockOrientationStore())
         assertFalse(viewModel.uiState.value.canSubmit)
 
         viewModel.setWord(0, phrase)
