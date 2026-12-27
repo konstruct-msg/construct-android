@@ -1,6 +1,7 @@
 package com.construct.messenger.history
 
 import android.net.Network
+import com.construct.messenger.diagnostics.Log
 import java.io.Closeable
 import java.io.EOFException
 import java.io.IOException
@@ -75,6 +76,45 @@ class HistoryNearby @Inject constructor(private val names: NearbyNames) {
 class HistoryOffer internal constructor(private val server: ServerSocket) {
     /** The next device that connects. */
     suspend fun accept(): HistoryConnection = HistoryConnection(server.unlessCancelled { server.accept() })
+}
+
+/**
+ * What we send, to whichever connection answers it. A device tries every address it was told at once
+ * and keeps the first that opens, so a connection that ends unanswered was not the other device: the
+ * next one gets the same opening.
+ */
+class HistoryCall(private val offer: HistoryOffer) : HistoryOutput, Closeable {
+    private var opening = ByteArray(0)
+    private var answered: HistoryConnection? = null
+
+    val isAnswered: Boolean get() = answered != null
+
+    override suspend fun write(bytes: ByteArray) {
+        answered?.write(bytes) ?: run { opening += bytes }
+    }
+
+    /** The first [size] bytes anybody answers with. */
+    suspend fun answer(size: Int): ByteArray {
+        while (true) {
+            val connection = offer.accept()
+            try {
+                connection.write(opening)
+                return connection.readExactly(size).also { answered = connection }
+            } catch (e: IOException) {
+                Log.i(TAG, "a connection ended unanswered: ${e.message}")
+            } finally {
+                if (answered !== connection) connection.close()
+            }
+        }
+    }
+
+    override fun close() {
+        answered?.close()
+    }
+
+    private companion object {
+        const val TAG = "HistoryNearby"
+    }
 }
 
 /** One connection to the other device. Its bytes are for the core: nothing here trusts them. */

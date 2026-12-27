@@ -59,8 +59,8 @@
     "name": "stopped-early-stays-waiting",
     "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
     "tests": "HistoryTransferRepositoryTest",
-    "find": "if (current.value.isUnderWay) current.value = HistoryTransferState.Idle",
-    "replace": "if (current.value is HistoryTransferState.Running) current.value = HistoryTransferState.Idle"
+    "find": "        if (job === ended && current.value.isUnderWay) current.value = HistoryTransferState.Idle\n",
+    "replace": ""
   },
   {
     "name": "chats-forgotten-on-a-drop",
@@ -145,5 +145,26 @@
     "tests": "HistoryTransferViewModelTest",
     "find": "override fun onCleared() = transfers.stopWaiting()",
     "replace": "override fun onCleared() = Unit"
+  },
+  {
+    "name": "an-unanswered-connection-ends-it",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryNearby.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "                Log.i(TAG, \"a connection ended unanswered: ${e.message}\")",
+    "replace": "                throw e"
+  },
+  {
+    "name": "under-way-before-the-answer",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": ") { if (call.isAnswered) current.value = it.over(so) }",
+    "replace": ") { current.value = it.over(so) }"
+  },
+  {
+    "name": "the-replaced-wait-ends-the-new-one",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "if (job === ended && current.value.isUnderWay)",
+    "replace": "if (current.value.isUnderWay)"
   }
 ]
