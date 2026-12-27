@@ -31,7 +31,11 @@ import com.construct.messenger.data.local.refreshChatPreview
 import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.model.MediaItem
 import com.construct.messenger.data.model.MessageMedia
+import com.construct.messenger.history.FakeNearbyNames
+import com.construct.messenger.history.HistoryNearby
 import com.construct.messenger.history.HistoryTransferFailure
+import com.construct.messenger.history.historyAccountBytes
+import com.construct.messenger.history.run
 import com.construct.messenger.media.MediaCrypto
 import com.construct.messenger.media.OwnOriginals
 import com.construct.messenger.security.CoreTestDevice
@@ -72,7 +76,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import shared.proto.messaging.v1.Content.MediaAlbumMessage
 import shared.proto.messaging.v1.Content.MediaMessage
+import uniffi.construct_core.HistoryContents
 import uniffi.construct_core.HistoryPin
+import uniffi.construct_core.historyDiscoveryInstanceName
+import uniffi.construct_core.historyDiscoveryTag
 
 /** The person's folder: files by name, and the system's "delete this document". */
 class FakeDocuments : ContentProvider() {
@@ -148,20 +155,28 @@ class HistoryTransferRepositoryTest {
         private val sessions: SessionManager = mock<SessionManager>().also { m ->
             wheneverBlocking { m.discoverOwnDeviceBundles(ME) }.thenAnswer { directory }
         }
-        private val keystore: KeystoreManager = mock { on { getUserId() } doReturn ME }
+        private val keystore: KeystoreManager = mock {
+            on { getUserId() } doReturn ME
+            on { getDeviceId() } doReturn device.id
+        }
         val previews = AndroidMediaPreviewText(context)
         val transfers = HistoryTransferRepositoryImpl(
-            context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, scope,
+            context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, HistoryNearby(wifi), scope,
         )
 
         fun served(certificate: ByteArray? = null) = device.served(certificate).copy(bundle = device.pqxdhBundle())
 
         fun ended(): HistoryTransferState = runBlocking {
-            withTimeout(30_000) { transfers.state.first { it !is HistoryTransferState.Running && it != HistoryTransferState.Idle } }
+            withTimeout(30_000) {
+                transfers.state.first { it !is HistoryTransferState.Running && it !is HistoryTransferState.Waiting && it != HistoryTransferState.Idle }
+            }
         }
 
         fun preview(): String? = runBlocking { stores.backing().chats.forPeer(PEER)?.lastMessageText }
     }
+
+    /** The Wi-Fi both devices are on. */
+    private val wifi = FakeNearbyNames()
 
     private lateinit var old: Phone
     private lateinit var new: Phone
@@ -343,6 +358,113 @@ class HistoryTransferRepositoryTest {
         written.writeBytes(whole)
         assertEquals(0L, (receive() as HistoryTransferState.Received).messages)
         assertArrayEquals(track, new.transferred.read(TRACK))
+    }
+
+    /**
+     * Over the network, on two connections: the chats, then the photo and the track. The names of
+     * both devices meet without anyone passing one on. Mutations: offer under our own device's name;
+     * send everything as the transcript; stop after the first connection; add up only the last one.
+     */
+    @Test
+    fun theSameWifiCarriesTheWholeHistory() {
+        old.live()
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+        new.transfers.receiveNearby()
+        old.transfers.sendNearby(new.device.id)
+        val sent = old.ended() as HistoryTransferState.Sent
+        val got = new.ended() as HistoryTransferState.Received
+        assertEquals(HistoryTransferState.Sent(sent.messages, media = 2, unsent = 1, mediaMissing = 0, nearby = true), sent)
+        assertEquals(HistoryTransferState.Received(sent.messages, kept = 0, media = 2, mediaLeftOut = 0, nearby = true), got)
+        assertTrue(sent.messages > 0)
+        assertArrayEquals(photo, new.transferred.read(PHOTO))
+        assertArrayEquals(track, new.transferred.read(TRACK))
+        assertEquals(new.context.getString(R.string.call_row_missed), new.preview())
+        assertEquals("the offer is off the network", emptyMap<String, Int>(), wifi.offered)
+    }
+
+    /** Refused before anybody comes for it. Mutation: make the export after the wait. */
+    @Test
+    fun nothingIsOfferedToADeviceWeDoNotVouchFor() {
+        old.live()
+        directory = listOf(old.served(), new.served())
+        old.transfers.sendNearby(new.device.id)
+        assertEquals(HistoryTransferState.Failed(sending = true, HistoryTransferFailure.NOT_VERIFIED, nearby = true), old.ended())
+        assertEquals(0, wifi.offers)
+    }
+
+    /** The keys of a device just linked come a little later. Mutation: ask the directory once. */
+    @Test
+    fun aDeviceJustLinkedIsWaitedFor() {
+        old.live()
+        val whole = directory
+        directory = listOf(old.served())
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+        new.transfers.receiveNearby()
+        old.transfers.sendNearby(new.device.id)
+        Thread.sleep(500)
+        assertEquals(HistoryTransferState.Waiting(sending = true), old.transfers.state.value)
+        directory = whole
+        assertTrue(old.ended() is HistoryTransferState.Sent)
+    }
+
+    /**
+     * The other device goes after the chats: they stay, and the person is told it was the
+     * connection. Mutation: name an early end `DAMAGED` here too.
+     */
+    @Test
+    fun aConnectionLostKeepsWhatCame() {
+        old.live()
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+        wifi.cutSecondAfter = 5_000
+        new.transfers.receiveNearby()
+        old.transfers.sendNearby(new.device.id)
+        assertEquals(
+            HistoryTransferState.Failed(sending = false, HistoryTransferFailure.CONNECTION_LOST, partly = true, nearby = true),
+            new.ended(),
+        )
+        assertEquals("hello", runBlocking { new.stores.backing().messages.get("m-text")?.text })
+        assertEquals(HistoryTransferFailure.CONNECTION_LOST, (old.ended() as HistoryTransferState.Failed).failure)
+    }
+
+    /** The other device's signed "no". Mutation: read it as an empty history. */
+    @Test
+    fun aDeclinedHistoryIsSaidSo() {
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+        new.transfers.receiveNearby()
+        runBlocking {
+            val target = historyTarget(new.device.id, directory, HistoryPin.Absent)
+            val name = historyDiscoveryInstanceName(historyDiscoveryTag(ME, new.device.id))
+            old.stores.withKey { backing, key ->
+                val no = old.device.core.historyExport(
+                    backing.core, historyAccountBytes(ME), false, HistoryContents.SKIP, target, key, old.downloads.path, emptyList(),
+                )
+                HistoryNearby(wifi).offered(name) { offer -> offer.accept().use { no.run(it, media = { null }) } }
+            }
+        }
+        assertEquals(HistoryTransferState.Declined, new.ended())
+    }
+
+    /**
+     * Waiting ends with its screen, and gives way to a file; a transfer that runs does neither.
+     * Mutations: refuse a file while waiting; stop a running transfer in `stopWaiting`; say it is
+     * over from inside the transfer, which a wait stopped at once never begins.
+     */
+    @Test
+    fun waitingGivesWay() {
+        old.live()
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+        send()
+        new.transfers.receiveNearby()
+        new.transfers.receive(place)
+        assertTrue(new.ended() is HistoryTransferState.Received)
+        new.transfers.stopWaiting()
+        assertTrue("an outcome is not a wait", new.transfers.state.value is HistoryTransferState.Received)
+        repeat(20) {
+            new.transfers.receiveNearby()
+            runBlocking { withTimeout(5_000) { new.transfers.state.first { it is HistoryTransferState.Waiting } } }
+            new.transfers.stopWaiting()
+            runBlocking { withTimeout(5_000) { new.transfers.state.first { it == HistoryTransferState.Idle } } }
+        }
     }
 
     /** Some other file. Mutation: map `Malformed` to `UNKNOWN`. */

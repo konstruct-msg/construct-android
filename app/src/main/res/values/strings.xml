@@ -898,12 +898,12 @@
     <string name="device_link_confirmed">The device is linked and confirmed.</string>
     <string name="history_send_title">Send chat history</string>
     <string name="history_receive_title">Receive chat history</string>
-    <string name="history_send_intro">Your chats, calls, photos and files go into one file. Only the device you choose here can open it.</string>
+    <string name="history_send_intro">Your chats, calls, photos and files go to the device you choose here. Only that device can read them.</string>
     <string name="history_send_note">Save the file to your cloud or a USB drive, then open it on that device at once: Settings → Linked devices → Transfer chat history. The file works for a week at most.</string>
     <string name="history_no_other_device">There is no other device in this account. Link one first.</string>
     <string name="history_save_file">Save a file</string>
     <string name="history_just_linked_title">Bring your chats over?</string>
-    <string name="history_receive_intro">On your other device open Settings → Linked devices → Transfer chat history and save a file for this device. Then pick that file here.</string>
+    <string name="history_receive_intro">On your other device open Settings → Linked devices → Transfer chat history and send it to this device. Both devices need to be on the same Wi-Fi.</string>
     <string name="history_pick_file">Pick the file</string>
     <string name="history_skip">Skip</string>
     <string name="history_skip_note">If you skip, this device shows only new messages. You can do this later: Settings → Linked devices.</string>
@@ -928,7 +928,7 @@
     <string name="history_done">Done</string>
     <string name="history_try_again">Try again</string>
     <string name="history_failed_title">The transfer stopped</string>
-    <string name="history_failed_partly">What had already arrived stays. The same file again adds the rest.</string>
+    <string name="history_failed_partly">What had already arrived stays. Another transfer adds the rest.</string>
     <string name="history_failed_damaged">This is not a Konstruct history file, or it is damaged. Save a new one on your other device.</string>
     <string name="history_failed_stale">This file was made for another device, or it is out of date. Save a new one on your other device.</string>
     <string name="history_failed_other_account">This history belongs to another account.</string>
@@ -940,4 +940,17 @@
     <string name="history_failed_place">The file cannot be opened. Try another folder.</string>
     <string name="history_failed_network">No connection to the server. It is needed to confirm the other device.</string>
     <string name="history_failed_unknown">Something went wrong. Try again.</string>
+    <string name="history_send_nearby">Send over Wi-Fi</string>
+    <string name="history_send_nearby_note">Both devices need to be on the same Wi-Fi, with this screen open here and Transfer chat history → Receive open there.</string>
+    <string name="history_waiting_title">Looking for your other device…</string>
+    <string name="history_send_waiting">On the other device open Settings → Linked devices → Transfer chat history → Receive from another device.</string>
+    <string name="history_not_seen">The devices do not see each other yet. Check that both are on the same Wi-Fi. Guest and public networks often keep devices apart: use a file then.</string>
+    <string name="history_receive_nearby">Receive over Wi-Fi</string>
+    <string name="history_pick_file_note">No common Wi-Fi? Save a file on the other device and pick it here.</string>
+    <string name="history_sending_nearby">Sending history…</string>
+    <string name="history_declined_title">No history to receive</string>
+    <string name="history_declined">On the other device the transfer was declined. This device shows new messages from now on.</string>
+    <string name="history_failed_connection_lost">The connection to the other device was lost. Keep Konstruct open on both and try again.</string>
+    <string name="history_failed_no_local_network">Konstruct cannot look for devices on this network. Turn on Wi-Fi, or use a file.</string>
+    <string name="history_failed_not_understood">The two devices did not understand each other. Update Konstruct on both and try again.</string>
 </resources>

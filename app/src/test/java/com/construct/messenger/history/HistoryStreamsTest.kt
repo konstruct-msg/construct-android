@@ -60,6 +60,16 @@ class HistoryStreamsTest {
         assertEquals(HistoryTransferFailure.NETWORK, named(Status.UNAVAILABLE.asException()))
     }
 
+    /** Over the network an early end is the connection's, and there is no file. Mutation: the file's names here too. */
+    @Test
+    fun whatStoppedANearbyTransferIsNamed() {
+        fun named(e: Throwable) = historyFailureOf(e, sending = false, nearby = true)
+        assertEquals(HistoryTransferFailure.CONNECTION_LOST, named(IOException("reset")))
+        assertEquals(HistoryTransferFailure.CONNECTION_LOST, named(HistoryImportException.Protocol(HistoryException.Truncated(""))))
+        assertEquals(HistoryTransferFailure.NO_LOCAL_NETWORK, named(NearbyUnavailableException("refused")))
+        assertEquals(HistoryTransferFailure.DAMAGED, historyFailureOf(HistoryImportException.Protocol(HistoryException.Truncated("")), sending = false))
+    }
+
     /** The UUID's bytes in order. Mutation: swap the halves. */
     @Test
     fun theAccountIsItsSixteenBytes() {

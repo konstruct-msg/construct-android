@@ -29,6 +29,12 @@ enum class HistoryTransferFailure {
 
     /** The place the person chose for the file does not read or write. */
     PLACE,
+
+    /** The other device went away, or the Wi-Fi did. */
+    CONNECTION_LOST,
+
+    /** The system does not let the app look for devices on the local network. */
+    NO_LOCAL_NETWORK,
     NETWORK,
     UNKNOWN,
 }
@@ -36,17 +42,21 @@ enum class HistoryTransferFailure {
 /** The device chosen for the history is not in the account, or its bundle lacks what a transfer needs. */
 class HistoryTargetException(val failure: HistoryTransferFailure) : Exception(failure.name)
 
-/** [sending]: a bad signature is the directory's key for the other device, not the file. */
-fun historyFailureOf(e: Throwable, sending: Boolean): HistoryTransferFailure = when (e) {
+/**
+ * [sending]: a bad signature is the directory's key for the other device, not the file.
+ * [nearby]: bytes that end early are the connection's, not a damaged file's.
+ */
+fun historyFailureOf(e: Throwable, sending: Boolean, nearby: Boolean = false): HistoryTransferFailure = when (e) {
     is HistoryTargetException -> e.failure
-    is HistoryImportException.Protocol -> historyFailureOf(e.reason, sending)
-    is HistoryExportException.Protocol -> historyFailureOf(e.reason, sending)
+    is HistoryImportException.Protocol -> historyFailureOf(e.reason, sending, nearby)
+    is HistoryExportException.Protocol -> historyFailureOf(e.reason, sending, nearby)
     is HistoryImportException.UnknownSender, is HistoryExportException.UnknownReceiver -> HistoryTransferFailure.DEVICE_GONE
     is HistoryImportException.StoreClosed, is HistoryImportException.Storage,
     is HistoryExportException.StoreClosed, is HistoryExportException.Storage,
     -> HistoryTransferFailure.STORAGE
     is HistoryException -> when (e) {
-        is HistoryException.Malformed, is HistoryException.Truncated, is HistoryException.UnknownVersion,
+        is HistoryException.Truncated -> if (nearby) HistoryTransferFailure.CONNECTION_LOST else HistoryTransferFailure.DAMAGED
+        is HistoryException.Malformed, is HistoryException.UnknownVersion,
         is HistoryException.RecordOrder, is HistoryException.EnvelopeManifestMismatch,
         is HistoryException.V1RefusedForHistory, is HistoryException.ChunkOpenFailed,
         -> HistoryTransferFailure.DAMAGED
@@ -59,6 +69,7 @@ fun historyFailureOf(e: Throwable, sending: Boolean): HistoryTransferFailure = w
         is HistoryException.LocalKeysUnavailable -> HistoryTransferFailure.THIS_DEVICE_NOT_READY
     }
     is StatusException, is StatusRuntimeException -> HistoryTransferFailure.NETWORK
-    is IOException, is SecurityException -> HistoryTransferFailure.PLACE
+    is NearbyUnavailableException -> HistoryTransferFailure.NO_LOCAL_NETWORK
+    is IOException, is SecurityException -> if (nearby) HistoryTransferFailure.CONNECTION_LOST else HistoryTransferFailure.PLACE
     else -> HistoryTransferFailure.UNKNOWN
 }

@@ -31,15 +31,15 @@
     "name": "kept-counted-as-added",
     "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
     "tests": "HistoryTransferRepositoryTest",
-    "find": "messages = got.messagesAdded.toLong(),",
-    "replace": "messages = (got.messagesAdded + got.messagesKept).toLong(),"
+    "find": "messages = got.sumOf { it.messagesAdded.toLong() },",
+    "replace": "messages = got.sumOf { (it.messagesAdded + it.messagesKept).toLong() },"
   },
   {
     "name": "sender-not-settled",
     "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
     "tests": "HistoryTransferRepositoryTest",
-    "find": "got.senderFingerprint?.let { sender -> pins.settle(sender) }",
-    "replace": "got.senderFingerprint?.let { _ -> }"
+    "find": "got?.senderFingerprint?.let { sender -> pins.settle(sender) }",
+    "replace": "got?.senderFingerprint?.let { _ -> }"
   },
   {
     "name": "directory-word-sends",
@@ -80,7 +80,7 @@
     "name": "unsent-not-told",
     "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
     "tests": "HistoryTransferRepositoryTest",
-    "find": "unsent = sent.messagesUnsent.toLong(),",
+    "find": "unsent = chats.messagesUnsent.toLong(),",
     "replace": "unsent = 0,"
   },
   {

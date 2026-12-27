@@ -1,0 +1,149 @@
+[
+  {
+    "name": "offered-under-our-name",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "nearby.offered(offerName(account, deviceId))",
+    "replace": "nearby.offered(offerName(account, keystore.getDeviceId()!!))"
+  },
+  {
+    "name": "one-connection-is-all",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "} while (got.last().mediaFollows)",
+    "replace": "} while (false)"
+  },
+  {
+    "name": "only-the-last-connection-counts",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "receivedState(got, nearby = true)",
+    "replace": "receivedState(got.takeLast(1), nearby = true)"
+  },
+  {
+    "name": "files-as-chats",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "exportFor(account, target, HistoryContents.MEDIA)",
+    "replace": "exportFor(account, target, HistoryContents.TRANSCRIPT)"
+  },
+  {
+    "name": "directory-asked-once",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "repeat(KEYS_ATTEMPTS - 1) {",
+    "replace": "repeat(0) {"
+  },
+  {
+    "name": "declined-as-received",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "?: return@start HistoryTransferState.Declined",
+    "replace": "?: return@start receivedState(got, nearby = true)"
+  },
+  {
+    "name": "a-wait-holds-the-place",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "if (before != null && current.value is HistoryTransferState.Running) return",
+    "replace": "if (before != null) return"
+  },
+  {
+    "name": "stop-an-outcome-too",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "        if (current.value is HistoryTransferState.Waiting) cancel()\n",
+    "replace": "        current.value = HistoryTransferState.Idle\n"
+  },
+  {
+    "name": "stopped-early-stays-waiting",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "if (current.value.isUnderWay) current.value = HistoryTransferState.Idle",
+    "replace": "if (current.value is HistoryTransferState.Running) current.value = HistoryTransferState.Idle"
+  },
+  {
+    "name": "chats-forgotten-on-a-drop",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "sending = false, nearby = true, messages = got.sumOf { (it.messagesAdded + it.messagesKept).toLong() },",
+    "replace": "sending = false, nearby = true,"
+  },
+  {
+    "name": "early-end-is-a-damaged-file",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryTransferFailure.kt",
+    "tests": "HistoryStreamsTest",
+    "find": "is HistoryException.Truncated -> if (nearby) HistoryTransferFailure.CONNECTION_LOST else HistoryTransferFailure.DAMAGED",
+    "replace": "is HistoryException.Truncated -> HistoryTransferFailure.DAMAGED"
+  },
+  {
+    "name": "broken-pipe-is-a-place",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryTransferFailure.kt",
+    "tests": "HistoryStreamsTest",
+    "find": "is SecurityException -> if (nearby) HistoryTransferFailure.CONNECTION_LOST else HistoryTransferFailure.PLACE",
+    "replace": "is SecurityException -> HistoryTransferFailure.PLACE"
+  },
+  {
+    "name": "no-network-not-said",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryTransferFailure.kt",
+    "tests": "HistoryStreamsTest",
+    "find": "    is NearbyUnavailableException -> HistoryTransferFailure.NO_LOCAL_NETWORK\n",
+    "replace": ""
+  },
+  {
+    "name": "skip-reads-on",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryStreams.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "HistoryStatus.Skipped -> return null.also { endOfInput() }",
+    "replace": "HistoryStatus.Skipped -> break"
+  },
+  {
+    "name": "closed-port-ends-it",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryNearby.kt",
+    "tests": "HistoryNearbyTest",
+    "find": "            socket.close()\n            null\n",
+    "replace": "            socket.close()\n            throw e\n"
+  },
+  {
+    "name": "short-answer-passes",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryNearby.kt",
+    "tests": "HistoryNearbyTest",
+    "find": "got += read(size - got.size) ?: throw EOFException(\"closed after ${got.size} of $size bytes\")",
+    "replace": "got += read(size - got.size) ?: return got"
+  },
+  {
+    "name": "cancel-does-not-wake",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryNearby.kt",
+    "tests": "HistoryNearbyTest",
+    "find": "waiting.invokeOnCancellation { runCatching { close() } }",
+    "replace": "waiting.invokeOnCancellation { }"
+  },
+  {
+    "name": "the-systems-order",
+    "file": "app/src/main/java/com/construct/messenger/history/NsdNames.kt",
+    "tests": "HistoryNearbyTest",
+    "find": "hosts.sortedBy { it !is Inet4Address }.map",
+    "replace": "hosts.map"
+  },
+  {
+    "name": "listens-while-sending",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/HistoryTransferViewModel.kt",
+    "tests": "HistoryTransferViewModelTest",
+    "find": "if (local.value.sending) loadDevices() else transfers.receiveNearby()",
+    "replace": "if (local.value.sending) loadDevices(); transfers.receiveNearby()"
+  },
+  {
+    "name": "does-not-listen",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/HistoryTransferViewModel.kt",
+    "tests": "HistoryTransferViewModelTest",
+    "find": "if (local.value.sending) loadDevices() else transfers.receiveNearby()",
+    "replace": "if (local.value.sending) loadDevices()"
+  },
+  {
+    "name": "waits-without-a-screen",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/HistoryTransferViewModel.kt",
+    "tests": "HistoryTransferViewModelTest",
+    "find": "override fun onCleared() = transfers.stopWaiting()",
+    "replace": "override fun onCleared() = Unit"
+  }
+]

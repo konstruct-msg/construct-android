@@ -80,6 +80,9 @@ abstract class RepositoryModule {
     ): com.construct.messenger.data.repository.HistoryTransferRepository
 
     @Binds
+    abstract fun bindNearbyNames(names: com.construct.messenger.history.NsdNames): com.construct.messenger.history.NearbyNames
+
+    @Binds
     @Singleton
     abstract fun bindDevicesRepository(
         repository: DevicesRepositoryImpl

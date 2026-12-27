@@ -900,12 +900,12 @@
     <string name="device_link_confirmed">Устройство привязано и подтверждено.</string>
     <string name="history_send_title">Отправить историю</string>
     <string name="history_receive_title">Получить историю</string>
-    <string name="history_send_intro">Чаты, звонки, фото и файлы запишутся в один файл. Открыть его сможет только устройство, которое вы выберете здесь.</string>
+    <string name="history_send_intro">Чаты, звонки, фото и файлы перейдут на устройство, которое вы выберете здесь. Прочитать их сможет только оно.</string>
     <string name="history_send_note">Сохраните файл в облако или на флешку и сразу откройте его на том устройстве: Настройки → Связанные устройства → Перенос истории чатов. Файл действует не дольше недели.</string>
     <string name="history_no_other_device">В этом аккаунте нет другого устройства. Сначала привяжите его.</string>
     <string name="history_save_file">Сохранить файл</string>
     <string name="history_just_linked_title">Перенести сюда ваши чаты?</string>
-    <string name="history_receive_intro">На другом устройстве откройте Настройки → Связанные устройства → Перенос истории чатов и сохраните файл для этого устройства. Затем выберите этот файл здесь.</string>
+    <string name="history_receive_intro">На другом устройстве откройте Настройки → Связанные устройства → Перенос истории чатов и отправьте историю на это. Оба устройства должны быть в одной сети Wi-Fi.</string>
     <string name="history_pick_file">Выбрать файл</string>
     <string name="history_skip">Пропустить</string>
     <string name="history_skip_note">Если пропустить, на этом устройстве будут только новые сообщения. Перенести историю можно и позже: Настройки → Связанные устройства.</string>
@@ -930,7 +930,7 @@
     <string name="history_done">Готово</string>
     <string name="history_try_again">Попробовать снова</string>
     <string name="history_failed_title">Перенос прервался</string>
-    <string name="history_failed_partly">То, что уже пришло, останется. Выберите тот же файл ещё раз, и добавится остальное.</string>
+    <string name="history_failed_partly">То, что уже пришло, останется. Повторный перенос добавит остальное.</string>
     <string name="history_failed_damaged">Это не файл истории Konstruct, или он повреждён. Сохраните новый файл на другом устройстве.</string>
     <string name="history_failed_stale">Файл сделан для другого устройства или устарел. Сохраните новый файл на другом устройстве.</string>
     <string name="history_failed_other_account">Эта история принадлежит другому аккаунту.</string>
@@ -942,4 +942,17 @@
     <string name="history_failed_place">Файл не открывается. Попробуйте другую папку.</string>
     <string name="history_failed_network">Нет связи с сервером. Она нужна, чтобы подтвердить другое устройство.</string>
     <string name="history_failed_unknown">Что-то пошло не так. Попробуйте ещё раз.</string>
+    <string name="history_send_nearby">Отправить по Wi-Fi</string>
+    <string name="history_send_nearby_note">Оба устройства должны быть в одной сети Wi-Fi. Здесь остаётся открыт этот экран, там — Перенос истории чатов → получение.</string>
+    <string name="history_waiting_title">Ищем другое устройство…</string>
+    <string name="history_send_waiting">На другом устройстве откройте Настройки → Связанные устройства → Перенос истории чатов → Получить с другого устройства.</string>
+    <string name="history_not_seen">Устройства пока не видят друг друга. Проверьте, что оба в одной сети Wi-Fi. Гостевые и общественные сети часто разделяют устройства, тогда поможет файл.</string>
+    <string name="history_receive_nearby">Получить по Wi-Fi</string>
+    <string name="history_pick_file_note">Нет общей сети Wi-Fi? Сохраните файл на другом устройстве и выберите его здесь.</string>
+    <string name="history_sending_nearby">Отправляем историю…</string>
+    <string name="history_declined_title">История не придёт</string>
+    <string name="history_declined">На другом устройстве от переноса отказались. Здесь будут видны новые сообщения.</string>
+    <string name="history_failed_connection_lost">Связь с другим устройством прервалась. Держите Konstruct открытым на обоих и попробуйте ещё раз.</string>
+    <string name="history_failed_no_local_network">Konstruct не может искать устройства в этой сети. Включите Wi-Fi или перенесите историю файлом.</string>
+    <string name="history_failed_not_understood">Устройства не поняли друг друга. Обновите Konstruct на обоих и попробуйте ещё раз.</string>
 </resources>
