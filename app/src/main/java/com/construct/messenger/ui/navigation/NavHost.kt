@@ -339,7 +339,13 @@ fun KonstructNavHost(
                 navArgument(Screen.HistoryTransfer.JUST_LINKED) { type = NavType.BoolType; defaultValue = false },
             ),
         ) {
-            com.construct.messenger.ui.screens.settings.HistoryTransferRoute(onLeave = { navController.popBackStack() })
+            com.construct.messenger.ui.screens.settings.HistoryTransferRoute(
+                onLeave = { navController.popBackStack() },
+                onShowCode = { navController.navigate(Screen.DeviceCode.route) { launchSingleTop = true } },
+            )
+        }
+        composable(Screen.DeviceCode.route) {
+            com.construct.messenger.ui.screens.settings.DeviceCodeRoute(onNavigateBack = { navController.popBackStack() })
         }
         composable(Screen.Devices.route) {
             DevicesRoute(
@@ -347,6 +353,7 @@ fun KonstructNavHost(
                 onLinkDevice = { navController.navigate(Screen.DeviceLink.route) },
                 onSendHistory = { navController.navigate(Screen.HistoryTransfer.send()) { launchSingleTop = true } },
                 onReceiveHistory = { navController.navigate(Screen.HistoryTransfer.receive()) { launchSingleTop = true } },
+                onShowCode = { navController.navigate(Screen.DeviceCode.route) { launchSingleTop = true } },
                 onSignedOut = {
                     navController.navigate(Screen.Onboarding.route) {
                         popUpTo(Screen.Main.route) { inclusive = true }

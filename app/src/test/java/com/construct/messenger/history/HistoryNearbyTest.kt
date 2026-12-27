@@ -45,6 +45,9 @@ class FakeNearbyNames : NearbyNames {
 
     /** The second connection breaks after this many bytes. */
     var cutSecondAfter: Int? = null
+
+    /** The offer is there for one connection only: an iPhone that was asked for the chats alone. */
+    var once = false
     private val found = AtomicInteger()
 
     override suspend fun <T> advertised(name: String, port: Int, block: suspend () -> T): T {
@@ -62,7 +65,9 @@ class FakeNearbyNames : NearbyNames {
             if (stale.isNotEmpty()) return listOf(place(stale.removeAt(0)))
             offered[name]?.let { port ->
                 if (racing) Socket(InetAddress.getLoopbackAddress(), port).close()
-                val cut = cutSecondAfter?.takeIf { found.incrementAndGet() == 2 } ?: return listOf(place(port))
+                val nth = found.incrementAndGet()
+                if (once && nth > 1) return@let
+                val cut = cutSecondAfter?.takeIf { nth == 2 } ?: return listOf(place(port))
                 return listOf(place(cutting(port, cut)))
             }
             delay(5)

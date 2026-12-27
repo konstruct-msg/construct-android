@@ -38,12 +38,16 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,7 +59,6 @@ import uniffi.construct_core.HistoryExport
 import uniffi.construct_core.HistoryExportSummary
 import uniffi.construct_core.HistoryImportSummary
 import uniffi.construct_core.HistoryMediaElsewhere
-import uniffi.construct_core.HistoryPin
 import uniffi.construct_core.HistoryTarget
 import uniffi.construct_core.historyDiscoveryInstanceName
 import uniffi.construct_core.historyDiscoveryTag
@@ -86,13 +89,17 @@ sealed interface HistoryTransferState {
         val nearby: Boolean = false,
     ) : HistoryTransferState
 
-    /** [messages] were not here before; [kept] were. */
+    /**
+     * [messages] were not here before; [kept] were. [chatsOnly]: the other device did not come back for the
+     * photos and files. An iPhone sends the two apart, and its word that files follow says nothing of when.
+     */
     data class Received(
         val messages: Long,
         val kept: Long,
         val media: Long,
         val mediaLeftOut: Long,
         val nearby: Boolean = false,
+        val chatsOnly: Boolean = false,
     ) : HistoryTransferState
 
     /** The other device answered that it sends no history. */
@@ -139,7 +146,7 @@ interface HistoryTransferRepository {
 }
 
 /** The directory's answer about [deviceId], as the core's export takes it. */
-internal fun historyTarget(deviceId: String, bundles: List<PeerBundle>, pin: HistoryPin): HistoryTarget {
+internal fun historyTarget(deviceId: String, bundles: List<PeerBundle>, pins: ByteArray?): HistoryTarget {
     val device = bundles.firstOrNull { it.deviceId == deviceId } ?: throw HistoryTargetException(HistoryTransferFailure.DEVICE_GONE)
     val b = device.bundle
     val signature = b.kyberPreKeyHybridSignature
@@ -152,8 +159,7 @@ internal fun historyTarget(deviceId: String, bundles: List<PeerBundle>, pin: His
     return HistoryTarget(
         deviceId = deviceId,
         account = PeerDeviceVetting.offered(bundles),
-        // The directory's word is enough to receive on, never to send the whole history on.
-        pin = if (pin is HistoryPin.Fingerprint) pin else HistoryPin.Absent,
+        pins = pins,
         kyberPrekeyId = id,
         kyberPrekeyPublic = public,
         kyberPrekeyCreatedAt = createdAt,
@@ -174,6 +180,7 @@ class HistoryTransferRepositoryImpl internal constructor(
     private val previews: MediaPreviewText,
     private val nearby: HistoryNearby,
     private val scope: CoroutineScope,
+    private val comesBackMs: Long = COMES_BACK_MS,
 ) : HistoryTransferRepository {
     @Inject constructor(
         @ApplicationContext context: Context,
@@ -247,7 +254,11 @@ class HistoryTransferRepositoryImpl internal constructor(
             val so = HistoryTransferState.Running(
                 sending = false, nearby = true, messages = got.sumOf { (it.messagesAdded + it.messagesKept).toLong() },
             )
-            val connection = if (got.isEmpty()) nearby.connect(name) else secondConnection { nearby.connect(name) }
+            val connection = if (got.isEmpty()) {
+                nearby.connect(name)
+            } else {
+                withTimeoutOrNull(comesBackMs) { nearby.connect(name) } ?: return@start receivedState(got, nearby = true, chatsOnly = true)
+            }
             got += connection.use { readFrom(it, reply = it, so) } ?: return@start HistoryTransferState.Declined
         } while (got.last().mediaFollows)
         receivedState(got, nearby = true)
@@ -265,7 +276,11 @@ class HistoryTransferRepositoryImpl internal constructor(
         if (!current.value.isUnderWay) current.value = HistoryTransferState.Idle
     }
 
-    /** Runs [transfer] from [first] to the state it answers with. */
+    /**
+     * Runs [transfer] from [first] to the state it answers with. ATOMIC: a run cancelled before it had
+     * begun still ends the one it replaced, which nothing else can reach any more.
+     */
+    @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
     @Synchronized
     private fun start(first: HistoryTransferState, transfer: suspend () -> HistoryTransferState) {
         val before = job?.takeIf { it.isActive }
@@ -275,9 +290,10 @@ class HistoryTransferRepositoryImpl internal constructor(
             else -> (first as HistoryTransferState.Waiting).sending to true
         }
         if (before == null) current.value = first
-        val started = scope.launch {
+        val started = scope.launch(start = CoroutineStart.ATOMIC) {
             if (before != null) {
-                before.cancelAndJoin()
+                withContext(NonCancellable) { before.cancelAndJoin() }
+                ensureActive()
                 current.value = first
             }
             val patience = launch {
@@ -334,7 +350,7 @@ class HistoryTransferRepositoryImpl internal constructor(
 
     /** The other device comes back for the files at once, or it is gone. */
     private suspend fun <T : Any> secondConnection(open: suspend () -> T): T =
-        withTimeoutOrNull(COMES_BACK_MS) { open() } ?: throw SocketTimeoutException("the other device did not come back for the files")
+        withTimeoutOrNull(comesBackMs) { open() } ?: throw SocketTimeoutException("the other device did not come back for the files")
 
     private suspend fun exportFor(
         account: String,
@@ -391,13 +407,13 @@ class HistoryTransferRepositoryImpl internal constructor(
     /** Adds what [input] carries, counting on from [so]; null when the other device sends no history. */
     private suspend fun readFrom(input: HistoryInput, reply: HistoryOutput?, so: HistoryTransferState.Running): HistoryImportSummary? {
         val account = account()
-        val pin = pins.current()
+        val held = pins.current()
         val import = stores.withKey { backing, key ->
             crypto.historyImport(
                 store = backing.core,
                 account = historyAccountBytes(account),
                 fromFile = reply == null,
-                pin = pin,
+                pins = held,
                 mediaKey = key,
                 downloads = downloads.path,
                 nowMs = System.currentTimeMillis(),
@@ -417,7 +433,7 @@ class HistoryTransferRepositoryImpl internal constructor(
                         mediaBytes = now.mediaBytesTotal.toLong(),
                     )
                 }
-                got?.senderFingerprint?.let { sender -> pins.settle(sender) }
+                got?.pins?.let { list -> pins.keep(list) }
                 Log.i(TAG, "history received: ${got?.told() ?: "the other device sends none"}")
                 got
             } finally {
@@ -451,12 +467,13 @@ class HistoryTransferRepositoryImpl internal constructor(
         nearby = nearby,
     )
 
-    private fun receivedState(got: List<HistoryImportSummary>, nearby: Boolean) = HistoryTransferState.Received(
+    private fun receivedState(got: List<HistoryImportSummary>, nearby: Boolean, chatsOnly: Boolean = false) = HistoryTransferState.Received(
         messages = got.sumOf { it.messagesAdded.toLong() },
         kept = got.sumOf { it.messagesKept.toLong() },
         media = got.sumOf { it.mediaAdded.toLong() },
         mediaLeftOut = got.sumOf { it.mediaRefused.toLong() },
         nearby = nearby,
+        chatsOnly = chatsOnly,
     )
 
     private fun HistoryExportSummary.told() =

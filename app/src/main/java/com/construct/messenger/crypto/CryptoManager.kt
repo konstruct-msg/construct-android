@@ -7,12 +7,13 @@ import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
 import uniffi.construct_core.DeliveryTarget
 import uniffi.construct_core.DeviceCertKeys
+import uniffi.construct_core.DeviceCheck
+import uniffi.construct_core.DeviceCheckCode
 import uniffi.construct_core.DeviceLinkEvidence
 import uniffi.construct_core.HistoryContents
 import uniffi.construct_core.HistoryExport
 import uniffi.construct_core.HistoryImport
 import uniffi.construct_core.HistoryMediaElsewhere
-import uniffi.construct_core.HistoryPin
 import uniffi.construct_core.HistoryTarget
 import uniffi.construct_core.Invite
 import uniffi.construct_core.InviteUse
@@ -291,8 +292,8 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
      * Receive a history transfer into [store]. [mediaKey] seals the files it brings; [downloads] is
      * the cache of the server's blobs, never written.
      */
-    fun historyImport(store: LocalStore, account: ByteArray, fromFile: Boolean, pin: HistoryPin, mediaKey: ByteArray, downloads: String, nowMs: Long): HistoryImport =
-        synchronized(coreLock) { requireOrchestrator().historyImport(store, account, fromFile, pin, mediaKey, downloads, nowMs) }
+    fun historyImport(store: LocalStore, account: ByteArray, fromFile: Boolean, pins: ByteArray?, mediaKey: ByteArray, downloads: String, nowMs: Long): HistoryImport =
+        synchronized(coreLock) { requireOrchestrator().historyImport(store, account, fromFile, pins, mediaKey, downloads, nowMs) }
 
     /** Send [store]'s history to [target], one of this account's devices. [elsewhere]: files only the app can read. */
     fun historyExport(
@@ -348,6 +349,20 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
         val orch = requireOrchestrator()
         historyQrFingerprint(orch.getRegistrationBundleFields().identityPublic, orch.ensureHybridSignatureKey())
     }
+
+    /** This device's code: what another device of the account scans to know it. */
+    fun deviceCheckQr(): String = synchronized(coreLock) {
+        val orch = requireOrchestrator()
+        orch.ensureHybridSignatureKey()
+        orch.deviceCheckQr()
+    }
+
+    /**
+     * [code], read off another device's screen, against [account], the devices the server lists for
+     * ours. [pins] is what this device holds already.
+     */
+    fun checkOwnDevice(code: DeviceCheckCode, account: List<OfferedPeerDevice>, pins: ByteArray?): DeviceCheck =
+        synchronized(coreLock) { requireOrchestrator().checkOwnDevice(code, account, pins) }
 
     /**
      * Open a receiving session from what the core holds queued for [device]: each queued message

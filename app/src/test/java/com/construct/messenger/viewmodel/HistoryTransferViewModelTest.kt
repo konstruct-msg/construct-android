@@ -4,11 +4,15 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
+import com.construct.messenger.R
 import com.construct.messenger.data.model.LinkedDevice
+import com.construct.messenger.data.repository.DeviceCodeAnswer
+import com.construct.messenger.data.repository.DeviceCodeRepository
 import com.construct.messenger.data.repository.DevicesRepository
 import com.construct.messenger.data.repository.HistoryTransferRepository
 import com.construct.messenger.data.repository.HistoryTransferState
 import com.construct.messenger.devicelink.DeviceCertificateIssuer
+import com.construct.messenger.history.HistoryTransferFailure
 import com.construct.messenger.ui.navigation.Screen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,9 +28,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.wheneverBlocking
 import org.robolectric.RobolectricTestRunner
@@ -37,10 +43,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class HistoryTransferViewModelTest {
-    private val transfers: HistoryTransferRepository = mock {
-        on { state } doReturn MutableStateFlow<HistoryTransferState>(HistoryTransferState.Idle)
-    }
+    private val transfer = MutableStateFlow<HistoryTransferState>(HistoryTransferState.Idle)
+    private val transfers: HistoryTransferRepository = mock { on { state } doReturn transfer }
     private val devices: DevicesRepository = mock()
+    private val codes: DeviceCodeRepository = mock()
     private val file: Uri = Uri.parse("content://documents/1")
 
     @Before
@@ -54,7 +60,7 @@ class HistoryTransferViewModelTest {
     private fun sending(vararg listed: LinkedDevice, chosen: String = ""): HistoryTransferViewModel {
         wheneverBlocking { devices.list() }.thenReturn(listed.toList())
         return HistoryTransferViewModel(
-            SavedStateHandle(mapOf(Screen.HistoryTransfer.SENDING to true, Screen.HistoryTransfer.DEVICE to chosen)), devices, transfers,
+            SavedStateHandle(mapOf(Screen.HistoryTransfer.SENDING to true, Screen.HistoryTransfer.DEVICE to chosen)), devices, transfers, codes,
         )
     }
 
@@ -88,7 +94,7 @@ class HistoryTransferViewModelTest {
     /** A picked file waits for a yes. Mutation: receive on pick. */
     @Test
     fun aPickedFileIsReadOnlyAfterAYes() {
-        val receiving = HistoryTransferViewModel(SavedStateHandle(), devices, transfers)
+        val receiving = HistoryTransferViewModel(SavedStateHandle(), devices, transfers, codes)
         receiving.picked(file)
         verify(transfers, never()).receive(any())
         receiving.receivePicked()
@@ -102,7 +108,7 @@ class HistoryTransferViewModelTest {
      */
     @Test
     fun theReceivingSideListensAtOnce() {
-        val receiving = HistoryTransferViewModel(SavedStateHandle(), devices, transfers)
+        val receiving = HistoryTransferViewModel(SavedStateHandle(), devices, transfers, codes)
         verify(transfers).receiveNearby()
         val store = ViewModelStore().apply { put("vm", receiving) }
         verify(transfers, never()).stopWaiting()
@@ -114,6 +120,56 @@ class HistoryTransferViewModelTest {
         verify(transfers, never()).sendNearby(any())
         sending.sendNearby()
         verify(transfers).sendNearby("b")
+    }
+
+    private fun refused(sending: Boolean, nearby: Boolean) {
+        transfer.value = HistoryTransferState.Failed(sending, HistoryTransferFailure.NOT_VERIFIED, nearby = nearby)
+    }
+
+    /**
+     * What was refused starts over once the code is read, whichever side and way it was; a file being
+     * written has no place any more. Mutations: start nothing; start over after any answer.
+     */
+    @Test
+    fun theRefusedTransferStartsOverAfterTheCode() {
+        wheneverBlocking { codes.check("code") }.thenReturn(DeviceCodeAnswer.KNOWN)
+        wheneverBlocking { codes.check("own") }.thenReturn(DeviceCodeAnswer.THIS_DEVICE)
+
+        val receiving = HistoryTransferViewModel(SavedStateHandle(), devices, transfers, codes)
+        refused(sending = false, nearby = true)
+        receiving.onScanned("own")
+        assertEquals(HistoryTransferViewModel.errorOf(DeviceCodeAnswer.THIS_DEVICE), receiving.uiState.value.codeError)
+        verify(transfers).receiveNearby()
+        receiving.dismissCodeError()
+        receiving.onScanned("code")
+        assertNull(receiving.uiState.value.codeError)
+        verify(transfers, times(2)).receiveNearby()
+
+        receiving.picked(file)
+        receiving.receivePicked()
+        refused(sending = false, nearby = false)
+        receiving.onScanned("code")
+        verify(transfers, times(2)).receive(file)
+
+        val sending = sending(device("me", current = true), device("b"))
+        refused(sending = true, nearby = true)
+        sending.onScanned("code")
+        verify(transfers).sendNearby("b")
+        refused(sending = true, nearby = false)
+        clearInvocations(transfers)
+        sending.onScanned("code")
+        verify(transfers).dismiss()
+    }
+
+    /** The server did not answer: that is said, and nothing starts. Mutation: read a failure as a yes. */
+    @Test
+    fun aCodeThatCouldNotBeCheckedStartsNothing() {
+        wheneverBlocking { codes.check(any()) }.thenThrow(IllegalStateException("offline"))
+        val receiving = HistoryTransferViewModel(SavedStateHandle(), devices, transfers, codes)
+        refused(sending = false, nearby = true)
+        receiving.onScanned("code")
+        assertEquals(R.string.history_failed_network, receiving.uiState.value.codeError)
+        verify(transfers).receiveNearby()
     }
 
     /** The link screen offers the history to the device it linked, not to one from before. Mutation: do not skip the held one. */

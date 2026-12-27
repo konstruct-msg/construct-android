@@ -1,9 +1,11 @@
 package com.construct.messenger.ui.screens.settings
 
+import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -30,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,8 +44,11 @@ import com.construct.messenger.R
 import com.construct.messenger.data.model.DevicePlatform
 import com.construct.messenger.data.model.LinkedDevice
 import com.construct.messenger.data.repository.HistoryTransferState
+import com.construct.messenger.devicelink.isDeviceCodeText
 import com.construct.messenger.history.HistoryTransferFailure
 import com.construct.messenger.ui.components.CTConfirmDialog
+import com.construct.messenger.ui.screens.invite.ScannerViewport
+import com.construct.messenger.ui.screens.invite.hasCameraPermission
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
@@ -61,15 +68,45 @@ private class HistoryTransferActions(
     val cancel: () -> Unit = {},
     val dismiss: () -> Unit = {},
     val leave: () -> Unit = {},
+    val showCode: () -> Unit = {},
+    val scan: () -> Unit = {},
+    val pasteCode: (String) -> Unit = {},
 )
 
 @Composable
-fun HistoryTransferRoute(onLeave: () -> Unit, viewModel: HistoryTransferViewModel = hiltViewModel()) {
+fun HistoryTransferRoute(onLeave: () -> Unit, onShowCode: () -> Unit, viewModel: HistoryTransferViewModel = hiltViewModel()) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(HISTORY_MIME), viewModel::saveTo)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), viewModel::picked)
 
+    val context = LocalContext.current
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) viewModel.startScan() }
+
     if (ui.transfer.isUnderWay) KeepScreenOn()
+    if (ui.scanning) {
+        Box(Modifier.fillMaxSize().background(CTColor.mediaGround)) {
+            ScannerViewport(
+                onNotAnInvite = {},
+                onInvite = viewModel::onScanned,
+                recognise = { text, _ -> text.trim().takeIf(::isDeviceCodeText) },
+            )
+            OutlinedButton(
+                onClick = viewModel::stopScan,
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(CTSpace.xl),
+            ) { Text(stringResource(R.string.action_cancel), color = CTColor.onMedia) }
+        }
+        return
+    }
+    ui.codeError?.let { message ->
+        CTConfirmDialog(
+            title = stringResource(R.string.error),
+            message = stringResource(message),
+            confirmLabel = stringResource(R.string.ok),
+            dismissLabel = null,
+            onConfirm = viewModel::dismissCodeError,
+            onDismiss = viewModel::dismissCodeError,
+        )
+    }
 
     if (ui.picked != null) {
         CTConfirmDialog(
@@ -93,6 +130,9 @@ fun HistoryTransferRoute(onLeave: () -> Unit, viewModel: HistoryTransferViewMode
             cancel = viewModel::cancel,
             dismiss = viewModel::dismiss,
             leave = onLeave,
+            showCode = onShowCode,
+            scan = { if (context.hasCameraPermission()) viewModel.startScan() else camera.launch(Manifest.permission.CAMERA) },
+            pasteCode = viewModel::onScanned,
         ),
     )
 }
@@ -138,7 +178,7 @@ private fun HistoryTransferScreen(ui: HistoryTransferUiState, actions: HistoryTr
                 is HistoryTransferState.Running -> Running(transfer, actions)
                 is HistoryTransferState.Sent -> Sent(transfer, actions)
                 is HistoryTransferState.Received -> Received(transfer, actions)
-                is HistoryTransferState.Failed -> Failed(transfer, actions)
+                is HistoryTransferState.Failed -> Failed(ui, transfer, actions)
             }
         }
     }
@@ -185,6 +225,7 @@ private fun SendWaiting(waiting: HistoryTransferState.Waiting, actions: HistoryT
         Note(stringResource(R.string.history_not_seen))
         Secondary(stringResource(R.string.history_save_file), actions.save)
     }
+    Secondary(stringResource(R.string.device_code_title), actions.showCode)
     Secondary(stringResource(R.string.action_cancel), actions.cancel)
 }
 
@@ -195,6 +236,8 @@ private fun ReceiveWaiting(ui: HistoryTransferUiState, waiting: HistoryTransferS
     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     Said(stringResource(R.string.history_receive_intro))
     if (waiting.long) Note(stringResource(R.string.history_not_seen))
+    // The device that sends may be the one that does not know this one.
+    Secondary(stringResource(R.string.device_code_title), actions.showCode)
     FileOrSkip(ui, actions)
 }
 
@@ -262,21 +305,28 @@ private fun Sent(sent: HistoryTransferState.Sent, actions: HistoryTransferAction
 
 @Composable
 private fun Received(got: HistoryTransferState.Received, actions: HistoryTransferActions) {
-    Headline(stringResource(R.string.history_received_title))
+    Headline(stringResource(if (got.chatsOnly) R.string.history_received_chats_title else R.string.history_received_title))
     Said(stringResource(R.string.history_received_messages, got.messages))
     if (got.kept > 0) Said(stringResource(R.string.history_received_kept, got.kept))
     if (got.media > 0) Said(stringResource(R.string.history_count_media, got.media))
     if (got.mediaLeftOut > 0) Note(stringResource(R.string.history_received_left_out, got.mediaLeftOut))
+    if (got.chatsOnly) Note(stringResource(R.string.history_received_chats_only))
     if (!got.nearby) Note(stringResource(R.string.history_received_delete_file))
     Primary(stringResource(R.string.history_done), onClick = { actions.dismiss(); actions.leave() })
 }
 
 @Composable
-private fun Failed(failed: HistoryTransferState.Failed, actions: HistoryTransferActions) {
+private fun Failed(ui: HistoryTransferUiState, failed: HistoryTransferState.Failed, actions: HistoryTransferActions) {
     Headline(stringResource(R.string.history_failed_title))
     Said(stringResource(HistoryTransferViewModel.textOf(failed.failure, failed.nearby)))
     if (failed.partly) Said(stringResource(R.string.history_failed_partly))
-    Primary(stringResource(R.string.history_try_again), actions.dismiss)
+    if (failed.failure == HistoryTransferFailure.NOT_VERIFIED) {
+        Primary(stringResource(R.string.device_code_scan), actions.scan, enabled = !ui.checking)
+        PasteLinkButton(enabled = !ui.checking, onPasted = actions.pasteCode)
+        Secondary(stringResource(R.string.action_cancel), actions.dismiss)
+    } else {
+        Primary(stringResource(R.string.history_try_again), actions.dismiss)
+    }
 }
 
 @Composable
@@ -333,6 +383,13 @@ private fun HistoryRunningPreview() = HistoryTransferScreen(
 @Composable
 private fun HistorySentPreview() = HistoryTransferScreen(
     HistoryTransferUiState(sending = true, transfer = HistoryTransferState.Sent(8123, 412, unsent = 2, mediaMissing = 37)),
+    HistoryTransferActions(),
+)
+
+@Preview(backgroundColor = 0xFF090909, showBackground = true, heightDp = 640, widthDp = 360)
+@Composable
+private fun HistoryChatsOnlyPreview() = HistoryTransferScreen(
+    HistoryTransferUiState(sending = false, transfer = HistoryTransferState.Received(283, 0, 0, 0, nearby = true, chatsOnly = true)),
     HistoryTransferActions(),
 )
 

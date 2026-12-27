@@ -992,6 +992,8 @@ external fun uniffi_construct_core_checksum_func_read_boundary_covers(
 ): Short
 external fun uniffi_construct_core_checksum_func_read_boundary_is_later(
 ): Short
+external fun uniffi_construct_core_checksum_func_read_device_check_qr(
+): Short
 external fun uniffi_construct_core_checksum_func_read_device_link_qr(
 ): Short
 external fun uniffi_construct_core_checksum_func_read_unread_left(
@@ -1456,11 +1458,17 @@ external fun uniffi_construct_core_checksum_method_mailboxgapstate_record(
 ): Short
 external fun uniffi_construct_core_checksum_method_mailboxgapstate_to_bytes(
 ): Short
-external fun uniffi_construct_core_checksum_method_mlsstore_add_member(
+external fun uniffi_construct_core_checksum_method_mlsstore_accept_invite(
+): Short
+external fun uniffi_construct_core_checksum_method_mlsstore_add_members(
+): Short
+external fun uniffi_construct_core_checksum_method_mlsstore_confirm_commit(
 ): Short
 external fun uniffi_construct_core_checksum_method_mlsstore_create_group(
 ): Short
 external fun uniffi_construct_core_checksum_method_mlsstore_decrypt(
+): Short
+external fun uniffi_construct_core_checksum_method_mlsstore_discard_commit(
 ): Short
 external fun uniffi_construct_core_checksum_method_mlsstore_encrypt(
 ): Short
@@ -1492,6 +1500,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_build_hybrid
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_build_x3dh_sign_message(
 ): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_check_own_device(
+): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_commit_kyber_spk_rotation(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_commit_spk_rotation(
@@ -1499,6 +1509,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_commit_spk_r
 external fun uniffi_construct_core_checksum_method_orchestratorcore_current_kyber_spk_upload(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_decrypt_wire_payload(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_device_check_qr(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_device_copy_tag(
 ): Short
@@ -1944,7 +1956,7 @@ external fun uniffi_construct_core_fn_clone_historyreceiver(`handle`: Long,uniff
 ): Long
 external fun uniffi_construct_core_fn_free_historyreceiver(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-external fun uniffi_construct_core_fn_method_historyreceiver_accept(`ptr`: Long,`known`: RustBuffer.ByValue,`pin`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_method_historyreceiver_accept(`ptr`: Long,`known`: RustBuffer.ByValue,`pins`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_historyreceiver_end_of_input(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -2258,12 +2270,18 @@ external fun uniffi_construct_core_fn_clone_mlsstore(`handle`: Long,uniffi_out_e
 ): Long
 external fun uniffi_construct_core_fn_free_mlsstore(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-external fun uniffi_construct_core_fn_method_mlsstore_add_member(`ptr`: Long,`groupId`: RustBuffer.ByValue,`keyPackage`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_method_mlsstore_accept_invite(`ptr`: Long,`groupId`: RustBuffer.ByValue,`inviteId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_mlsstore_add_members(`ptr`: Long,`groupId`: RustBuffer.ByValue,`devices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_mlsstore_confirm_commit(`ptr`: Long,`groupId`: RustBuffer.ByValue,`epoch`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_construct_core_fn_method_mlsstore_create_group(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_mlsstore_decrypt(`ptr`: Long,`groupId`: RustBuffer.ByValue,`ciphertext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_mlsstore_discard_commit(`ptr`: Long,`groupId`: RustBuffer.ByValue,`epoch`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_construct_core_fn_method_mlsstore_encrypt(`ptr`: Long,`groupId`: RustBuffer.ByValue,`plaintext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_mlsstore_epoch(`ptr`: Long,`groupId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2304,6 +2322,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_build_hybrid_ident
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_build_x3dh_sign_message(`ptr`: Long,`suiteId`: Byte,`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_check_own_device(`ptr`: Long,`code`: RustBuffer.ByValue,`account`: RustBuffer.ByValue,`pins`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_commit_kyber_spk_rotation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_method_orchestratorcore_commit_spk_rotation(`ptr`: Long,`classicKeyId`: Int,`kyberKeyId`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -2311,6 +2331,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_commit_spk_rotatio
 external fun uniffi_construct_core_fn_method_orchestratorcore_current_kyber_spk_upload(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_decrypt_wire_payload(`ptr`: Long,`contactId`: RustBuffer.ByValue,`wirePayload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_device_check_qr(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_device_copy_tag(`ptr`: Long,`baseMessageId`: RustBuffer.ByValue,`targetDeviceId`: RustBuffer.ByValue,`peerIdentityPublic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2354,7 +2376,7 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_history_export(`pt
 ): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_history_file_channel_key(`ptr`: Long,`senderEphPub`: RustBuffer.ByValue,`kemKeyId`: Int,`kemCiphertext`: RustBuffer.ByValue,`snapshotId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_orchestratorcore_history_import(`ptr`: Long,`store`: Long,`userId`: RustBuffer.ByValue,`fromFile`: Byte,`pin`: RustBuffer.ByValue,`mediaKey`: RustBuffer.ByValue,`blobCache`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_method_orchestratorcore_history_import(`ptr`: Long,`store`: Long,`userId`: RustBuffer.ByValue,`fromFile`: Byte,`pins`: RustBuffer.ByValue,`mediaKey`: RustBuffer.ByValue,`blobCache`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_history_offer_file(`ptr`: Long,`userId`: RustBuffer.ByValue,`peer`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -2848,6 +2870,8 @@ external fun uniffi_construct_core_fn_func_read_boundary_covers(`boundary`: Rust
 ): Byte
 external fun uniffi_construct_core_fn_func_read_boundary_is_later(`a`: RustBuffer.ByValue,`b`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+external fun uniffi_construct_core_fn_func_read_device_check_qr(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_read_device_link_qr(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_read_unread_left(`unread`: Int,`incoming`: RustBuffer.ByValue,`boundary`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3437,6 +3461,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_read_boundary_is_later() != 63601.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_func_read_device_check_qr() != 52717.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_read_device_link_qr() != 11830.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3704,7 +3731,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_historyimport_summary() != 58417.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_historyreceiver_accept() != 5082.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_historyreceiver_accept() != 64003.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_historyreceiver_end_of_input() != 37985.toShort()) {
@@ -4133,13 +4160,22 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_mailboxgapstate_to_bytes() != 48255.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_mlsstore_add_member() != 60309.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_mlsstore_accept_invite() != 55288.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_mlsstore_add_members() != 56897.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_mlsstore_confirm_commit() != 65258.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_mlsstore_create_group() != 43416.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_mlsstore_decrypt() != 56358.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_mlsstore_discard_commit() != 31252.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_mlsstore_encrypt() != 50553.toShort()) {
@@ -4187,6 +4223,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_build_x3dh_sign_message() != 28178.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_check_own_device() != 11241.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_commit_kyber_spk_rotation() != 27935.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4197,6 +4236,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_decrypt_wire_payload() != 22393.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_device_check_qr() != 55678.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_device_copy_tag() != 16396.toShort()) {
@@ -4262,7 +4304,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_file_channel_key() != 35330.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_import() != 16002.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_import() != 45949.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_offer_file() != 50870.toShort()) {
@@ -7964,10 +8006,10 @@ public object FfiConverterTypeHistoryImport: FfiConverter<HistoryImport, Long> {
 public interface HistoryReceiverInterface {
     
     /**
-     * After `AwaitKeys`: the directory's keys for that device and the QR pin. Returns the reply
+     * After `AwaitKeys`: the directory's keys for that device and `pins`, as in `history_import`. Returns the reply
      * to write back (nearby), or nothing (file, or a verified skip).
      */
-    fun `accept`(`known`: HistoryKnownKeys, `pin`: HistoryPin): kotlin.ByteArray?
+    fun `accept`(`known`: HistoryKnownKeys, `pins`: kotlin.ByteArray?): kotlin.ByteArray?
     
     /**
      * The socket closed or the file ended: `Truncated` unless the stream finished.
@@ -8088,16 +8130,16 @@ open class HistoryReceiver: Disposable, AutoCloseable, HistoryReceiverInterface
 
     
     /**
-     * After `AwaitKeys`: the directory's keys for that device and the QR pin. Returns the reply
+     * After `AwaitKeys`: the directory's keys for that device and `pins`, as in `history_import`. Returns the reply
      * to write back (nearby), or nothing (file, or a verified skip).
      */
-    @Throws(HistoryException::class)override fun `accept`(`known`: HistoryKnownKeys, `pin`: HistoryPin): kotlin.ByteArray? {
+    @Throws(HistoryException::class)override fun `accept`(`known`: HistoryKnownKeys, `pins`: kotlin.ByteArray?): kotlin.ByteArray? {
             return FfiConverterOptionalByteArray.lift(
     callWithHandle {
     uniffiRustCallWithError(HistoryException) { _status ->
     UniffiLib.uniffi_construct_core_fn_method_historyreceiver_accept(
         it,
-        FfiConverterTypeHistoryKnownKeys.lower(`known`),FfiConverterTypeHistoryPin.lower(`pin`),_status)
+        FfiConverterTypeHistoryKnownKeys.lower(`known`),FfiConverterOptionalByteArray.lower(`pins`),_status)
 }
     }
     )
@@ -12175,14 +12217,29 @@ public object FfiConverterTypeMailboxGapState: FfiConverter<MailboxGapState, Lon
 public interface MlsStoreInterface {
     
     /**
-     * Add a member by their published KeyPackage. The commit is merged
-     * locally — call only when about to SubmitCommit.
+     * Accept an invite: a KeyPackage good for this group and this invite only
+     * (both ids are the 16 bytes of a UUID). Persist before sending the answer.
+     * It can be used for 84 days; the person is asked again after that.
      */
-    fun `addMember`(`groupId`: kotlin.ByteArray, `keyPackage`: kotlin.ByteArray): MemberAddition
+    fun `acceptInvite`(`groupId`: kotlin.ByteArray, `inviteId`: kotlin.ByteArray): InviteAcceptance
+    
+    /**
+     * Add the devices that accepted, in one commit. The commit is not applied:
+     * persist, SubmitCommit with `epoch()`, then `confirm_commit` or
+     * `discard_commit`. `NoConsent` if an answer is for another group or
+     * invite; `CommitPending` while an earlier commit waits.
+     */
+    fun `addMembers`(`groupId`: kotlin.ByteArray, `devices`: List<InvitedDevice>): MemberAddition
+    
+    /**
+     * The server took our commit made from `epoch`: move to the next one.
+     */
+    fun `confirmCommit`(`groupId`: kotlin.ByteArray, `epoch`: kotlin.ULong)
     
     /**
      * Create a new group with this device as the sole member.
-     * Returns the group id — the handle for every other group call.
+     * Returns the group id — the handle for every other group call, and the
+     * 16 bytes of the UUID the server knows the group by.
      */
     fun `createGroup`(): kotlin.ByteArray
     
@@ -12190,6 +12247,13 @@ public interface MlsStoreInterface {
      * Decrypt an application message from another member.
      */
     fun `decrypt`(`groupId`: kotlin.ByteArray, `ciphertext`: kotlin.ByteArray): kotlin.ByteArray
+    
+    /**
+     * The server refused our commit made from `epoch`: forget it and stay.
+     * Only on a refusal. With no answer, fetch the group's commits first and
+     * give them to `process_commit`: ours may be among them.
+     */
+    fun `discardCommit`(`groupId`: kotlin.ByteArray, `epoch`: kotlin.ULong)
     
     /**
      * Encrypt an application message to the group.
@@ -12214,7 +12278,8 @@ public interface MlsStoreInterface {
     
     /**
      * Join a group from a Welcome message addressed to a KeyPackage
-     * generated by this store. Returns the joined group's id.
+     * made by this store with `accept_invite`. `NoConsent` if it leads into
+     * another group than the one accepted. Returns the joined group's id.
      */
     fun `joinFromWelcome`(`welcome`: kotlin.ByteArray): kotlin.ByteArray
     
@@ -12230,12 +12295,16 @@ public interface MlsStoreInterface {
     fun `memberCount`(`groupId`: kotlin.ByteArray): kotlin.UInt
     
     /**
-     * Process and merge a commit produced by another member.
+     * Apply the next commit of the group in the server's order. Another
+     * member's commit replaces ours if one was waiting; ours, handed back, is
+     * applied as if confirmed. `NoConsent` if it adds somebody who did not
+     * agree to this group: this device then stays in the epoch it is in.
      */
     fun `processCommit`(`groupId`: kotlin.ByteArray, `commit`: kotlin.ByteArray)
     
     /**
-     * Remove a member by leaf index. Commit is merged locally.
+     * Remove a member by leaf index. Not applied until confirmed, as with
+     * `add_members`.
      */
     fun `removeMember`(`groupId`: kotlin.ByteArray, `leafIndex`: kotlin.UInt): kotlin.ByteArray
     
@@ -12351,16 +12420,17 @@ open class MlsStore: Disposable, AutoCloseable, MlsStoreInterface
 
     
     /**
-     * Add a member by their published KeyPackage. The commit is merged
-     * locally — call only when about to SubmitCommit.
+     * Accept an invite: a KeyPackage good for this group and this invite only
+     * (both ids are the 16 bytes of a UUID). Persist before sending the answer.
+     * It can be used for 84 days; the person is asked again after that.
      */
-    @Throws(MlsException::class)override fun `addMember`(`groupId`: kotlin.ByteArray, `keyPackage`: kotlin.ByteArray): MemberAddition {
-            return FfiConverterTypeMemberAddition.lift(
+    @Throws(MlsException::class)override fun `acceptInvite`(`groupId`: kotlin.ByteArray, `inviteId`: kotlin.ByteArray): InviteAcceptance {
+            return FfiConverterTypeInviteAcceptance.lift(
     callWithHandle {
     uniffiRustCallWithError(MlsException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_mlsstore_add_member(
+    UniffiLib.uniffi_construct_core_fn_method_mlsstore_accept_invite(
         it,
-        FfiConverterByteArray.lower(`groupId`),FfiConverterByteArray.lower(`keyPackage`),_status)
+        FfiConverterByteArray.lower(`groupId`),FfiConverterByteArray.lower(`inviteId`),_status)
 }
     }
     )
@@ -12369,8 +12439,45 @@ open class MlsStore: Disposable, AutoCloseable, MlsStoreInterface
 
     
     /**
+     * Add the devices that accepted, in one commit. The commit is not applied:
+     * persist, SubmitCommit with `epoch()`, then `confirm_commit` or
+     * `discard_commit`. `NoConsent` if an answer is for another group or
+     * invite; `CommitPending` while an earlier commit waits.
+     */
+    @Throws(MlsException::class)override fun `addMembers`(`groupId`: kotlin.ByteArray, `devices`: List<InvitedDevice>): MemberAddition {
+            return FfiConverterTypeMemberAddition.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MlsException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_mlsstore_add_members(
+        it,
+        FfiConverterByteArray.lower(`groupId`),FfiConverterSequenceTypeInvitedDevice.lower(`devices`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The server took our commit made from `epoch`: move to the next one.
+     */
+    @Throws(MlsException::class)override fun `confirmCommit`(`groupId`: kotlin.ByteArray, `epoch`: kotlin.ULong)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MlsException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_mlsstore_confirm_commit(
+        it,
+        FfiConverterByteArray.lower(`groupId`),FfiConverterULong.lower(`epoch`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * Create a new group with this device as the sole member.
-     * Returns the group id — the handle for every other group call.
+     * Returns the group id — the handle for every other group call, and the
+     * 16 bytes of the UUID the server knows the group by.
      */
     @Throws(MlsException::class)override fun `createGroup`(): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
@@ -12400,6 +12507,24 @@ open class MlsStore: Disposable, AutoCloseable, MlsStoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * The server refused our commit made from `epoch`: forget it and stay.
+     * Only on a refusal. With no answer, fetch the group's commits first and
+     * give them to `process_commit`: ours may be among them.
+     */
+    @Throws(MlsException::class)override fun `discardCommit`(`groupId`: kotlin.ByteArray, `epoch`: kotlin.ULong)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MlsException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_mlsstore_discard_commit(
+        it,
+        FfiConverterByteArray.lower(`groupId`),FfiConverterULong.lower(`epoch`),_status)
+}
+    }
+    
     
 
     
@@ -12474,7 +12599,8 @@ open class MlsStore: Disposable, AutoCloseable, MlsStoreInterface
     
     /**
      * Join a group from a Welcome message addressed to a KeyPackage
-     * generated by this store. Returns the joined group's id.
+     * made by this store with `accept_invite`. `NoConsent` if it leads into
+     * another group than the one accepted. Returns the joined group's id.
      */
     @Throws(MlsException::class)override fun `joinFromWelcome`(`welcome`: kotlin.ByteArray): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
@@ -12526,7 +12652,10 @@ open class MlsStore: Disposable, AutoCloseable, MlsStoreInterface
 
     
     /**
-     * Process and merge a commit produced by another member.
+     * Apply the next commit of the group in the server's order. Another
+     * member's commit replaces ours if one was waiting; ours, handed back, is
+     * applied as if confirmed. `NoConsent` if it adds somebody who did not
+     * agree to this group: this device then stays in the epoch it is in.
      */
     @Throws(MlsException::class)override fun `processCommit`(`groupId`: kotlin.ByteArray, `commit`: kotlin.ByteArray)
         = 
@@ -12542,7 +12671,8 @@ open class MlsStore: Disposable, AutoCloseable, MlsStoreInterface
 
     
     /**
-     * Remove a member by leaf index. Commit is merged locally.
+     * Remove a member by leaf index. Not applied until confirmed, as with
+     * `add_members`.
      */
     @Throws(MlsException::class)override fun `removeMember`(`groupId`: kotlin.ByteArray, `leafIndex`: kotlin.UInt): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
@@ -13000,6 +13130,12 @@ public interface OrchestratorCoreInterface {
     fun `buildX3dhSignMessage`(`suiteId`: kotlin.UByte, `publicKey`: kotlin.ByteArray): kotlin.ByteArray
     
     /**
+     * The person scanned the code another device of theirs shows. `account`: every device the
+     * directory lists for our account, as in `HistoryTarget`; `pins`: as in `history_import`.
+     */
+    fun `checkOwnDevice`(`code`: DeviceCheckCode, `account`: List<OfferedPeerDevice>, `pins`: kotlin.ByteArray?): DeviceCheck
+    
+    /**
      * The server confirmed the upload. Returns false if nothing was pending.
      */
     fun `commitKyberSpkRotation`(): kotlin.Boolean
@@ -13019,6 +13155,12 @@ public interface OrchestratorCoreInterface {
      * Decrypt a whole wire payload on the states held with a device.
      */
     fun `decryptWirePayload`(`contactId`: kotlin.String, `wirePayload`: kotlin.ByteArray): DecryptedMessageResult
+    
+    /**
+     * The code this device shows so that another device of its account knows its keys. Public: it
+     * lets nobody in. LocalKeysUnavailable before it holds a hybrid key.
+     */
+    fun `deviceCheckQr`(): kotlin.String
     
     /**
      * `device_copy_tag` with our identity key.
@@ -13101,8 +13243,8 @@ public interface OrchestratorCoreInterface {
     
     /**
      * Send `store`'s history to `target`, one of our account's devices: over the local network, or
-     * as a CTHF file only it can open. Nothing is sent to a device neither the link QR nor a
-     * certificate vouches for (`QrPinAbsent`, `QrPinMismatch`). The media are read from `media/<id>`
+     * as a CTHF file only it can open. Nothing is sent to a device neither a code nor a
+     * certificate vouches for (`QrPinAbsent`, `QrPinMismatch`): the directory's word is not enough. The media are read from `media/<id>`
      * beside the store's file, then from `blob_cache`, Android's `filesDir/media` with the blobs as
      * the server served them. `elsewhere` lists the files in neither that the platform can read
      * itself.
@@ -13119,11 +13261,14 @@ public interface OrchestratorCoreInterface {
     
     /**
      * Receive history into `store`, the current account's open store: transcript, calls and
-     * media, over the local network or from a file. `pin` is what this device keeps of the link.
+     * media, over the local network or from a file. `pins` is
+     * what this device keeps of the devices it was shown: null when no code named one, empty after a
+     * link where this device showed the QR (the directory is believed until the first transfer),
+     * else the fingerprint the link QR named, or what `check_own_device` and the last import left.
      * `media_key` seals the media, `media/<id>` beside the store's file (`open_local_media` reads
      * them); `blob_cache` is Android's `filesDir/media`, null elsewhere: nothing is written there.
      */
-    fun `historyImport`(`store`: LocalStore, `userId`: kotlin.ByteArray, `fromFile`: kotlin.Boolean, `pin`: HistoryPin, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `nowMs`: kotlin.Long): HistoryImport
+    fun `historyImport`(`store`: LocalStore, `userId`: kotlin.ByteArray, `fromFile`: kotlin.Boolean, `pins`: kotlin.ByteArray?, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `nowMs`: kotlin.Long): HistoryImport
     
     /**
      * Offer history as a CTHF file for `peer`: write `first_frame()`, then stream.
@@ -13494,6 +13639,24 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 
     
     /**
+     * The person scanned the code another device of theirs shows. `account`: every device the
+     * directory lists for our account, as in `HistoryTarget`; `pins`: as in `history_import`.
+     */
+    @Throws(HistoryException::class)override fun `checkOwnDevice`(`code`: DeviceCheckCode, `account`: List<OfferedPeerDevice>, `pins`: kotlin.ByteArray?): DeviceCheck {
+            return FfiConverterTypeDeviceCheck.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_check_own_device(
+        it,
+        FfiConverterTypeDeviceCheckCode.lower(`code`),FfiConverterSequenceTypeOfferedPeerDevice.lower(`account`),FfiConverterOptionalByteArray.lower(`pins`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The server confirmed the upload. Returns false if nothing was pending.
      */override fun `commitKyberSpkRotation`(): kotlin.Boolean {
             return FfiConverterBoolean.lift(
@@ -13553,6 +13716,24 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_decrypt_wire_payload(
         it,
         FfiConverterString.lower(`contactId`),FfiConverterByteArray.lower(`wirePayload`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The code this device shows so that another device of its account knows its keys. Public: it
+     * lets nobody in. LocalKeysUnavailable before it holds a hybrid key.
+     */
+    @Throws(HistoryException::class)override fun `deviceCheckQr`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_device_check_qr(
+        it,
+        _status)
 }
     }
     )
@@ -13862,8 +14043,8 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     
     /**
      * Send `store`'s history to `target`, one of our account's devices: over the local network, or
-     * as a CTHF file only it can open. Nothing is sent to a device neither the link QR nor a
-     * certificate vouches for (`QrPinAbsent`, `QrPinMismatch`). The media are read from `media/<id>`
+     * as a CTHF file only it can open. Nothing is sent to a device neither a code nor a
+     * certificate vouches for (`QrPinAbsent`, `QrPinMismatch`): the directory's word is not enough. The media are read from `media/<id>`
      * beside the store's file, then from `blob_cache`, Android's `filesDir/media` with the blobs as
      * the server served them. `elsewhere` lists the files in neither that the platform can read
      * itself.
@@ -13904,17 +14085,20 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     
     /**
      * Receive history into `store`, the current account's open store: transcript, calls and
-     * media, over the local network or from a file. `pin` is what this device keeps of the link.
+     * media, over the local network or from a file. `pins` is
+     * what this device keeps of the devices it was shown: null when no code named one, empty after a
+     * link where this device showed the QR (the directory is believed until the first transfer),
+     * else the fingerprint the link QR named, or what `check_own_device` and the last import left.
      * `media_key` seals the media, `media/<id>` beside the store's file (`open_local_media` reads
      * them); `blob_cache` is Android's `filesDir/media`, null elsewhere: nothing is written there.
      */
-    @Throws(HistoryImportException::class)override fun `historyImport`(`store`: LocalStore, `userId`: kotlin.ByteArray, `fromFile`: kotlin.Boolean, `pin`: HistoryPin, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `nowMs`: kotlin.Long): HistoryImport {
+    @Throws(HistoryImportException::class)override fun `historyImport`(`store`: LocalStore, `userId`: kotlin.ByteArray, `fromFile`: kotlin.Boolean, `pins`: kotlin.ByteArray?, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `nowMs`: kotlin.Long): HistoryImport {
             return FfiConverterTypeHistoryImport.lift(
     callWithHandle {
     uniffiRustCallWithError(HistoryImportException) { _status ->
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_history_import(
         it,
-        FfiConverterTypeLocalStore.lower(`store`),FfiConverterByteArray.lower(`userId`),FfiConverterBoolean.lower(`fromFile`),FfiConverterTypeHistoryPin.lower(`pin`),FfiConverterByteArray.lower(`mediaKey`),FfiConverterOptionalString.lower(`blobCache`),FfiConverterLong.lower(`nowMs`),_status)
+        FfiConverterTypeLocalStore.lower(`store`),FfiConverterByteArray.lower(`userId`),FfiConverterBoolean.lower(`fromFile`),FfiConverterOptionalByteArray.lower(`pins`),FfiConverterByteArray.lower(`mediaKey`),FfiConverterOptionalString.lower(`blobCache`),FfiConverterLong.lower(`nowMs`),_status)
 }
     }
     )
@@ -18192,6 +18376,45 @@ public object FfiConverterTypeDeviceCertKeys: FfiConverterRustBuffer<DeviceCertK
 
 
 /**
+ * A device of the account as the code it shows names it (`device_check_qr`).
+ */
+data class DeviceCheckCode (
+    var `deviceId`: kotlin.String
+    , 
+    var `fingerprint`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDeviceCheckCode: FfiConverterRustBuffer<DeviceCheckCode> {
+    override fun read(buf: ByteBuffer): DeviceCheckCode {
+        return DeviceCheckCode(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DeviceCheckCode) = (
+            FfiConverterString.allocationSize(value.`deviceId`) +
+            FfiConverterByteArray.allocationSize(value.`fingerprint`)
+    )
+
+    override fun write(value: DeviceCheckCode, buf: ByteBuffer) {
+            FfiConverterString.write(value.`deviceId`, buf)
+            FfiConverterByteArray.write(value.`fingerprint`, buf)
+    }
+}
+
+
+
+/**
  * What the envelope of an incoming message said and its plaintext does not. Given with the message,
  * handed back with what it became — at once, after it waited for a session, or on a later launch.
  */
@@ -18711,9 +18934,9 @@ data class HistoryImportSummary (
     var `chats`: List<kotlin.String>
     , 
     /**
-     * Set by `end_of_input`: keep it as this device's `HistoryPin.Fingerprint`.
+     * Set by `end_of_input`: keep them as this device's pins; null leaves what it keeps.
      */
-    var `senderFingerprint`: kotlin.ByteArray?
+    var `pins`: kotlin.ByteArray?
     
 ){
     
@@ -18763,7 +18986,7 @@ public object FfiConverterTypeHistoryImportSummary: FfiConverterRustBuffer<Histo
             FfiConverterULong.allocationSize(value.`mediaBytesReceived`) +
             FfiConverterBoolean.allocationSize(value.`mediaFollows`) +
             FfiConverterSequenceString.allocationSize(value.`chats`) +
-            FfiConverterOptionalByteArray.allocationSize(value.`senderFingerprint`)
+            FfiConverterOptionalByteArray.allocationSize(value.`pins`)
     )
 
     override fun write(value: HistoryImportSummary, buf: ByteBuffer) {
@@ -18782,7 +19005,7 @@ public object FfiConverterTypeHistoryImportSummary: FfiConverterRustBuffer<Histo
             FfiConverterULong.write(value.`mediaBytesReceived`, buf)
             FfiConverterBoolean.write(value.`mediaFollows`, buf)
             FfiConverterSequenceString.write(value.`chats`, buf)
-            FfiConverterOptionalByteArray.write(value.`senderFingerprint`, buf)
+            FfiConverterOptionalByteArray.write(value.`pins`, buf)
     }
 }
 
@@ -19043,10 +19266,9 @@ data class HistoryTarget (
     var `account`: List<OfferedPeerDevice>
     , 
     /**
-     * What this device keeps of the link. `BundleOnly` sends the whole history on the
-     * directory's word: only if the person confirmed the device themselves.
+     * As in `history_import`.
      */
-    var `pin`: HistoryPin
+    var `pins`: kotlin.ByteArray?
     , 
     /**
      * The device's Kyber signed prekey from its bundle; the signature is checked.
@@ -19074,7 +19296,7 @@ public object FfiConverterTypeHistoryTarget: FfiConverterRustBuffer<HistoryTarge
         return HistoryTarget(
             FfiConverterString.read(buf),
             FfiConverterSequenceTypeOfferedPeerDevice.read(buf),
-            FfiConverterTypeHistoryPin.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterByteArray.read(buf),
             FfiConverterULong.read(buf),
@@ -19085,7 +19307,7 @@ public object FfiConverterTypeHistoryTarget: FfiConverterRustBuffer<HistoryTarge
     override fun allocationSize(value: HistoryTarget) = (
             FfiConverterString.allocationSize(value.`deviceId`) +
             FfiConverterSequenceTypeOfferedPeerDevice.allocationSize(value.`account`) +
-            FfiConverterTypeHistoryPin.allocationSize(value.`pin`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`pins`) +
             FfiConverterUInt.allocationSize(value.`kyberPrekeyId`) +
             FfiConverterByteArray.allocationSize(value.`kyberPrekeyPublic`) +
             FfiConverterULong.allocationSize(value.`kyberPrekeyCreatedAt`) +
@@ -19095,7 +19317,7 @@ public object FfiConverterTypeHistoryTarget: FfiConverterRustBuffer<HistoryTarge
     override fun write(value: HistoryTarget, buf: ByteBuffer) {
             FfiConverterString.write(value.`deviceId`, buf)
             FfiConverterSequenceTypeOfferedPeerDevice.write(value.`account`, buf)
-            FfiConverterTypeHistoryPin.write(value.`pin`, buf)
+            FfiConverterOptionalByteArray.write(value.`pins`, buf)
             FfiConverterUInt.write(value.`kyberPrekeyId`, buf)
             FfiConverterByteArray.write(value.`kyberPrekeyPublic`, buf)
             FfiConverterULong.write(value.`kyberPrekeyCreatedAt`, buf)
@@ -19368,6 +19590,91 @@ public object FfiConverterTypeInvite: FfiConverterRustBuffer<Invite> {
             FfiConverterOptionalString.write(value.`un`, buf)
             FfiConverterUInt.write(value.`ttl`, buf)
             FfiConverterByteArray.write(value.`addr`, buf)
+    }
+}
+
+
+
+/**
+ * What a device answers a group invite with, through the private chat.
+ * `consent_signature` is for the server (`AddedDevice.consent_signature`).
+ */
+data class InviteAcceptance (
+    var `keyPackage`: kotlin.ByteArray
+    , 
+    var `consentSignature`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeInviteAcceptance: FfiConverterRustBuffer<InviteAcceptance> {
+    override fun read(buf: ByteBuffer): InviteAcceptance {
+        return InviteAcceptance(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: InviteAcceptance) = (
+            FfiConverterByteArray.allocationSize(value.`keyPackage`) +
+            FfiConverterByteArray.allocationSize(value.`consentSignature`)
+    )
+
+    override fun write(value: InviteAcceptance, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`keyPackage`, buf)
+            FfiConverterByteArray.write(value.`consentSignature`, buf)
+    }
+}
+
+
+
+/**
+ * A device that accepted. `invite_id` (16 bytes) comes from the inviter's own
+ * record of what this person was sent, not from their answer.
+ */
+data class InvitedDevice (
+    var `inviteId`: kotlin.ByteArray
+    , 
+    var `keyPackage`: kotlin.ByteArray
+    , 
+    var `consentSignature`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeInvitedDevice: FfiConverterRustBuffer<InvitedDevice> {
+    override fun read(buf: ByteBuffer): InvitedDevice {
+        return InvitedDevice(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: InvitedDevice) = (
+            FfiConverterByteArray.allocationSize(value.`inviteId`) +
+            FfiConverterByteArray.allocationSize(value.`keyPackage`) +
+            FfiConverterByteArray.allocationSize(value.`consentSignature`)
+    )
+
+    override fun write(value: InvitedDevice, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`inviteId`, buf)
+            FfiConverterByteArray.write(value.`keyPackage`, buf)
+            FfiConverterByteArray.write(value.`consentSignature`, buf)
     }
 }
 
@@ -20996,16 +21303,16 @@ public object FfiConverterTypeMailboxGapInterval: FfiConverterRustBuffer<Mailbox
 
 
 /**
- * Result of adding a member to an MLS group.
- * `commit` is broadcast to current members (SubmitCommit); `welcome` is
- * delivered to the new member (InviteToGroup).
+ * What SubmitCommit takes to add members: one commit for those already in the
+ * group, one Welcome for all the new ones, and `AddedDevice.key_package_ref`
+ * in the order the devices were given.
  */
 data class MemberAddition (
     var `commit`: kotlin.ByteArray
     , 
     var `welcome`: kotlin.ByteArray
     , 
-    var `memberCount`: kotlin.UInt
+    var `keyPackageRefs`: List<kotlin.ByteArray>
     
 ){
     
@@ -21022,20 +21329,20 @@ public object FfiConverterTypeMemberAddition: FfiConverterRustBuffer<MemberAddit
         return MemberAddition(
             FfiConverterByteArray.read(buf),
             FfiConverterByteArray.read(buf),
-            FfiConverterUInt.read(buf),
+            FfiConverterSequenceByteArray.read(buf),
         )
     }
 
     override fun allocationSize(value: MemberAddition) = (
             FfiConverterByteArray.allocationSize(value.`commit`) +
             FfiConverterByteArray.allocationSize(value.`welcome`) +
-            FfiConverterUInt.allocationSize(value.`memberCount`)
+            FfiConverterSequenceByteArray.allocationSize(value.`keyPackageRefs`)
     )
 
     override fun write(value: MemberAddition, buf: ByteBuffer) {
             FfiConverterByteArray.write(value.`commit`, buf)
             FfiConverterByteArray.write(value.`welcome`, buf)
-            FfiConverterUInt.write(value.`memberCount`, buf)
+            FfiConverterSequenceByteArray.write(value.`keyPackageRefs`, buf)
     }
 }
 
@@ -26221,6 +26528,118 @@ public object FfiConverterTypeDeviceCertError : FfiConverterRustBuffer<DeviceCer
 
 
 /**
+ * What a scanned check code comes to.
+ */
+sealed class DeviceCheck {
+    
+    /**
+     * Our account's device: keep `pins`, and it is believed from now on.
+     */
+    data class Known(
+        val `pins`: kotlin.ByteArray) : DeviceCheck()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * This device's own code.
+     */
+    object ThisDevice : DeviceCheck()
+    
+    
+    /**
+     * The directory lists no such device for our account, or not its keys yet.
+     */
+    object NotListed : DeviceCheck()
+    
+    
+    /**
+     * The directory lists other keys for this device than it showed. Tell the person: somebody
+     * answers for their device.
+     */
+    object OtherKeys : DeviceCheck()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDeviceCheck : FfiConverterRustBuffer<DeviceCheck>{
+    override fun read(buf: ByteBuffer): DeviceCheck {
+        return when(buf.getInt()) {
+            1 -> DeviceCheck.Known(
+                FfiConverterByteArray.read(buf),
+                )
+            2 -> DeviceCheck.ThisDevice
+            3 -> DeviceCheck.NotListed
+            4 -> DeviceCheck.OtherKeys
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: DeviceCheck) = when(value) {
+        is DeviceCheck.Known -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterByteArray.allocationSize(value.`pins`)
+            )
+        }
+        is DeviceCheck.ThisDevice -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is DeviceCheck.NotListed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is DeviceCheck.OtherKeys -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: DeviceCheck, buf: ByteBuffer) {
+        when(value) {
+            is DeviceCheck.Known -> {
+                buf.putInt(1)
+                FfiConverterByteArray.write(value.`pins`, buf)
+                Unit
+            }
+            is DeviceCheck.ThisDevice -> {
+                buf.putInt(2)
+                Unit
+            }
+            is DeviceCheck.NotListed -> {
+                buf.putInt(3)
+                Unit
+            }
+            is DeviceCheck.OtherKeys -> {
+                buf.putInt(4)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
  * How the wait ended without the device signed in.
  */
 
@@ -28042,100 +28461,6 @@ public object FfiConverterTypeHistoryMessageImport : FfiConverterRustBuffer<Hist
 
 
 
-/**
- * What the link QR pinned for the other device.
- */
-sealed class HistoryPin {
-    
-    /**
-     * Flow A: SHA256(identity ‖ hybrid) of the offering device (`history_qr_fingerprint`).
-     */
-    data class Fingerprint(
-        val `fingerprint`: kotlin.ByteArray) : HistoryPin()
-        
-    {
-        
-
-        companion object
-    }
-    
-    /**
-     * Flow B, or a file outside the link session: the directory is the only pin.
-     */
-    object BundleOnly : HistoryPin()
-    
-    
-    /**
-     * Nothing pins the other device: refused.
-     */
-    object Absent : HistoryPin()
-    
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeHistoryPin : FfiConverterRustBuffer<HistoryPin>{
-    override fun read(buf: ByteBuffer): HistoryPin {
-        return when(buf.getInt()) {
-            1 -> HistoryPin.Fingerprint(
-                FfiConverterByteArray.read(buf),
-                )
-            2 -> HistoryPin.BundleOnly
-            3 -> HistoryPin.Absent
-            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
-        }
-    }
-
-    override fun allocationSize(value: HistoryPin) = when(value) {
-        is HistoryPin.Fingerprint -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterByteArray.allocationSize(value.`fingerprint`)
-            )
-        }
-        is HistoryPin.BundleOnly -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-        is HistoryPin.Absent -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-    }
-
-    override fun write(value: HistoryPin, buf: ByteBuffer) {
-        when(value) {
-            is HistoryPin.Fingerprint -> {
-                buf.putInt(1)
-                FfiConverterByteArray.write(value.`fingerprint`, buf)
-                Unit
-            }
-            is HistoryPin.BundleOnly -> {
-                buf.putInt(2)
-                Unit
-            }
-            is HistoryPin.Absent -> {
-                buf.putInt(3)
-                Unit
-            }
-        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
-    }
-}
-
-
-
-
-
 sealed class HistoryStatus {
     
     /**
@@ -29072,6 +29397,10 @@ sealed class MlsException(message: String): kotlin.Exception(message) {
         
         class CommitException(message: String) : MlsException(message)
         
+        class NoConsent(message: String) : MlsException(message)
+        
+        class CommitPending(message: String) : MlsException(message)
+        
         class EncryptionException(message: String) : MlsException(message)
         
 
@@ -29093,7 +29422,9 @@ public object FfiConverterTypeMlsError : FfiConverterRustBuffer<MlsException> {
             4 -> MlsException.SerializationException(FfiConverterString.read(buf))
             5 -> MlsException.WelcomeException(FfiConverterString.read(buf))
             6 -> MlsException.CommitException(FfiConverterString.read(buf))
-            7 -> MlsException.EncryptionException(FfiConverterString.read(buf))
+            7 -> MlsException.NoConsent(FfiConverterString.read(buf))
+            8 -> MlsException.CommitPending(FfiConverterString.read(buf))
+            9 -> MlsException.EncryptionException(FfiConverterString.read(buf))
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
         
@@ -29129,8 +29460,16 @@ public object FfiConverterTypeMlsError : FfiConverterRustBuffer<MlsException> {
                 buf.putInt(6)
                 Unit
             }
-            is MlsException.EncryptionException -> {
+            is MlsException.NoConsent -> {
                 buf.putInt(7)
+                Unit
+            }
+            is MlsException.CommitPending -> {
+                buf.putInt(8)
+                Unit
+            }
+            is MlsException.EncryptionException -> {
+                buf.putInt(9)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -32990,6 +33329,38 @@ public object FfiConverterOptionalTypeContactCard: FfiConverterRustBuffer<Contac
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeDeviceCheckCode: FfiConverterRustBuffer<DeviceCheckCode?> {
+    override fun read(buf: ByteBuffer): DeviceCheckCode? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeDeviceCheckCode.read(buf)
+    }
+
+    override fun allocationSize(value: DeviceCheckCode?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeDeviceCheckCode.allocationSize(value)
+        }
+    }
+
+    override fun write(value: DeviceCheckCode?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeDeviceCheckCode.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeFrontHeldPin: FfiConverterRustBuffer<FrontHeldPin?> {
     override fun read(buf: ByteBuffer): FrontHeldPin? {
         if (buf.get().toInt() == 0) {
@@ -34776,6 +35147,34 @@ public object FfiConverterSequenceTypeIntakeCard: FfiConverterRustBuffer<List<In
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeIntakeCard.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeInvitedDevice: FfiConverterRustBuffer<List<InvitedDevice>> {
+    override fun read(buf: ByteBuffer): List<InvitedDevice> {
+        val len = buf.getInt()
+        return List<InvitedDevice>(len) {
+            FfiConverterTypeInvitedDevice.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<InvitedDevice>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeInvitedDevice.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<InvitedDevice>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeInvitedDevice.write(it, buf)
         }
     }
 }
@@ -37563,6 +37962,20 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_read_boundary_is_later(
     
         FfiConverterTypeReadBoundary.lower(`a`),FfiConverterTypeReadBoundary.lower(`b`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The check code in a scanned text (`device_check_qr`); null when it is not one. Then fetch our
+         * account's devices and call `check_own_device`.
+         */ fun `readDeviceCheckQr`(`text`: kotlin.String): DeviceCheckCode? {
+            return FfiConverterOptionalTypeDeviceCheckCode.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_read_device_check_qr(
+    
+        FfiConverterString.lower(`text`),_status)
 }
     )
     }

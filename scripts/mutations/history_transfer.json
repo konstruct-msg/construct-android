@@ -38,15 +38,8 @@
     "name": "sender-not-settled",
     "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
     "tests": "HistoryTransferRepositoryTest",
-    "find": "got?.senderFingerprint?.let { sender -> pins.settle(sender) }",
-    "replace": "got?.senderFingerprint?.let { _ -> }"
-  },
-  {
-    "name": "directory-word-sends",
-    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
-    "tests": "HistoryTransferRepositoryTest",
-    "find": "pin = if (pin is HistoryPin.Fingerprint) pin else HistoryPin.Absent,",
-    "replace": "pin = pin,"
+    "find": "got?.pins?.let { list -> pins.keep(list) }",
+    "replace": "got?.pins?.let { _ -> }"
   },
   {
     "name": "half-a-file-stays",
@@ -74,7 +67,7 @@
     "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
     "tests": "HistoryTransferRepositoryTest",
     "find": "withContext(NonCancellable) { settleChats(it.summary().chats) }",
-    "replace": "if (it.summary().senderFingerprint != null) withContext(NonCancellable) { settleChats(it.summary().chats) }"
+    "replace": "if (it.summary().pins != null) withContext(NonCancellable) { settleChats(it.summary().chats) }"
   },
   {
     "name": "unsent-not-told",
@@ -82,20 +75,6 @@
     "tests": "HistoryTransferRepositoryTest",
     "find": "unsent = chats.messagesUnsent.toLong(),",
     "replace": "unsent = 0,"
-  },
-  {
-    "name": "absent-pin-is-the-directory",
-    "file": "app/src/main/java/com/construct/messenger/data/local/HistoryPinStore.kt",
-    "tests": "HistoryTransferRepositoryTest",
-    "find": "?: return HistoryPin.Absent",
-    "replace": "?: return HistoryPin.BundleOnly"
-  },
-  {
-    "name": "settle-over-any-pin",
-    "file": "app/src/main/java/com/construct/messenger/data/local/HistoryPinStore.kt",
-    "tests": "HistoryPinStoreTest",
-    "find": "current() is HistoryPin.BundleOnly && ",
-    "replace": ""
   },
   {
     "name": "old-pin-kept",
@@ -121,7 +100,7 @@
   {
     "name": "damaged-unnamed",
     "file": "app/src/main/java/com/construct/messenger/history/HistoryTransferFailure.kt",
-    "tests": "HistoryTransferRepositoryTest",
+    "tests": "HistoryStreamsTest",
     "find": "        -> HistoryTransferFailure.DAMAGED\n",
     "replace": "        -> HistoryTransferFailure.UNKNOWN\n"
   },
@@ -243,5 +222,33 @@
     "tests": "HistoryTransferViewModelTest",
     "find": "issuer.lastVouched.drop(1)",
     "replace": "issuer.lastVouched.drop(0)"
+  },
+  {
+    "name": "absent-pin-is-the-directory",
+    "file": "app/src/main/java/com/construct/messenger/data/local/HistoryPinStore.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "suspend fun current(): ByteArray? = blobs.get(KEY)",
+    "replace": "suspend fun current(): ByteArray? = blobs.get(KEY) ?: ByteArray(0)"
+  },
+  {
+    "name": "left-at-once-goes-on",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "scope.launch(start = CoroutineStart.ATOMIC)",
+    "replace": "scope.launch"
+  },
+  {
+    "name": "chats-alone-are-a-break",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "?: return@start receivedState(got, nearby = true, chatsOnly = true)",
+    "replace": "?: throw SocketTimeoutException()"
+  },
+  {
+    "name": "chats-alone-not-said",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "nearby = true, chatsOnly = true)",
+    "replace": "nearby = true)"
   }
 ]

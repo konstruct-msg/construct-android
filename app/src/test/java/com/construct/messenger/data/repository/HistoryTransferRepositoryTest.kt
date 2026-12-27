@@ -48,12 +48,15 @@ import com.google.protobuf.ByteString
 import java.io.File
 import java.net.InetAddress
 import java.net.Socket
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
@@ -69,6 +72,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -81,7 +85,6 @@ import org.robolectric.annotation.Config
 import shared.proto.messaging.v1.Content.MediaAlbumMessage
 import shared.proto.messaging.v1.Content.MediaMessage
 import uniffi.construct_core.HistoryContents
-import uniffi.construct_core.HistoryPin
 import uniffi.construct_core.historyDiscoveryInstanceName
 import uniffi.construct_core.historyDiscoveryTag
 
@@ -129,7 +132,7 @@ class HistoryTransferRepositoryTest {
     private var directory: List<PeerBundle> = emptyList()
 
     /** One of the account's devices: its keys, its store in a file, its folders. */
-    private inner class Phone(name: String) {
+    private inner class Phone(name: String, transfersOn: CoroutineScope = scope, comesBackMs: Long = 60_000) {
         val device = CoreTestDevice.create()
         private val root = dir.newFolder(name)
         val context: Context = object : ContextWrapper(ApplicationProvider.getApplicationContext<Application>()) {
@@ -143,13 +146,17 @@ class HistoryTransferRepositoryTest {
         val pins = HistoryPinStore(FakeSessionBlobStore())
         val originals: OwnOriginals = mock { on { sizes() } doReturn emptyMap() }
         private val crypto: CryptoManager = mock<CryptoManager>().also { m ->
+            whenever(m.deviceCheckQr()).thenAnswer { device.core.deviceCheckQr() }
+            whenever(m.checkOwnDevice(any(), any(), anyOrNull())).thenAnswer { c ->
+                device.core.checkOwnDevice(c.getArgument(0), c.getArgument(1), c.getArgument(2))
+            }
             whenever(m.historyExport(any(), any(), any(), any(), any(), any(), any(), any())).thenAnswer { c ->
                 device.core.historyExport(
                     c.getArgument(0), c.getArgument(1), c.getArgument(2), c.getArgument(3),
                     c.getArgument(4), c.getArgument(5), c.getArgument(6), c.getArgument(7),
                 )
             }
-            whenever(m.historyImport(any(), any(), any(), any(), any(), any(), any())).thenAnswer { c ->
+            whenever(m.historyImport(any(), any(), any(), anyOrNull(), any(), any(), any())).thenAnswer { c ->
                 device.core.historyImport(
                     c.getArgument(0), c.getArgument(1), c.getArgument(2), c.getArgument(3),
                     c.getArgument(4), c.getArgument(5), c.getArgument(6),
@@ -164,8 +171,9 @@ class HistoryTransferRepositoryTest {
             on { getDeviceId() } doReturn device.id
         }
         val previews = AndroidMediaPreviewText(context)
+        val codes = DeviceCodeRepositoryImpl(crypto, keystore, sessions, pins)
         val transfers = HistoryTransferRepositoryImpl(
-            context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, HistoryNearby(wifi), scope,
+            context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, HistoryNearby(wifi), transfersOn, comesBackMs,
         )
 
         fun served(certificate: ByteArray? = null) = device.served(certificate).copy(bundle = device.pqxdhBundle())
@@ -309,8 +317,7 @@ class HistoryTransferRepositoryTest {
         runBlocking { new.pins.holdDirectoryOnly() }
         send()
         assertTrue(receive() is HistoryTransferState.Received)
-        val pin = runBlocking { new.pins.current() } as HistoryPin.Fingerprint
-        assertArrayEquals(old.device.fingerprint, pin.fingerprint)
+        assertArrayEquals(old.device.fingerprint, runBlocking { new.pins.current() })
     }
 
     /** Nothing vouches for the sender: refused, and nothing is written. Mutation: read an absent pin as the directory's word. */
@@ -323,8 +330,50 @@ class HistoryTransferRepositoryTest {
     }
 
     /**
+     * The device refused before its code was read is received from after it, and the one known before
+     * stays known. Mutations: do not keep the answer; do not tell the core what is held.
+     */
+    @Test
+    fun aDeviceIsReceivedFromAfterItsCode() {
+        old.live()
+        val first = Phone("first")
+        directory = directory + first.served()
+        runBlocking { new.pins.holdScanned(first.device.fingerprint) }
+        send()
+        assertEquals(HistoryTransferFailure.NOT_VERIFIED, (receive() as HistoryTransferState.Failed).failure)
+
+        assertEquals(DeviceCodeAnswer.KNOWN, runBlocking { new.codes.check(old.codes.code()) })
+        assertArrayEquals(first.device.fingerprint + old.device.fingerprint, runBlocking { new.pins.current() })
+        assertTrue(receive() is HistoryTransferState.Received)
+    }
+
+    /** …and our own history goes to a device whose code was read. Mutation: hold no pins against the receiver. */
+    @Test
+    fun ourHistoryGoesToADeviceWhoseCodeWasRead() {
+        old.live()
+        directory = listOf(old.served(), new.served())
+        assertEquals(HistoryTransferFailure.NOT_VERIFIED, (send() as HistoryTransferState.Failed).failure)
+        assertEquals(DeviceCodeAnswer.KNOWN, runBlocking { old.codes.check(new.codes.code()) })
+        old.transfers.dismiss()
+        assertTrue(send() is HistoryTransferState.Sent)
+    }
+
+    /** Each answer that is not a yes is its own, and nothing is held after it. Mutation: name them all one. */
+    @Test
+    fun aCodeThatDoesNotFitIsNamed() = runBlocking {
+        val code = old.codes.code()
+        assertEquals(DeviceCodeAnswer.THIS_DEVICE, old.codes.check(code))
+        assertEquals(DeviceCodeAnswer.NOT_A_CODE, new.codes.check("konstruct://link?token=1"))
+        directory = listOf(new.served())
+        assertEquals(DeviceCodeAnswer.NOT_LISTED, new.codes.check(code))
+        directory = listOf(Phone("planted").served().copy(deviceId = old.device.id), new.served())
+        assertEquals(DeviceCodeAnswer.OTHER_KEYS, new.codes.check(code))
+        assertNull(new.pins.current())
+    }
+
+    /**
      * No certificate leads to the device: our history is not sealed to it, and no half of a file is
-     * left in the folder. Mutations: hand the held `BundleOnly` to the export; leave the document.
+     * left in the folder. Mutation: leave the document.
      */
     @Test
     fun ourHistoryGoesOnlyToADeviceWeVouchFor() {
@@ -432,6 +481,24 @@ class HistoryTransferRepositoryTest {
     }
 
     /**
+     * An iPhone asked for the chats alone does not come back for the files: that is an outcome, not a
+     * break. Mutation: say the connection was lost.
+     */
+    @Test
+    fun chatsAloneAreAnOutcome() {
+        old.live()
+        val alone = Phone("alone", comesBackMs = 300)
+        directory = listOf(old.served(), alone.served(old.device.vouch(alone.device)))
+        runBlocking { alone.pins.holdScanned(old.device.fingerprint) }
+        wifi.once = true
+        alone.transfers.receiveNearby()
+        old.transfers.sendNearby(alone.device.id)
+        val got = alone.ended() as HistoryTransferState.Received
+        assertTrue(got.chatsOnly)
+        assertTrue(got.messages > 0)
+    }
+
+    /**
      * The other device goes after the chats: they stay, and the person is told it was the
      * connection. Mutation: name an early end `DAMAGED` here too.
      */
@@ -455,7 +522,7 @@ class HistoryTransferRepositoryTest {
         runBlocking { new.pins.holdScanned(old.device.fingerprint) }
         new.transfers.receiveNearby()
         runBlocking {
-            val target = historyTarget(new.device.id, directory, HistoryPin.Absent)
+            val target = historyTarget(new.device.id, directory, null)
             val name = historyDiscoveryInstanceName(historyDiscoveryTag(ME, new.device.id))
             old.stores.withKey { backing, key ->
                 val no = old.device.core.historyExport(
@@ -508,6 +575,24 @@ class HistoryTransferRepositoryTest {
         Unit
     }
 
+    /**
+     * Asked for again and left at once: the second wait is cancelled before it had begun, and the
+     * first one ends with it. Mutation: let the second end without ending the first.
+     */
+    @Test
+    fun aWaitLeftAtOnceEndsTheOneItReplaced() {
+        val door = HeldDispatcher()
+        val work = CoroutineScope(SupervisorJob() + door)
+        val left = Phone("left", work).transfers
+        left.receiveNearby()
+        door.hold()
+        left.receiveNearby()
+        left.stopWaiting()
+        door.open()
+        runBlocking { withTimeout(30_000) { work.coroutineContext.job.children.forEach { it.join() } } }
+        assertEquals(HistoryTransferState.Idle, left.state.value)
+    }
+
     /** Some other file. Mutation: map `Malformed` to `UNKNOWN`. */
     @Test
     fun anotherFileIsNotAHistory() {
@@ -520,5 +605,28 @@ class HistoryTransferRepositoryTest {
         const val PEER = "b0b00000-0000-4000-8000-000000000002"
         const val PHOTO = "11111111-0000-4000-8000-00000000000a"
         const val TRACK = "22222222-0000-4000-8000-00000000000b"
+    }
+}
+
+/** Runs nothing between [hold] and [open]. */
+private class HeldDispatcher : CoroutineDispatcher() {
+    private val kept = mutableListOf<Pair<CoroutineContext, Runnable>>()
+    private var held = false
+
+    @Synchronized
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        if (held) kept += context to block else Dispatchers.IO.dispatch(context, block)
+    }
+
+    @Synchronized
+    fun hold() {
+        held = true
+    }
+
+    @Synchronized
+    fun open() {
+        held = false
+        kept.forEach { (context, block) -> Dispatchers.IO.dispatch(context, block) }
+        kept.clear()
     }
 }

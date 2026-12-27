@@ -1,0 +1,58 @@
+[
+  {
+    "name": "code-not-kept",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/DeviceCodeRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "                pins.keep(found.pins)\n",
+    "replace": ""
+  },
+  {
+    "name": "held-not-told",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/DeviceCodeRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "crypto.checkOwnDevice(code, listed, pins.current())",
+    "replace": "crypto.checkOwnDevice(code, listed, null)"
+  },
+  {
+    "name": "other-keys-read-as-not-listed",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/DeviceCodeRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "DeviceCheck.OtherKeys -> DeviceCodeAnswer.OTHER_KEYS",
+    "replace": "DeviceCheck.OtherKeys -> DeviceCodeAnswer.NOT_LISTED"
+  },
+  {
+    "name": "no-pins-against-the-receiver",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "        pins = pins,\n",
+    "replace": "        pins = null,\n"
+  },
+  {
+    "name": "directory-word-not-held",
+    "file": "app/src/main/java/com/construct/messenger/data/local/HistoryPinStore.kt",
+    "tests": "HistoryPinStoreTest",
+    "find": "suspend fun holdDirectoryOnly() = blobs.put(KEY, ByteArray(0))",
+    "replace": "suspend fun holdDirectoryOnly() = blobs.remove(KEY)"
+  },
+  {
+    "name": "nothing-starts-over",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/HistoryTransferViewModel.kt",
+    "tests": "HistoryTransferViewModelTest",
+    "find": "if (error == null) startOver()",
+    "replace": "Unit"
+  },
+  {
+    "name": "starts-over-after-any-answer",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/HistoryTransferViewModel.kt",
+    "tests": "HistoryTransferViewModelTest",
+    "find": "if (error == null) startOver()",
+    "replace": "startOver()"
+  },
+  {
+    "name": "a-failed-check-is-a-yes",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/HistoryTransferViewModel.kt",
+    "tests": "HistoryTransferViewModelTest",
+    "find": "                Log.w(\"HistoryTransfer\", \"the code was not checked\", e)\n                R.string.history_failed_network",
+    "replace": "                Log.w(\"HistoryTransfer\", \"the code was not checked\", e)\n                null"
+  }
+]
