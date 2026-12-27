@@ -22,8 +22,8 @@ import com.construct.messenger.ui.theme.CTLayout
 import com.construct.messenger.ui.theme.CTSpace
 
 /**
- * The session with this contact was opened from a signed prekey past the core's age limit, and
- * they have not written since. Nothing to press: it goes when they do. **Canon:** iOS
+ * The session with every device of this contact was opened from a signed prekey past the core's age
+ * limit, and none has been heard from since. Nothing to press: it goes when one is. **Canon:** iOS
  * `ChatAtRiskBannerView`, `decisions/stale-peer-reachability.md`.
  */
 @Composable

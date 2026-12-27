@@ -208,6 +208,8 @@ class CfeTimerBridge @Inject constructor(
             }
             // A receipt, a card, a profile, a heartbeat. Never a bubble, never receipted.
             is CfeAction.ControlFrameDecrypted -> handle(action.messageId) {
+                // As much a word from that device as a message: one that only receives sends nothing else.
+                effects.heardFrom(action.contactId)
                 effects.onControlFrame(action.contactId, action.messageId, action.control, action.body, action.envelope)
             }
             // A type this version does not know (core 0.106): a row saying so, never its bytes as text.
