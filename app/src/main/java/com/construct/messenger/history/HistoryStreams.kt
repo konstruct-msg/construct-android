@@ -11,6 +11,7 @@ import uniffi.construct_core.HistoryImport
 import uniffi.construct_core.HistoryImportSummary
 import uniffi.construct_core.HistoryStatus
 import uniffi.construct_core.OfferedPeerDevice
+import uniffi.construct_core.historyReplyLen
 
 /** Where the other device's bytes come from. */
 fun interface HistoryInput {
@@ -28,13 +29,17 @@ fun interface HistoryOutput {
  * whether it is believed is the core's; this moves bytes. An input that ends early is the core's error.
  *
  * Cancelled, it still tells the core the input is over, so the half of a file it was writing goes.
+ *
+ * Null when the other device answered that it sends no history.
  */
 suspend fun HistoryImport.run(
     input: HistoryInput,
     /** Every device of our account the directory lists. */
     account: suspend () -> List<OfferedPeerDevice>,
+    /** Where our answer goes; a file has nobody to answer. */
+    reply: HistoryOutput? = null,
     onProgress: (HistoryImportSummary) -> Unit = {},
-): HistoryImportSummary {
+): HistoryImportSummary? {
     try {
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -42,8 +47,9 @@ suspend fun HistoryImport.run(
             val bytes = if (need == 0) ByteArray(0) else input.read(need) ?: break
             when (feed(bytes)) {
                 HistoryStatus.NeedMore -> onProgress(summary())
-                is HistoryStatus.AwaitKeys -> check(acceptSender(account()) == null) { "a file has nobody to answer" }
-                HistoryStatus.Skipped, HistoryStatus.Done -> break
+                is HistoryStatus.AwaitKeys -> acceptSender(account())?.let { checkNotNull(reply) { "nobody to answer" }.write(it) }
+                HistoryStatus.Skipped -> return null.also { endOfInput() }
+                HistoryStatus.Done -> break
             }
         }
     } catch (e: Exception) {
@@ -58,6 +64,8 @@ suspend fun HistoryExport.run(
     output: HistoryOutput,
     /** One of the files only this app can read, in the clear; null when it is gone. */
     media: suspend (mediaId: String) -> ByteArray?,
+    /** The other device's answer, of exactly this many bytes; a file gets none. */
+    answer: (suspend (size: Int) -> ByteArray)? = null,
     onProgress: (HistoryExportSummary) -> Unit = {},
 ): HistoryExportSummary {
     while (true) {
@@ -67,7 +75,7 @@ suspend fun HistoryExport.run(
                 if (step.data.isNotEmpty()) output.write(step.data)
                 onProgress(summary())
             }
-            HistoryExportStep.AwaitReply -> error("a file has nobody to answer")
+            HistoryExportStep.AwaitReply -> acceptReply(checkNotNull(answer) { "nobody answers" }(historyReplyLen().toInt()))
             is HistoryExportStep.NeedMedia -> supplyMedia(media(step.mediaId))
             HistoryExportStep.Done -> return summary()
         }

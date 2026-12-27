@@ -3,6 +3,7 @@ package com.construct.messenger.viewmodel
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
 import com.construct.messenger.data.model.LinkedDevice
 import com.construct.messenger.data.repository.DevicesRepository
 import com.construct.messenger.data.repository.HistoryTransferRepository
@@ -93,6 +94,26 @@ class HistoryTransferViewModelTest {
         receiving.receivePicked()
         verify(transfers).receive(file)
         assertNull(receiving.uiState.value.picked)
+    }
+
+    /**
+     * The device without the history listens as soon as the screen opens, and stops with it; the one
+     * that has it waits for a press. Mutations: listen on the sending side; leave the wait running.
+     */
+    @Test
+    fun theReceivingSideListensAtOnce() {
+        val receiving = HistoryTransferViewModel(SavedStateHandle(), devices, transfers)
+        verify(transfers).receiveNearby()
+        val store = ViewModelStore().apply { put("vm", receiving) }
+        verify(transfers, never()).stopWaiting()
+        store.clear()
+        verify(transfers).stopWaiting()
+
+        val sending = sending(device("me", current = true), device("b"))
+        verify(transfers).receiveNearby()
+        verify(transfers, never()).sendNearby(any())
+        sending.sendNearby()
+        verify(transfers).sendNearby("b")
     }
 
     /** The link screen offers the history to the device it linked, not to one from before. Mutation: do not skip the held one. */

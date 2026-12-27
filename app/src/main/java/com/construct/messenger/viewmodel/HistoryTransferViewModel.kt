@@ -59,8 +59,11 @@ class HistoryTransferViewModel @Inject constructor(
     init {
         // An outcome nobody has dismissed belongs to the transfer before this one.
         transfers.dismiss()
-        if (local.value.sending) loadDevices()
+        // Whether the history moves is decided on the device that has it; this one listens at once.
+        if (local.value.sending) loadDevices() else transfers.receiveNearby()
     }
+
+    override fun onCleared() = transfers.stopWaiting()
 
     fun loadDevices() {
         local.update { it.copy(loading = true, loadError = null) }
@@ -85,6 +88,12 @@ class HistoryTransferViewModel @Inject constructor(
 
     fun choose(deviceId: String) = local.update { it.copy(chosen = deviceId) }
 
+    fun sendNearby() {
+        transfers.sendNearby(local.value.chosen ?: return)
+    }
+
+    fun receiveNearby() = transfers.receiveNearby()
+
     /** [place] is null when the person left the file picker. */
     fun saveTo(place: Uri?) {
         val device = local.value.chosen ?: return
@@ -104,11 +113,11 @@ class HistoryTransferViewModel @Inject constructor(
     fun dismiss() = transfers.dismiss()
 
     companion object {
-        /** What the person reads when a transfer stops. */
+        /** What the person reads when a transfer stops. [nearby]: there is no file to speak of. */
         @StringRes
-        fun textOf(failure: HistoryTransferFailure): Int = when (failure) {
-            HistoryTransferFailure.DAMAGED -> R.string.history_failed_damaged
-            HistoryTransferFailure.STALE -> R.string.history_failed_stale
+        fun textOf(failure: HistoryTransferFailure, nearby: Boolean = false): Int = when (failure) {
+            HistoryTransferFailure.DAMAGED -> if (nearby) R.string.history_failed_not_understood else R.string.history_failed_damaged
+            HistoryTransferFailure.STALE -> if (nearby) R.string.history_failed_not_understood else R.string.history_failed_stale
             HistoryTransferFailure.OTHER_ACCOUNT -> R.string.history_failed_other_account
             HistoryTransferFailure.NOT_VERIFIED -> R.string.history_failed_not_verified
             HistoryTransferFailure.DEVICE_GONE -> R.string.history_failed_device_gone
@@ -116,6 +125,8 @@ class HistoryTransferViewModel @Inject constructor(
             HistoryTransferFailure.THIS_DEVICE_NOT_READY -> R.string.history_failed_this_device_not_ready
             HistoryTransferFailure.STORAGE -> R.string.history_failed_storage
             HistoryTransferFailure.PLACE -> R.string.history_failed_place
+            HistoryTransferFailure.CONNECTION_LOST -> R.string.history_failed_connection_lost
+            HistoryTransferFailure.NO_LOCAL_NETWORK -> R.string.history_failed_no_local_network
             HistoryTransferFailure.NETWORK -> R.string.history_failed_network
             HistoryTransferFailure.UNKNOWN -> R.string.history_failed_unknown
         }
