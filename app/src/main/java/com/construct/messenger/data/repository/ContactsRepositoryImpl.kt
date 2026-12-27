@@ -67,7 +67,12 @@ class ContactsRepositoryImpl @Inject constructor(
     override val incomingRequests: Flow<List<IncomingContactRequest>> = incoming.asStateFlow()
 
     override val contacts: Flow<List<Contact>> = combine(store.observeContacts(), atRisk.observe()) { rows, marked ->
-        val atRiskAccounts = marked.values.toSet()
+        // Away only when none of their devices is heard from: a second device that lies in a drawer, or
+        // one that left the account and will never write again, says nothing about the contact.
+        val atRiskAccounts = marked.values.toSet().filterTo(mutableSetOf()) { account ->
+            val devices = peerDevices.knownDevices(account)
+            devices.isNotEmpty() && devices.all { it.deviceId in marked }
+        }
         rows.map {
             Contact(
                 userId = it.id,

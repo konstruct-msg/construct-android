@@ -1,0 +1,30 @@
+[
+  {
+    "name": "any-marked-device",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/ContactsRepositoryImpl.kt",
+    "tests": "ContactSessionAtRiskTest",
+    "find": "devices.all { it.deviceId in marked }",
+    "replace": "devices.any { it.deviceId in marked }"
+  },
+  {
+    "name": "no-devices-reads-as-away",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/ContactsRepositoryImpl.kt",
+    "tests": "ContactSessionAtRiskTest",
+    "find": "devices.isNotEmpty() && devices.all",
+    "replace": "devices.all"
+  },
+  {
+    "name": "marks-without-the-devices",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/ContactsRepositoryImpl.kt",
+    "tests": "ContactSessionAtRiskTest",
+    "find": "devices.isNotEmpty() && devices.all { it.deviceId in marked }",
+    "replace": "true || devices.isEmpty()"
+  },
+  {
+    "name": "a-receipt-is-not-heard",
+    "file": "app/src/main/java/com/construct/messenger/service/CfeTimerBridge.kt",
+    "tests": "MessageProcessorTest",
+    "find": "sends nothing else.\n                effects.heardFrom(action.contactId)\n",
+    "replace": "sends nothing else.\n"
+  }
+]

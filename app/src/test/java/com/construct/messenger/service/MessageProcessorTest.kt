@@ -558,6 +558,17 @@ class MessageProcessorTest {
         assertTrue(effects.calls.contains("heard:$senderDevice"))
     }
 
+    /** A device that only receives answers with receipts and nothing else, and it is there all the same.
+     * Mutation that reddens it: drop the `heardFrom` of a control frame. */
+    @Test
+    fun `a receipt from a device is heard from it`() = runBlocking {
+        val effects = RecordingEffects()
+        bridge(FakeGateway(), effects)
+            .execute(listOf(CfeAction.ControlFrameDecrypted(senderDevice, "r1", ControlType.DeliveryReceipt, byteArrayOf(1), facts())))
+
+        assertTrue(effects.calls.contains("heard:$senderDevice"))
+    }
+
     // ── The core asks for an open: OpenSession ─────────────────────────
 
     /** The PQXDH v2 upgrade sweep asks for a new session over a held one. The bridge answers

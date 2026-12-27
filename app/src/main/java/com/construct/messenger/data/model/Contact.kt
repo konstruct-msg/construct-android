@@ -12,7 +12,7 @@ data class Contact(
     val localName: String? = null,
     /** Their avatar as they shared it, a JPEG; `null` = the identicon. */
     val avatar: ByteArray? = null,
-    /** A session with one of their devices was opened from a stale prekey and they have not
+    /** The session with every device of theirs was opened from a stale prekey and none has
      * written since ([com.construct.messenger.data.local.AtRiskSessionStore]). */
     val sessionAtRisk: Boolean = false,
 ) {

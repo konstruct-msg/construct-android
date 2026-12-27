@@ -9,6 +9,30 @@ stored on the phone and go with it.
 **Обновление:** ставьте новый APK поверх старого. Не удаляйте приложение перед этим: ключи и переписка
 хранятся на телефоне и пропадут вместе с ним.
 
+## 0.45.0
+
+**Why update:** a newly linked device no longer starts empty: your chats, photos and files can be brought over to it.
+
+- Bring your history to another device of yours, Android, iPhone or Mac, over the Wi-Fi both are on: Settings → Linked devices → Transfer chat history. Keep Konstruct open on both until it is done. Nothing goes through the server.
+- No common Wi-Fi? Save the history as a file and open it on the other device. Only the device you chose can read the file, and it works for a week at most.
+- What is already on the device stays as it is, and a transfer that stopped can be started again: only what is missing is added.
+- If your two devices have never met, one of them shows a code and the other scans it. That way you know the history comes from your own device.
+- After linking a device or restoring an account with the 12 words, you go straight to your chats. The guide for new accounts no longer gets in the way.
+- A chat no longer says the contact has been offline for long while they are writing to you.
+
+Update Konstruct on both devices before a transfer.
+
+**Зачем обновляться:** новое устройство больше не начинает с пустого места: на него можно перенести чаты, фото и файлы.
+
+- Историю можно перенести на другое своё устройство, Android, iPhone или Mac, по общей сети Wi-Fi: Настройки → Связанные устройства → Перенос истории чатов. Держите Konstruct открытым на обоих, пока перенос не закончится. Через сервер ничего не идёт.
+- Нет общей сети? Сохраните историю в файл и откройте его на другом устройстве. Прочитать файл сможет только то устройство, которое вы выбрали, и действует он не дольше недели.
+- То, что уже есть на устройстве, не изменится, а прерванный перенос можно начать снова: добавится только недостающее.
+- Если ваши устройства ещё не знают друг друга, одно покажет код, а другое его отсканирует. Так вы уверены, что история пришла с вашего устройства.
+- После привязки устройства или восстановления по 12 словам вы сразу попадаете в свои чаты. Знакомство для новых аккаунтов больше не мешает.
+- В чате больше не висит надпись, что контакт давно не в сети, когда он вам пишет.
+
+Перед переносом обновите Konstruct на обоих устройствах.
+
 ## 0.44.0
 
 **Why update:** if your phone breaks, 12 words are enough to get your account back, and you can now keep them somewhere other than the phone.
