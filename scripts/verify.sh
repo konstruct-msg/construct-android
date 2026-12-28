@@ -91,6 +91,11 @@ step "product name"
 if bash scripts/check_product_name.sh > "$OUT/product-name.txt" 2>&1; then pass "product name"
 else fail "product name" "see $OUT/product-name.txt"; fi
 
+# ── 2c'. A text on a line of its own starts with a capital ──────────────────────
+step "capitals"
+if { python3 -I scripts/check_capitals.py self-test && python3 -I scripts/check_capitals.py; } > "$OUT/capitals.txt" 2>&1; then pass "capitals"
+else fail "capitals" "see $OUT/capitals.txt"; fi
+
 # ── 2d. The version says to its users why to update ────────────────────────────
 step "changelog"
 if bash scripts/release_notes.sh > "$OUT/release-notes.txt" 2>&1; then pass "changelog has this version"

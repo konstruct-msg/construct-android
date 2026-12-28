@@ -186,7 +186,7 @@ private fun InviteRow(
         } else {
             val shape = RoundedCornerShape(CornerRadius.small)
             Text(
-                text = stringResource(R.string.invite_revoke).lowercase(),
+                text = stringResource(R.string.invite_revoke),
                 style = CTFont.body,
                 color = CTColor.danger,
                 modifier = Modifier

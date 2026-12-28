@@ -637,7 +637,7 @@ private fun LocalNameDialog(current: String, onSave: (String) -> Unit, onClear: 
             }
         },
         confirmButton = {
-            DialogButton(stringResource(R.string.action_save).replaceFirstChar { it.titlecase() }, { onSave(draft) })
+            DialogButton(stringResource(R.string.action_save), { onSave(draft) })
         },
         dismissButton = {
             Row {
@@ -680,7 +680,7 @@ private fun ProfileRow(label: String, modifier: Modifier = Modifier, value: @Com
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (label.isNotEmpty()) {
-            Text(label.lowercase(), style = CTFont.ui(14), color = CTColor.textDim)
+            Text(label, style = CTFont.ui(14), color = CTColor.textDim)
             Spacer(Modifier.size(12.dp))
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { value() }
@@ -704,7 +704,7 @@ private fun ActionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CTSpace.xs)) {
-            Text(label.lowercase(), style = CTFont.ui(14), color = color)
+            Text(label, style = CTFont.ui(14), color = color)
             if (detail != null) Text(detail, style = CTFont.caption, color = CTColor.textDim)
         }
         // iOS `actionRow(isLoading:)`: a share can take as long as opening a session does.
