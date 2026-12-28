@@ -133,7 +133,7 @@ fun CallScreen(
         Box(contentAlignment = Alignment.Center) {
             val pulsing = call.isLive && (call.phase != CallUi.Phase.ACTIVE || call.reconnecting)
             if (pulsing) PulseRing(size = AVATAR)
-            CTAvatar(userId = call.peerId, displayName = call.peerName, size = AVATAR)
+            CTAvatar(userId = call.peerId, size = AVATAR)
         }
         Spacer(Modifier.height(CTSpace.l))
         Text(call.peerName, style = CTFont.ui(22, FontWeight.Bold), color = CTColor.text)

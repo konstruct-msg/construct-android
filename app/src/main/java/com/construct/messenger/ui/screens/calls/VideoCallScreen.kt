@@ -184,7 +184,7 @@ private fun Pane(pane: VideoCallStage.Pane, call: CallUi, frames: CallVideoFrame
         VideoCallStage.Pane.LOCAL_VIDEO -> VideoView(local = true, mirror = call.video.frontCamera, overlay = overlay, frames = frames, modifier = modifier)
         VideoCallStage.Pane.REMOTE_AVATAR -> Box(modifier.background(CTColor.bg), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                CTAvatar(userId = call.peerId, displayName = call.peerName, size = 96.dp)
+                CTAvatar(userId = call.peerId, size = 96.dp)
                 Spacer(Modifier.height(CTLayout.edgePad))
                 Icon(
                     Icons.Filled.VideocamOff,

@@ -43,7 +43,7 @@ internal fun MessageMatchRow(match: MessageMatch, chat: ChatSummary, query: Stri
     val excerpt = remember(match, query, matched) { styled(AnnotatedString(match.excerpt), query, matched) }
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = CTSpace.l, vertical = CTSpace.m), verticalAlignment = Alignment.CenterVertically) {
-            CTAvatar(userId = chat.contactId, displayName = chat.displayName, image = rememberAvatar(chat.avatar), size = AvatarSize)
+            CTAvatar(userId = chat.contactId, image = rememberAvatar(chat.avatar), size = AvatarSize)
             Spacer(Modifier.width(CTLayout.chromeGap))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CTSpace.xs)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

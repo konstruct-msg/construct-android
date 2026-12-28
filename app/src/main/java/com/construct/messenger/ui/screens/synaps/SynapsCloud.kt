@@ -29,6 +29,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -171,6 +175,7 @@ private fun CloudNode(
     }
     val halo = !blocked && metrics.showsHalo
     val ringWidth = metrics.ringWidth.dp
+    val name = contact.displayName.ifBlank { contact.username }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -198,11 +203,11 @@ private fun CloudNode(
                     }
                 }
                 .clip(CircleShape)
-                .clickable(onClick = onClick),
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = name },
         ) {
             CTAvatar(
                 userId = contact.userId,
-                displayName = contact.displayName,
                 image = rememberAvatar(contact.avatar),
                 size = diameter,
                 strokeWidth = ringWidth,
@@ -213,7 +218,7 @@ private fun CloudNode(
             }
         }
         Text(
-            text = contact.displayName.ifBlank { contact.username },
+            text = name,
             style = CTFont.ui(11),
             color = if (blocked) CTColor.textDim else CTColor.text,
             textAlign = TextAlign.Center,
@@ -221,7 +226,8 @@ private fun CloudNode(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .padding(top = LABEL_GAP)
-                .graphicsLayer { alpha = place().labelAlpha },
+                .graphicsLayer { alpha = place().labelAlpha }
+                .clearAndSetSemantics {}, // the circle says it
         )
     }
 }

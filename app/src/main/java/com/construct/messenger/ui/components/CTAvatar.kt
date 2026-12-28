@@ -18,8 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -138,12 +136,13 @@ fun IdenticonView(seed: String, modifier: Modifier = Modifier) {
  *   dot-matrix [IdenticonView] (seeded by [userId]) on a 12%-accent tint.
  * - Accent stroke ring (opacity 1.0 when [isActive], else 0.45). When active, an extra
  *   wider faint glow ring.
+ * - Says nothing to a screen reader: the name stands beside it, and an account without one was read
+ *   out as its whole identifier. An avatar that takes a tap is named by whoever makes it do so.
  */
 @Composable
 fun CTAvatar(
     userId: String,
     modifier: Modifier = Modifier,
-    displayName: String = "",
     image: ImageBitmap? = null,
     size: Dp = 44.dp,
     isActive: Boolean = false,
@@ -160,7 +159,7 @@ fun CTAvatar(
             if (image != null) {
                 Image(
                     bitmap = image,
-                    contentDescription = displayName.ifEmpty { userId },
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(size),
                 )
@@ -168,8 +167,7 @@ fun CTAvatar(
                 Box(
                     modifier = Modifier
                         .size(size)
-                        .background(accent.copy(alpha = 0.12f))
-                        .semantics { contentDescription = displayName.ifEmpty { userId } },
+                        .background(accent.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     IdenticonView(seed = userId, modifier = Modifier.size(size))
@@ -204,15 +202,15 @@ private fun CTAvatarPreview() {
         modifier = Modifier.padding(CTSpace.l),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(CTSpace.l)) {
-            CTAvatar(userId = "alice-123", displayName = "Alice", size = 52.dp, isActive = true)
-            CTAvatar(userId = "bob-456", displayName = "Bob Smith", size = 52.dp)
-            CTAvatar(userId = "carol-789", displayName = "Carol", size = 52.dp)
-            CTAvatar(userId = "dave-000", displayName = "", size = 52.dp)
+            CTAvatar(userId = "alice-123", size = 52.dp, isActive = true)
+            CTAvatar(userId = "bob-456", size = 52.dp)
+            CTAvatar(userId = "carol-789", size = 52.dp)
+            CTAvatar(userId = "dave-000", size = 52.dp)
         }
         // Small (chat-list) size — identicons stay distinct at 36dp.
         Row(horizontalArrangement = Arrangement.spacedBy(CTSpace.m)) {
             for (id in listOf("u1", "u2", "u3", "u4", "u5")) {
-                CTAvatar(userId = id, displayName = id.uppercase(), size = 36.dp)
+                CTAvatar(userId = id, size = 36.dp)
             }
         }
     }

@@ -167,7 +167,7 @@ private fun ContactRow(contact: Contact, onClick: () -> Unit) {
             .padding(horizontal = CTSpace.m, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CTAvatar(userId = contact.userId, displayName = contact.displayName, image = rememberAvatar(contact.avatar), size = 44.dp)
+        CTAvatar(userId = contact.userId, image = rememberAvatar(contact.avatar), size = 44.dp)
         Spacer(Modifier.width(CTSpace.m))
         Text(
             text = title,

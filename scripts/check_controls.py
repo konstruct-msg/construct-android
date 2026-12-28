@@ -6,11 +6,12 @@
 
 A screen reader said nothing at all for the scan button, and "on, switch" for each switch of
 Security, because the words stood in the row and the switch beside them. Neither is visible on
-screen or in a unit test, so two rules are held here:
+screen or in a unit test, so three rules are held here:
 
   name    an IconButton holds an icon with a description, or text
   switch  a Switch, Checkbox or RadioButton takes no tap of its own (onCheckedChange = null): its
           row does, with Modifier.toggleable / selectable, and is read as one control
+  id      a description never falls back to an account's identifier: it was read out letter by letter
 """
 import pathlib
 import re
@@ -19,6 +20,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "app/src/main/java"
 BUTTON = re.compile(r"\b(?:\w*IconButton|FloatingActionButton)\s*(?=[({])")
 SWITCH = re.compile(r"\b(?:Switch|Checkbox|RadioButton)\(")
+SPOKEN_ID = re.compile(r"contentDescription\s*=[^\n]*\b(?:\w+Id|id)\b")
 NULL_NAME = re.compile(r"contentDescription\s*=\s*null\b")
 NAME = re.compile(r"contentDescription\s*=|\bstringResource\(|\bText\(|\bdescription\b")
 HANDLER = re.compile(r"\bon(?:CheckedChange|Click)\s*=(?!\s*null\b)")
@@ -58,6 +60,8 @@ def problems(src):
     for m in SWITCH.finditer(src):
         if HANDLER.search(call(src, m.end() - 1)):
             yield line(m.start()), "switch: takes the tap itself; the row must (Modifier.toggleable)"
+    for m in SPOKEN_ID.finditer(src):
+        yield line(m.start()), "id: a screen reader would spell an identifier"
 
 
 def self_test():
@@ -68,6 +72,7 @@ def self_test():
         'Switch(checked = a, onCheckedChange = { a = it })': "switch",
         'Checkbox(\n  checked = a,\n  onCheckedChange = f,\n)': "switch",
         'RadioButton(selected = a, onClick = f)': "switch",
+        'Image(b, contentDescription = displayName.ifEmpty { userId })': "id",
     }
     good = [
         'IconButton(onClick = f) { Icon(I.Add, contentDescription = stringResource(R.string.add)) }',
@@ -76,6 +81,7 @@ def self_test():
         'Switch(checked = a, onCheckedChange = null)',
         'RadioButton(selected = a, onClick = null)',
         '// Switch(checked = a, onCheckedChange = f)',
+        'Image(b, contentDescription = displayName)',
         'fun MyIconButton(onClick: () -> Unit) {}',
     ]
     for src, rule in bad.items():
