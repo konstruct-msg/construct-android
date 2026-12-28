@@ -3,12 +3,12 @@ package com.construct.messenger.domain.usecase
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.local.KeystoreManager
+import com.construct.messenger.data.repository.AccountRepository
 import com.google.protobuf.ByteString
 import shared.proto.services.v1.AuthServiceOuterClass.AuthTokensResponse
 import shared.proto.services.v1.AuthServiceOuterClass.DevicePublicKeys
 import shared.proto.services.v1.AuthServiceOuterClass.GetPowChallengeRequest
 import shared.proto.services.v1.AuthServiceOuterClass.RegisterDeviceRequest
-import shared.proto.services.v1.UserServiceOuterClass.SetDiscoverableRequest
 import shared.proto.services.v1.AuthServiceOuterClass.PowSolution as PowSolutionProto
 import javax.inject.Inject
 
@@ -43,6 +43,7 @@ class RegisterUseCase @Inject constructor(
     private val grpcClient: GrpcClient,
     private val keystoreManager: KeystoreManager,
     private val uploadPreKeysUseCase: UploadPreKeysUseCase,
+    private val accountRepository: AccountRepository,
 ) {
     suspend operator fun invoke(
         username: String?,
@@ -90,16 +91,11 @@ class RegisterUseCase @Inject constructor(
         cryptoManager.setLocalUserId(response.tokens.userId)
         keystoreManager.saveTokens(response.tokens, deviceId)
         keystoreManager.savePrivateKeys(cryptoManager.exportPrivateKeys())
+        // Findable by this alias only once its owner turns that on in Security, as on iOS.
+        if (!username.isNullOrEmpty()) accountRepository.registeredWith(username)
 
         onStep(RegistrationStep.Complete(deviceId))
         uploadInitialOneTimePrekeys(deviceId)
-        if (!username.isNullOrEmpty()) {
-            runCatching {
-                grpcClient.user.setDiscoverable(
-                    SetDiscoverableRequest.newBuilder().setDiscoverable(true).build(),
-                )
-            }
-        }
 
         return RegistrationResult(response.tokens, deviceId)
     }

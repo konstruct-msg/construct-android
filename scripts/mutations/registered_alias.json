@@ -1,0 +1,44 @@
+[
+  {
+    "name": "the-alias-is-not-kept",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/RegisterUseCase.kt",
+    "tests": "RegisterUseCaseTest",
+    "find": "if (!username.isNullOrEmpty()) accountRepository.registeredWith(username)",
+    "replace": "Unit"
+  },
+  {
+    "name": "a-nameless-account-keeps-an-alias",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/RegisterUseCase.kt",
+    "tests": "RegisterUseCaseTest",
+    "find": "if (!username.isNullOrEmpty()) accountRepository.registeredWith(username)",
+    "replace": "accountRepository.registeredWith(username.orEmpty())"
+  },
+  {
+    "name": "registering-turns-search-on",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/RegisterUseCase.kt",
+    "tests": "RegisterUseCaseTest",
+    "find": "        uploadInitialOneTimePrekeys(deviceId)\n",
+    "replace": "        uploadInitialOneTimePrekeys(deviceId)\n        runCatching { grpcClient.user.setDiscoverable(shared.proto.services.v1.UserServiceOuterClass.SetDiscoverableRequest.newBuilder().setDiscoverable(true).build()) }\n"
+  },
+  {
+    "name": "the-alias-is-only-on-screen",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/AccountRepositoryImpl.kt",
+    "tests": "RegisteredAliasTest",
+    "find": "prefs.edit().putString(key(KEY_USERNAME, userId), kept).apply()",
+    "replace": "Unit"
+  },
+  {
+    "name": "the-screen-is-not-told",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/AccountRepositoryImpl.kt",
+    "tests": "RegisteredAliasTest",
+    "find": "state.update { it?.copy(username = kept) }",
+    "replace": "Unit"
+  },
+  {
+    "name": "the-case-stays-as-typed",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/AccountRepositoryImpl.kt",
+    "tests": "RegisteredAliasTest",
+    "find": "val kept = username.lowercase()",
+    "replace": "val kept = username"
+  }
+]

@@ -3,6 +3,7 @@ package com.construct.messenger.domain.usecase
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.local.KeystoreManager
+import com.construct.messenger.data.repository.AccountRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -10,7 +11,9 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import shared.proto.services.v1.AuthServiceGrpcKt.AuthServiceCoroutineStub
@@ -33,6 +36,7 @@ class RegisterUseCaseTest {
     private val keyStub: KeyServiceCoroutineStub = mock()
 
     private val uploadPreKeysUseCase: UploadPreKeysUseCase = mock()
+    private val accountRepository: AccountRepository = mock()
     private lateinit var registerUseCase: RegisterUseCase
 
     @Before
@@ -42,7 +46,7 @@ class RegisterUseCaseTest {
         whenever(cryptoManager.generateOneTimePrekeys(any())).thenReturn(
             listOf(OtpkPair(keyId = 1u, publicKey = byteArrayOf(1, 2))),
         )
-        registerUseCase = RegisterUseCase(cryptoManager, grpcClient, keystoreManager, uploadPreKeysUseCase)
+        registerUseCase = RegisterUseCase(cryptoManager, grpcClient, keystoreManager, uploadPreKeysUseCase, accountRepository)
     }
 
     @Test
@@ -108,7 +112,13 @@ class RegisterUseCaseTest {
         assertEquals(listOf<Byte>(7, 8), request.publicKeys.verifyingKey.toByteArray().toList())
 
         verify(cryptoManager).setLocalUserId("user-1")
-        verify(keystoreManager).saveTokens(tokens, "device-1")
+        // Kept under the account's id, which the tokens bring.
+        inOrder(keystoreManager, accountRepository) {
+            verify(keystoreManager).saveTokens(tokens, "device-1")
+            verify(accountRepository).registeredWith("alice")
+        }
+        // Search is off until it is turned on in Security: registering asks for nothing there.
+        verify(grpcClient, never()).user
 
         verify(uploadPreKeysUseCase).invoke(
             eq("device-1"),
@@ -173,6 +183,7 @@ class RegisterUseCaseTest {
         val requestCaptor = argumentCaptor<RegisterDeviceRequest>()
         verify(authStub).registerDevice(requestCaptor.capture(), any())
         assertEquals("", requestCaptor.firstValue.username)
+        verify(accountRepository, never()).registeredWith(any())
     }
 }
 

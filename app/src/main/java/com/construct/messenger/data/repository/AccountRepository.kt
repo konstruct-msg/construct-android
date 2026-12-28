@@ -39,6 +39,12 @@ interface AccountRepository {
     /** Our alias as this device last knew it, without asking the server; null when none is set. */
     fun cachedUsername(): String?
 
+    /**
+     * The account just made here took this alias. The server keeps only its HMAC and never tells it
+     * back, so what is not kept now is lost to this device.
+     */
+    fun registeredWith(username: String)
+
     /** Trims, lowercases, checks availability, then sets it on the server. */
     suspend fun changeUsername(raw: String): UsernameChange
 
