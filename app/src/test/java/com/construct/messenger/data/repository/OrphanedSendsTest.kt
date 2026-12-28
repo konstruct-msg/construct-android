@@ -50,6 +50,7 @@ class OrphanedSendsTest {
         pickedFiles = mock(),
         reactions = mock(),
         stickers = mock(),
+        suspended = com.construct.messenger.data.repository.openAccount(),
         readSync = mock(),
         mediaPreview = mock(),
         queuedAhead = mock(),

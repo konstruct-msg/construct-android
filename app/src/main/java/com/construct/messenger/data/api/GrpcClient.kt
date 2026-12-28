@@ -61,6 +61,7 @@ import uniffi.construct_core.RouteLane
 @Singleton
 class GrpcClient @Inject constructor(
     private val authInterceptor: AuthInterceptor,
+    private val suspension: SuspensionInterceptor,
     private val transportEvents: TransportEvents,
     private val veilModes: VeilModeStore,
 ) {
@@ -187,7 +188,7 @@ class GrpcClient @Inject constructor(
         return Channels(
             media = keep ?: MediaChannels(
                 up = media()
-                    .intercept(listOf(UnaryDeadline(), authInterceptor, observer(RouteLane.AUTH, upUsage)) + guard)
+                    .intercept(listOf(UnaryDeadline(), authInterceptor, suspension, observer(RouteLane.AUTH, upUsage)) + guard)
                     .build(),
                 // grpc-okhttp's window is 65 535 bytes and never grows: at 100 ms to the server
                 // that is 370 KB/s on any network (`MediaChannelTest`).
@@ -202,7 +203,7 @@ class GrpcClient @Inject constructor(
             auth = base()
                 .keepAliveTime(STREAM_KEEPALIVE_S, TimeUnit.SECONDS)
                 .keepAliveTimeout(ANSWER_S, TimeUnit.SECONDS)
-                .intercept(listOf(UnaryDeadline(), authInterceptor, observer(RouteLane.AUTH, authUsage)) + guard).build(),
+                .intercept(listOf(UnaryDeadline(), authInterceptor, suspension, observer(RouteLane.AUTH, authUsage)) + guard).build(),
             // No AuthInterceptor — sealed sender RPCs must not carry sender identity
             // on the transport layer. The `SendSealedMessage` method is also in the
             // interceptor's unauthenticated whitelist as defence-in-depth.

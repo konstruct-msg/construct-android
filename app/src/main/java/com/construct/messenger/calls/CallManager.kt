@@ -1,5 +1,6 @@
 package com.construct.messenger.calls
 
+import com.construct.messenger.data.repository.SuspendedAccount
 import com.construct.messenger.diagnostics.Log
 import io.grpc.Status
 import java.util.UUID
@@ -283,6 +284,11 @@ class CallManager internal constructor(
     // ── Outgoing ────────────────────────────────────────────────────────────
 
     private suspend fun startOutgoing(peerUserId: String, video: Boolean) {
+        if (!peers.mayCall()) {
+            Log.i(TAG, "not calling ${peerUserId.take(8)}… — the account is suspended")
+            _lastError.value = CallError.ACCOUNT_SUSPENDED
+            return
+        }
         if (!peers.isCallable(peerUserId)) {
             Log.i(TAG, "SECURITY[call_gate]: outgoing call to ${peerUserId.take(8)}… — not a contact")
             _lastError.value = CallError.NOT_A_CONTACT
@@ -330,6 +336,7 @@ class CallManager internal constructor(
             Log.w(TAG, "outgoing call setup failed: ${e.message}")
             val status = Status.fromThrowable(e)
             _lastError.value = when {
+                SuspendedAccount.isNamedBy(e) -> CallError.ACCOUNT_SUSPENDED
                 status.code == Status.Code.PERMISSION_DENIED -> CallError.NOT_A_CONTACT
                 status.description?.contains("busy", ignoreCase = true) == true -> CallError.BUSY
                 else -> CallError.SETUP_FAILED
@@ -419,6 +426,12 @@ class CallManager internal constructor(
      * starts or completes talks to that device and no other.
      */
     private suspend fun onOffer(callId: String, callerId: String, callerDevice: String, offer: CallOffer) {
+        // The server gives a suspended account neither relay nor signalling, so the call could not
+        // be taken. One already up when the suspension came goes on.
+        if (active?.session?.id != callId && !peers.mayCall()) {
+            Log.i(TAG, "offer not rung — the account is suspended (call=${callId.take(8)}…)")
+            return
+        }
         val recentlyEnded = machine.recentlyEnded(callId, nowMs())
         val step = withMachine {
             it.offer(callId, callerId, callerDevice, CallRules.offerSdpIsUsable(offer.sdp), peers.myUserId().orEmpty(), nowMs())

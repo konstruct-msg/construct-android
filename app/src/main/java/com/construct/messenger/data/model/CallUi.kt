@@ -39,4 +39,4 @@ data class CallUi(
 }
 
 /** Why a call did not start. iOS `call_error_*`. */
-enum class CallStartError { NOT_A_CONTACT, BUSY, SETUP_FAILED, CAMERA_DENIED }
+enum class CallStartError { NOT_A_CONTACT, BUSY, SETUP_FAILED, CAMERA_DENIED, ACCOUNT_SUSPENDED }

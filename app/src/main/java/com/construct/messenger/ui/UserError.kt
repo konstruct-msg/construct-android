@@ -5,6 +5,7 @@ import android.system.OsConstants
 import androidx.annotation.StringRes
 import com.construct.messenger.R
 import com.construct.messenger.data.repository.ServerRefusedException
+import com.construct.messenger.data.repository.SuspendedAccount
 import io.grpc.Status
 import io.grpc.StatusException
 import io.grpc.StatusRuntimeException
@@ -21,6 +22,7 @@ import java.io.IOException
 enum class UserError(@StringRes val text: Int) {
     NO_CONNECTION(R.string.error_no_connection),
     SERVER_FAILED(R.string.error_server_failed),
+    ACCOUNT_SUSPENDED(R.string.account_suspended),
     SIGN_IN_AGAIN(R.string.error_sign_in_again),
     TOO_MANY_ATTEMPTS(R.string.error_too_many_attempts),
     NO_SPACE(R.string.error_no_space),
@@ -35,6 +37,7 @@ enum class UserError(@StringRes val text: Int) {
             // Disk first: an out-of-space write is an IOException, but not a network one.
             if (chain.any { it is ErrnoException && it.errno == OsConstants.ENOSPC }) return NO_SPACE
             if (chain.any { it is ServerRefusedException }) return SERVER_FAILED
+            if (chain.any(SuspendedAccount::isNamedBy)) return ACCOUNT_SUSPENDED
             chain.firstNotNullOfOrNull(::grpcCode)?.let { return fromCode(it) }
             if (chain.any { it is IOException }) return NO_CONNECTION
             return SOMETHING_WENT_WRONG

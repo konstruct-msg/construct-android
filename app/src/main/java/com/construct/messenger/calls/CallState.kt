@@ -47,7 +47,7 @@ sealed interface CallState {
 enum class CallQuality { GOOD, RECONNECTING }
 
 /** Why an outgoing call did not start, for the UI to say. iOS `call_error_*`. */
-enum class CallError { NOT_A_CONTACT, BUSY, SETUP_FAILED, CAMERA_DENIED }
+enum class CallError { NOT_A_CONTACT, BUSY, SETUP_FAILED, CAMERA_DENIED, ACCOUNT_SUSPENDED }
 
 /** One ICE candidate as WebRTC hands it over: the candidate line in the clear. */
 data class CallIce(val sdp: String, val sdpMid: String, val sdpMLineIndex: Int)
@@ -133,5 +133,7 @@ interface CallPeers {
     fun myUserId(): String?
     fun myDeviceId(): String?
     suspend fun isCallable(userId: String): Boolean
+    /** False while this account is suspended: it neither calls nor is rung. */
+    suspend fun mayCall(): Boolean
     suspend fun name(userId: String): String
 }

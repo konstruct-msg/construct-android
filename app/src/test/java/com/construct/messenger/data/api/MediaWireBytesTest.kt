@@ -40,7 +40,7 @@ import shared.proto.services.v1.MediaServiceOuterClass.DownloadMediaResponse
 class MediaWireBytesTest {
     private val veilMode = MutableStateFlow(VeilMode.AUTO)
     private val veilModes: VeilModeStore = mock { on { state } doReturn veilMode }
-    private val client = GrpcClient(AuthInterceptor(mock<KeystoreManager>()), TransportEvents(), veilModes)
+    private val client = GrpcClient(AuthInterceptor(mock<KeystoreManager>()), com.construct.messenger.data.repository.openAccountInterceptor(), TransportEvents(), veilModes)
 
     @After
     fun tearDown() = client.shutdown()

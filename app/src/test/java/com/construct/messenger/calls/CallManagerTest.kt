@@ -122,6 +122,8 @@ class CallManagerTest {
         override fun myUserId() = me
         override fun myDeviceId() = "my-device"
         override suspend fun isCallable(userId: String) = userId in contacts
+        var suspended = false
+        override suspend fun mayCall() = !suspended
         override suspend fun name(userId: String) = "name-${userId.take(4)}"
     }
 
@@ -131,8 +133,9 @@ class CallManagerTest {
         val inbox = CallSignalInbox()
         val media = mutableListOf<FakeMedia>()
         val history = mutableListOf<Triple<String, CallRecordStatus, Int>>()
+        val peers = FakePeers(myId, setOf(peer, third))
         val calls = CallManager(
-            signals, signaling, FakePeers(myId, setOf(peer, third)),
+            signals, signaling, peers,
             object : CallMedia.Factory {
                 override fun create(role: CallMedia.Role, turn: TurnCredentials?, listener: CallMedia.Listener) =
                     FakeMedia(role, listener).also { media += it }
@@ -217,6 +220,34 @@ class CallManagerTest {
         rig.media.last().listener.onFailed()
         runCurrent()
         assertEquals(Triple("c2", CallRecordStatus.COMPLETED, 30), rig.history.last())
+    }
+
+    /** Mutation: drop either `mayCall` check. */
+    @Test
+    fun `a suspended account neither calls nor is rung`() = runTest {
+        val rig = Rig(this)
+        rig.peers.suspended = true
+        rig.calls.startOutgoingCall(peer)
+        runCurrent()
+        assertEquals(CallError.ACCOUNT_SUSPENDED, rig.calls.lastError.value)
+        rig.deliver(offer("c1"))
+        assertEquals(CallState.Idle, rig.state)
+        assertTrue("nothing said to the caller", rig.signals.sent.isEmpty())
+        assertTrue(rig.history.isEmpty())
+    }
+
+    /** The other side restarts ICE or adds a camera: that is the call already up. Mutation: ignore every offer. */
+    @Test
+    fun `a call already up goes on when the account is suspended`() = runTest {
+        val rig = Rig(this)
+        rig.deliver(offer("c1"))
+        rig.calls.answer()
+        runCurrent()
+        rig.media.single().listener.onConnected()
+        runCurrent()
+        rig.peers.suspended = true
+        rig.deliver(offer("c1", sdp = "second-offer"))
+        assertTrue("${rig.media.single().log}", "setRemoteOffer:second-offer" in rig.media.single().log)
     }
 
     @Test

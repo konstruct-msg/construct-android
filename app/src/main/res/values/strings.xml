@@ -790,6 +790,9 @@
     <!-- Errors a person sees: a closed set, picked by type and code (ui/UserError.kt) — never an exception's text -->
     <string name="error_no_connection">No connection</string>
     <string name="error_server_failed">The server could not complete the request</string>
+    <string name="account_suspended">Your account is suspended. You can’t write or call.</string>
+    <string name="account_suspended_title">Your account is suspended</string>
+    <string name="account_suspended_body">You still receive messages and can read them. You can’t write or call. If you think this is a mistake, write to us:</string>
     <string name="error_sign_in_again">Sign in again</string>
     <string name="error_too_many_attempts">Too many attempts. Try again later.</string>
     <string name="error_no_space">Not enough space on this device</string>

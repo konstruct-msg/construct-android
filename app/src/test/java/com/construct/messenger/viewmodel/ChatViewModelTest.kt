@@ -620,6 +620,8 @@ class ChatViewModelTest {
 }
 
 private class FakeMessagesRepository : MessagesRepository {
+    override val isSuspended = MutableStateFlow(false)
+    override val ownDeviceId: String? = null
     val sent = mutableListOf<Sent>()
     val flow = MutableStateFlow<List<Message>>(emptyList())
     override fun observeContact(contactId: String): Flow<List<Message>> = flow.asStateFlow()

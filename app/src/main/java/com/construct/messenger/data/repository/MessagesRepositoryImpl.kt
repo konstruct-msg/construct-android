@@ -32,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -45,6 +46,7 @@ import com.construct.messenger.data.local.restoreLocal
 import com.construct.messenger.data.model.MessageReaction
 import com.construct.messenger.util.ReactionWire
 import uniffi.construct_core.LocalMessagePlace
+import uniffi.construct_core.OutgoingKind
 import uniffi.construct_core.TranscriptAccountLines
 import uniffi.construct_core.reactionSendPlan
 import uniffi.construct_core.reactionTargetId
@@ -67,8 +69,20 @@ class MessagesRepositoryImpl @Inject constructor(
     private val stickers: com.construct.messenger.stickers.StickerStore,
     private val readSync: com.construct.messenger.readsync.ReadSyncOutbox,
     private val mediaPreview: com.construct.messenger.service.MediaPreviewText,
+    private val suspended: SuspendedAccount,
     queuedAhead: QueuedAhead,
 ) : MessagesRepository {
+
+    override val isSuspended: StateFlow<Boolean> = suspended.isSuspended
+
+    override val ownDeviceId: String? get() = keystoreManager.getDeviceId()
+
+    /**
+     * Why nothing can be written, or null when it can. The send path refuses a suspended account
+     * too; asked here, it leaves no message in the chat that was never going to go.
+     */
+    private suspend fun refusal(): SendOutcome.Failed? =
+        if (suspended.allows(OutgoingKind.WORDS)) null else SendOutcome.Failed("", SendMessageUseCase.SUSPENDED)
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     override fun observeContact(contactId: String): Flow<List<Message>> {
@@ -101,6 +115,7 @@ class MessagesRepositoryImpl @Inject constructor(
     }
 
     override suspend fun sendSticker(contactId: String, ref: com.construct.messenger.stickers.StickerReference): SendOutcome {
+        refusal()?.let { return it }
         stickers.recordUsed(ref)
         val outcome = lanes.inOrder(contactId, ChatSendLanes.Lane.TEXT) { sendMessage.sendSticker(contactId, ref, it) }
         if (outcome is SendOutcome.Sent) afterSent(contactId)
@@ -114,6 +129,7 @@ class MessagesRepositoryImpl @Inject constructor(
      */
     override suspend fun forward(contactId: String, items: List<ForwardItem>): Int =
         scope.async {
+            refusal()?.let { return@async items.size }
             var skipped = 0
             for (item in items) {
                 when (item) {
@@ -158,6 +174,7 @@ class MessagesRepositoryImpl @Inject constructor(
     /** Behind what is already on its way to the person, as a send written now: Signal's retry is a new job at the end of the queue. */
     override suspend fun retry(contactId: String, messageId: String): SendOutcome =
         scope.async {
+            refusal()?.let { return@async it }
             val lane = ChatSendLanes.Lane.of(messages.get(messageId)?.mediaType)
             retrying += messageId.lowercase()
             try {
@@ -204,6 +221,7 @@ class MessagesRepositoryImpl @Inject constructor(
     }
 
     override suspend fun react(contactId: String, messageId: String, emoji: String): Boolean {
+        if (refusal() != null) return false
         val myId = keystoreManager.getUserId() ?: return false
         val target = reactionTargetId(messageId) ?: return false
         val nowMs = System.currentTimeMillis()
@@ -226,6 +244,7 @@ class MessagesRepositoryImpl @Inject constructor(
      */
     override suspend fun send(contactId: String, text: String, reply: ReplyRef?): SendOutcome =
         scope.async {
+            refusal()?.let { return@async it }
             val outcome = lanes.inOrder(contactId, ChatSendLanes.Lane.TEXT) { sendMessage(contactId, text, reply, it) }
             // The first time we write to a device, it gets our card too (the other trigger is
             // hearing from it). After the message, so a control envelope never delays the bubble.
@@ -244,6 +263,7 @@ class MessagesRepositoryImpl @Inject constructor(
         quality: com.construct.messenger.media.VideoQuality,
     ): SendOutcome =
         scope.async {
+            refusal()?.let { return@async it }
             val outcome = lanes.inOrder(contactId, ChatSendLanes.Lane.MEDIA) { sendMedia.photos(contactId, uris, caption, reply, quality, it) }
             if (outcome is SendOutcome.Sent) {
                 afterSent(contactId)
@@ -252,13 +272,13 @@ class MessagesRepositoryImpl @Inject constructor(
         }.await()
 
     override suspend fun sendVoice(contactId: String, recording: java.io.File, durationMs: Long, waveform: List<Float>, reply: ReplyRef?): SendOutcome =
-        scope.async { lanes.inOrder(contactId, ChatSendLanes.Lane.MEDIA) { sendMedia.voice(contactId, recording, durationMs, waveform, reply, it) } }.await()
+        scope.async { refusal() ?: lanes.inOrder(contactId, ChatSendLanes.Lane.MEDIA) { sendMedia.voice(contactId, recording, durationMs, waveform, reply, it) } }.await()
 
     override suspend fun sendVideoNote(contactId: String, take: com.construct.messenger.media.VideoNoteTake, reply: ReplyRef?): SendOutcome =
-        scope.async { lanes.inOrder(contactId, ChatSendLanes.Lane.MEDIA) { sendMedia.videoNote(contactId, take, reply, it) } }.await()
+        scope.async { refusal() ?: lanes.inOrder(contactId, ChatSendLanes.Lane.MEDIA) { sendMedia.videoNote(contactId, take, reply, it) } }.await()
 
     override suspend fun sendFiles(contactId: String, uris: List<Uri>, caption: String, reply: ReplyRef?): SendOutcome =
-        scope.async { lanes.inOrder(contactId, ChatSendLanes.Lane.MEDIA) { sendMedia.files(contactId, uris, caption, reply, it) } }.await()
+        scope.async { refusal() ?: lanes.inOrder(contactId, ChatSendLanes.Lane.MEDIA) { sendMedia.files(contactId, uris, caption, reply, it) } }.await()
 
     override suspend fun openable(item: com.construct.messenger.data.model.MediaItem, name: String): Uri = media.openable(item, name)
 
@@ -279,7 +299,7 @@ class MessagesRepositoryImpl @Inject constructor(
     private val resumed = java.util.concurrent.atomic.AtomicBoolean(false)
 
     override suspend fun edit(contactId: String, messageId: String, newText: String): SendOutcome =
-        scope.async { sendMessage.edit(contactId, messageId, newText) }.await()
+        scope.async { refusal() ?: sendMessage.edit(contactId, messageId, newText) }.await()
 
     override suspend fun delete(contactId: String, messageId: String) {
         if (keystoreManager.getUserId() == null) return

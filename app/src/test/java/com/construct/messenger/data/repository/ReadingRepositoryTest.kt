@@ -43,6 +43,7 @@ class ReadingRepositoryTest {
         pickedFiles = mock(),
         reactions = CoreReactionStore(feed),
         stickers = mock(),
+        suspended = com.construct.messenger.data.repository.openAccount(),
         readSync = mock(),
         mediaPreview = mock(),
         queuedAhead = mock(),

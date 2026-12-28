@@ -48,6 +48,7 @@ class ReactingTest {
         pickedFiles = mock(),
         reactions = reactions,
         stickers = mock(),
+        suspended = com.construct.messenger.data.repository.openAccount(),
         readSync = mock(),
         mediaPreview = mock(),
         queuedAhead = mock(),

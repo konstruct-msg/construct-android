@@ -44,7 +44,7 @@ class SendsKeepTheirOrderTest {
     private val held = CompletableDeferred<Unit>()
     private val receipts: com.construct.messenger.service.DeliveryReceipts = mock()
 
-    private fun repository(queuedAhead: QueuedAhead = mock()) = MessagesRepositoryImpl(
+    private fun repository(queuedAhead: QueuedAhead = mock(), suspended: SuspendedAccount = openAccount()) = MessagesRepositoryImpl(
         messages = mock(),
         keystoreManager = mock(),
         sendMessage = sendMessage,
@@ -58,6 +58,7 @@ class SendsKeepTheirOrderTest {
         pickedFiles = mock(),
         reactions = mock(),
         stickers = mock(),
+        suspended = suspended,
         readSync = mock(),
         mediaPreview = mock(),
         queuedAhead = queuedAhead,
@@ -109,6 +110,26 @@ class SendsKeepTheirOrderTest {
         repo.send(other, "hi", null)
         org.mockito.kotlin.verify(receipts).goWith(peer)
         org.mockito.kotlin.verifyNoMoreInteractions(receipts)
+    }
+
+    /** Asked before the send path is: no message is left in the chat that was never going to go. */
+    @Test
+    fun `a suspended account's sends stop before the send path`() = bounded {
+        val repo = repository(suspended = suspendedAccount())
+        val refused = listOf(
+            repo.send(peer, "hi", null),
+            repo.sendSticker(peer, com.construct.messenger.stickers.StickerReference.of(ByteArray(32) { 7 }, 0, "🙂")!!),
+            repo.sendPhotos(peer, emptyList(), "", null, com.construct.messenger.media.VideoQuality.entries.first()),
+            repo.sendVoice(peer, java.io.File("x"), 1, emptyList(), null),
+            repo.sendVideoNote(peer, mock(), null),
+            repo.sendFiles(peer, emptyList(), "", null),
+            repo.edit(peer, "m", "hi"),
+            repo.retry(peer, "m"),
+        )
+        refused.forEachIndexed { i, it -> assertEquals("$i", SendOutcome.Failed("", com.construct.messenger.domain.usecase.SendMessageUseCase.SUSPENDED), it) }
+        assertEquals(false, repo.react(peer, "m", "🙂"))
+        assertEquals(1, repo.forward(peer, listOf(com.construct.messenger.data.model.ForwardItem.Text("hi"))))
+        org.mockito.kotlin.verifyNoInteractions(sendMessage, sendMedia)
     }
 
     @Test

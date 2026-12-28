@@ -794,6 +794,9 @@
     <!-- Errors a person sees: a closed set, picked by type and code (ui/UserError.kt) — never an exception's text -->
     <string name="error_no_connection">Нет соединения</string>
     <string name="error_server_failed">Сервер не смог выполнить запрос</string>
+    <string name="account_suspended">Аккаунт приостановлен. Писать и звонить нельзя.</string>
+    <string name="account_suspended_title">Аккаунт приостановлен</string>
+    <string name="account_suspended_body">Сообщения приходят, их можно читать. Писать и звонить нельзя. Если вы считаете, что это ошибка, напишите нам:</string>
     <string name="error_sign_in_again">Войдите снова</string>
     <string name="error_too_many_attempts">Слишком много попыток — попробуйте позже</string>
     <string name="error_no_space">На устройстве мало места</string>

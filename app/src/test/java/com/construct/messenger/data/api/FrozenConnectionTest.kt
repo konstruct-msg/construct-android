@@ -63,7 +63,7 @@ class FrozenConnectionTest {
         server = OkHttpServerBuilder.forPort(0, InsecureServerCredentials.create()).addService(service).build().start()
         path = FreezingPath(server.port)
         watching.launch(start = CoroutineStart.UNDISPATCHED) { events.events.collect { seen += it } }
-        client = GrpcClient(AuthInterceptor(mock<KeystoreManager>()), events, veilModes)
+        client = GrpcClient(AuthInterceptor(mock<KeystoreManager>()), com.construct.messenger.data.repository.openAccountInterceptor(), events, veilModes)
         // The one plaintext loopback address the client dials.
         client.routeThrough(path.port)
     }

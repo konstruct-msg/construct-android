@@ -213,6 +213,31 @@ class FanoutRetriesTest {
         assertTrue(q.all().isEmpty())
     }
 
+    /**
+     * What waited when the account was suspended is failed and gone from the queue: kept, it would
+     * leave by itself when that is lifted. Mutation: only return from the pass.
+     */
+    @Test
+    fun `a suspended account's queue is given up, not kept`() = runTest {
+        ready()
+        var open = true
+        val q = queue()
+        val r = FanoutRetries(q, { send }, backgroundScope, mayWrite = { open }) { testScheduler.currentTime }
+        r.owed("m-1", "peer", "me", listOf("dev-2"), late = listOf("dev-2"))
+        val entry = q.all().single()
+
+        open = false
+        r.drain()
+        verify(send).givenUp("m-1")
+        assertTrue(q.all().isEmpty())
+        assertFalse(r.owesLateCopy(entry))
+
+        open = true
+        advanceTimeBy(10 * FanoutRetryQueue.BASE_BACKOFF_MS)
+        runCurrent()
+        verify(send, never()).sendOwed(any(), any(), any())
+    }
+
     /** Todo 321: a copy the path cut off is late, one refused is not; the lane holds only for late ones. Mutation: every owed device late. */
     @Test
     fun `only a copy on its way is late`() = runTest {
