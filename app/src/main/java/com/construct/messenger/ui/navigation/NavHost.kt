@@ -289,7 +289,18 @@ fun KonstructNavHost(
                         navController.navigate(Screen.Chat.createRoute(contactId)) { popUpTo(Screen.Contact.route) { inclusive = true } }
                     }
                 },
+                onShareChat = { contactId -> navController.navigate(Screen.SharedChat.give(contactId)) { launchSingleTop = true } },
+                onTakeChat = { contactId -> navController.navigate(Screen.SharedChat.take(contactId)) { launchSingleTop = true } },
             )
+        }
+        composable(
+            route = Screen.SharedChat.route,
+            arguments = listOf(
+                navArgument(Screen.SharedChat.CONTACT) { type = NavType.StringType },
+                navArgument(Screen.SharedChat.GIVING) { type = NavType.BoolType; defaultValue = false },
+            ),
+        ) {
+            com.construct.messenger.ui.screens.settings.SharedChatRoute(onLeave = { navController.popBackStack() })
         }
         composable(
             route = Screen.ChatMedia.route,

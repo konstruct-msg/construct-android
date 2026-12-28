@@ -9,6 +9,8 @@ import com.construct.messenger.data.auth.authenticateDevice
 import com.construct.messenger.data.local.HistoryPinStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.diagnostics.Log
+import com.construct.messenger.security.PeerDeviceVetting
+import com.construct.messenger.service.SessionManager
 import com.google.protobuf.ByteString
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -28,8 +30,10 @@ import uniffi.construct_core.DeviceJoinWait
 import uniffi.construct_core.DeviceLinkQr
 import uniffi.construct_core.RegistrationBundleFields
 import uniffi.construct_core.SendFailureKind
+import uniffi.construct_core.checkApprover
 import uniffi.construct_core.deviceJoinRequestQr
 import uniffi.construct_core.deviceLinkStartCursor
+import uniffi.construct_core.newDeviceLinkSecret
 
 /**
  * Join an existing account as a new device.
@@ -42,7 +46,8 @@ import uniffi.construct_core.deviceLinkStartCursor
  *   of our keys under its secret and returns this device's tokens.
  * - Flow B ([submitJoinRequest] + [awaitJoin]): our QR names our keys (`fp`); the account's device
  *   approves, and we sign in with the key we asked to join with. When to ask, when to sign in and
- *   how it ends is the core's (construct-rules `device_join`).
+ *   how it ends is the core's (construct-rules `device_join`). The approving device answers the
+ *   secret in our QR, so we know which one let us in and not only what the server says (todo 465).
  */
 class LinkDeviceUseCase @Inject constructor(
     private val cryptoManager: CryptoManager,
@@ -51,7 +56,12 @@ class LinkDeviceUseCase @Inject constructor(
     private val streamCursor: StreamCursorStore,
     private val uploadPreKeysUseCase: UploadPreKeysUseCase,
     private val historyPins: HistoryPinStore,
+    private val sessions: SessionManager,
 ) {
+    /** Flow B: the secret our QR carried, and what the device that approved answered to it. */
+    private var joinSecret: ByteArray? = null
+    private var approverProof = ByteArray(0)
+
     /** Flow A. Returns this device's id once it is an account device. */
     suspend fun confirm(offer: DeviceLinkQr.Offer): String {
         val (bundle, identity) = freshKeys(offer.secret)
@@ -84,7 +94,10 @@ class LinkDeviceUseCase @Inject constructor(
                 .setPlatform(PLATFORM)
                 .build(),
         )
-        val qr = deviceJoinRequestQr(identity.identityPublic, identity.hybridPublic, name, PLATFORM)
+        val secret = newDeviceLinkSecret()
+        joinSecret = secret
+        approverProof = ByteArray(0)
+        val qr = deviceJoinRequestQr(identity.identityPublic, identity.hybridPublic, secret, name, PLATFORM)
         return qr to identity.deviceId
     }
 
@@ -133,6 +146,7 @@ class LinkDeviceUseCase @Inject constructor(
         return try {
             historyPins.holdDirectoryOnly()
             finish(tokens, deviceId)
+            holdApprover(tokens.userId)
             null
         } catch (e: Exception) {
             // Signed in; what followed did not get through, and is not a refusal of the sign-in.
@@ -144,7 +158,30 @@ class LinkDeviceUseCase @Inject constructor(
     /** `CheckJoinRequestStatusResponse.Status`, by its number. */
     private suspend fun joinRequestStatus(deviceId: String): Int = grpcClient.deviceLink.checkJoinRequestStatus(
         CheckJoinRequestStatusRequest.newBuilder().setPendingDeviceId(deviceId).build(),
-    ).statusValue
+    ).also { approverProof = it.approverProof.toByteArray() }.statusValue
+
+    /**
+     * Holds the device that let us in, found by its answer among those the server lists. Without one,
+     * an older version or a server that withheld it, the other device stays unknown and a history
+     * transfer asks for its code. Never a reason to fail the sign-in.
+     */
+    private suspend fun holdApprover(accountId: String) {
+        val secret = joinSecret ?: return
+        val proof = approverProof
+        if (proof.isEmpty()) {
+            Log.i(TAG, "the approving device gave no proof")
+            return
+        }
+        try {
+            val listed = PeerDeviceVetting.offered(sessions.discoverOwnDeviceBundles(accountId))
+            val pins = checkApprover(secret, proof, listed, historyPins.current())
+            if (pins != null) historyPins.keep(pins) else Log.w(TAG, "no listed device made the approver's proof")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "the approving device was not checked", e)
+        }
+    }
 
     private fun freshKeys(linkSecret: ByteArray?): Pair<RegistrationBundleFields, CryptoManager.LinkIdentity> {
         keystoreManager.deleteKyberPrekeys()

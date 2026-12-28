@@ -14,7 +14,7 @@ import com.construct.messenger.data.local.TransferredMedia
 import com.construct.messenger.data.local.refreshChatPreview
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.history.HistoryCall
-import com.construct.messenger.history.HistoryConnection
+import com.construct.messenger.history.HistoryDeclinedException
 import com.construct.messenger.history.HistoryInput
 import com.construct.messenger.history.HistoryNearby
 import com.construct.messenger.history.HistoryOffer
@@ -37,6 +37,7 @@ import java.net.SocketTimeoutException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -60,16 +61,29 @@ import uniffi.construct_core.HistoryExportSummary
 import uniffi.construct_core.HistoryImportSummary
 import uniffi.construct_core.HistoryMediaElsewhere
 import uniffi.construct_core.HistoryTarget
+import uniffi.construct_core.SharedChatOffer
+import uniffi.construct_core.SharedChatSize
+import uniffi.construct_core.TakeChatCode
 import uniffi.construct_core.historyDiscoveryInstanceName
 import uniffi.construct_core.historyDiscoveryTag
+import uniffi.construct_core.sharedChatSize
 
 sealed interface HistoryTransferState {
-    val isUnderWay: Boolean get() = this is Waiting || this is Running
+    val isUnderWay: Boolean get() = isWaiting || this is Running
+
+    /** For the other device or for a person: nothing has moved yet, and leaving the screen ends it. */
+    val isWaiting: Boolean get() = this is Waiting || this is Asked || this == AwaitingAnswer
 
     data object Idle : HistoryTransferState
 
     /** Nearby: the other device is not here yet. [long]: it has been a while, say what is needed. */
     data class Waiting(val sending: Boolean, val long: Boolean = false) : HistoryTransferState
+
+    /** A contact offers the chat they kept with our past account; the person says yes or no ([HistoryTransferRepository.answer]). */
+    data class Asked(val messages: Long, val mediaBytes: Long, val firstMs: Long, val lastMs: Long) : HistoryTransferState
+
+    /** The other person reads what we offer them. Nothing of it was sent yet. */
+    data object AwaitingAnswer : HistoryTransferState
 
     /** [mediaBytes] is 0 until the transfer says how much it carries. */
     data class Running(
@@ -102,7 +116,7 @@ sealed interface HistoryTransferState {
         val chatsOnly: Boolean = false,
     ) : HistoryTransferState
 
-    /** The other device answered that it sends no history. */
+    /** The other device answered that it sends no history; or that person does not take the chat we offered. */
     data object Declined : HistoryTransferState
 
     /** [partly]: some of the history is on the receiving device already, and another transfer adds the rest. */
@@ -134,6 +148,24 @@ interface HistoryTransferRepository {
 
     /** Waits for this account's other device to offer its history on the local network, and adds it. */
     fun receiveNearby()
+
+    /** What [shareChat] would send from [chatId]; null when there is nothing to hand over. */
+    suspend fun sharedSize(chatId: String): SharedChatSize?
+
+    /**
+     * Hands over what the chat with [peerId] exchanged with their past accounts, to the device whose
+     * [code] was scanned, and waits for it on the local network (todo 466).
+     */
+    fun shareChat(peerId: String, withMedia: Boolean, code: TakeChatCode)
+
+    /** The code for the contact who kept our chat. For their eyes only: it is what lets them in. */
+    suspend fun takeCode(): String
+
+    /** Waits for [contact], who scanned [code], to hand the chat over. Asks before anything is written ([HistoryTransferState.Asked]). */
+    fun takeChat(contact: String, code: String)
+
+    /** The person's word on what [HistoryTransferState.Asked] shows. */
+    fun answer(take: Boolean)
 
     /** The screen is gone: a transfer that still waits for the other device stops, a running one goes on. */
     fun stopWaiting()
@@ -204,6 +236,9 @@ class HistoryTransferRepositoryImpl internal constructor(
     override val state: StateFlow<HistoryTransferState> = current.asStateFlow()
     private var job: Job? = null
 
+    /** The question [HistoryTransferState.Asked] shows, until it is answered. */
+    @Volatile private var asked: CompletableDeferred<Boolean>? = null
+
     override fun send(deviceId: String, place: Uri) = start(HistoryTransferState.Running(sending = true)) {
         try {
             val sent = writeTo(deviceId, place)
@@ -264,12 +299,62 @@ class HistoryTransferRepositoryImpl internal constructor(
         receivedState(got, nearby = true)
     }
 
+    override suspend fun sharedSize(chatId: String): SharedChatSize? = stores.withKey { backing, key ->
+        val account = historyAccountBytes(account())
+        withContext(Dispatchers.IO) {
+            sharedChatSize(backing.core, account, chatId, key, downloads.path, onlyOriginals())
+        }
+    }?.takeIf { it.messages > 0uL }
+
+    override fun shareChat(peerId: String, withMedia: Boolean, code: TakeChatCode) = start(HistoryTransferState.Waiting(sending = true)) {
+        val running = HistoryTransferState.Running(sending = true, nearby = true)
+        sharedExport(peerId, withMedia, code).use { export ->
+            nearby.offered(offerName(peerId, code.deviceId)) { offer ->
+                val sent = HistoryCall(offer).use { call ->
+                    var taken = false
+                    try {
+                        export.run(
+                            call,
+                            media = originals::read,
+                            answer = call::answer,
+                            consent = { size ->
+                                current.value = HistoryTransferState.AwaitingAnswer
+                                call.consent(size).also {
+                                    taken = true
+                                    current.value = running
+                                }
+                            },
+                        ) { if (taken) current.value = it.over(running) }
+                    } catch (e: HistoryDeclinedException) {
+                        Log.i(TAG, "the chat was not taken")
+                        return@offered HistoryTransferState.Declined
+                    }
+                }
+                Log.i(TAG, "chat handed over: ${sent.told()}")
+                sentState(sent, sent, nearby = true)
+            }
+        }
+    }
+
+    override suspend fun takeCode(): String = withContext(Dispatchers.IO) { crypto.takeChatQr() }
+
+    override fun takeChat(contact: String, code: String) = start(HistoryTransferState.Waiting(sending = false)) {
+        val name = offerName(account(), keystore.getDeviceId() ?: throw HistoryTargetException(HistoryTransferFailure.THIS_DEVICE_NOT_READY))
+        val got = nearby.connect(name).use { readFrom(it, reply = it, HistoryTransferState.Running(sending = false, nearby = true), Handover(contact, code)) }
+        // Not taken: the person said so themselves, and needs no telling.
+        got?.let { receivedState(listOf(it), nearby = true) } ?: HistoryTransferState.Idle
+    }
+
+    override fun answer(take: Boolean) {
+        asked?.complete(take)
+    }
+
     override fun cancel() {
         job?.cancel()
     }
 
     override fun stopWaiting() {
-        if (current.value is HistoryTransferState.Waiting) cancel()
+        if (current.value.isWaiting) cancel()
     }
 
     override fun dismiss() {
@@ -370,6 +455,42 @@ class HistoryTransferRepositoryImpl internal constructor(
         )
     } ?: throw HistoryTargetException(HistoryTransferFailure.THIS_DEVICE_NOT_READY)
 
+    /** The export of the chat with [peerId], for the device of theirs that [code] names. */
+    private suspend fun sharedExport(peerId: String, withMedia: Boolean, code: TakeChatCode): HistoryExport {
+        val account = account()
+        val target = try {
+            historyTarget(code.deviceId, sessions.discoverPeerBundles(peerId), pins = code.fingerprint)
+        } catch (e: HistoryTargetException) {
+            throw if (e.failure == HistoryTransferFailure.DEVICE_GONE) HistoryTargetException(HistoryTransferFailure.NOT_THEIR_CODE) else e
+        }
+        return stores.withKey { backing, key ->
+            val chat = backing.chats.forPeer(peerId) ?: throw HistoryTargetException(HistoryTransferFailure.NOTHING_TO_SHARE)
+            crypto.historyShareChat(
+                store = backing.core,
+                account = historyAccountBytes(account),
+                chatId = chat.id,
+                withMedia = withMedia,
+                target = target,
+                codeSecret = code.secret,
+                mediaKey = key,
+                downloads = downloads.path,
+                elsewhere = onlyOriginals(),
+            )
+        } ?: throw HistoryTargetException(HistoryTransferFailure.THIS_DEVICE_NOT_READY)
+    }
+
+    /** Shows the person what a contact hands over and waits for their word. */
+    private suspend fun ask(offer: SharedChatOffer): Boolean {
+        val answer = CompletableDeferred<Boolean>()
+        asked = answer
+        current.value = HistoryTransferState.Asked(offer.messages.toLong(), offer.mediaBytes.toLong(), offer.firstMessageMs, offer.lastMessageMs)
+        return try {
+            answer.await().also { Log.i(TAG, "a chat of ${offer.messages} messages offered, taken=$it") }
+        } finally {
+            asked = null
+        }
+    }
+
     private suspend fun writeTo(deviceId: String, place: Uri): HistoryExportSummary {
         val account = account()
         val target = historyTarget(deviceId, sessions.discoverOwnDeviceBundles(account), pins.current())
@@ -404,11 +525,33 @@ class HistoryTransferRepositoryImpl internal constructor(
         }
         .map { (id, size) -> HistoryMediaElsewhere(id, size.toULong()) }
 
-    /** Adds what [input] carries, counting on from [so]; null when the other device sends no history. */
-    private suspend fun readFrom(input: HistoryInput, reply: HistoryOutput?, so: HistoryTransferState.Running): HistoryImportSummary? {
+    /** A contact hands a chat over ([takeChat]): who, and the code they scanned. */
+    private class Handover(val contact: String, val code: String)
+
+    /**
+     * Adds what [input] carries, counting on from [so]: our own history, or the chat [from] a contact.
+     * Null when the other device sends no history, or the person took none.
+     */
+    private suspend fun readFrom(
+        input: HistoryInput,
+        reply: HistoryOutput?,
+        so: HistoryTransferState.Running,
+        from: Handover? = null,
+    ): HistoryImportSummary? {
         val account = account()
         val held = pins.current()
         val import = stores.withKey { backing, key ->
+            if (from != null) {
+                return@withKey crypto.historyTakeChat(
+                    store = backing.core,
+                    account = historyAccountBytes(account),
+                    fromAccount = from.contact,
+                    code = from.code,
+                    mediaKey = key,
+                    downloads = downloads.path,
+                    nowMs = System.currentTimeMillis(),
+                )
+            }
             crypto.historyImport(
                 store = backing.core,
                 account = historyAccountBytes(account),
@@ -424,8 +567,13 @@ class HistoryTransferRepositoryImpl internal constructor(
                 current.value = so
                 val got = it.run(
                     input = input,
-                    account = { PeerDeviceVetting.offered(sessions.discoverOwnDeviceBundles(account)) },
+                    account = {
+                        PeerDeviceVetting.offered(
+                            if (from == null) sessions.discoverOwnDeviceBundles(account) else sessions.discoverPeerBundles(from.contact),
+                        )
+                    },
                     reply = reply,
+                    consent = { offer -> ask(offer).also { yes -> if (yes) current.value = so } },
                 ) { now ->
                     current.value = so.copy(
                         messages = so.messages + (now.messagesAdded + now.messagesKept).toLong(),

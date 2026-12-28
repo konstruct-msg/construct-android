@@ -546,7 +546,7 @@ class ChatViewModelTest {
         val messages = FakeMessagesRepository()
         val viewModel = chat("peer-1", messages)
         val past = Message(
-            id = "p", chatId = "peer-1", body = "x", isOutgoing = true, isOfPastAccount = true,
+            id = "p", chatId = "peer-1", body = "x", isOutgoing = true, isClosed = true,
             deliveryStatus = com.construct.messenger.data.model.DeliveryStatus.FAILED,
         )
         viewModel.startReply(past)
@@ -557,7 +557,7 @@ class ChatViewModelTest {
         assertEquals(emptyList<Pair<String, String>>(), messages.reacted)
         assertEquals(emptyList<String>(), messages.retried)
         assertFalse(past.isEditable)
-        assertTrue(past.copy(isOfPastAccount = false).isEditable)
+        assertTrue(past.copy(isClosed = false).isEditable)
     }
 
     /**

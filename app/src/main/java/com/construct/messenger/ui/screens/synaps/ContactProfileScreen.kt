@@ -98,6 +98,9 @@ fun ContactProfileScreen(
     onOpenCalls: (String) -> Unit = {},
     /** Their chat went on with this account; the card closes. */
     onChatContinued: (String) -> Unit = {},
+    /** Hand the chat over to them, or take it from them (todo 466). */
+    onShareChat: (String) -> Unit = {},
+    onTakeChat: (String) -> Unit = {},
     viewModel: ContactProfileViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
@@ -225,7 +228,13 @@ fun ContactProfileScreen(
                 onAcknowledge = viewModel::acknowledgeSecurityNotice,
             )
             FlatDivider(thick = true)
-            ContinuationSection(viewModel, enabled = !ui.busy, onContinued = onChatContinued)
+            ContinuationSection(
+                viewModel,
+                enabled = !ui.busy,
+                onContinued = onChatContinued,
+                onShare = { onShareChat(viewModel.userId) },
+                onTake = { onTakeChat(viewModel.userId) },
+            )
             SectionHeader(stringResource(R.string.contact_danger_zone), color = CTColor.danger)
             RowDivider()
             ActionRow(
@@ -254,15 +263,25 @@ fun ContactProfileScreen(
     }
 }
 
-/** Their chat goes on with a new account of theirs, and back (todo 459); nothing while there is no chat. */
+/**
+ * Their chat goes on with a new account of theirs, and back (todo 459); the messages of the old one are
+ * handed over to them, or taken from them after we lost ours (todo 466).
+ */
 @Composable
-private fun ContinuationSection(viewModel: ContactProfileViewModel, enabled: Boolean, onContinued: (String) -> Unit) {
+private fun ContinuationSection(
+    viewModel: ContactProfileViewModel,
+    enabled: Boolean,
+    onContinued: (String) -> Unit,
+    onShare: () -> Unit,
+    onTake: () -> Unit,
+) {
     val offer by viewModel.offer.collectAsStateWithLifecycle()
     val candidates by viewModel.newAccounts.collectAsStateWithLifecycle()
     val continued by viewModel.continued.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<ChatContinuationUseCase.Candidate?>(null) }
     var separating by remember { mutableStateOf<ChatContinuationUseCase.Past?>(null) }
+    var removing by remember { mutableStateOf<ChatContinuationUseCase.Copy?>(null) }
     val context = LocalContext.current
     LaunchedEffect(continued) { continued?.let(onContinued) }
     LaunchedEffect(Unit) {
@@ -293,18 +312,70 @@ private fun ContinuationSection(viewModel: ContactProfileViewModel, enabled: Boo
             onDismiss = { separating = null },
         )
     }
-    offer?.let { ContinuationRows(it, enabled, onContinue = { picking = true }, onSeparate = { separating = it }) }
+    removing?.let { copy ->
+        CTConfirmDialog(
+            title = stringResource(R.string.shared_chat_remove_title),
+            message = stringResource(R.string.shared_chat_remove_message),
+            confirmLabel = stringResource(R.string.shared_chat_remove_confirm),
+            dismissLabel = stringResource(R.string.action_cancel),
+            isDestructive = true,
+            onConfirm = { removing = null; viewModel.removeCopy(copy.fromAccount) },
+            onDismiss = { removing = null },
+        )
+    }
+    ContinuationRows(
+        offer,
+        enabled,
+        onContinue = { picking = true },
+        onSeparate = { separating = it },
+        onShare = onShare,
+        onTake = onTake,
+        onRemoveCopy = { removing = it },
+    )
 }
 
 @Composable
 private fun ContinuationRows(
-    offer: ChatContinuationUseCase.Offer,
+    /** Null while there is no chat: then it can only be taken from them. */
+    offer: ChatContinuationUseCase.Offer?,
     enabled: Boolean,
-    onContinue: () -> Unit,
-    onSeparate: (ChatContinuationUseCase.Past) -> Unit,
+    onContinue: () -> Unit = {},
+    onSeparate: (ChatContinuationUseCase.Past) -> Unit = {},
+    onShare: () -> Unit = {},
+    onTake: () -> Unit = {},
+    onRemoveCopy: (ChatContinuationUseCase.Copy) -> Unit = {},
 ) {
     SectionHeader(stringResource(R.string.chat_continue_section))
-    if (offer.canContinue) {
+    if (offer?.canShare == true) {
+        RowDivider()
+        ActionRow(
+            label = stringResource(R.string.shared_chat_give_action),
+            detail = stringResource(R.string.shared_chat_give_hint),
+            color = CTColor.text,
+            enabled = enabled,
+            onClick = onShare,
+        )
+    } else if (offer?.continuesWith == null) {
+        RowDivider()
+        ActionRow(
+            label = stringResource(R.string.shared_chat_take_action),
+            detail = stringResource(R.string.shared_chat_take_hint),
+            color = CTColor.text,
+            enabled = enabled,
+            onClick = onTake,
+        )
+    }
+    offer?.copies?.forEach { copy ->
+        RowDivider()
+        ActionRow(
+            label = stringResource(R.string.shared_chat_remove_action),
+            detail = stringResource(R.string.shared_chat_copy_detail, copy.name, copy.messages, dayOf(copy.firstMs), dayOf(copy.lastMs)),
+            color = CTColor.danger,
+            enabled = enabled,
+            onClick = { onRemoveCopy(copy) },
+        )
+    }
+    if (offer?.canContinue == true) {
         RowDivider()
         ActionRow(
             label = stringResource(R.string.chat_continue_action),
@@ -314,7 +385,7 @@ private fun ContinuationRows(
             onClick = onContinue,
         )
     }
-    offer.past.forEach { past ->
+    offer?.past?.forEach { past ->
         RowDivider()
         ActionRow(
             label = stringResource(R.string.chat_separate_action),
@@ -336,8 +407,10 @@ private fun ContinuationRows(
 private fun ContinuationRowsPreview() {
     val past = ChatContinuationUseCase.Past("old", "Kim", 1_798_100_000_000)
     Column {
-        ContinuationRows(ChatContinuationUseCase.Offer("c", canContinue = true, listOf(past, past.copy(name = null)), null), true, {}, {})
-        ContinuationRows(ChatContinuationUseCase.Offer("c", canContinue = false, listOf(past), "Kim"), true, {}, {})
+        ContinuationRows(ChatContinuationUseCase.Offer("c", canContinue = true, listOf(past, past.copy(name = null)), null, canShare = true), true)
+        ContinuationRows(ChatContinuationUseCase.Offer("c", canContinue = false, listOf(past), "Kim"), true)
+        val copy = ChatContinuationUseCase.Copy("kim", "Kim", 1_204, 1_760_000_000_000, 1_798_100_000_000)
+        ContinuationRows(ChatContinuationUseCase.Offer("c", canContinue = true, emptyList(), null, copies = listOf(copy)), true)
     }
 }
 

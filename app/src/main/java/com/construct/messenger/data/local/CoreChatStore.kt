@@ -45,7 +45,7 @@ class CoreChatStore(private val feed: LocalStoreFeed, private val myUserId: () -
     override suspend fun ofAccount(accountId: String): ChatRecord? = io { it.chatOfAccount(accountId)?.record() }
 
     override fun observeOfAccount(accountId: String): Flow<AccountChat?> = feed.watch(LocalStoreTable.CHATS) { s ->
-        s.chatOfAccount(accountId)?.let { AccountChat(it.record(), s.past(it.id)) }
+        s.chatOfAccount(accountId)?.let { AccountChat(it.record(), s.past(it.id), s.copies(it.id)) }
     }
 
     override suspend fun continuations(id: String): List<ChatContinuation> = io { it.past(id) }
@@ -55,6 +55,8 @@ class CoreChatStore(private val feed: LocalStoreFeed, private val myUserId: () -
 
     override suspend fun separate(id: String, pastAccount: String): List<String>? =
         io { s -> s.undoChatContinuation(id, pastAccount)?.let { listOf(it.pastChatId, it.chatId) } }
+
+    override suspend fun removeCopy(id: String, fromAccount: String): List<String> = io { it.removeChatCopy(id, fromAccount).media }
 
     override fun observeIdForPeer(peerId: String): Flow<String?> =
         feed.watch(LocalStoreTable.CHATS) { it.chatForPeer(peerId)?.id }
@@ -99,6 +101,9 @@ private fun LocalChat.record() = ChatRecord(
     unreadCount = unreadCount,
     isPinned = isPinned,
 )
+
+private fun LocalStore.copies(chatId: String) =
+    chatCopies(chatId).map { ChatCopy(it.fromAccount, it.messages.toInt(), it.firstAt, it.lastAt) }
 
 private fun LocalStore.past(chatId: String) =
     chatContinuations(chatId).map { ChatContinuation(it.accountId, it.nextAccountId, it.continuedAt, it.starts) }

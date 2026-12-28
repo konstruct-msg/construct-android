@@ -5,6 +5,7 @@ import com.construct.messenger.util.MediaWire
 import com.construct.messenger.util.ServerMessageOrder
 import kotlinx.coroutines.flow.Flow
 import uniffi.construct_core.LocalMediaKind
+import uniffi.construct_core.messageIsClosed
 
 /**
  * One message of a chat, as this device keeps it.
@@ -49,7 +50,15 @@ data class MessageRecord(
      * never had it.
      */
     val pastAccount: String? = null,
+    /**
+     * The contact who handed it over as a copy (todo 466): they exchanged it with a past account of
+     * ours, and only their word says so. Null for a message this account sent or received.
+     */
+    val copiedFrom: String? = null,
 ) {
+    /** It can only be read, forwarded and deleted here; the rule is the core's, the same on iOS. */
+    val isClosed: Boolean get() = messageIsClosed(pastAccount, copiedFrom)
+
     // ByteArray field: structural equality must be explicit.
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -59,7 +68,7 @@ data class MessageRecord(
             replyPreview == other.replyPreview && replyMediaType == other.replyMediaType && isEdited == other.isEdited &&
             mediaType == other.mediaType && contentType == other.contentType && mediaPayload.contentEquals(other.mediaPayload) &&
             orderKey == other.orderKey && transcript == other.transcript && transcriptLanguage == other.transcriptLanguage &&
-            pastAccount == other.pastAccount
+            pastAccount == other.pastAccount && copiedFrom == other.copiedFrom
     }
 
     override fun hashCode(): Int {

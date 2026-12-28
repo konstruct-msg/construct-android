@@ -63,7 +63,7 @@ class MessageMenuWindowTest {
         val message = mutableStateOf(
             Message(
                 id = "msg", chatId = "chat", body = "To the old account", isOutgoing = true,
-                deliveryStatus = DeliveryStatus.FAILED, isOfPastAccount = true,
+                deliveryStatus = DeliveryStatus.FAILED, isClosed = true,
             ),
         )
         compose.setContent {
@@ -75,7 +75,7 @@ class MessageMenuWindowTest {
         }
         assertEquals(emptyList<Int>(), shown(sending))
         assertEquals(listOf(R.string.copy, R.string.forward, R.string.delete), shown(listOf(R.string.copy, R.string.forward, R.string.delete)))
-        compose.runOnIdle { message.value = message.value.copy(isOfPastAccount = false) }
+        compose.runOnIdle { message.value = message.value.copy(isClosed = false) }
         assertEquals(sending, shown(sending))
     }
 }

@@ -359,6 +359,9 @@ fun MessageBubble(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (isOutgoing) DeliveryStatusIcon(status = message.deliveryStatus)
+                    if (message.copiedFrom != null) {
+                        Text(text = stringResource(R.string.shared_chat_copy_mark), style = CTFont.micro, color = metaColor)
+                    }
                     if (message.isEdited) {
                         Text(text = stringResource(R.string.edited), style = CTFont.micro, color = metaColor)
                     }

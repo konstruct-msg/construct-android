@@ -303,6 +303,39 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
         requireOrchestrator().historyExport(store, account, toFile, contents, target, mediaKey, downloads, elsewhere)
     }
 
+    /** On the account's device: that it read the code [secret] came in. The new device learns who let it in. */
+    fun deviceLinkKeyProof(secret: ByteArray): ByteArray = synchronized(coreLock) {
+        val orch = requireOrchestrator()
+        orch.ensureHybridSignatureKey()
+        orch.deviceLinkKeyProof(secret)
+    }
+
+    /** The code a contact who kept our chat scans to hand it over; a new secret in every one. */
+    fun takeChatQr(): String = synchronized(coreLock) {
+        val orch = requireOrchestrator()
+        orch.ensureHybridSignatureKey()
+        orch.takeChatQr()
+    }
+
+    /** Receive into [store] the chat [fromAccount] hands over: they scanned our [code]. */
+    fun historyTakeChat(
+        store: LocalStore, account: ByteArray, fromAccount: String, code: String,
+        mediaKey: ByteArray, downloads: String, nowMs: Long,
+    ): HistoryImport = synchronized(coreLock) {
+        requireOrchestrator().historyTakeChat(store, account, fromAccount, code, mediaKey, downloads, nowMs)
+    }
+
+    /**
+     * Hand over what [chatId] exchanged with past accounts of the person it is with now. [target] is the
+     * device whose code was scanned, and [codeSecret] the secret in that code.
+     */
+    fun historyShareChat(
+        store: LocalStore, account: ByteArray, chatId: String, withMedia: Boolean, target: HistoryTarget,
+        codeSecret: ByteArray, mediaKey: ByteArray, downloads: String, elsewhere: List<HistoryMediaElsewhere>,
+    ): HistoryExport = synchronized(coreLock) {
+        requireOrchestrator().historyShareChat(store, account, chatId, withMedia, target, codeSecret, mediaKey, downloads, elsewhere)
+    }
+
     /** What a device about to be linked shows of its keys. [privateKeys] must be saved before any of it is shown. */
     class LinkIdentity(
         val deviceId: String,

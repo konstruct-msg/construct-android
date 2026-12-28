@@ -108,7 +108,7 @@ class DeviceLinkViewModel @Inject constructor(
         state.update { it.copy(pending = null, busy = true, error = null) }
         viewModelScope.launch {
             try {
-                devices.approveJoinRequest(request.deviceId)
+                devices.approveJoinRequest(request.deviceId, request.secret)
                 // The QR's `fp` names the new device's keys; the core signs them only if the
                 // directory serves exactly those. A QR without it leaves the device unvouched.
                 val fp = request.fingerprint

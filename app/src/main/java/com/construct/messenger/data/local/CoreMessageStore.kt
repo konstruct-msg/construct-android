@@ -301,5 +301,6 @@ private fun LocalMessage.record(): MessageRecord {
         transcript = transcriptText,
         transcriptLanguage = transcriptLanguage,
         pastAccount = pastAccount,
+        copiedFrom = copiedFrom,
     )
 }

@@ -42,8 +42,8 @@ interface DevicesRepository {
     /** Flow A: what became of a token this device issued. */
     suspend fun linkResult(token: String): LinkResult
 
-    /** Flow B: approve the join request of the device whose QR was scanned. */
-    suspend fun approveJoinRequest(pendingDeviceId: String)
+    /** Flow B: approve the join request of the device whose QR was scanned, and answer the [secret] in it: null in an old one. */
+    suspend fun approveJoinRequest(pendingDeviceId: String, secret: ByteArray?)
 
     /** Publish the certificate by which this device vouches for [subjectDeviceId]. */
     suspend fun publishCertificate(subjectDeviceId: String, certificate: ByteArray)
@@ -92,11 +92,12 @@ class DevicesRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun approveJoinRequest(pendingDeviceId: String) {
+    override suspend fun approveJoinRequest(pendingDeviceId: String, secret: ByteArray?) {
         grpcClient.auth.approveJoinRequest(
             ApproveJoinRequestRequest.newBuilder()
                 .setPendingDeviceId(pendingDeviceId)
                 .setCryptoSuite(CRYPTO_SUITE)
+                .apply { secret?.let { approverProof = ByteString.copyFrom(cryptoManager.deviceLinkKeyProof(it)) } }
                 .build(),
         )
     }

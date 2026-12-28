@@ -78,6 +78,20 @@ class TranscriptSectionsTest {
         assertNull("it ends the group", TranscriptSections(rows, null, today).nextInGroup(1))
     }
 
+    /** Mutations: a line above every message of the copy; no line where it is over; two copies read as one; `marksAbove` does not count it. */
+    @Test
+    fun aCopyHasItsEdges() {
+        val givers = mapOf("b" to "anna", "c" to "anna", "d" to "kim")
+        val sections = TranscriptSections(messages.map { it.copy(copiedFrom = givers[it.id]) }, null, today)
+        val lines = messages.indices.associate { messages[it].id to sections.copyLine(it) }.filterValues { it != null }
+        assertEquals(mapOf("b" to CopyLine.BEGINS, "d" to CopyLine.BEGINS, "e" to CopyLine.ENDS), lines)
+        assertNull(sections.copyLine(messages.size))
+        val sameDay = TranscriptSections(messages.map { it.copy(copiedFrom = if (it.id == "c") "anna" else null) }, null, today)
+        assertEquals("no new day there: the line alone", 1, sameDay.marksAbove(2))
+        assertNull("it ends the group", sameDay.nextInGroup(1))
+        assertFalse(messages.indices.any { TranscriptSections(messages, null, today).copyLine(it) != null })
+    }
+
     @Test
     fun theLineStandsAboveItsMessageAndNowhereWithoutOne() {
         val sections = TranscriptSections(messages, "e", today)

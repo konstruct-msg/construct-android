@@ -74,7 +74,7 @@ class MessageBubbleSwipeTest {
         compose.setContent {
             KonstructMessengerTheme {
                 MessageBubble(
-                    message = Message(id = "message", chatId = "chat", body = "Hello", isOutgoing = outgoing.value, isOfPastAccount = past),
+                    message = Message(id = "message", chatId = "chat", body = "Hello", isOutgoing = outgoing.value, isClosed = past),
                     modifier = Modifier.testTag("bubble"),
                     selected = selected.value,
                     onReply = { actions += "reply" },
