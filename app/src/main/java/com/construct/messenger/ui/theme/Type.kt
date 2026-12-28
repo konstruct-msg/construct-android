@@ -1,6 +1,5 @@
 package com.construct.messenger.ui.theme
 
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.text.TextStyle
@@ -19,8 +18,8 @@ val CTFontFamily = FontFamily(
 )
 
 /**
- * The chrome's type scale, for text outside Material components; Material's `Typography` below
- * is built from these roles. The scale came from iOS `CTFont`; it is ours now, and the designer's
+ * The chrome's type scale, for text outside Material components; Material's `Typography`
+ * (Typography.kt) is built from these roles. The scale came from iOS `CTFont`; it is ours now, and the designer's
  * file may change it here.
  *
  * A screen picks a role, not a size: a change to "what body text is" happens here once. The roles
@@ -87,36 +86,3 @@ object CTFont {
 
 /** What message text is set in: [monospace] or the platform face, scaled by [multiplier]. */
 data class ChatText(val monospace: Boolean = false, val multiplier: Float = 1f)
-
-/**
- * Material's type roles, all in OpenMono. Step 1 of the Material 3 move: the roles a screen
- * already reads keep today's values (a `Text` without a style is `bodyLarge`), and the ones nothing
- * set — display and headline — take Material's sizes in our face instead of Roboto. A role is
- * matched to its CT counterpart when the component that reads it is swapped (step 2), where the
- * screenshot diff shows it: the dialog's (`headlineSmall`, `bodyMedium`, `labelLarge`) and the text field's (`bodyLarge`)
- * so far.
- */
-private val materialDefaults = Typography()
-
-val Typography = Typography(
-    displayLarge = materialDefaults.displayLarge.copy(fontFamily = CTFontFamily),
-    displayMedium = materialDefaults.displayMedium.copy(fontFamily = CTFontFamily),
-    displaySmall = materialDefaults.displaySmall.copy(fontFamily = CTFontFamily),
-    headlineLarge = materialDefaults.headlineLarge.copy(fontFamily = CTFontFamily),
-    headlineMedium = materialDefaults.headlineMedium.copy(fontFamily = CTFontFamily),
-    // A dialog's title (AlertDialog). 15 bold, as CT dialogs have always set it by hand.
-    headlineSmall = CTFont.ui(15, FontWeight.Bold),
-    // A text field's input and placeholder (OutlinedTextField), and any Text given no style.
-    // 14, as CT fields were: at 16 the onboarding alias placeholder no longer fits a phone.
-    bodyLarge = CTFont.ui(14),
-    // A dialog's text, a list item's supporting line.
-    bodyMedium = CTFont.body,
-    bodySmall = CTFont.secondary,
-    titleLarge = CTFont.ui(22, FontWeight.Bold),
-    titleMedium = CTFont.title,
-    titleSmall = CTFont.headline,
-    // Buttons: TextButton, Button, a dialog's actions.
-    labelLarge = CTFont.bodyEmphasis,
-    labelMedium = CTFont.secondary,
-    labelSmall = CTFont.micro,
-)
