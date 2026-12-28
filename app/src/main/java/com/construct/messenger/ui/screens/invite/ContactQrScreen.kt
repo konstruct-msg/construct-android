@@ -265,7 +265,7 @@ private fun QrPlaceholder(size: Dp, failed: Boolean) {
 private fun NewCodeButton(onClick: () -> Unit) {
     val card = RoundedCornerShape(CornerRadius.small)
     Text(
-        text = stringResource(R.string.qr_new_code).lowercase(),
+        text = stringResource(R.string.qr_new_code),
         style = CTFont.body,
         color = CTColor.accent,
         modifier = Modifier

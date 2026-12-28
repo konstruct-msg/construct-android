@@ -531,7 +531,7 @@ private fun InfoRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = label.lowercase(),
+            text = label,
             style = CTFont.ui(14),
             color = labelColor,
             modifier = Modifier.weight(1f),

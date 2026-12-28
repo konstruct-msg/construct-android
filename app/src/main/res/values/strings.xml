@@ -8,8 +8,8 @@
     <string name="brand_name" translatable="false">KONSTRUCT</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_subtitle">the internet is a space of free thought.</string>
-    <string name="onboarding_alias_placeholder">choose a public alias (optional)</string>
+    <string name="onboarding_subtitle">The internet is a space of free thought.</string>
+    <string name="onboarding_alias_placeholder">Choose a public alias (optional)</string>
     <string name="onboarding_init_action">CREATE IDENTITY</string>
     <string name="onboarding_already_have">Already have an identity?</string>
     <string name="onboarding_existing_title">Use existing identity</string>
@@ -28,9 +28,9 @@
     <!-- Registration stages (RegistrationStep) -->
     <string name="reg_establishing_trust">Creating your keys</string>
     <string name="reg_joining_network">Joining the network</string>
-    <string name="reg_phase_entropy">randomness collected</string>
-    <string name="reg_phase_nonce">anti-spam proof in progress</string>
-    <string name="reg_phase_solution">done</string>
+    <string name="reg_phase_entropy">Randomness collected</string>
+    <string name="reg_phase_nonce">Anti-spam proof in progress</string>
+    <string name="reg_phase_solution">Done</string>
     <string name="reg_welcome">Welcome</string>
     <string name="reg_label_username">Username</string>
     <string name="reg_label_mode">Mode</string>
@@ -42,16 +42,16 @@
     <string name="reg_cancel">Cancel</string>
 
     <!-- Orientation (post-registration product guide) — canon: iOS orientation_* -->
-    <string name="orientation_section_label">&gt; orientation</string>
+    <string name="orientation_section_label">&gt; Orientation</string>
     <string name="orientation_skip">Skip</string>
     <string name="orientation_next">Continue</string>
     <string name="orientation_enter">Enter Konstruct</string>
-    <string name="orientation_or">or</string>
+    <string name="orientation_or">Or</string>
     <string name="orientation_settings_replay">How Konstruct works</string>
     <string name="orientation_page1_title">Identity</string>
     <string name="orientation_page1_body">No phone number, no email, no real name. Your identity is created from scratch on this phone and refers to nothing outside itself. Who you are here is what you make.</string>
     <string name="orientation_page1_caption">A public @alias is optional. Your keys never leave this phone.</string>
-    <string name="orientation_page1_visual_label">on this device</string>
+    <string name="orientation_page1_visual_label">On this device</string>
     <string name="orientation_page2_title">People</string>
     <string name="orientation_page2_body">To add someone, show a QR code or share a link. Search by @alias only works if they turned it on in Security — off by default.</string>
     <string name="orientation_page2_caption">Nobody can message you without your consent.</string>
@@ -91,8 +91,8 @@
     <string name="settings_row_security">Security</string>
     <string name="build_channel_beta">Beta</string>
     <string name="settings_row_version">Version</string>
-    <string name="onboarding_username_taken">alias taken</string>
-    <string name="onboarding_username_invalid">invalid alias</string>
+    <string name="onboarding_username_taken">Alias taken</string>
+    <string name="onboarding_username_invalid">Invalid alias</string>
 
     <!-- Tabs -->
     <string name="nav_chats">Chats</string>
@@ -125,7 +125,7 @@
     <string name="reply">Reply</string>
     <string name="copy">Copy</string>
     <string name="edit_message">Edit</string>
-    <string name="edited">edited</string>
+    <string name="edited">Edited</string>
     <string name="editing_message">Editing message</string>
     <string name="delete">Delete</string>
     <string name="quote_reply">Quote &amp; Reply</string>
@@ -190,10 +190,10 @@
     <string name="jump_to_replied_message">Jump to replied message</string>
     <string name="message_unavailable">Message not available</string>
     <string name="close">Close</string>
-    <string name="change_photo">change photo</string>
+    <string name="change_photo">Change photo</string>
     <string name="change_avatar">Change Photo</string>
-    <string name="choose_photo">choose photo</string>
-    <string name="remove_photo">remove photo</string>
+    <string name="choose_photo">Choose photo</string>
+    <string name="remove_photo">Remove photo</string>
     <string name="crop_use_photo">Use Photo</string>
     <string name="photo">Photo</string>
     <string name="video">Video</string>
@@ -244,8 +244,8 @@
 
     <!-- Calls -->
     <!-- Invite QR (canon: iOS ContactQRCodeView / QRScannerView) -->
-    <string name="invite_title">invite</string>
-    <string name="qr_caption_trust">this code is an invitation to connect.</string>
+    <string name="invite_title">Invite</string>
+    <string name="qr_caption_trust">This code is an invitation to connect.</string>
     <string name="qr_new_code">New code</string>
     <string name="qr_failed">Could not make a code</string>
     <string name="invite_copy_link">Copy link</string>
@@ -283,10 +283,10 @@
     <string name="notifications_delivery_text">Konstruct keeps its own encrypted connection to the server and does not use Google push services, so no third party learns when you receive a message. The connection costs some battery.</string>
     <string name="notifications_connection_notification">Connection notification</string>
     <string name="notifications_connection_footer">Android requires an ongoing notification while the connection runs. You can hide it here; delivery keeps working.</string>
-    <string name="account_manage">manage</string>
+    <string name="account_manage">Manage</string>
     <string name="account_danger_zone">Danger Zone</string>
-    <string name="account_delete">delete account</string>
-    <string name="account_delete_action">delete</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_delete_action">Delete</string>
     <string name="logout_no_backup_title">No Recovery Phrase Saved</string>
     <string name="logout_no_backup_message">You haven\'t saved your recovery phrase yet. If you sign out without it, you may permanently lose this identity and its messages.</string>
     <string name="logout_no_backup_setup">Set Up Recovery First</string>
@@ -294,7 +294,7 @@
     <string name="delete_account_title">Delete identity</string>
     <string name="delete_account_message">Final confirmation: Your identity will be deleted from the server, and all local encryption keys will be cleared after server confirmation. This action is irreversible.</string>
     <string name="delete_account_button">Delete Identity</string>
-    <string name="undo_abort_hint">tap to abort · %1$ds</string>
+    <string name="undo_abort_hint">Tap to abort · %1$ds</string>
     <string name="delete_account_local_only">Delete local data only</string>
     <string name="delete_account_local_title">Delete local data only?</string>
     <string name="delete_account_local_warning">Your account may still exist on the server. All local encryption keys and app data will be permanently deleted from this device. You will no longer be able to use this account from here.</string>
@@ -321,10 +321,10 @@
     <string name="security_use_biometric">Use biometrics to unlock</string>
     <string name="lock_delay">Lock After</string>
     <string name="lock_delay_immediate">Immediately</string>
-    <string name="lock_delay_30s">30 Seconds</string>
-    <string name="lock_delay_1m">1 Minute</string>
-    <string name="lock_delay_5m">5 Minutes</string>
-    <string name="lock_delay_10m">10 Minutes</string>
+    <string name="lock_delay_30s">30 seconds</string>
+    <string name="lock_delay_1m">1 minute</string>
+    <string name="lock_delay_5m">5 minutes</string>
+    <string name="lock_delay_10m">10 minutes</string>
     <string name="security_recovery_title">Identity Recovery (Seed Phrase)</string>
     <string name="security_recovery_not_set_up">Not set up</string>
     <string name="security_recovery_hint">Restore access using your recovery seed phrase.</string>
@@ -405,44 +405,44 @@
     <string name="appearance_text_size_standard">Standard</string>
     <string name="appearance_text_size_large">Large</string>
     <string name="settings_row_account_fallback">Account</string>
-    <string name="username_not_set">no username</string>
-    <string name="searchable_indicator">searchable</string>
-    <string name="searchable_indicator_off">not searchable</string>
+    <string name="username_not_set">No username</string>
+    <string name="searchable_indicator">Searchable</string>
+    <string name="searchable_indicator_off">Not searchable</string>
     <string name="account_title">Identity</string>
-    <string name="account_editing_title">edit identity</string>
-    <string name="account_section_identity">identity</string>
-    <string name="account_section_account">account</string>
-    <string name="account_username">username</string>
-    <string name="account_username_hint">your unique public identifier. tap to change.</string>
-    <string name="account_display_name">display name</string>
-    <string name="account_display_name_hint">shown to your contacts. username stays permanent.</string>
-    <string name="identity_fingerprint">fingerprint</string>
-    <string name="identity_fingerprint_copied">copied</string>
-    <string name="identity_fingerprint_unknown">not loaded yet</string>
-    <string name="account_user_id">user id</string>
-    <string name="account_user_id_copied">copied</string>
-    <string name="account_sign_out">sign out</string>
+    <string name="account_editing_title">Edit identity</string>
+    <string name="account_section_identity">Identity</string>
+    <string name="account_section_account">Account</string>
+    <string name="account_username">Username</string>
+    <string name="account_username_hint">Your unique public identifier. Tap to change.</string>
+    <string name="account_display_name">Display name</string>
+    <string name="account_display_name_hint">Shown to your contacts. Username stays permanent.</string>
+    <string name="identity_fingerprint">Fingerprint</string>
+    <string name="identity_fingerprint_copied">Copied</string>
+    <string name="identity_fingerprint_unknown">Not loaded yet</string>
+    <string name="account_user_id">User ID</string>
+    <string name="account_user_id_copied">Copied</string>
+    <string name="account_sign_out">Sign out</string>
     <string name="logout_confirm_action">Sign out</string>
-    <string name="changes_encrypted_footer">&gt; changes are end-to-end encrypted</string>
-    <string name="username_length_error">username must be 3–20 characters</string>
+    <string name="changes_encrypted_footer">&gt; Changes are end-to-end encrypted</string>
+    <string name="username_length_error">Username must be 3–20 characters</string>
     <string name="username_unavailable">Username is already taken.</string>
     <string name="username_reserved">This username is reserved.</string>
-    <string name="username_save_failed">could not save — check the connection</string>
-    <string name="action_edit">edit</string>
-    <string name="action_save">save</string>
+    <string name="username_save_failed">Could not save — check the connection</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_save">Save</string>
     <string name="back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="security_title">Security</string>
-    <string name="security_section_discovery">discovery</string>
-    <string name="searchable_toggle_title">searchable by username</string>
+    <string name="security_section_discovery">Discovery</string>
+    <string name="searchable_toggle_title">Searchable by username</string>
     <string name="searchable_toggle_footer">When enabled, anyone who knows your exact username can find you. This cannot be used to guess or enumerate usernames — only 100% exact matches work. Off by default.</string>
     <string name="delivery_receipts_toggle_title">Delivery receipts</string>
     <string name="delivery_receipts_toggle_footer">Tell senders when their message reaches this device. When off, they won’t see it as delivered, and their phone isn’t woken up for it. Your own messages still show as delivered by anyone who keeps this on.</string>
-    <string name="searchable_no_username_hint">set a username first to enable search</string>
+    <string name="searchable_no_username_hint">Set a username first to enable search</string>
     <string name="searchable_confirm_title">Enable search?</string>
     <string name="searchable_confirm_message">Your username will be findable by anyone who types it exactly. Disable at any time in Security settings.</string>
     <string name="searchable_confirm_action">Enable</string>
-    <string name="searchable_failed">could not change — check the connection</string>
+    <string name="searchable_failed">Could not change — check the connection</string>
 
     <!-- Message notifications — canon: iOS LocalNotificationManager (generic text only) -->
     <string name="notification_app_name">Konstruct</string>
@@ -493,15 +493,15 @@
     <string name="recovery_confirm_other_account">This isn\'t this account\'s recovery phrase. Check the words.</string>
     <string name="recovery_confirm_failed">Couldn\'t check the phrase with the server. Try again.</string>
     <!-- Security events and safety numbers (iOS KeyChangeUX, SafetyNumberView) -->
-    <string name="safety_numbers">safety numbers</string>
-    <string name="safety_numbers_verify_title">verify identity</string>
+    <string name="safety_numbers">Safety numbers</string>
+    <string name="safety_numbers_verify_title">Verify identity</string>
     <string name="safety_numbers_instruction">Compare these numbers with %1$s verbally or in person. If the numbers match, your connection is secure and has not been intercepted.</string>
     <string name="safety_numbers_device">Their device %1$s</string>
-    <string name="safety_numbers_copy">copy to clipboard</string>
-    <string name="safety_numbers_copied">copied</string>
-    <string name="safety_numbers_mismatch_header">if numbers don\'t match</string>
+    <string name="safety_numbers_copy">Copy to clipboard</string>
+    <string name="safety_numbers_copied">Copied</string>
+    <string name="safety_numbers_mismatch_header">If numbers don\'t match</string>
     <string name="safety_numbers_mismatch_body">Stop communicating and verify your connection. A mismatch may indicate that someone is intercepting your messages.</string>
-    <string name="safety_numbers_unavailable">unavailable — identity not initialized</string>
+    <string name="safety_numbers_unavailable">Unavailable — identity not initialized</string>
     <string name="address_change_banner_title">Address changed</string>
     <string name="address_change_banner_subtitle_fmt">%1$s named a different address than before. Compare safety numbers before you trust this chat.</string>
     <string name="address_change_toast_fmt">%1$s is now claiming a different address. Open the chat to verify.</string>
@@ -515,7 +515,7 @@
     <string name="session_at_risk_subtitle">They\'ve been offline a while. Messages still send securely; keys refresh when they\'re back.</string>
     <!-- Contact profile (iOS UserProfileView) -->
     <string name="profile_title">Profile</string>
-    <string name="profile_identity">identity</string>
+    <string name="profile_identity">Identity</string>
     <string name="profile_username">Username</string>
     <string name="profile_display_name">Display Name</string>
     <string name="local_name">Local name</string>
@@ -526,17 +526,17 @@
     <string name="profile_fingerprint">Fingerprint</string>
     <string name="profile_fingerprint_unknown">Not pinned yet</string>
     <string name="profile_fingerprint_copy">Copies fingerprint to clipboard</string>
-    <string name="profile_user_id">user id</string>
+    <string name="profile_user_id">User ID</string>
     <string name="profile_actions">Actions</string>
-    <string name="profile_call_voice">voice call</string>
-    <string name="profile_call_video">video call</string>
+    <string name="profile_call_voice">Voice call</string>
+    <string name="profile_call_video">Video call</string>
     <string name="share_my_profile">Share My Profile</string>
     <string name="stop_sharing_profile">Stop Sharing Profile</string>
     <string name="profile_shared_successfully">Profile shared successfully</string>
     <string name="failed_to_share_profile">Failed to share profile</string>
     <string name="profile_sharing_stopped">Profile sharing stopped</string>
     <string name="sharing_with_you">Sharing with you</string>
-    <string name="profile_soon">soon</string>
+    <string name="profile_soon">Soon</string>
     <string name="profile_security">Security</string>
     <string name="profile_encryption">Encryption</string>
     <string name="profile_encrypted">Encrypted</string>
@@ -544,9 +544,9 @@
     <string name="profile_block_user">Block User</string>
     <string name="profile_unblock_user">Unblock User</string>
     <string name="profile_blocked_badge">Blocked</string>
-    <string name="profile_e2e">changes are end-to-end encrypted</string>
+    <string name="profile_e2e">Changes are end-to-end encrypted</string>
     <string name="contact_open_chat">Open chat</string>
-    <string name="contact_danger_zone">danger zone</string>
+    <string name="contact_danger_zone">Danger zone</string>
     <string name="contact_block">Block</string>
     <string name="contact_block_title">Block this person?</string>
     <string name="contact_block_message">%1$s will not be able to write to you. They are not told.</string>
@@ -625,10 +625,10 @@
     <string name="veil_mode_auto">Auto</string>
     <string name="veil_mode_on">On</string>
     <string name="veil_path">Path</string>
-    <string name="veil_path_direct">direct</string>
+    <string name="veil_path_direct">Direct</string>
     <string name="veil_path_veil">VEIL</string>
     <!-- Calls (iOS call_*) -->
-    <string name="call_voice">voice call</string>
+    <string name="call_voice">Voice call</string>
     <string name="call_mute">Mute</string>
     <string name="call_unmute">Unmute</string>
     <string name="call_speaker">Speaker</string>
@@ -657,9 +657,9 @@
     <string name="call_ended">Call Ended</string>
     <string name="call_busy">Busy</string>
     <string name="call_minimize">Minimize</string>
-    <string name="call_minibar_connecting">connecting</string>
-    <string name="call_reconnecting">reconnecting…</string>
-    <string name="call_e2ee_badge">end-to-end encrypted</string>
+    <string name="call_minibar_connecting">Connecting</string>
+    <string name="call_reconnecting">Reconnecting…</string>
+    <string name="call_e2ee_badge">End-to-end encrypted</string>
     <string name="call_status_calling">Calling…</string>
     <string name="call_status_connected">Connected</string>
     <string name="call_error_not_contacts">You can only call people you are connected with.</string>
@@ -669,13 +669,13 @@
     <string name="call_channel_incoming">Incoming calls</string>
     <string name="call_channel_ongoing">Ongoing call</string>
     <string name="scroll_to_newest">Jump to newest</string>
-    <string name="kt_verified">verified</string>
-    <string name="kt_warning">warning</string>
+    <string name="kt_verified">Verified</string>
+    <string name="kt_warning">Warning</string>
     <string name="key_change_banner_title_failed">Identity check failed</string>
     <string name="key_change_banner_subtitle_failed">We could not confirm this person\'s security key with the transparency log. Verify in person if you can.</string>
-    <string name="kt_status">merkle log</string>
-    <string name="kt_no_data">no data</string>
-    <string name="kt_last_failure_at">last failure: %1$s</string>
+    <string name="kt_status">Merkle log</string>
+    <string name="kt_no_data">No data</string>
+    <string name="kt_last_failure_at">Last failure: %1$s</string>
     <!-- Recovery key made silently, copied later (decisions/recovery-key-backup-is-deferred-not-skipped.md) -->
     <string name="recovery_backup_auth_reason">Show your recovery key</string>
     <string name="recovery_backup_intro_title">Save your recovery key</string>
@@ -702,7 +702,7 @@
     <string name="chat_action_video">Video</string>
     <string name="device_removed_title">Device removed</string>
     <string name="device_removed_notice">This device was removed from your account. Everything it holds will be erased.</string>
-    <string name="device_removed_erase">erase now (%1$d s)</string>
+    <string name="device_removed_erase">Erase now (%1$d s)</string>
     <!-- Settings → Data & storage (iOS DataStorageSettingsView). Android keeps media in files/, not in a cache the system clears, and the store keeps it 7 days: the texts say so. -->
     <string name="data_and_storage">Data &amp; storage</string>
     <string name="storage_media_cache">Media cache</string>
@@ -977,7 +977,7 @@
     <string name="shared_chat_remove_confirm">Remove</string>
     <string name="shared_chat_copy_line">Copy from %1$s</string>
     <string name="shared_chat_copy_end">End of the copy</string>
-    <string name="shared_chat_copy_mark">copy</string>
+    <string name="shared_chat_copy_mark">Copy</string>
     <string name="shared_chat_give_title">Hand over the messages</string>
     <string name="shared_chat_take_title">Receive our chat</string>
     <string name="shared_chat_give_intro">%1$s gets the messages you exchanged before the new account. Not your other chats, not calls.</string>
