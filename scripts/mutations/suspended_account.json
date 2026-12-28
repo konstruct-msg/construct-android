@@ -11,7 +11,7 @@
     "file": "app/src/main/java/com/construct/messenger/data/repository/SuspendedAccount.kt",
     "tests": "SuspendedAccountTest",
     "find": "${Status.fromThrowable(e).code}\")\n            return",
-    "replace": "${Status.fromThrowable(e).code}\")\n            0"
+    "replace": "${Status.fromThrowable(e).code}\")\n            3"
   },
   {
     "name": "a-failed-read-is-held",
