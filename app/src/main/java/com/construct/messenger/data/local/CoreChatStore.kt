@@ -48,6 +48,11 @@ class CoreChatStore(private val feed: LocalStoreFeed, private val myUserId: () -
         s.chatOfAccount(accountId)?.let { AccountChat(it.record(), s.past(it.id), s.copies(it.id)) }
     }
 
+    override fun observeLeftAccounts(): Flow<Set<String>> = feed.watch(LocalStoreTable.CHATS) { s ->
+        val chats = s.chats()
+        chats.flatMap { chat -> s.past(chat.id).map { it.accountId } }.toSet() - chats.map { it.peerId }.toSet()
+    }
+
     override suspend fun continuations(id: String): List<ChatContinuation> = io { it.past(id) }
 
     override suspend fun continueWith(id: String, accountId: String, atMs: Long): Boolean =

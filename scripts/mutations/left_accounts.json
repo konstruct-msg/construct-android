@@ -1,0 +1,16 @@
+[
+  {
+    "name": "old-account-with-its-own-chat-stays-hidden",
+    "file": "app/src/main/java/com/construct/messenger/data/local/CoreChatStore.kt",
+    "tests": "ChatContinuationTest",
+    "find": ".toSet() - chats.map { it.peerId }.toSet()",
+    "replace": ".toSet()"
+  },
+  {
+    "name": "old-account-shown-beside-the-new",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SynapsViewModel.kt",
+    "tests": "SynapsViewModelTest",
+    "find": "everyone.filterNot { it.userId in left }",
+    "replace": "everyone"
+  }
+]

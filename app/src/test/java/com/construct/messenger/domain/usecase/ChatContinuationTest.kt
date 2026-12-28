@@ -102,6 +102,22 @@ class ChatContinuationTest {
         assertEquals(listOf(false, false, true, true), rows.map { it.isAnswerable })
     }
 
+    /**
+     * One person is shown once, and again once the old account has a chat of its own.
+     * Mutation: `observeLeftAccounts` keeps an account that has its own chat.
+     */
+    @Test
+    fun theOldAccountIsLeftUntilItHasAChatAgain() = runBlocking {
+        val chat = setUp()
+        assertEquals(emptySet<String>(), chats.observeLeftAccounts().first())
+        continuation.continueWith(chat, NEW)
+        assertEquals(setOf(OLD), chats.observeLeftAccounts().first())
+        chats.ensureForPeer(ME, OLD)
+        assertEquals(emptySet<String>(), chats.observeLeftAccounts().first())
+        assertTrue(continuation.separate(chat, OLD))
+        assertEquals(emptySet<String>(), chats.observeLeftAccounts().first())
+    }
+
     /** Mutation: a chat that never went on is given a line. */
     @Test
     fun anOrdinaryChatHasNoLine() = runBlocking {

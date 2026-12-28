@@ -70,6 +70,9 @@ interface ChatStore {
 
     fun observeOfAccount(accountId: String): Flow<AccountChat?>
 
+    /** Accounts that have no chat of their own any more: it went on with the person's new one. */
+    fun observeLeftAccounts(): Flow<Set<String>>
+
     /** The accounts the chat was with before, the earliest first. */
     suspend fun continuations(id: String): List<ChatContinuation>
 

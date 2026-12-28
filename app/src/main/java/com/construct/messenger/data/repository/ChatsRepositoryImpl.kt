@@ -38,6 +38,8 @@ class ChatsRepositoryImpl @Inject constructor(
 
     override val activity: Flow<List<ChatActivity>> = chatStore.observeActivity()
 
+    override val leftAccounts: Flow<Set<String>> = chatStore.observeLeftAccounts()
+
     override fun suggestedContactId(): String = chats.value.firstOrNull()?.contactId.orEmpty()
 
     override suspend fun setPinned(contactId: String, pinned: Boolean) {

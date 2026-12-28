@@ -77,9 +77,11 @@ class SynapsViewModel @Inject constructor(
         contactsRepository.contacts,
         contactsRepository.incomingRequests,
         contactsRepository.blocked.onStart { emit(emptyList()) },
-        chatsRepository.activity.onStart { emit(emptyList()) },
+        combine(chatsRepository.activity.onStart { emit(emptyList()) }, chatsRepository.leftAccounts, ::Pair),
         form,
-    ) { contacts, incoming, blocked, activity, rest ->
+    ) { everyone, incoming, blocked, (activity, left), rest ->
+        // One person, once: the old account is on the card of the new one, which can separate it.
+        val contacts = everyone.filterNot { it.userId in left }
         val ids = (contacts + blocked).map { it.userId }.distinct()
         rest.copy(
             contacts = contacts,

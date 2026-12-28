@@ -11,6 +11,9 @@ interface ChatsRepository {
     /** Each chat's message count, last message and unread — what places a contact in Synapses. */
     val activity: Flow<List<ChatActivity>>
 
+    /** [com.construct.messenger.data.local.ChatStore.observeLeftAccounts]. */
+    val leftAccounts: Flow<Set<String>> get() = kotlinx.coroutines.flow.flowOf(emptySet())
+
     fun suggestedContactId(): String
 
     /** Pinned chats sort first. */
