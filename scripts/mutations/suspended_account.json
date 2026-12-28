@@ -1,0 +1,142 @@
+[
+  {
+    "name": "a-restart-forgets-it",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/SuspendedAccount.kt",
+    "tests": "SuspendedAccountTest",
+    "find": "store.put(STORE_KEY, held.toBytes())",
+    "replace": "held.toBytes()"
+  },
+  {
+    "name": "a-failed-question-is-an-answer",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/SuspendedAccount.kt",
+    "tests": "SuspendedAccountTest",
+    "find": "${Status.fromThrowable(e).code}\")\n            return",
+    "replace": "${Status.fromThrowable(e).code}\")\n            0"
+  },
+  {
+    "name": "a-failed-read-is-held",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/SuspendedAccount.kt",
+    "tests": "SuspendedAccountTest",
+    "find": "return AccountSuspension()\n",
+    "replace": "return AccountSuspension().also { state = it }\n"
+  },
+  {
+    "name": "the-screens-are-not-told",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/SuspendedAccount.kt",
+    "tests": "SuspendedAccountTest",
+    "find": "        _isSuspended.value = after\n",
+    "replace": ""
+  },
+  {
+    "name": "a-restart-does-not-show-it",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/SuspendedAccount.kt",
+    "tests": "SuspendedAccountTest",
+    "find": "            _isSuspended.value = it.suspended()\n",
+    "replace": ""
+  },
+  {
+    "name": "the-refusal-is-not-passed-on",
+    "file": "app/src/main/java/com/construct/messenger/data/api/SuspensionInterceptor.kt",
+    "tests": "SuspendedAccountTest",
+    "find": "                            account.callEnded(status, trailers)\n",
+    "replace": ""
+  },
+  {
+    "name": "could-not-complete-the-request",
+    "file": "app/src/main/java/com/construct/messenger/ui/UserError.kt",
+    "tests": "SuspendedAccountTest",
+    "find": "if (chain.any(SuspendedAccount::isNamedBy)) return ACCOUNT_SUSPENDED\n",
+    "replace": "\n"
+  },
+  {
+    "name": "any-number-suspends",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/SuspendedAccount.kt",
+    "tests": "SuspendedAccountTest",
+    "find": "return AccountSuspension().refused(Status.fromThrowable(error).code.value().toUInt(), trailer)",
+    "replace": "return trailer.isNotEmpty()"
+  },
+  {
+    "name": "the-letter-has-a-plus",
+    "file": "app/src/main/java/com/construct/messenger/ui/components/SuspendedAccountBar.kt",
+    "tests": "SuspendedAccountTest",
+    "find": ".replace(\"+\", \"%20\")",
+    "replace": ""
+  },
+  {
+    "name": "words-are-sent",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "SendMessageUseCaseTest",
+    "find": "        if (!suspended.allows(purpose)) {\n",
+    "replace": "        if (false) {\n"
+  },
+  {
+    "name": "an-owed-copy-is-sent",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "SendMessageUseCaseTest",
+    "find": "        if (!suspended.allows(purpose)) return ResendOutcome.FAILED\n",
+    "replace": ""
+  },
+  {
+    "name": "a-resend-is-words",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "SendMessageUseCaseTest",
+    "find": "sendRow(OutgoingKind.UPKEEP,",
+    "replace": "sendRow(OutgoingKind.WORDS,"
+  },
+  {
+    "name": "read-markers-are-words",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "SendMessageUseCaseTest",
+    "find": "            OutgoingKind.OWN_DEVICES, myId, myId, UUID.randomUUID().toString(), System.currentTimeMillis(), payload",
+    "replace": "            OutgoingKind.WORDS, myId, myId, UUID.randomUUID().toString(), System.currentTimeMillis(), payload"
+  },
+  {
+    "name": "the-queue-is-kept",
+    "file": "app/src/main/java/com/construct/messenger/service/FanoutRetries.kt",
+    "tests": "FanoutRetriesTest",
+    "find": "                giveUpAll()\n",
+    "replace": ""
+  },
+  {
+    "name": "given-up-but-queued",
+    "file": "app/src/main/java/com/construct/messenger/service/FanoutRetries.kt",
+    "tests": "FanoutRetriesTest",
+    "find": "            late.remove(entry.key)\n            queue.remove(entry.key)\n        }\n    }\n\n    private suspend fun retry",
+    "replace": "            late.remove(entry.key)\n        }\n    }\n\n    private suspend fun retry"
+  },
+  {
+    "name": "given-up-in-silence",
+    "file": "app/src/main/java/com/construct/messenger/service/FanoutRetries.kt",
+    "tests": "FanoutRetriesTest",
+    "find": "the account is suspended\")\n            send().givenUp(entry.baseMessageId)\n",
+    "replace": "the account is suspended\")\n"
+  },
+  {
+    "name": "the-repository-does-not-ask",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/MessagesRepositoryImpl.kt",
+    "tests": "SendsKeepTheirOrderTest",
+    "find": "if (suspended.allows(OutgoingKind.WORDS)) null else",
+    "replace": "if (true) null else"
+  },
+  {
+    "name": "a-call-starts",
+    "file": "app/src/main/java/com/construct/messenger/calls/CallManager.kt",
+    "tests": "CallManagerTest",
+    "find": "        if (!peers.mayCall()) {\n",
+    "replace": "        if (false) {\n"
+  },
+  {
+    "name": "an-offer-rings",
+    "file": "app/src/main/java/com/construct/messenger/calls/CallManager.kt",
+    "tests": "CallManagerTest",
+    "find": "if (active?.session?.id != callId && !peers.mayCall()) {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "a-call-already-up-is-cut",
+    "file": "app/src/main/java/com/construct/messenger/calls/CallManager.kt",
+    "tests": "CallManagerTest",
+    "find": "if (active?.session?.id != callId && !peers.mayCall()) {",
+    "replace": "if (!peers.mayCall()) {"
+  }
+]

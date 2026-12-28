@@ -115,6 +115,8 @@ fun MessageBubble(
     onLongPress: () -> Unit = {},
     menuExpanded: Boolean = false,
     onDismissMenu: () -> Unit = {},
+    /** False while this account is suspended: nothing can be said to the person. */
+    mayWrite: Boolean = true,
     onReply: () -> Unit = {},
     onCopy: () -> Unit = {},
     onEdit: () -> Unit = {},
@@ -160,8 +162,9 @@ fun MessageBubble(
     videoNoteActions: VideoNoteActions = VideoNoteActions(),
 ) {
     val isOutgoing = message.isOutgoing
-    val editMessage = onEdit.takeIf { message.isEditable }
-    val react: (String) -> Unit = if (message.isAnswerable) onReact else { _ -> }
+    val answerable = mayWrite && message.isAnswerable
+    val editMessage = onEdit.takeIf { mayWrite && message.isEditable }
+    val react: (String) -> Unit = if (answerable) onReact else { _ -> }
     val shape = RoundedCornerShape(10.dp)
     // iOS `CTMessageBubbleTheme`: outgoing is the dark-grey `outMsgBg` (light 0xE9E9E9) with
     // `outMsgText`, no stroke; only the text colour differs from incoming.
@@ -178,7 +181,7 @@ fun MessageBubble(
         modifier = modifier,
         selected = selected,
         onToggleSelected = onToggleSelected,
-        onSwipeReply = onReply.takeIf { message.isAnswerable },
+        onSwipeReply = onReply.takeIf { answerable },
         onSwipeEdit = editMessage,
     ) { swipe ->
     BoxWithConstraints(
@@ -380,7 +383,7 @@ fun MessageBubble(
                 onDismissRequest = onDismissMenu,
                 properties = PopupProperties(focusable = false),
             ) {
-                if (message.isAnswerable) {
+                if (answerable) {
                     ReactionQuickRow(row = reactionRow, current = message.myReaction, onPick = react, onPickMore = onPickMoreReactions)
                     HorizontalDivider(color = CTColor.noise, thickness = 0.5.dp)
                     DropdownMenuItem(
@@ -391,7 +394,7 @@ fun MessageBubble(
                         onClick = onReply,
                     )
                 }
-                if (message.isAnswerable && message.body.isNotBlank()) {
+                if (answerable && message.body.isNotBlank()) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.quote_reply), style = CTFont.ui(14), color = CTColor.text) },
                         leadingIcon = { Icon(Icons.Filled.FormatQuote, contentDescription = null, tint = CTColor.text) },
@@ -444,7 +447,7 @@ fun MessageBubble(
                     },
                     onClick = onDelete,
                 )
-                if (message.isAnswerable && message.isOutgoing && message.deliveryStatus == DeliveryStatus.FAILED) {
+                if (answerable && message.isOutgoing && message.deliveryStatus == DeliveryStatus.FAILED) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.retry), style = CTFont.ui(14), color = CTColor.text) },
                         leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null, tint = CTColor.text) },

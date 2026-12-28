@@ -50,7 +50,7 @@ class MediaFailureReachesRouterTest {
     private val veilMode = MutableStateFlow(VeilMode.AUTO)
     private val veilModes: VeilModeStore = mock { on { state } doReturn veilMode }
     private val events = TransportEvents()
-    private val client = GrpcClient(AuthInterceptor(mock<KeystoreManager>()), events, veilModes)
+    private val client = GrpcClient(AuthInterceptor(mock<KeystoreManager>()), com.construct.messenger.data.repository.openAccountInterceptor(), events, veilModes)
     private val seen = CopyOnWriteArrayList<TransportRoute.Event>()
     private val servers = CopyOnWriteArrayList<Server>()
 

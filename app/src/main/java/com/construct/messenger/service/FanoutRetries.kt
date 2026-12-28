@@ -56,6 +56,8 @@ class FanoutRetries internal constructor(
     private val scope: CoroutineScope,
     /** The stream is up: a pass without it would only spend attempts on copies that cannot leave. */
     private val pathUp: () -> Boolean = { true },
+    /** False while the account is suspended: nothing owed is sent, and it does not wait either. */
+    private val mayWrite: suspend () -> Boolean = { true },
     private val now: () -> Long,
 ) : OwedCopies, WaitingCopies {
     @Inject
@@ -63,11 +65,13 @@ class FanoutRetries internal constructor(
         queue: FanoutRetryQueue,
         send: dagger.Lazy<SendMessageUseCase>,
         stream: dagger.Lazy<com.construct.messenger.data.api.MessageStreamService>,
+        suspended: com.construct.messenger.data.repository.SuspendedAccount,
     ) : this(
         queue,
         { send.get() },
         CoroutineScope(SupervisorJob() + Dispatchers.IO),
         { stream.get().isConnected.value },
+        { suspended.allows(uniffi.construct_core.OutgoingKind.WORDS) },
         System::currentTimeMillis,
     )
 
@@ -138,6 +142,10 @@ class FanoutRetries internal constructor(
     suspend fun drain() {
         if (!draining.tryLock()) return
         try {
+            if (!mayWrite()) {
+                giveUpAll()
+                return
+            }
             val due = queue.due()
             if (due.isEmpty()) return
             // Before the core is up nothing can be sent; the attempt is not spent on it.
@@ -157,6 +165,19 @@ class FanoutRetries internal constructor(
             draining.unlock()
             // Whatever is left, or not due yet, gets its own pass when it comes due.
             schedule()
+        }
+    }
+
+    /**
+     * The account was suspended. What waited is not sent and says so: kept, it would leave by
+     * itself when the suspension is lifted, which may be weeks later.
+     */
+    private suspend fun giveUpAll() {
+        for (entry in queue.all()) {
+            Log.i(TAG, "${entry.baseMessageId.take(8)}… given up — the account is suspended")
+            send().givenUp(entry.baseMessageId)
+            late.remove(entry.key)
+            queue.remove(entry.key)
         }
     }
 

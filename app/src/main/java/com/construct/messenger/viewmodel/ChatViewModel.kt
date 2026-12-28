@@ -174,14 +174,19 @@ class ChatViewModel @Inject constructor(
     val openFile: kotlinx.coroutines.flow.SharedFlow<OpenFile> = _openFile
 
     /** Something picked could not be sent at all — no row shows it, so the screen says so. */
-    enum class AttachmentProblem { TOO_LARGE, UNREADABLE, SHARE_ACTIVE }
+    enum class AttachmentProblem { TOO_LARGE, UNREADABLE, SHARE_ACTIVE, SUSPENDED }
     private val _attachmentProblem = kotlinx.coroutines.flow.MutableSharedFlow<AttachmentProblem>(extraBufferCapacity = 1)
     val attachmentProblem: kotlinx.coroutines.flow.SharedFlow<AttachmentProblem> = _attachmentProblem
+
+    /** The operator suspended this account: the message field gives way to a notice. */
+    val isSuspended: StateFlow<Boolean> get() = messagesRepository.isSuspended
+    val ownDeviceId: String? get() = messagesRepository.ownDeviceId
 
     private fun report(outcome: SendOutcome) {
         val reason = (outcome as? SendOutcome.Failed)?.reason ?: return
         when {
             "too large" in reason -> _attachmentProblem.tryEmit(AttachmentProblem.TOO_LARGE)
+            reason == com.construct.messenger.domain.usecase.SendMessageUseCase.SUSPENDED -> _attachmentProblem.tryEmit(AttachmentProblem.SUSPENDED)
             "unreadable" in reason -> _attachmentProblem.tryEmit(AttachmentProblem.UNREADABLE)
         }
     }

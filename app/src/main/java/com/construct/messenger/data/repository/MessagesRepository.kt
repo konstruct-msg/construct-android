@@ -6,11 +6,18 @@ import com.construct.messenger.data.model.MessageMatch
 import com.construct.messenger.data.model.ReplyRef
 import com.construct.messenger.domain.usecase.SendOutcome
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Transcript for a 1:1 chat. UI collects [observeContact] and calls [send].
  */
 interface MessagesRepository {
+    /** This account is suspended by the operator: nothing can be written ([SuspendedAccount]). */
+    val isSuspended: StateFlow<Boolean>
+
+    /** This device, as the server names it: what a letter to the operator says. */
+    val ownDeviceId: String?
+
     /** Messages in the `direct:<me>:<contact>` conversation, oldest first. */
     fun observeContact(contactId: String): Flow<List<Message>>
 

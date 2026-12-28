@@ -5,6 +5,7 @@ import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.MessagingService
 import com.construct.messenger.data.api.SendFailureReading
+import com.construct.messenger.data.repository.SuspendedAccount
 import com.construct.messenger.data.local.HeldCopyStore
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
@@ -48,6 +49,7 @@ import uniffi.construct_core.CfeIncomingEvent
 import uniffi.construct_core.DeliveryAudience
 import uniffi.construct_core.DeliveryTarget
 import uniffi.construct_core.LocalHeldFrame
+import uniffi.construct_core.OutgoingKind
 
 sealed interface SendOutcome {
     data class Sent(val messageId: String) : SendOutcome
@@ -95,6 +97,7 @@ class SendMessageUseCase @Inject constructor(
     private val heldCopies: HeldCopyStore,
     private val mediaPreview: MediaPreviewText,
     private val owedCopies: OwedCopies,
+    private val suspended: SuspendedAccount,
     private val deviceSets: DeviceSetAnswers = DeviceSetAnswers(),
 ) {
     suspend operator fun invoke(contactId: String, text: String, reply: ReplyRef? = null, turn: SendTurn = SendTurn.NOW): SendOutcome {
@@ -119,7 +122,8 @@ class SendMessageUseCase @Inject constructor(
      * same retries. To the pinned device only, as on iOS: a person's second device does not ring
      * (`decisions/a-peer-is-a-set-of-devices.md` — that is a decision of its own).
      *
-     * True when the server took it. No row is written: a signal is not a message.
+     * True when the server took it. No row is written: a signal is not a message. Whether a
+     * suspended account may call is asked where a call starts (`CallManager`); one already up goes on.
      */
     suspend fun sendCallSignal(peerAccountId: String, deviceId: String, messageId: String, frame: ByteArray): Boolean {
         val myId = keystoreManager.getUserId() ?: return false
@@ -258,7 +262,7 @@ class SendMessageUseCase @Inject constructor(
             // here, account-wide, before either knew the other (todo 305). The pinned device is
             // only the offline answer for the set when the key server cannot be reached.
             val pinned = sessionManager.resolveTarget(contactId)
-            val tally = deliverCopies(myId, contactId, messageId, timestampMs, content, pinned, hasRow = true)
+            val tally = deliverCopies(OutgoingKind.WORDS, myId, contactId, messageId, timestampMs, content, pinned, hasRow = true)
             if (tally.recipientAccepted > 0) {
                 // `sent` has always meant "in the person's mailbox", and one accepted copy puts
                 // it there. Devices that refused are named in the log, not in the row — a per
@@ -322,7 +326,7 @@ class SendMessageUseCase @Inject constructor(
      * `SessionCoordinator.resendAfterDecryptionError`.
      */
     suspend fun resend(contactId: String, deviceId: String, messageId: String): ResendOutcome =
-        sendRow(contactId, deviceId, messageId, encryptAgain = true)
+        sendRow(OutgoingKind.UPKEEP, contactId, deviceId, messageId, encryptAgain = true)
 
     /**
      * Send the copy of [messageId] one device of [contactId] is still owed
@@ -331,9 +335,10 @@ class SendMessageUseCase @Inject constructor(
      * nothing is held: the copy waited for a session and was never written.
      */
     suspend fun sendOwed(contactId: String, deviceId: String, messageId: String): ResendOutcome =
-        sendRow(contactId, deviceId, messageId, encryptAgain = false)
+        sendRow(OutgoingKind.WORDS, contactId, deviceId, messageId, encryptAgain = false)
 
-    private suspend fun sendRow(contactId: String, deviceId: String, messageId: String, encryptAgain: Boolean): ResendOutcome {
+    private suspend fun sendRow(purpose: OutgoingKind, contactId: String, deviceId: String, messageId: String, encryptAgain: Boolean): ResendOutcome {
+        if (!suspended.allows(purpose)) return ResendOutcome.FAILED
         val myId = keystoreManager.getUserId() ?: return ResendOutcome.FAILED
         // The peer names the id it received, which for a sealed copy is the server's.
         val localId = serverMessageIds.localId(messageId)
@@ -423,7 +428,7 @@ class SendMessageUseCase @Inject constructor(
         return try {
             val pinned = sessionManager.ensureSession(contactId)
             val tally = deliverCopies(
-                myId, contactId, id.toString(), System.currentTimeMillis(), payload, pinned,
+                OutgoingKind.WORDS, myId, contactId, id.toString(), System.currentTimeMillis(), payload, pinned,
                 recipientsOnly = true, contentType = ContentType.CONTENT_TYPE_PROFILE_VALUE,
             )
             Log.i(TAG, "profile to ${contactId.take(8)}… — ${tally.recipientAccepted} device(s) took it")
@@ -447,7 +452,7 @@ class SendMessageUseCase @Inject constructor(
         val myId = keystoreManager.getUserId() ?: return false
         if (!cryptoManager.isMessagingReady) return false
         val tally = deliverCopies(
-            myId, myId, UUID.randomUUID().toString(), System.currentTimeMillis(), payload, pinned = null,
+            OutgoingKind.OWN_DEVICES, myId, myId, UUID.randomUUID().toString(), System.currentTimeMillis(), payload, pinned = null,
             replicaContentType = KnstFrame.TYPE_READ_SYNC,
         )
         Log.i(TAG, "read markers — ${tally.replicaAccepted} own device(s) took them")
@@ -465,7 +470,7 @@ class SendMessageUseCase @Inject constructor(
         val myId = keystoreManager.getUserId() ?: return emptyList()
         if (!cryptoManager.isMessagingReady) return emptyList()
         val tally = deliverCopies(
-            myId, myId, UUID.randomUUID().toString(), System.currentTimeMillis(), card, pinned = null,
+            OutgoingKind.OWN_DEVICES, myId, myId, UUID.randomUUID().toString(), System.currentTimeMillis(), card, pinned = null,
             replicaContentType = ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE,
             skipOwn = skipping,
         )
@@ -524,7 +529,7 @@ class SendMessageUseCase @Inject constructor(
         return try {
             if (isOurs(contactId, myId)) return SendOutcome.Failed(actionId, OWN_ACCOUNT)
             val pinned = sessionManager.ensureSession(contactId)
-            val tally = deliverCopies(myId, contactId, actionId, timestampMs, content, pinned)
+            val tally = deliverCopies(OutgoingKind.WORDS, myId, contactId, actionId, timestampMs, content, pinned)
             if (tally.recipientAccepted == 0) return SendOutcome.Failed(actionId, tally.lastError)
             SendOutcome.Sent(actionId)
         } catch (e: CancellationException) {
@@ -564,8 +569,12 @@ class SendMessageUseCase @Inject constructor(
      * identity key, retried the same way. Nothing is privileged, so nothing can be already
      * covered — `plan_send` lost the parameter that used to say so, once this was the last caller
      * relying on it.
+     *
+     * [purpose] has no default: every send says what it is for, because a suspended account may
+     * make some of them and the server cannot refuse the rest ([SuspendedAccount]).
      */
     private suspend fun deliverCopies(
+        purpose: OutgoingKind,
         myId: String,
         contactId: String,
         baseMessageId: String,
@@ -586,6 +595,10 @@ class SendMessageUseCase @Inject constructor(
         /** [baseMessageId] is a stored message: the recipients' copies are held until taken. */
         hasRow: Boolean = false,
     ): DeliveryTally {
+        if (!suspended.allows(purpose)) {
+            Log.i(TAG, "${baseMessageId.take(8)}… not sent — the account is suspended")
+            return DeliveryTally(0, 0, SUSPENDED)
+        }
         val ourDeviceId = cryptoManager.currentDeviceId()
             ?: return DeliveryTally(0, 0, "no device id")
         val recipientIsSelf = contactId == myId
@@ -1071,13 +1084,16 @@ class SendMessageUseCase @Inject constructor(
         return last
     }
 
-    private companion object {
+    companion object {
+        /** Why nothing was sent: the operator suspended this account ([SuspendedAccount]). */
+        const val SUSPENDED = "account suspended"
+
         /** The plan had nobody to send to: for read markers, this is the only device. */
-        const val NO_DEVICE = "no device to send to"
-        const val OWN_ACCOUNT = "our own account"
-        const val TAG = "SendMessageUseCase"
-        const val MAX_ATTEMPTS = 3
-        const val BACKOFF_MS = 400L
+        private const val NO_DEVICE = "no device to send to"
+        private const val OWN_ACCOUNT = "our own account"
+        private const val TAG = "SendMessageUseCase"
+        private const val MAX_ATTEMPTS = 3
+        private const val BACKOFF_MS = 400L
 
         /** iOS `ChunkedDeliveryConfig.chunkSendJitter*`: frames of one message are not a burst. */
         const val CHUNK_JITTER_MIN_MS = 50L

@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import shared.proto.core.v1.EnvelopeOuterClass.ContentType
+import shared.proto.sentinel.v1.SentinelServiceOuterClass.GetTrustStatusRequest
 import shared.proto.core.v1.EnvelopeOuterClass.Envelope
 import shared.proto.core.v1.EnvelopeOuterClass.SealedSenderEnvelope
 import shared.proto.core.v1.Identity.UserId
@@ -89,6 +90,8 @@ class MessagingRuntime @Inject constructor(
     private val shareProfile: dagger.Lazy<com.construct.messenger.domain.usecase.ShareProfileUseCase>,
     private val blockSync: com.construct.messenger.data.repository.BlockSyncService,
     private val mailboxGap: com.construct.messenger.data.repository.MailboxGapNotice,
+    private val suspended: com.construct.messenger.data.repository.SuspendedAccount,
+    private val grpcClient: com.construct.messenger.data.api.GrpcClient,
     private val connectionSummary: com.construct.messenger.diagnostics.ConnectionSummary,
     // Lazy: the repository sends through the send path, which reaches back into the runtime.
     private val messagesRepository: dagger.Lazy<com.construct.messenger.data.repository.MessagesRepositoryImpl>,
@@ -105,6 +108,7 @@ class MessagingRuntime @Inject constructor(
         private set
 
     private var processorJob: Job? = null
+    private var suspensionJob: Job? = null
 
     val lastHeartbeatAt: StateFlow<Long?> get() = stream.lastHeartbeatAt
 
@@ -144,6 +148,13 @@ class MessagingRuntime @Inject constructor(
         if (processorJob?.isActive != true) {
             processorJob = scope.launch(start = CoroutineStart.UNDISPATCHED) { collectRouted() }
         }
+        if (suspensionJob?.isActive != true) {
+            suspensionJob = scope.launch {
+                suspended.load()
+                // What was waiting is given up now, not at its due time.
+                suspended.isSuspended.collect { if (it) fanoutRetries.drainSoon() }
+            }
+        }
         router.start(scope)
         stream.start(scope, ::drainPending)
 
@@ -182,6 +193,8 @@ class MessagingRuntime @Inject constructor(
         router.stop()
         processorJob?.cancel()
         processorJob = null
+        suspensionJob?.cancel()
+        suspensionJob = null
         reorderJob?.cancel()
         reorderJob = null
         intakeJob?.cancel()
@@ -260,6 +273,12 @@ class MessagingRuntime @Inject constructor(
                 is MessageRouter.RoutedEvent.ConnectionChanged -> {
                     if (event.connected) {
                         timerBridge.onNetworkReconnected()
+                        // Whoever writes only in chats already begun is refused nothing and learns it here.
+                        scope.launch {
+                            suspended.askServer {
+                                grpcClient.sentinel.getTrustStatus(GetTrustStatusRequest.getDefaultInstance()).trustLevelValue
+                            }
+                        }
                         // Resends the network refused; the core will not ask for them again.
                         pendingResends.drainSoon()
                         // Copies a recipient device refused (TODO 155); they also go by their own due time.

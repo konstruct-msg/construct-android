@@ -77,6 +77,7 @@ import com.construct.messenger.ui.components.MessageBubble
 import com.construct.messenger.ui.components.MessageInputView
 import com.construct.messenger.ui.components.VideoNoteActions
 import com.construct.messenger.ui.components.VideoNoteUi
+import com.construct.messenger.ui.components.SuspendedAccountBar
 import com.construct.messenger.ui.components.VoiceComposerBar
 import com.construct.messenger.ui.components.TrackPlayback
 import com.construct.messenger.ui.components.VoicePlayback
@@ -132,12 +133,15 @@ fun ChatScreen(
     val tooLarge = stringResource(R.string.attachment_too_large)
     val unreadable = stringResource(R.string.attachment_unreadable)
     val shareActive = stringResource(R.string.incoming_share_finish_first)
+    val suspendedText = stringResource(R.string.account_suspended)
+    val isSuspended by viewModel.isSuspended.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         viewModel.attachmentProblem.collect { problem ->
             val text = when (problem) {
                 ChatViewModel.AttachmentProblem.TOO_LARGE -> tooLarge
                 ChatViewModel.AttachmentProblem.UNREADABLE -> unreadable
                 ChatViewModel.AttachmentProblem.SHARE_ACTIVE -> shareActive
+                ChatViewModel.AttachmentProblem.SUSPENDED -> suspendedText
             }
             android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_LONG).show()
         }
@@ -545,7 +549,8 @@ fun ChatScreen(
                         quoting = message
                         menuMessageId = null
                     },
-                    onForward = if (com.construct.messenger.data.model.ForwardItem.of(message) != null) {
+                    mayWrite = !isSuspended,
+                    onForward = if (!isSuspended && com.construct.messenger.data.model.ForwardItem.of(message) != null) {
                         {
                             forwarding = listOf(message)
                             menuMessageId = null
@@ -695,6 +700,10 @@ fun ChatScreen(
                 Text(stringResource(R.string.incoming_share_mixed), style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(horizontal = CTLayout.edgePad, vertical = CTSpace.xs))
             }
+        }
+        if (isSuspended) {
+            SuspendedAccountBar(deviceId = viewModel.ownDeviceId)
+            return@Column
         }
         MessageInputView(
             enabled = !submittingShare,

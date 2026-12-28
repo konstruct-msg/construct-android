@@ -99,6 +99,7 @@ class HeldCopyTest {
             heldCopies = CoreHeldCopyStore(core),
             mediaPreview = { "Photo" },
             owedCopies = OwedCopies.NONE,
+            suspended = com.construct.messenger.data.repository.openAccount(),
         )
     }
     private val sessions: SessionManager = mock()

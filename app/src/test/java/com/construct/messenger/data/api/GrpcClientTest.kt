@@ -39,7 +39,7 @@ class GrpcClientTest {
         whenever(keystoreManager.getDeviceId()).thenReturn(null)
 
         val authInterceptor = AuthInterceptor(keystoreManager)
-        grpcClient = GrpcClient(authInterceptor, TransportEvents(), veilModes)
+        grpcClient = GrpcClient(authInterceptor, com.construct.messenger.data.repository.openAccountInterceptor(), TransportEvents(), veilModes)
     }
 
     @Test

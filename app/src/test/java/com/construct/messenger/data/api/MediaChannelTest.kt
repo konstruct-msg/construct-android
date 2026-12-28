@@ -76,7 +76,7 @@ class MediaChannelTest {
     @Before
     fun setUp() {
         server = OkHttpServerBuilder.forPort(0, InsecureServerCredentials.create()).addService(service).build().start()
-        client = GrpcClient(AuthInterceptor(keystore), TransportEvents(), veilModes)
+        client = GrpcClient(AuthInterceptor(keystore), com.construct.messenger.data.repository.openAccountInterceptor(), TransportEvents(), veilModes)
     }
 
     @After

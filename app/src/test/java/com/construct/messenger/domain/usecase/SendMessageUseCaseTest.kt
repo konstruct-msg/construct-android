@@ -103,6 +103,7 @@ class SendMessageUseCaseTest {
         val owed = RecordingOwedCopies()
         val sealedSend: SealedSend = mock()
         val deviceSets = DeviceSetAnswers()
+        var suspended = com.construct.messenger.data.repository.openAccount()
 
         fun useCase() = SendMessageUseCase(
             keystoreManager = keystore,
@@ -121,6 +122,7 @@ class SendMessageUseCaseTest {
             heldCopies = CoreHeldCopyStore(LocalStore.inMemory(ByteArray(32) { 1 })),
             mediaPreview = { "Photo" },
             owedCopies = owed,
+            suspended = suspended,
             deviceSets = deviceSets,
         )
     }
@@ -248,6 +250,34 @@ class SendMessageUseCaseTest {
         assertTrue(h.chats.rows.isEmpty())
         verify(h.sessionManager, org.mockito.kotlin.never()).ensureSession(any())
         org.mockito.kotlin.verifyNoInteractions(h.orchestrator, h.messaging)
+    }
+
+    /**
+     * A sealed send names no account, so the server cannot refuse a suspended one: nothing is
+     * written, encrypted or sent here, and the message is failed, not queued — queued, it would
+     * leave by itself when the suspension is lifted. What keeps the sessions readable and what goes
+     * to our own devices still goes. Mutations: WORDS for UPKEEP in `resend`; drop either check.
+     */
+    @Test
+    fun `a suspended account says nothing and keeps its sessions`() = runTest {
+        val h = harness(devices = listOf(pinnedDevice))
+        h.useCase()(peer, "before")
+        val row = h.messages.rows.values.single().id
+        org.mockito.kotlin.clearInvocations(h.orchestrator, h.messaging)
+        h.suspended = com.construct.messenger.data.repository.suspendedAccount()
+
+        val outcome = h.useCase()(peer, "after")
+        assertEquals(SendMessageUseCase.SUSPENDED, (outcome as SendOutcome.Failed).reason)
+        assertEquals(DeliveryStatus.FAILED, h.messages.rows.values.single { it.id == outcome.messageId }.deliveryStatus)
+        assertEquals(SendMessageUseCase.SUSPENDED, (h.useCase().react(peer, byteArrayOf(1)) as SendOutcome.Failed).reason)
+        assertFalse(h.useCase().shareProfile(peer, byteArrayOf(1)))
+        assertEquals(ResendOutcome.FAILED, h.useCase().sendOwed(peer, pinnedDevice, row))
+        org.mockito.kotlin.verifyNoInteractions(h.orchestrator, h.messaging)
+        assertTrue(h.owed.owed.isEmpty())
+
+        assertEquals(ResendOutcome.SENT, h.useCase().resend(peer, pinnedDevice, row))
+        whenever(h.crypto.planSend(any(), any(), any(), any())).thenReturn(emptyList())
+        assertTrue(h.useCase().sendReadMarkers(byteArrayOf(1)))
     }
 
     /**

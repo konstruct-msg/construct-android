@@ -38,7 +38,7 @@ import shared.proto.services.v1.MediaServiceOuterClass.UploadMediaResponse
 class MediaTransferUntilSilentTest {
     private val veilMode = MutableStateFlow(VeilMode.AUTO)
     private val veilModes: VeilModeStore = mock { on { state } doReturn veilMode }
-    private val client = GrpcClient(AuthInterceptor(mock<KeystoreManager>()), TransportEvents(), veilModes)
+    private val client = GrpcClient(AuthInterceptor(mock<KeystoreManager>()), com.construct.messenger.data.repository.openAccountInterceptor(), TransportEvents(), veilModes)
     private val servers = CopyOnWriteArrayList<Server>()
     private lateinit var service: MediaService
 

@@ -35,6 +35,7 @@ fun rememberCallAction(peerId: String, video: Boolean = false, vm: CallViewModel
         CallStartError.BUSY to stringResource(R.string.call_error_busy),
         CallStartError.SETUP_FAILED to stringResource(R.string.call_error_setup_failed),
         CallStartError.CAMERA_DENIED to stringResource(R.string.call_error_camera_denied),
+        CallStartError.ACCOUNT_SUSPENDED to stringResource(R.string.account_suspended),
     )
     val noMic = stringResource(R.string.call_error_no_microphone)
     LaunchedEffect(error, refused) {

@@ -158,5 +158,6 @@ object CallUiMapping {
         CallError.BUSY -> CallStartError.BUSY
         CallError.SETUP_FAILED -> CallStartError.SETUP_FAILED
         CallError.CAMERA_DENIED -> CallStartError.CAMERA_DENIED
+        CallError.ACCOUNT_SUSPENDED -> CallStartError.ACCOUNT_SUSPENDED
     }
 }
