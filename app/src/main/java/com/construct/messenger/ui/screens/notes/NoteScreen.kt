@@ -59,6 +59,7 @@ import com.construct.messenger.ui.components.CTNavBar
 import com.construct.messenger.ui.components.LinkedText
 import com.construct.messenger.ui.components.MediaAlbumView
 import com.construct.messenger.ui.components.MediaViewer
+import com.construct.messenger.ui.components.NavBarAction
 import com.construct.messenger.ui.components.StickerBubble
 import com.construct.messenger.ui.components.VoiceBubble
 import com.construct.messenger.ui.components.VoicePlayback
@@ -111,9 +112,7 @@ fun NoteScreen(
                 title = stringResource(R.string.notes_note),
                 showBack = true,
                 onBack = onNavigateBack,
-                trailingIcon = Icons.Filled.MoreVert,
-                trailingDescription = stringResource(R.string.chat_actions),
-                onTrailingAction = { menu = true },
+                trailing = NavBarAction(Icons.Filled.MoreVert, stringResource(R.string.chat_actions)) { menu = true },
             )
             Box(Modifier.align(Alignment.BottomEnd)) {
                 DropdownMenu(expanded = menu && note != null, onDismissRequest = { menu = false }) {

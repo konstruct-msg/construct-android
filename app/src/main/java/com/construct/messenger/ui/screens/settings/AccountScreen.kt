@@ -53,6 +53,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -227,15 +231,17 @@ private fun AccountContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(CTSpace.m),
             ) {
+                val photo = stringResource(R.string.photo)
                 CTAvatar(
                     userId = account?.userId.orEmpty(),
-                    displayName = account?.displayName.orEmpty(),
                     image = rememberAvatar(account?.avatar),
                     // iOS `MainAvatarView` at `accountSize` draws its disc about 72pt across.
                     size = 72.dp,
                     modifier = Modifier
+                        // Without a photo the words below do the same.
+                        .then(if (account?.avatar == null) Modifier.clearAndSetSemantics {} else Modifier.semantics { contentDescription = photo })
                         .clip(CircleShape)
-                        .clickable(enabled = !ui.editing, onClick = onAvatar),
+                        .clickable(enabled = !ui.editing, role = Role.Button, onClick = onAvatar),
                 )
                 // iOS: with a photo set, a menu — choose another, or remove it; without one, the picker.
                 var photoMenu by remember { mutableStateOf(false) }

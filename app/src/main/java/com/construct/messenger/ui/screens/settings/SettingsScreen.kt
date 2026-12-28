@@ -296,7 +296,6 @@ private fun ProfileRow(account: OwnAccount?, onClick: () -> Unit) {
     ) {
         CTAvatar(
             userId = account?.userId.orEmpty(),
-            displayName = account?.displayName.orEmpty(),
             image = rememberAvatar(account?.avatar),
             size = 56.dp,
         )

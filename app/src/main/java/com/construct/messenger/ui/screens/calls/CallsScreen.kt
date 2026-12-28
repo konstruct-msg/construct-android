@@ -223,7 +223,6 @@ private fun CallHistoryRow(entry: CallHistoryEntry, onDelete: () -> Unit) {
                 Spacer(Modifier.width(CTSpace.m))
                 CTAvatar(
                     userId = entry.peerUserId,
-                    displayName = entry.peerName,
                     image = rememberAvatar(entry.peerAvatar),
                     size = CallAvatarSize,
                 )

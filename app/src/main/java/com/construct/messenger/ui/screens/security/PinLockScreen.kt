@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -192,9 +193,9 @@ fun PinLockScreen(viewModel: AppLockViewModel = hiltViewModel()) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     Icon(
                         imageVector = Icons.Default.Fingerprint,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.security_use_biometric),
                         tint = CTColor.accent,
-                        modifier = Modifier.size(CTIcon.hero).clickable { promptBiometric() },
+                        modifier = Modifier.size(CTIcon.hero).clickable(role = Role.Button) { promptBiometric() },
                     )
                     Text(text = stringResource(R.string.security_use_biometric), style = CTFont.ui(16, FontWeight.Medium), color = CTColor.textDim)
                     error?.let {

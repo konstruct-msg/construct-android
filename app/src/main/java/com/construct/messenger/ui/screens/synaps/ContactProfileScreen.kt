@@ -424,7 +424,7 @@ private fun AvatarHeader(ui: ContactProfileUiState) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        CTAvatar(userId = ui.userId, displayName = ui.name, image = image, size = 96.dp)
+        CTAvatar(userId = ui.userId, image = image, size = 96.dp)
         if (ui.isBlocked) {
             Row(
                 modifier = Modifier

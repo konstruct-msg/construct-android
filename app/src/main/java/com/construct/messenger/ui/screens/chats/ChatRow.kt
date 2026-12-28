@@ -75,7 +75,6 @@ fun ChatRow(
         ) {
             CTAvatar(
                 userId = chat.contactId,
-                displayName = chat.displayName,
                 image = rememberAvatar(chat.avatar),
                 size = AvatarSize,
             )

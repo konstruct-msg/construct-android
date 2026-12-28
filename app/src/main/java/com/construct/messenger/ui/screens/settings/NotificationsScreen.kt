@@ -20,13 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -242,23 +242,14 @@ private fun NotificationsScreen(
 private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
+            .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
             .fillMaxWidth()
             .padding(horizontal = CTSpace.m, vertical = CTSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // iOS sets these labels in textDim.
         Text(text = label, style = CTFont.body, color = CTColor.textDim, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = CTColor.bg,
-                checkedTrackColor = CTColor.accent,
-                uncheckedThumbColor = CTColor.textDim,
-                uncheckedTrackColor = CTColor.outMsgBg,
-                uncheckedBorderColor = CTColor.textDim, // `outline`: a control's edge owes 3:1
-            ),
-        )
+        RowSwitch(checked = checked)
     }
 }
 

@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,6 +24,9 @@ import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.HairlineBorder
 
+/** The bar's one button. [description] is what a screen reader says, so it is not optional. */
+class NavBarAction(val icon: ImageVector, val description: String, val onClick: () -> Unit)
+
 /**
  * A screen's top bar.
  *
@@ -33,8 +35,7 @@ import com.construct.messenger.ui.theme.HairlineBorder
  * already call, so none of them changed.
  *
  * - [showBack]: Material's back arrow, or a close cross when [isModal].
- * - Trailing: [trailingIcon]; [trailingSecondaryIcon] sits to its left (typically a muted cancel
- *   next to a primary confirm).
+ * - Trailing: one [NavBarAction], which cannot be made without saying what it does.
  * - A tab's root (no back, not modal) keeps our header — uppercase, tracked — and no border; a
  *   pushed screen gets our hairline divider under the bar.
  * - No window insets: every screen pads itself clear of the status bar, and inside the tab
@@ -47,15 +48,8 @@ fun CTNavBar(
     modifier: Modifier = Modifier,
     showBack: Boolean = false,
     isModal: Boolean = false,
-    trailingIcon: ImageVector? = null,
-    trailingColor: Color = CTColor.accent,
-    /** What the trailing button does, for a screen reader. */
-    trailingDescription: String? = null,
-    trailingSecondaryIcon: ImageVector? = null,
-    trailingSecondaryColor: Color = CTColor.textDim,
+    trailing: NavBarAction? = null,
     onBack: () -> Unit = {},
-    onTrailingAction: () -> Unit = {},
-    onTrailingSecondaryAction: () -> Unit = {},
 ) {
     val isRoot = !showBack && !isModal
     Column(modifier) {
@@ -85,14 +79,9 @@ fun CTNavBar(
                 }
             },
             actions = {
-                trailingSecondaryIcon?.let { icon ->
-                    IconButton(onClick = onTrailingSecondaryAction) {
-                        Icon(imageVector = icon, contentDescription = null, tint = trailingSecondaryColor)
-                    }
-                }
-                trailingIcon?.let { icon ->
-                    IconButton(onClick = onTrailingAction) {
-                        Icon(imageVector = icon, contentDescription = trailingDescription, tint = trailingColor)
+                trailing?.let {
+                    IconButton(onClick = it.onClick) {
+                        Icon(imageVector = it.icon, contentDescription = it.description, tint = CTColor.accent)
                     }
                 }
             },
@@ -107,7 +96,7 @@ private fun CTNavBarBackPreview() {
     CTNavBar(
         title = "Settings",
         showBack = true,
-        trailingIcon = Icons.Default.Add,
+        trailing = NavBarAction(Icons.Default.Add, "Add") {},
     )
 }
 

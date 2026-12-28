@@ -92,7 +92,7 @@ private fun CandidateRow(candidate: Candidate, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CTSpace.m),
     ) {
-        CTAvatar(userId = candidate.accountId, displayName = candidate.name, image = rememberAvatar(candidate.avatar))
+        CTAvatar(userId = candidate.accountId, image = rememberAvatar(candidate.avatar))
         Column(verticalArrangement = Arrangement.spacedBy(CTSpace.xs)) {
             Text(candidate.name, style = CTFont.body, color = CTColor.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             candidate.addedAtMs?.let {

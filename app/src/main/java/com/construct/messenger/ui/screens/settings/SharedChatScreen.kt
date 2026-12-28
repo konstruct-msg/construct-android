@@ -155,7 +155,7 @@ private fun GiveStart(ui: SharedChatUiState, actions: SharedChatActions) {
                         supportingContent = {
                             Text(stringResource(R.string.shared_chat_media_size, size.media.toLong(), formatBytes(size.mediaBytes.toLong())))
                         },
-                        trailingContent = { CTSwitch(checked = ui.withMedia, onCheckedChange = null) },
+                        trailingContent = { CTSwitch(checked = ui.withMedia) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.toggleable(ui.withMedia, role = Role.Switch, onValueChange = actions.withMedia),
                     )

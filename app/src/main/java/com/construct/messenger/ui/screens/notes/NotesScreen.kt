@@ -58,6 +58,7 @@ import com.construct.messenger.ui.components.CTConfirmDialog
 import com.construct.messenger.ui.components.CTNavBar
 import com.construct.messenger.ui.components.FilterSearchBar
 import com.construct.messenger.ui.components.MediaGridTile
+import com.construct.messenger.ui.components.NavBarAction
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
@@ -116,9 +117,7 @@ private fun NotesScreen(
             title = stringResource(R.string.notes_title),
             showBack = true,
             onBack = onNavigateBack,
-            trailingIcon = Icons.AutoMirrored.Outlined.NoteAdd,
-            trailingDescription = stringResource(R.string.notes_new),
-            onTrailingAction = onNew,
+            trailing = NavBarAction(Icons.AutoMirrored.Outlined.NoteAdd, stringResource(R.string.notes_new), onNew),
         )
         FilterSearchBar(
             query = query,

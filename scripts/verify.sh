@@ -81,6 +81,11 @@ step "UI tokens"
 if bash scripts/check_ui_tokens.sh > "$OUT/ui-tokens.txt" 2>&1; then pass "UI tokens"
 else fail "UI tokens" "see $OUT/ui-tokens.txt"; fi
 
+# ── 2b'. A control says what it is, and a switch is its row ─────────────────────
+step "controls"
+if { python3 -I scripts/check_controls.py self-test && python3 -I scripts/check_controls.py; } > "$OUT/controls.txt" 2>&1; then pass "controls"
+else fail "controls" "see $OUT/controls.txt"; fi
+
 # ── 2c. The product name is Latin in every locale ──────────────────────────────
 step "product name"
 if bash scripts/check_product_name.sh > "$OUT/product-name.txt" 2>&1; then pass "product name"

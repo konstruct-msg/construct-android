@@ -4,9 +4,9 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
@@ -57,13 +57,12 @@ class SynapsCloudGestureTest {
     }
 
     private fun aliceCentre(): Offset {
-        val b = compose.onNodeWithText("Alice").fetchSemanticsNode().boundsInRoot
+        val b = compose.onNodeWithContentDescription("Alice").fetchSemanticsNode().boundsInRoot
         val cloud = compose.onNodeWithTag("cloud").fetchSemanticsNode().boundsInRoot
-        // The circle sits just above the name, centred on it.
-        return Offset(b.center.x - cloud.left, b.top - cloud.top - 30f)
+        return Offset(b.center.x - cloud.left, b.center.y - cloud.top)
     }
 
-    private fun bobWidth(): Float = compose.onNodeWithText("Bob").fetchSemanticsNode().boundsInRoot.width
+    private fun bobWidth(): Float = compose.onNodeWithContentDescription("Bob").fetchSemanticsNode().boundsInRoot.width
 
     @Test
     fun pinchWithAFingerOnACircleZooms() {
@@ -81,7 +80,7 @@ class SynapsCloudGestureTest {
         assertTrue("Bob ${bobWidth()} should be narrower than $before after a pinch in", bobWidth() < before * 0.9f)
     }
 
-    private fun bobCentre(): Offset = compose.onNodeWithText("Bob").fetchSemanticsNode().boundsInRoot.center
+    private fun bobCentre(): Offset = compose.onNodeWithContentDescription("Bob").fetchSemanticsNode().boundsInRoot.center
 
     /** A pinch zooms around the fingers: the contact between them stays between them. */
     @Test
