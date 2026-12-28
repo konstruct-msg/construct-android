@@ -94,6 +94,13 @@ class AccountRepositoryImpl @Inject constructor(
         return prefs.getString(key(KEY_USERNAME, userId), null)?.takeIf { it.isNotBlank() }
     }
 
+    override fun registeredWith(username: String) {
+        val userId = keystoreManager.getUserId() ?: return
+        val kept = username.lowercase()
+        prefs.edit().putString(key(KEY_USERNAME, userId), kept).apply()
+        state.update { it?.copy(username = kept) }
+    }
+
     override suspend fun changeUsername(raw: String): UsernameChange {
         val userId = keystoreManager.getUserId() ?: return UsernameChange.Failed
         val username = raw.trim().removePrefix("@").lowercase()
