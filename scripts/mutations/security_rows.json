@@ -1,0 +1,51 @@
+[
+  {
+    "name": "lockdown-row-takes-no-tap",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/settings/SecurityScreen.kt",
+    "tests": "SecurityRowsTest",
+    "find": "Modifier.toggleable(lockdown.isActive, role = Role.Switch, onValueChange = onChange)",
+    "replace": "Modifier"
+  },
+  {
+    "name": "receipts-row-takes-no-tap",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/settings/SecurityScreen.kt",
+    "tests": "SecurityRowsTest",
+    "find": "Modifier.toggleable(ui.sendsDeliveryReceipts, role = Role.Switch, onValueChange = onDeliveryReceipts)",
+    "replace": "Modifier"
+  },
+  {
+    "name": "biometrics-has-no-role",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/settings/SecurityScreen.kt",
+    "tests": "SecurityRowsTest",
+    "find": "            role = Role.Switch,\n            onValueChange = onBiometric,",
+    "replace": "            onValueChange = onBiometric,"
+  },
+  {
+    "name": "biometrics-offered-without-a-sensor",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/settings/SecurityScreen.kt",
+    "tests": "SecurityRowsTest",
+    "find": "            enabled = lock.biometricAvailable,\n",
+    "replace": ""
+  },
+  {
+    "name": "search-changes-while-changing",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/settings/SecurityScreen.kt",
+    "tests": "SecurityRowsTest",
+    "find": "!ui.busy && (ui.hasUsername || ui.discoverable)",
+    "replace": "(ui.hasUsername || ui.discoverable)"
+  },
+  {
+    "name": "search-on-without-an-alias",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/settings/SecurityScreen.kt",
+    "tests": "SecurityRowsTest",
+    "find": "!ui.busy && (ui.hasUsername || ui.discoverable)",
+    "replace": "!ui.busy"
+  },
+  {
+    "name": "search-cannot-be-switched-off",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/settings/SecurityScreen.kt",
+    "tests": "SecurityRowsTest",
+    "find": "!ui.busy && (ui.hasUsername || ui.discoverable)",
+    "replace": "!ui.busy && ui.hasUsername"
+  }
+]

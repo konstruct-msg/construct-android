@@ -18,10 +18,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +35,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.R
 import com.construct.messenger.data.repository.PIN_LENGTH
 import com.construct.messenger.ui.components.CTNavBar
+import com.construct.messenger.ui.screens.settings.RowSwitch
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTSpace
@@ -156,24 +157,17 @@ fun PinSetupScreen(
                     color = CTColor.text,
                     textAlign = TextAlign.Center,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.toggleable(biometric, role = Role.Switch, onValueChange = { biometric = it }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         text = stringResource(R.string.security_use_biometric),
                         style = CTFont.body,
                         color = CTColor.text,
                         modifier = Modifier.weight(1f),
                     )
-                    Switch(
-                        checked = biometric,
-                        onCheckedChange = { biometric = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = CTColor.bg,
-                            checkedTrackColor = CTColor.accent,
-                            uncheckedThumbColor = CTColor.textDim,
-                            uncheckedTrackColor = CTColor.outMsgBg,
-                            uncheckedBorderColor = CTColor.noise,
-                        ),
-                    )
+                    RowSwitch(checked = biometric)
                 }
             } else {
                 Text(

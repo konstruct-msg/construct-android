@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -36,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -139,7 +142,7 @@ fun SecurityScreen(
  * separate step — it erases the account).
  */
 @Composable
-private fun SecurityContent(
+internal fun SecurityContent(
     ui: SecurityUiState,
     lock: AppLockState,
     onPin: (PinFlow) -> Unit,
@@ -204,7 +207,10 @@ private fun SecurityContent(
             )
 
             SettingsRows {
-                SecurityRow(vertical = CTLayout.chromeGap) {
+                SecurityRow(
+                    modifier = Modifier.toggleable(ui.sendsDeliveryReceipts, role = Role.Switch, onValueChange = onDeliveryReceipts),
+                    vertical = CTLayout.chromeGap,
+                ) {
                     RowIcon(Icons.Default.MarkChatRead, if (ui.sendsDeliveryReceipts) CTColor.accent else CTColor.textDim)
                     Text(
                         text = stringResource(R.string.delivery_receipts_toggle_title),
@@ -212,7 +218,7 @@ private fun SecurityContent(
                         color = CTColor.text,
                         modifier = Modifier.weight(1f),
                     )
-                    CTSwitch(checked = ui.sendsDeliveryReceipts, onCheckedChange = onDeliveryReceipts)
+                    RowSwitch(checked = ui.sendsDeliveryReceipts)
                 }
             }
             Hint(stringResource(R.string.delivery_receipts_toggle_footer))
@@ -238,7 +244,15 @@ private fun PinBlock(
     }
     if (!lock.pinEnabled) return
     SettingsDivider()
-    SecurityRow(vertical = CTLayout.chromeGap) {
+    SecurityRow(
+        modifier = Modifier.toggleable(
+            lock.biometricEnabled,
+            enabled = lock.biometricAvailable,
+            role = Role.Switch,
+            onValueChange = onBiometric,
+        ),
+        vertical = CTLayout.chromeGap,
+    ) {
         RowIcon(Icons.Default.Fingerprint, if (lock.biometricEnabled) CTColor.accent else CTColor.textDim)
         Text(
             text = stringResource(R.string.security_use_biometric),
@@ -246,7 +260,7 @@ private fun PinBlock(
             color = if (lock.biometricAvailable) CTColor.text else CTColor.textDim,
             modifier = Modifier.weight(1f),
         )
-        CTSwitch(checked = lock.biometricEnabled, onCheckedChange = onBiometric, enabled = lock.biometricAvailable)
+        RowSwitch(checked = lock.biometricEnabled, enabled = lock.biometricAvailable)
     }
     SettingsDivider()
     SecurityRow(modifier = Modifier.clickable(onClick = onLockDelay)) {
@@ -355,7 +369,10 @@ private fun RecoveryRow(recovery: RecoveryStatus?, held: HeldPhrase, onClick: ()
 @Composable
 private fun LockdownRow(lockdown: Lockdown, onChange: (Boolean) -> Unit) {
     val context = LocalContext.current
-    SecurityRow(vertical = CTLayout.chromeGap) {
+    SecurityRow(
+        modifier = Modifier.toggleable(lockdown.isActive, role = Role.Switch, onValueChange = onChange),
+        vertical = CTLayout.chromeGap,
+    ) {
         RowIcon(
             if (lockdown.isActive) Icons.Default.LockOpen else Icons.Default.Lock,
             if (lockdown.isActive) CTColor.warning else CTColor.textDim,
@@ -373,13 +390,18 @@ private fun LockdownRow(lockdown: Lockdown, onChange: (Boolean) -> Unit) {
                 )
             }
         }
-        CTSwitch(checked = lockdown.isActive, onCheckedChange = onChange)
+        RowSwitch(checked = lockdown.isActive)
     }
 }
 
 @Composable
 private fun DiscoveryRow(ui: SecurityUiState, onChange: (Boolean) -> Unit) {
-    SecurityRow(vertical = CTLayout.chromeGap) {
+    // Switching off stays possible without an alias; switching on does not.
+    val changeable = !ui.busy && (ui.hasUsername || ui.discoverable)
+    SecurityRow(
+        modifier = Modifier.toggleable(ui.discoverable, enabled = changeable, role = Role.Switch, onValueChange = onChange),
+        vertical = CTLayout.chromeGap,
+    ) {
         RowIcon(
             if (ui.discoverable) Icons.Default.Visibility else Icons.Default.VisibilityOff,
             if (ui.discoverable) CTColor.accent else CTColor.textDim,
@@ -399,8 +421,7 @@ private fun DiscoveryRow(ui: SecurityUiState, onChange: (Boolean) -> Unit) {
                     .size(CTIcon.nav),
             )
         } else {
-            // Switching off stays possible without an alias; switching on does not.
-            CTSwitch(checked = ui.discoverable, onCheckedChange = onChange, enabled = ui.hasUsername || ui.discoverable)
+            RowSwitch(checked = ui.discoverable, enabled = changeable)
         }
     }
 }
@@ -438,11 +459,22 @@ private fun Chevron() {
     )
 }
 
+/**
+ * The switch of a row that is itself the control (`Modifier.toggleable`): the whole row takes the
+ * tap, and a screen reader says the row's words with the state. A switch with its own handler is
+ * read as "on, switch" and nothing else. Keeps the room Material gives a switch one can touch.
+ */
 @Composable
-internal fun CTSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: Boolean = true) {
+internal fun RowSwitch(checked: Boolean, enabled: Boolean = true) {
+    CTSwitch(checked, enabled, Modifier.minimumInteractiveComponentSize())
+}
+
+@Composable
+internal fun CTSwitch(checked: Boolean, enabled: Boolean = true, modifier: Modifier = Modifier) {
     Switch(
         checked = checked,
-        onCheckedChange = onCheckedChange,
+        onCheckedChange = null,
+        modifier = modifier,
         enabled = enabled,
         colors = SwitchDefaults.colors(
             checkedThumbColor = CTColor.bg,

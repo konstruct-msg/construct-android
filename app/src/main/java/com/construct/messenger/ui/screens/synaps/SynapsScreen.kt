@@ -38,6 +38,7 @@ import com.construct.messenger.data.model.Contact
 import com.construct.messenger.ui.components.CTAvatar
 import com.construct.messenger.ui.components.CTNavBar
 import com.construct.messenger.ui.components.FilterSearchBar
+import com.construct.messenger.ui.components.NavBarAction
 import com.construct.messenger.ui.components.ctBackground
 import com.construct.messenger.ui.components.rememberAvatar
 import com.construct.messenger.ui.theme.CTColor
@@ -87,8 +88,7 @@ fun SynapsScreen(
             CTNavBar(
                 title = stringResource(R.string.synaps_title),
                 // Scanning only: your own QR lives in Settings → Invite.
-                trailingIcon = Icons.Default.QrCodeScanner,
-                onTrailingAction = onScanQr,
+                trailing = NavBarAction(Icons.Default.QrCodeScanner, stringResource(R.string.scan_qr_code), onScanQr),
             )
 
             FilterSearchBar(

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Forward
@@ -66,6 +67,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -479,7 +482,7 @@ private fun BubbleFrame(
             modifier = modifier
                 .fillMaxWidth()
                 .background(if (selected) CTColor.accent.copy(alpha = 0.08f) else Color.Transparent)
-                .clickable(onClick = onToggleSelected),
+                .toggleable(selected, role = Role.Checkbox, onValueChange = { onToggleSelected() }),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -491,7 +494,7 @@ private fun BubbleFrame(
             Box(Modifier.weight(1f)) {
                 content(Modifier)
                 // Above the bubble's own gestures, so a tap anywhere toggles and nothing else.
-                Box(Modifier.matchParentSize().clickable(onClick = onToggleSelected))
+                Box(Modifier.matchParentSize().clearAndSetSemantics {}.clickable(onClick = onToggleSelected))
             }
         }
         return
