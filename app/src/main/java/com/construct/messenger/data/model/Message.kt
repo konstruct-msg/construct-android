@@ -25,8 +25,10 @@ data class Message(
     val callId: String? = null,
     /** A message of a type this version does not know: the row says so ([CONTENT_TYPE_UNSUPPORTED]). */
     val isUnsupported: Boolean = false,
-    /** Exchanged with an account the chat went on from (`MessageRecord.pastAccount`). */
-    val isOfPastAccount: Boolean = false,
+    /** Of a past account of the chat, or a copy a contact handed over (`MessageRecord.isClosed`). */
+    val isClosed: Boolean = false,
+    /** The contact whose copy it is (todo 466); the transcript says so. Null for our own. */
+    val copiedFrom: String? = null,
     /** From this message on the chat is with another account of the same person: a line says so above it. */
     val startsNextAccount: Boolean = false,
     /** The last message, and nothing was said with the account the chat is with now: the line stands under it. */
@@ -34,9 +36,10 @@ data class Message(
 ) {
     /**
      * Whether it can be answered, quoted, edited, reacted to or sent again. All of that goes to
-     * the chat's peer, and a past account's message with its words is not theirs to get.
+     * the chat's peer, and a past account's message with its words is not theirs to get; what a copy
+     * says nobody but its giver vouches for.
      */
-    val isAnswerable: Boolean get() = !isOfPastAccount
+    val isAnswerable: Boolean get() = !isClosed
 
     /** The emoji this account has on it, if any — what a repeat tap takes off. */
     val myReaction: String? get() = reactions.firstOrNull { it.isMine }?.emoji

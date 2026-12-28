@@ -3,6 +3,8 @@ package com.construct.messenger.devicelink
 import com.construct.messenger.R
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.security.CoreTestDevice
+import com.google.protobuf.ByteString
+import com.construct.messenger.service.SessionManager
 import com.construct.messenger.security.PeerDeviceVetting
 import com.construct.messenger.service.SessionManager.PeerBundle
 import com.construct.messenger.data.api.GrpcClient
@@ -140,7 +142,7 @@ class LinkIdentityTest {
         )
         val secret = newDeviceLinkSecret()
 
-        val deviceId = LinkDeviceUseCase(crypto, grpc, keystore, cursor, mock<UploadPreKeysUseCase>(), pins)
+        val deviceId = LinkDeviceUseCase(crypto, grpc, keystore, cursor, mock<UploadPreKeysUseCase>(), pins, mock())
             .confirm(DeviceLinkQr.Offer("tok", fingerprint = old.fingerprint, secret = secret))
 
         val sent = argumentCaptor<ConfirmDeviceLinkRequest>()
@@ -168,10 +170,20 @@ class LinkIdentityTest {
             whenever(it.veilPort).thenReturn(null)
         }
         val cursor: StreamCursorStore = mock()
-        val useCase = LinkDeviceUseCase(crypto, grpc, keystore, cursor, mock<UploadPreKeysUseCase>(), pins)
+        val sessions: SessionManager = mock()
+        val useCase = LinkDeviceUseCase(crypto, grpc, keystore, cursor, mock<UploadPreKeysUseCase>(), pins, sessions)
         var qr = ""
         val sent = argumentCaptor<JoinRequestPayload>()
         private val answers = statuses.map { CheckJoinRequestStatusResponse.newBuilder().setStatus(it).build() }
+
+        /** The device that approves reads our QR, and the server hands its answer on. */
+        suspend fun approvedBy(device: CoreTestDevice, listed: List<CoreTestDevice>) {
+            val secret = (readDeviceLinkQr(qr) as DeviceLinkQr.JoinRequest).secret!!
+            val approved = CheckJoinRequestStatusResponse.newBuilder().setStatus(STATUS_APPROVED)
+                .setApproverProof(ByteString.copyFrom(device.core.deviceLinkKeyProof(secret)))
+            whenever(link.checkJoinRequestStatus(any(), any())).thenReturn(approved.build())
+            whenever(sessions.discoverOwnDeviceBundles(CoreTestDevice.ACCOUNT)).thenReturn(listed.map { it.served() })
+        }
 
         suspend fun submitted(): String {
             whenever(link.submitJoinRequest(sent.capture(), any())).thenReturn(JoinRequestAck.getDefaultInstance())
@@ -220,6 +232,23 @@ class LinkIdentityTest {
         // Our QR was scanned, so nothing named the other device (mutation: do not say so).
         assertArrayEquals(ByteArray(0), pins.current())
         verify(join.cursor).save("1800000000000-0")
+    }
+
+    /**
+     * The device that scanned our QR is held as the one that let us in; an answer nobody listed made
+     * holds nobody. Mutations: do not read the proof; keep the pins whoever made it.
+     */
+    @Test
+    fun theDeviceThatLetUsInIsKnown() = runTest {
+        val stranger = CoreTestDevice.create()
+        for ((approver, held) in listOf(old to old.fingerprint, stranger to ByteArray(0))) {
+            val join = Join(STATUS_PENDING)
+            val deviceId = join.submitted()
+            join.approvedBy(approver, listed = listOf(old))
+            join.signInAnswers()
+            assertEquals(null to 1, awaited(join, deviceId))
+            assertArrayEquals(held, pins.current())
+        }
     }
 
     /** Our QR names the keys we asked to join with, and the platform the server was told. */

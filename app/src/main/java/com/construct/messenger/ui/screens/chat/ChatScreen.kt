@@ -448,6 +448,8 @@ fun ChatScreen(
                     day = sections.dayAbove(index)?.let { dayText(it) },
                     unreadLine = sections.isUnreadLine(index),
                     accountLine = sections.isAccountLine(index),
+                    copyLine = sections.copyLine(index),
+                    copyOf = uiState.contactName,
                 )
                 // A message of a type this version does not know: the row says so (todo 427).
                 if (message.isUnsupported) {

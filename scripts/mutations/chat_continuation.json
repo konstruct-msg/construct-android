@@ -24,8 +24,8 @@
     "name": "past-account-not-marked",
     "file": "app/src/main/java/com/construct/messenger/data/repository/MessagesRepositoryImpl.kt",
     "tests": "ChatContinuationTest",
-    "find": "isOfPastAccount = pastAccount != null",
-    "replace": "isOfPastAccount = false"
+    "find": "    isClosed = isClosed,\n",
+    "replace": ""
   },
   {
     "name": "every-chat-leaves-itself",
@@ -94,21 +94,21 @@
     "name": "retry-to-the-new-account",
     "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
     "tests": "SendMessageUseCaseTest",
-    "find": " && it.pastAccount == null &&",
+    "find": " && !it.isClosed &&",
     "replace": " &&"
   },
   {
     "name": "resend-to-the-new-account",
     "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
     "tests": "SendMessageUseCaseTest",
-    "find": " || row.pastAccount != null ||",
+    "find": " || row.isClosed ||",
     "replace": " ||"
   },
   {
     "name": "edit-to-the-new-account",
     "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
     "tests": "SendMessageUseCaseTest",
-    "find": "        if (row.pastAccount != null) return SendOutcome.Failed(targetMessageId, \"sent to a past account\")\n",
+    "find": "        if (row.isClosed) return SendOutcome.Failed(targetMessageId, \"of a past account, or a copy\")\n",
     "replace": ""
   },
   {

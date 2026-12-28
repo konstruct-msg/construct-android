@@ -115,7 +115,7 @@ class ContactProfileViewModel @Inject constructor(
 
     private val _chatUnchanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    /** Continuing or separating did not happen. */
+    /** Continuing, separating or taking a copy out did not happen. */
     val chatUnchanged: SharedFlow<Unit> = _chatUnchanged
 
     fun continueChat(with: String) = changeChat { offer ->
@@ -123,6 +123,12 @@ class ContactProfileViewModel @Inject constructor(
     }
 
     fun separate(pastAccount: String) = changeChat { offer -> continuation.separate(offer.chatId, pastAccount) }
+
+    /** Everything [fromAccount] handed over into the chat goes, files included (todo 466). */
+    fun removeCopy(fromAccount: String) = changeChat { offer ->
+        continuation.removeCopy(offer.chatId, fromAccount)
+        true
+    }
 
     private fun changeChat(change: suspend (ChatContinuationUseCase.Offer) -> Boolean) = run {
         val done = try {

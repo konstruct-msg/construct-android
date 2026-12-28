@@ -20,6 +20,12 @@ enum class HistoryTransferFailure {
     NOT_VERIFIED,
     DEVICE_GONE,
 
+    /** The code scanned for a shared chat is of no device of the contact the chat is with. */
+    NOT_THEIR_CODE,
+
+    /** The chat holds nothing from an account it was with before. */
+    NOTHING_TO_SHARE,
+
     /** The other device has not published the keys a transfer needs. */
     DEVICE_NOT_READY,
     THIS_DEVICE_NOT_READY,
@@ -54,6 +60,7 @@ fun historyFailureOf(e: Throwable, sending: Boolean, nearby: Boolean = false): H
     is HistoryImportException.StoreClosed, is HistoryImportException.Storage,
     is HistoryExportException.StoreClosed, is HistoryExportException.Storage,
     -> HistoryTransferFailure.STORAGE
+    is HistoryExportException.NothingToShare -> HistoryTransferFailure.NOTHING_TO_SHARE
     is HistoryException -> when (e) {
         is HistoryException.Truncated -> if (nearby) HistoryTransferFailure.CONNECTION_LOST else HistoryTransferFailure.DAMAGED
         is HistoryException.Malformed, is HistoryException.UnknownVersion,

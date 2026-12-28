@@ -33,8 +33,11 @@ data class ChatContinuation(
     val starts: LocalMessagePlace?,
 )
 
-/** The chat to show for an account, and whom it was with before ([ChatStore.observeOfAccount]). */
-data class AccountChat(val chat: ChatRecord, val past: List<ChatContinuation>)
+/** What [fromAccount] handed over into a chat: messages they had with a past account of ours (todo 466). */
+data class ChatCopy(val fromAccount: String, val messages: Int, val firstMs: Long, val lastMs: Long)
+
+/** The chat to show for an account, whom it was with before, and whose copies it holds ([ChatStore.observeOfAccount]). */
+data class AccountChat(val chat: ChatRecord, val past: List<ChatContinuation>, val copies: List<ChatCopy> = emptyList())
 
 /**
  * The chats this device holds — the only way in to their rows (TODO 136, step 1). Writes change
@@ -81,6 +84,12 @@ interface ChatStore {
      * both without a preview. Null when the chat was never with it.
      */
     suspend fun separate(id: String, pastAccount: String): List<String>?
+
+    /**
+     * Takes out the whole copy [fromAccount] handed over, reactions included, and leaves the chat's
+     * preview for the caller to set. The media only its messages named: their files are for the caller to delete.
+     */
+    suspend fun removeCopy(id: String, fromAccount: String): List<String>
 
     /** Follows the local id through creation, deletion and replacement, not preview changes. */
     fun observeIdForPeer(peerId: String): Flow<String?>

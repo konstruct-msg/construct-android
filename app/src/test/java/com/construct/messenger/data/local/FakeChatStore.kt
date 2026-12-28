@@ -27,6 +27,7 @@ internal class FakeChatStore : ChatStore {
     override suspend fun continuations(id: String): List<ChatContinuation> = emptyList()
     override suspend fun continueWith(id: String, accountId: String, atMs: Long): Boolean = error("on the core's store only")
     override suspend fun separate(id: String, pastAccount: String): List<String>? = error("on the core's store only")
+    override suspend fun removeCopy(id: String, fromAccount: String): List<String> = error("on the core's store only")
 
     override fun observeIdForPeer(peerId: String): Flow<String?> = flow { emit(forPeer(peerId)?.id) }
 

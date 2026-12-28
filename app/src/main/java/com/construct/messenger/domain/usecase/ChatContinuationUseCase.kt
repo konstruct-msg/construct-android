@@ -6,6 +6,7 @@ import com.construct.messenger.data.local.ContactStore
 import com.construct.messenger.data.local.MessageStore
 import com.construct.messenger.data.local.refreshChatPreview
 import com.construct.messenger.data.local.resolvedName
+import com.construct.messenger.data.repository.StorageRepository
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.service.MediaPreviewText
 import com.construct.messenger.service.of
@@ -29,6 +30,7 @@ class ChatContinuationUseCase @Inject constructor(
     private val chats: ChatStore,
     private val contacts: ContactStore,
     private val messages: MessageStore,
+    private val files: StorageRepository,
     private val mediaPreview: MediaPreviewText,
 ) {
     /** What the card of one account can do. */
@@ -38,7 +40,14 @@ class ChatContinuationUseCase @Inject constructor(
         val past: List<Past>,
         /** The name of whom the chat is with now, when that is another account. */
         val continuesWith: String?,
+        /** The chat holds messages of a past account of theirs, and is with them: it can be handed over (todo 466). */
+        val canShare: Boolean = false,
+        /** What contacts handed over into this chat. */
+        val copies: List<Copy> = emptyList(),
     )
+
+    /** A copy the card can take out, and who gave it. */
+    data class Copy(val fromAccount: String, val name: String, val messages: Int, val firstMs: Long, val lastMs: Long)
 
     /** A past account the card can take out. [name] is null when its contact was deleted. */
     data class Past(val accountId: String, val name: String?, val untilMs: Long)
@@ -64,6 +73,8 @@ class ChatContinuationUseCase @Inject constructor(
                 past = held.past.filter { it.accountId in offer.separable }
                     .map { Past(it.accountId, byId[it.accountId]?.resolvedName(it.accountId), it.continuedAtMs) },
                 continuesWith = offer.continuesWith?.let { byId[it].resolvedName(it) },
+                canShare = held.past.isNotEmpty() && held.chat.peerId == accountId,
+                copies = held.copies.map { Copy(it.fromAccount, byId[it.fromAccount].resolvedName(it.fromAccount), it.messages, it.firstMs, it.lastMs) },
             )
         }.distinctUntilChanged()
 
@@ -84,6 +95,14 @@ class ChatContinuationUseCase @Inject constructor(
         Log.i(TAG, "chat ${chatId.takeLast(8)} separated from ${pastAccount.take(8)}…: ${both != null}")
         both?.forEach { messages.refreshChatPreview(chats, it, mediaPreview::of) }
         return both != null
+    }
+
+    /** Takes out everything [fromAccount] handed over, its files included, and the chat shows its last message. */
+    suspend fun removeCopy(chatId: String, fromAccount: String) {
+        val media = chats.removeCopy(chatId, fromAccount)
+        messages.refreshChatPreview(chats, chatId, mediaPreview::of)
+        files.deleteFiles(media)
+        Log.i(TAG, "copy of ${fromAccount.take(8)}… removed from ${chatId.takeLast(8)}, ${media.size} files")
     }
 
     private companion object {

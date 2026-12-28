@@ -39,6 +39,15 @@ sealed class Screen(val route: String) {
     data object ContactCalls : Screen("calls/{contactId}") {
         fun createRoute(contactId: String) = "calls/${Uri.encode(contactId)}"
     }
+    /** The chat with a contact's past account: handed over to them, or taken from them (todo 466). */
+    data object SharedChat : Screen("shared-chat/{contactId}?giving={giving}") {
+        const val CONTACT = "contactId"
+        const val GIVING = "giving"
+
+        fun give(contactId: String) = "shared-chat/${Uri.encode(contactId)}?giving=true"
+
+        fun take(contactId: String) = "shared-chat/${Uri.encode(contactId)}?giving=false"
+    }
     /** Safety numbers with a contact, one per device of theirs. */
     data object SafetyNumbers : Screen("safety/{contactId}") {
         fun createRoute(contactId: String) = "safety/${Uri.encode(contactId)}"

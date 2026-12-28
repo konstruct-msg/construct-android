@@ -303,6 +303,10 @@ class ProcessorEffectsImpl @Inject constructor(
             }
             // A liveness probe: decrypting it exercised the ratchet, which was the point.
             ControlType.Heartbeat -> Log.d(TAG, "heartbeat from ${accountId.take(8)}…")
+            // The account's own key (vault todo 465): this version does not hold one yet, and a device
+            // that asked for it asks again.
+            ControlType.AccountKey, ControlType.AccountKeyRequest ->
+                Log.i(TAG, "session control ${control.logName()} from ${accountId.take(8)}… — not held by this version")
             // Ping / ready from a build before 2026-09-27: they closed a confirm window that no
             // longer exists.
             ControlType.SessionPing, ControlType.SessionReady ->

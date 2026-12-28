@@ -210,7 +210,7 @@ class SendMessageUseCase @Inject constructor(
         val chatId = chats.forPeer(contactId)?.id ?: return null
         val row = messages.get(messageId) ?: return null
         return row.takeIf {
-            it.isSentByMe && it.contentType == 0 && it.chatId == chatId && it.pastAccount == null &&
+            it.isSentByMe && it.contentType == 0 && it.chatId == chatId && !it.isClosed &&
                 it.deliveryStatus == DeliveryStatus.FAILED
         }
     }
@@ -340,8 +340,8 @@ class SendMessageUseCase @Inject constructor(
         if (isOurs(contactId, myId)) return ResendOutcome.NOT_OURS
         val row = messages.get(localId)
         val content = row?.let(::resendableContent)
-        // What a past account of this chat was sent is not the peer's to ask for.
-        if (row == null || !row.isSentByMe || row.contentType != 0 || content == null || row.pastAccount != null ||
+        // What a past account of this chat was sent is not the peer's to ask for, nor is a copy.
+        if (row == null || !row.isSentByMe || row.contentType != 0 || content == null || row.isClosed ||
             row.chatId != chats.forPeer(contactId)?.id
         ) {
             Log.i(TAG, "resend ${messageId.take(8)}… for ${deviceId.take(8)}… — no message of ours to resend here")
@@ -489,7 +489,7 @@ class SendMessageUseCase @Inject constructor(
         val row = messages.get(targetMessageId)
             ?: return SendOutcome.Failed(targetMessageId, "missing")
         if (!row.isSentByMe) return SendOutcome.Failed(targetMessageId, "not author")
-        if (row.pastAccount != null) return SendOutcome.Failed(targetMessageId, "sent to a past account")
+        if (row.isClosed) return SendOutcome.Failed(targetMessageId, "of a past account, or a copy")
 
         return when (val outcome = sendAction(myId, contactId, EditWire.encode(row.id, body), "edit")) {
             is SendOutcome.Sent -> {

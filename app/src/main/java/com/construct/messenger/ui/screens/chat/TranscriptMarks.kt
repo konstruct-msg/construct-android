@@ -58,10 +58,22 @@ private val SEEN_HEIGHT = 40.dp
 /** The floating date stays this long after the list has stopped. */
 private const val DATE_LINGER_MS = 1_000L
 
-/** What stands above one row: the "new account" line, its day, the "new messages" line, or nothing. */
+/** What stands above one row: the "new account" line, a copy's edge, its day, the "new messages" line, or nothing. */
 @Composable
-internal fun TranscriptMark(day: String?, unreadLine: Boolean, accountLine: Boolean = false) {
+internal fun TranscriptMark(
+    day: String?,
+    unreadLine: Boolean,
+    accountLine: Boolean = false,
+    copyLine: CopyLine? = null,
+    /** Who gave the copy: the person the chat is with. */
+    copyOf: String = "",
+) {
     if (accountLine) AccountLine()
+    when (copyLine) {
+        CopyLine.BEGINS -> TranscriptLine(stringResource(R.string.shared_chat_copy_line, copyOf), CTColor.textDim)
+        CopyLine.ENDS -> TranscriptLine(stringResource(R.string.shared_chat_copy_end), CTColor.textDim)
+        null -> Unit
+    }
     if (day != null) {
         Box(
             Modifier.fillMaxWidth().heightIn(min = MARK_HEIGHT).semantics { heading() },
@@ -203,6 +215,8 @@ private fun TranscriptMarksPreview() {
         TranscriptMark(day = "12 December", unreadLine = false)
         TranscriptMark(day = "Today", unreadLine = true)
         TranscriptMark(day = "Today", unreadLine = false, accountLine = true)
+        TranscriptMark(day = "12 December", unreadLine = false, copyLine = CopyLine.BEGINS, copyOf = "Kim")
+        TranscriptMark(day = null, unreadLine = false, copyLine = CopyLine.ENDS)
         FloatingDate("12 December 2025")
         Row(Modifier.padding(CTSpace.l), horizontalArrangement = Arrangement.spacedBy(CTSpace.xl)) {
             JumpToNewestButton(newBelow = 0, onClick = {})

@@ -1,6 +1,7 @@
 package com.construct.messenger.ui.screens.settings
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -84,6 +85,7 @@ fun HistoryTransferRoute(onLeave: () -> Unit, onShowCode: () -> Unit, viewModel:
 
     if (ui.transfer.isUnderWay) KeepScreenOn()
     if (ui.scanning) {
+        BackHandler(onBack = viewModel::stopScan)
         Box(Modifier.fillMaxSize().background(CTColor.mediaGround)) {
             ScannerViewport(
                 onNotAnInvite = {},
@@ -141,7 +143,7 @@ private const val HISTORY_MIME = "application/octet-stream"
 
 /** A long history takes minutes, and with the screen off the system may stop the app's work. */
 @Composable
-private fun KeepScreenOn() {
+internal fun KeepScreenOn() {
     val view = LocalView.current
     DisposableEffect(view) {
         view.keepScreenOn = true
@@ -171,11 +173,12 @@ private fun HistoryTransferScreen(ui: HistoryTransferUiState, actions: HistoryTr
             verticalArrangement = Arrangement.spacedBy(CTSpace.l),
         ) {
             when (val transfer = ui.transfer) {
-                HistoryTransferState.Idle -> if (ui.sending) SendStart(ui, actions) else ReceiveStart(ui, actions)
+                // The two questions belong to a shared chat, whose screen ends them as it goes.
+                HistoryTransferState.Idle, is HistoryTransferState.Asked, HistoryTransferState.AwaitingAnswer -> if (ui.sending) SendStart(ui, actions) else ReceiveStart(ui, actions)
                 is HistoryTransferState.Waiting ->
                     if (transfer.sending) SendWaiting(transfer, actions) else ReceiveWaiting(ui, transfer, actions)
                 HistoryTransferState.Declined -> Declined(actions)
-                is HistoryTransferState.Running -> Running(transfer, actions)
+                is HistoryTransferState.Running -> TransferRunning(transfer, actions.cancel)
                 is HistoryTransferState.Sent -> Sent(transfer, actions)
                 is HistoryTransferState.Received -> Received(transfer, actions)
                 is HistoryTransferState.Failed -> Failed(ui, transfer, actions)
@@ -186,15 +189,15 @@ private fun HistoryTransferScreen(ui: HistoryTransferUiState, actions: HistoryTr
 
 @Composable
 private fun SendStart(ui: HistoryTransferUiState, actions: HistoryTransferActions) {
-    Said(stringResource(R.string.history_send_intro))
+    TransferSaid(stringResource(R.string.history_send_intro))
     when {
         ui.loading && ui.devices.isEmpty() ->
             CircularProgressIndicator(color = CTColor.accent, modifier = Modifier.size(CTIcon.control))
         ui.loadError != null -> {
-            Said(stringResource(ui.loadError))
-            Secondary(stringResource(R.string.history_try_again), actions.reload)
+            TransferSaid(stringResource(ui.loadError))
+            TransferSecondary(stringResource(R.string.history_try_again), actions.reload)
         }
-        ui.devices.isEmpty() -> Said(stringResource(R.string.history_no_other_device))
+        ui.devices.isEmpty() -> TransferSaid(stringResource(R.string.history_no_other_device))
         else -> {
             SettingsCard(Modifier.selectableGroup()) {
                 ui.devices.forEachIndexed { i, device ->
@@ -208,66 +211,66 @@ private fun SendStart(ui: HistoryTransferUiState, actions: HistoryTransferAction
                     )
                 }
             }
-            Primary(stringResource(R.string.history_send_nearby), actions.nearby, enabled = ui.chosen != null)
-            Note(stringResource(R.string.history_send_nearby_note))
-            Secondary(stringResource(R.string.history_save_file), actions.save, enabled = ui.chosen != null)
-            Note(stringResource(R.string.history_send_note))
+            TransferPrimary(stringResource(R.string.history_send_nearby), actions.nearby, enabled = ui.chosen != null)
+            TransferNote(stringResource(R.string.history_send_nearby_note))
+            TransferSecondary(stringResource(R.string.history_save_file), actions.save, enabled = ui.chosen != null)
+            TransferNote(stringResource(R.string.history_send_note))
         }
     }
 }
 
 @Composable
 private fun SendWaiting(waiting: HistoryTransferState.Waiting, actions: HistoryTransferActions) {
-    Headline(stringResource(R.string.history_waiting_title))
+    TransferHeadline(stringResource(R.string.history_waiting_title))
     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-    Said(stringResource(R.string.history_send_waiting))
+    TransferSaid(stringResource(R.string.history_send_waiting))
     if (waiting.long) {
-        Note(stringResource(R.string.history_not_seen))
-        Secondary(stringResource(R.string.history_save_file), actions.save)
+        TransferNote(stringResource(R.string.history_not_seen))
+        TransferSecondary(stringResource(R.string.history_save_file), actions.save)
     }
-    Secondary(stringResource(R.string.device_code_title), actions.showCode)
-    Secondary(stringResource(R.string.action_cancel), actions.cancel)
+    TransferSecondary(stringResource(R.string.device_code_title), actions.showCode)
+    TransferSecondary(stringResource(R.string.action_cancel), actions.cancel)
 }
 
 /** Listening is the start here: the other device has the history, and decides. */
 @Composable
 private fun ReceiveWaiting(ui: HistoryTransferUiState, waiting: HistoryTransferState.Waiting, actions: HistoryTransferActions) {
-    Headline(stringResource(if (ui.justLinked) R.string.history_just_linked_title else R.string.history_waiting_title))
+    TransferHeadline(stringResource(if (ui.justLinked) R.string.history_just_linked_title else R.string.history_waiting_title))
     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-    Said(stringResource(R.string.history_receive_intro))
-    if (waiting.long) Note(stringResource(R.string.history_not_seen))
+    TransferSaid(stringResource(R.string.history_receive_intro))
+    if (waiting.long) TransferNote(stringResource(R.string.history_not_seen))
     // The device that sends may be the one that does not know this one.
-    Secondary(stringResource(R.string.device_code_title), actions.showCode)
+    TransferSecondary(stringResource(R.string.device_code_title), actions.showCode)
     FileOrSkip(ui, actions)
 }
 
 @Composable
 private fun Declined(actions: HistoryTransferActions) {
-    Headline(stringResource(R.string.history_declined_title))
-    Said(stringResource(R.string.history_declined))
-    Primary(stringResource(R.string.history_done), onClick = { actions.dismiss(); actions.leave() })
+    TransferHeadline(stringResource(R.string.history_declined_title))
+    TransferSaid(stringResource(R.string.history_declined))
+    TransferPrimary(stringResource(R.string.history_done), onClick = { actions.dismiss(); actions.leave() })
 }
 
 @Composable
 private fun ReceiveStart(ui: HistoryTransferUiState, actions: HistoryTransferActions) {
-    Said(stringResource(R.string.history_receive_intro))
-    Primary(stringResource(R.string.history_receive_nearby), actions.nearby)
+    TransferSaid(stringResource(R.string.history_receive_intro))
+    TransferPrimary(stringResource(R.string.history_receive_nearby), actions.nearby)
     FileOrSkip(ui, actions)
 }
 
 @Composable
 private fun FileOrSkip(ui: HistoryTransferUiState, actions: HistoryTransferActions) {
-    Secondary(stringResource(R.string.history_pick_file), actions.pick)
-    Note(stringResource(R.string.history_pick_file_note))
+    TransferSecondary(stringResource(R.string.history_pick_file), actions.pick)
+    TransferNote(stringResource(R.string.history_pick_file_note))
     if (ui.justLinked) {
         TextButton(onClick = actions.leave, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.history_skip)) }
-        Note(stringResource(R.string.history_skip_note))
+        TransferNote(stringResource(R.string.history_skip_note))
     }
 }
 
 @Composable
-private fun Running(transfer: HistoryTransferState.Running, actions: HistoryTransferActions) {
-    Headline(
+internal fun TransferRunning(transfer: HistoryTransferState.Running, onCancel: () -> Unit) {
+    TransferHeadline(
         stringResource(
             when {
                 !transfer.sending -> R.string.history_receiving
@@ -284,67 +287,67 @@ private fun Running(transfer: HistoryTransferState.Running, actions: HistoryTran
     } else {
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     }
-    if (transfer.messages > 0) Said(stringResource(R.string.history_count_messages, transfer.messages))
+    if (transfer.messages > 0) TransferSaid(stringResource(R.string.history_count_messages, transfer.messages))
     if (transfer.mediaBytes > 0) {
-        Said(stringResource(R.string.history_count_media_bytes, formatBytes(transfer.mediaBytesDone), formatBytes(transfer.mediaBytes)))
+        TransferSaid(stringResource(R.string.history_count_media_bytes, formatBytes(transfer.mediaBytesDone), formatBytes(transfer.mediaBytes)))
     }
-    Note(stringResource(R.string.history_keep_open))
-    Secondary(stringResource(R.string.action_cancel), actions.cancel)
+    TransferNote(stringResource(R.string.history_keep_open))
+    TransferSecondary(stringResource(R.string.action_cancel), onCancel)
 }
 
 @Composable
 private fun Sent(sent: HistoryTransferState.Sent, actions: HistoryTransferActions) {
-    Headline(stringResource(if (sent.nearby) R.string.history_received_title else R.string.history_sent_title))
-    if (!sent.nearby) Said(stringResource(R.string.history_sent_next))
-    Said(stringResource(R.string.history_count_messages, sent.messages))
-    if (sent.media > 0) Said(stringResource(R.string.history_count_media, sent.media))
-    if (sent.unsent > 0) Note(stringResource(R.string.history_sent_unsent, sent.unsent))
-    if (sent.mediaMissing > 0) Note(stringResource(R.string.history_sent_media_missing, sent.mediaMissing))
-    Primary(stringResource(R.string.history_done), onClick = { actions.dismiss(); actions.leave() })
+    TransferHeadline(stringResource(if (sent.nearby) R.string.history_received_title else R.string.history_sent_title))
+    if (!sent.nearby) TransferSaid(stringResource(R.string.history_sent_next))
+    TransferSaid(stringResource(R.string.history_count_messages, sent.messages))
+    if (sent.media > 0) TransferSaid(stringResource(R.string.history_count_media, sent.media))
+    if (sent.unsent > 0) TransferNote(stringResource(R.string.history_sent_unsent, sent.unsent))
+    if (sent.mediaMissing > 0) TransferNote(stringResource(R.string.history_sent_media_missing, sent.mediaMissing))
+    TransferPrimary(stringResource(R.string.history_done), onClick = { actions.dismiss(); actions.leave() })
 }
 
 @Composable
 private fun Received(got: HistoryTransferState.Received, actions: HistoryTransferActions) {
-    Headline(stringResource(if (got.chatsOnly) R.string.history_received_chats_title else R.string.history_received_title))
-    Said(stringResource(R.string.history_received_messages, got.messages))
-    if (got.kept > 0) Said(stringResource(R.string.history_received_kept, got.kept))
-    if (got.media > 0) Said(stringResource(R.string.history_count_media, got.media))
-    if (got.mediaLeftOut > 0) Note(stringResource(R.string.history_received_left_out, got.mediaLeftOut))
-    if (got.chatsOnly) Note(stringResource(R.string.history_received_chats_only))
-    if (!got.nearby) Note(stringResource(R.string.history_received_delete_file))
-    Primary(stringResource(R.string.history_done), onClick = { actions.dismiss(); actions.leave() })
+    TransferHeadline(stringResource(if (got.chatsOnly) R.string.history_received_chats_title else R.string.history_received_title))
+    TransferSaid(stringResource(R.string.history_received_messages, got.messages))
+    if (got.kept > 0) TransferSaid(stringResource(R.string.history_received_kept, got.kept))
+    if (got.media > 0) TransferSaid(stringResource(R.string.history_count_media, got.media))
+    if (got.mediaLeftOut > 0) TransferNote(stringResource(R.string.history_received_left_out, got.mediaLeftOut))
+    if (got.chatsOnly) TransferNote(stringResource(R.string.history_received_chats_only))
+    if (!got.nearby) TransferNote(stringResource(R.string.history_received_delete_file))
+    TransferPrimary(stringResource(R.string.history_done), onClick = { actions.dismiss(); actions.leave() })
 }
 
 @Composable
 private fun Failed(ui: HistoryTransferUiState, failed: HistoryTransferState.Failed, actions: HistoryTransferActions) {
-    Headline(stringResource(R.string.history_failed_title))
-    Said(stringResource(HistoryTransferViewModel.textOf(failed.failure, failed.nearby)))
-    if (failed.partly) Said(stringResource(R.string.history_failed_partly))
+    TransferHeadline(stringResource(R.string.history_failed_title))
+    TransferSaid(stringResource(HistoryTransferViewModel.textOf(failed.failure, failed.nearby)))
+    if (failed.partly) TransferSaid(stringResource(R.string.history_failed_partly))
     if (failed.failure == HistoryTransferFailure.NOT_VERIFIED) {
-        Primary(stringResource(R.string.device_code_scan), actions.scan, enabled = !ui.checking)
+        TransferPrimary(stringResource(R.string.device_code_scan), actions.scan, enabled = !ui.checking)
         PasteLinkButton(enabled = !ui.checking, onPasted = actions.pasteCode)
-        Secondary(stringResource(R.string.action_cancel), actions.dismiss)
+        TransferSecondary(stringResource(R.string.action_cancel), actions.dismiss)
     } else {
-        Primary(stringResource(R.string.history_try_again), actions.dismiss)
+        TransferPrimary(stringResource(R.string.history_try_again), actions.dismiss)
     }
 }
 
 @Composable
-private fun Headline(text: String) = Text(text, style = CTFont.title, color = CTColor.text)
+internal fun TransferHeadline(text: String) = Text(text, style = CTFont.title, color = CTColor.text)
 
 @Composable
-private fun Said(text: String) = Text(text, style = CTFont.body, color = CTColor.text)
+internal fun TransferSaid(text: String) = Text(text, style = CTFont.body, color = CTColor.text)
 
 @Composable
-private fun Note(text: String) = Text(text, style = CTFont.caption, color = CTColor.textDim)
+internal fun TransferNote(text: String) = Text(text, style = CTFont.caption, color = CTColor.textDim)
 
 @Composable
-private fun Primary(label: String, onClick: () -> Unit, enabled: Boolean = true) {
+internal fun TransferPrimary(label: String, onClick: () -> Unit, enabled: Boolean = true) {
     Button(onClick = onClick, enabled = enabled, shape = OutlinedTextFieldDefaults.shape, modifier = Modifier.fillMaxWidth()) { Text(label) }
 }
 
 @Composable
-private fun Secondary(label: String, onClick: () -> Unit, enabled: Boolean = true) {
+internal fun TransferSecondary(label: String, onClick: () -> Unit, enabled: Boolean = true) {
     SettingsOutlinedButton(onClick = onClick, enabled = enabled, shape = OutlinedTextFieldDefaults.shape, modifier = Modifier.fillMaxWidth()) { Text(label) }
 }
 

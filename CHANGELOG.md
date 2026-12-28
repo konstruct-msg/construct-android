@@ -17,6 +17,7 @@ stored on the phone and go with it.
 - No common Wi-Fi? Save the history as a file and open it on the other device. Only the device you chose can read the file, and it works for a week at most.
 - What is already on the device stays as it is, and a transfer that stopped can be started again: only what is missing is added.
 - If your two devices have never met, one of them shows a code and the other scans it. That way you know the history comes from your own device.
+- A friend lost their phone and the 12 words and made a new account? Continue the old chat with it, and now you can hand over the messages from before: open their card → Hand over the messages, and scan the code on their phone. They see how much they are given and decide. The messages are marked as a copy and can be removed all at once. Both phones need Android and this version; it does not work with an iPhone yet.
 - After linking a device or restoring an account with the 12 words, you go straight to your chats. The guide for new accounts no longer gets in the way.
 - A chat no longer says the contact has been offline for long while they are writing to you.
 
@@ -28,6 +29,7 @@ Update Konstruct on both devices before a transfer.
 - Нет общей сети? Сохраните историю в файл и откройте его на другом устройстве. Прочитать файл сможет только то устройство, которое вы выбрали, и действует он не дольше недели.
 - То, что уже есть на устройстве, не изменится, а прерванный перенос можно начать снова: добавится только недостающее.
 - Если ваши устройства ещё не знают друг друга, одно покажет код, а другое его отсканирует. Так вы уверены, что история пришла с вашего устройства.
+- Собеседник потерял телефон и 12 слов и завёл новый аккаунт? Старый чат можно продолжить с ним, а теперь и отдать ему прежние сообщения: его карточка → Поделиться перепиской, затем отсканируйте код с его телефона. Он увидит, сколько ему отдают, и решит, принимать ли. Сообщения помечены как копия, и убрать их можно все сразу. Нужны два телефона на Android с этой версией; с iPhone пока не работает.
 - После привязки устройства или восстановления по 12 словам вы сразу попадаете в свои чаты. Знакомство для новых аккаунтов больше не мешает.
 - В чате больше не висит надпись, что контакт давно не в сети, когда он вам пишет.
 

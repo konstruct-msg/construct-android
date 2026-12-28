@@ -1,0 +1,191 @@
+[
+  {
+    "name": "copied-from-not-read",
+    "file": "app/src/main/java/com/construct/messenger/data/local/CoreMessageStore.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "        copiedFrom = copiedFrom,\n",
+    "replace": ""
+  },
+  {
+    "name": "the-wait-for-an-answer-is-not-shown",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "                                current.value = HistoryTransferState.AwaitingAnswer\n",
+    "replace": ""
+  },
+  {
+    "name": "a-no-is-a-lost-connection",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryNearby.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "            throw HistoryDeclinedException()\n",
+    "replace": "            throw e\n"
+  },
+  {
+    "name": "a-refusal-is-an-error-here",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryStreams.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "                        runCatching { endOfInput() }\n                        return null\n",
+    "replace": "                        return null.also { endOfInput() }\n"
+  },
+  {
+    "name": "taken-without-asking",
+    "file": "app/src/main/java/com/construct/messenger/history/HistoryStreams.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "if (!consent(checkNotNull(offer()) { \"nothing was offered\" })) {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "leaving-the-question-leaves-it-open",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "this is Waiting || this is Asked || this == AwaitingAnswer",
+    "replace": "this is Waiting"
+  },
+  {
+    "name": "files-go-unasked",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "                withMedia = withMedia,\n",
+    "replace": "                withMedia = true,\n"
+  },
+  {
+    "name": "no-fingerprint-of-the-code",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "pins = code.fingerprint)",
+    "replace": "pins = null)"
+  },
+  {
+    "name": "another-code-is-a-gone-device",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "throw if (e.failure == HistoryTransferFailure.DEVICE_GONE) HistoryTargetException(HistoryTransferFailure.NOT_THEIR_CODE) else e",
+    "replace": "throw e"
+  },
+  {
+    "name": "size-of-nothing",
+    "file": "app/src/main/java/com/construct/messenger/data/repository/HistoryTransferRepository.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "}?.takeIf { it.messages > 0uL }",
+    "replace": "}"
+  },
+  {
+    "name": "copy-leaves-its-files",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "        files.deleteFiles(media)\n",
+    "replace": ""
+  },
+  {
+    "name": "copy-leaves-the-preview",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "        messages.refreshChatPreview(chats, chatId, mediaPreview::of)\n        files",
+    "replace": "        files"
+  },
+  {
+    "name": "shared-from-any-chat",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "held.past.isNotEmpty() && held.chat.peerId == accountId",
+    "replace": "true"
+  },
+  {
+    "name": "shared-from-the-past-card",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/ChatContinuationUseCase.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "held.past.isNotEmpty() && held.chat.peerId == accountId",
+    "replace": "held.past.isNotEmpty()"
+  },
+  {
+    "name": "copies-not-listed",
+    "file": "app/src/main/java/com/construct/messenger/data/local/CoreChatStore.kt",
+    "tests": "SharedChatTransferTest",
+    "find": "s.past(it.id), s.copies(it.id))",
+    "replace": "s.past(it.id))"
+  },
+  {
+    "name": "starts-over-with-a-wrong-code",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SharedChatViewModel.kt",
+    "tests": "SharedChatViewModelTest",
+    "find": "code == null || failed.failure == HistoryTransferFailure.NOT_THEIR_CODE",
+    "replace": "code == null"
+  },
+  {
+    "name": "a-new-code-each-time",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SharedChatViewModel.kt",
+    "tests": "SharedChatViewModelTest",
+    "find": "local.value.code ?: transfers.takeCode()",
+    "replace": "transfers.takeCode()"
+  },
+  {
+    "name": "one-code-read-twice",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SharedChatViewModel.kt",
+    "tests": "SharedChatViewModelTest",
+    "find": "        if (!local.value.scanning) return\n",
+    "replace": ""
+  },
+  {
+    "name": "another-code-is-not-said",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SharedChatViewModel.kt",
+    "tests": "SharedChatViewModelTest",
+    "find": "notACode = code == null",
+    "replace": "notACode = false"
+  },
+  {
+    "name": "closes-on-a-yes",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SharedChatViewModel.kt",
+    "tests": "SharedChatViewModelTest",
+    "find": "        if (!take) local",
+    "replace": "        local"
+  },
+  {
+    "name": "the-wait-outlives-the-screen",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SharedChatViewModel.kt",
+    "tests": "SharedChatViewModelTest",
+    "find": "override fun onCleared() = transfers.stopWaiting()",
+    "replace": "override fun onCleared() = Unit"
+  },
+  {
+    "name": "spins-for-ever",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SharedChatViewModel.kt",
+    "tests": "SharedChatViewModelTest",
+    "find": "                local.update { it.copy(loaded = true) }\n",
+    "replace": ""
+  },
+  {
+    "name": "one-text-for-both-sides",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SharedChatViewModel.kt",
+    "tests": "SharedChatViewModelTest",
+    "find": "if (giving) R.string.shared_chat_failed_other_keys else R.string.shared_chat_failed_not_from_them",
+    "replace": "R.string.shared_chat_failed_other_keys"
+  },
+  {
+    "name": "a-line-above-every-copied-message",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/chat/TranscriptSections.kt",
+    "tests": "TranscriptSectionsTest",
+    "find": "        if (copy == messages.getOrNull(index - 1)?.copiedFrom) return null\n",
+    "replace": "        if (copy == null && messages.getOrNull(index - 1)?.copiedFrom == null) return null\n"
+  },
+  {
+    "name": "the-copy-line-is-no-mark",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/chat/TranscriptSections.kt",
+    "tests": "TranscriptSectionsTest",
+    "find": ", copyLine(index) != null)",
+    "replace": ")"
+  },
+  {
+    "name": "approver-proof-not-read",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/LinkDeviceUseCase.kt",
+    "tests": "LinkIdentityTest",
+    "find": ".also { approverProof = it.approverProof.toByteArray() }",
+    "replace": ""
+  },
+  {
+    "name": "approver-not-kept",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/LinkDeviceUseCase.kt",
+    "tests": "LinkIdentityTest",
+    "find": "historyPins.keep(pins) else",
+    "replace": "Unit else"
+  }
+]

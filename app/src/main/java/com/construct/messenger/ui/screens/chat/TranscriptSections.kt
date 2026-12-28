@@ -48,7 +48,8 @@ internal fun rememberToday(): Today {
 
 /**
  * What stands between the messages of a transcript: the day they were sent, the "new messages"
- * line, and the one where the chat went on with another account ([Message.startsNextAccount]).
+ * line, the one where the chat went on with another account ([Message.startsNextAccount]), and
+ * the edges of a copy a contact handed over ([Message.copiedFrom]).
  * Where a day begins and what it is called is the core's (`transcript_day_headers`), so
  * every client draws the same; the words of a date are the platform's ([dayText]).
  */
@@ -76,8 +77,16 @@ internal class TranscriptSections(private val messages: List<Message>, unreadLin
 
     fun isAccountLine(index: Int): Boolean = messages.getOrNull(index)?.startsNextAccount == true
 
+    /** The line above the row where a copy begins, or where it is over; null inside one and outside. */
+    fun copyLine(index: Int): CopyLine? {
+        val copy = (messages.getOrNull(index) ?: return null).copiedFrom
+        if (copy == messages.getOrNull(index - 1)?.copiedFrom) return null
+        return if (copy != null) CopyLine.BEGINS else CopyLine.ENDS
+    }
+
     /** How many marks stand above the row: its day, a line, all or none. */
-    fun marksAbove(index: Int): Int = listOf(index in days, isUnreadLine(index), isAccountLine(index)).count { it }
+    fun marksAbove(index: Int): Int =
+        listOf(index in days, isUnreadLine(index), isAccountLine(index), copyLine(index) != null).count { it }
 
     /**
      * The message after this one in its group. A date or the line between two messages ends the
@@ -85,6 +94,9 @@ internal class TranscriptSections(private val messages: List<Message>, unreadLin
      */
     fun nextInGroup(index: Int): Message? = if (marksAbove(index + 1) > 0) null else nextInGroup(index, messages)
 }
+
+/** The edges of what a contact handed over (todo 466). */
+internal enum class CopyLine { BEGINS, ENDS }
 
 /** The day in words: "Today", "Yesterday", "12 December", "12 December 2025". */
 @Composable

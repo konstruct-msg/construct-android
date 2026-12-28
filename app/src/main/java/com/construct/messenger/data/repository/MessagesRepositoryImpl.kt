@@ -356,5 +356,6 @@ private fun MessageRecord.toModel(): Message = Message(
         null
     },
     isUnsupported = contentType == com.construct.messenger.data.local.CONTENT_TYPE_UNSUPPORTED,
-    isOfPastAccount = pastAccount != null,
+    isClosed = isClosed,
+    copiedFrom = copiedFrom,
 )

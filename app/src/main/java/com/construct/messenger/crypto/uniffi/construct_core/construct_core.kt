@@ -780,6 +780,8 @@ external fun uniffi_construct_core_checksum_func_call_timings(
 ): Short
 external fun uniffi_construct_core_checksum_func_chat_continuation_offer(
 ): Short
+external fun uniffi_construct_core_checksum_func_check_approver(
+): Short
 external fun uniffi_construct_core_checksum_func_check_front_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_compute_pow(
@@ -823,6 +825,8 @@ external fun uniffi_construct_core_checksum_func_generate_mnemonic(
 external fun uniffi_construct_core_checksum_func_generate_private_keys(
 ): Short
 external fun uniffi_construct_core_checksum_func_generated_name(
+): Short
+external fun uniffi_construct_core_checksum_func_history_consent_len(
 ): Short
 external fun uniffi_construct_core_checksum_func_history_discovery_instance_name(
 ): Short
@@ -934,6 +938,8 @@ external fun uniffi_construct_core_checksum_func_media_retry_delays_ms(
 ): Short
 external fun uniffi_construct_core_checksum_func_media_retryable_status(
 ): Short
+external fun uniffi_construct_core_checksum_func_message_is_closed(
+): Short
 external fun uniffi_construct_core_checksum_func_mnemonic_to_seed(
 ): Short
 external fun uniffi_construct_core_checksum_func_new_device_link_secret(
@@ -996,6 +1002,8 @@ external fun uniffi_construct_core_checksum_func_read_device_check_qr(
 ): Short
 external fun uniffi_construct_core_checksum_func_read_device_link_qr(
 ): Short
+external fun uniffi_construct_core_checksum_func_read_take_chat_qr(
+): Short
 external fun uniffi_construct_core_checksum_func_read_unread_left(
 ): Short
 external fun uniffi_construct_core_checksum_func_recovery_public_key(
@@ -1025,6 +1033,8 @@ external fun uniffi_construct_core_checksum_func_set_core_log(
 external fun uniffi_construct_core_checksum_func_share_draft_decode(
 ): Short
 external fun uniffi_construct_core_checksum_func_share_draft_encode(
+): Short
+external fun uniffi_construct_core_checksum_func_shared_chat_size(
 ): Short
 external fun uniffi_construct_core_checksum_func_shared_profile_chosen_name(
 ): Short
@@ -1154,6 +1164,8 @@ external fun uniffi_construct_core_checksum_method_fanoutretrystate_replace_owed
 ): Short
 external fun uniffi_construct_core_checksum_method_fanoutretrystate_to_bytes(
 ): Short
+external fun uniffi_construct_core_checksum_method_historyexport_accept_consent(
+): Short
 external fun uniffi_construct_core_checksum_method_historyexport_accept_reply(
 ): Short
 external fun uniffi_construct_core_checksum_method_historyexport_next(
@@ -1164,11 +1176,15 @@ external fun uniffi_construct_core_checksum_method_historyexport_supply_media(
 ): Short
 external fun uniffi_construct_core_checksum_method_historyimport_accept_sender(
 ): Short
+external fun uniffi_construct_core_checksum_method_historyimport_consent(
+): Short
 external fun uniffi_construct_core_checksum_method_historyimport_end_of_input(
 ): Short
 external fun uniffi_construct_core_checksum_method_historyimport_feed(
 ): Short
 external fun uniffi_construct_core_checksum_method_historyimport_need(
+): Short
+external fun uniffi_construct_core_checksum_method_historyimport_offer(
 ): Short
 external fun uniffi_construct_core_checksum_method_historyimport_summary(
 ): Short
@@ -1217,6 +1233,8 @@ external fun uniffi_construct_core_checksum_method_localstore_chat(
 external fun uniffi_construct_core_checksum_method_localstore_chat_auto_save_media(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_chat_continuations(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_chat_copies(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_chat_for_peer(
 ): Short
@@ -1374,6 +1392,8 @@ external fun uniffi_construct_core_checksum_method_localstore_record_server_mess
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_remove(
 ): Short
+external fun uniffi_construct_core_checksum_method_localstore_remove_chat_copy(
+): Short
 external fun uniffi_construct_core_checksum_method_localstore_replace_contact(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_retain_peer_devices(
@@ -1490,7 +1510,11 @@ external fun uniffi_construct_core_checksum_method_mlsstore_remove_member(
 ): Short
 external fun uniffi_construct_core_checksum_method_notificationpeek_peek(
 ): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_account_key_step(
+): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_admit_server_delegations(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_answer_account_key_request(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_begin_kyber_spk_rotation(
 ): Short
@@ -1562,7 +1586,13 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_history_offe
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_history_receive(
 ): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_history_share_chat(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_history_take_chat(
+): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_hybrid_signature_public_key(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_import_account_keyring(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_import_hybrid_signature_private_key(
 ): Short
@@ -1579,6 +1609,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_import_sessi
 external fun uniffi_construct_core_checksum_method_orchestratorcore_init_receiving_session_from_wire_payload(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_issue_device_certificate(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_judge_contact_account(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_judge_peer_devices(
 ): Short
@@ -1620,6 +1652,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_reopen_sessi
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_reorder_stats(
 ): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_replace_account_key(
+): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_retire_session(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_rollback_kyber_spk_rotation(
@@ -1634,6 +1668,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_set_local_us
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_set_trusted_server_keys(
 ): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_sign_account_key_with_phrase(
+): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_sign_bundle_data(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_sign_hybrid(
@@ -1641,6 +1677,10 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_sign_hybrid(
 external fun uniffi_construct_core_checksum_method_orchestratorcore_sign_hybrid_prekey(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_sign_with_device_key(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_take_account_key(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_take_chat_qr(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_verify_kt_proofs(
 ): Short
@@ -1930,6 +1970,8 @@ external fun uniffi_construct_core_fn_clone_historyexport(`handle`: Long,uniffi_
 ): Long
 external fun uniffi_construct_core_fn_free_historyexport(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_construct_core_fn_method_historyexport_accept_consent(`ptr`: Long,`consent`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_construct_core_fn_method_historyexport_accept_reply(`ptr`: Long,`reply`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_construct_core_fn_method_historyexport_next(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1944,12 +1986,16 @@ external fun uniffi_construct_core_fn_free_historyimport(`handle`: Long,uniffi_o
 ): Unit
 external fun uniffi_construct_core_fn_method_historyimport_accept_sender(`ptr`: Long,`account`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_historyimport_consent(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_historyimport_end_of_input(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_historyimport_feed(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_historyimport_need(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+external fun uniffi_construct_core_fn_method_historyimport_offer(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_historyimport_summary(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_clone_historyreceiver(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2017,6 +2063,8 @@ external fun uniffi_construct_core_fn_method_localstore_chat(`ptr`: Long,`id`: R
 external fun uniffi_construct_core_fn_method_localstore_chat_auto_save_media(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_method_localstore_chat_continuations(`ptr`: Long,`chatId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_chat_copies(`ptr`: Long,`chatId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_chat_for_peer(`ptr`: Long,`peerId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2174,6 +2222,8 @@ external fun uniffi_construct_core_fn_method_localstore_record_server_message_id
 ): Unit
 external fun uniffi_construct_core_fn_method_localstore_remove(`ptr`: Long,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_construct_core_fn_method_localstore_remove_chat_copy(`ptr`: Long,`chatId`: RustBuffer.ByValue,`fromAccount`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_replace_contact(`ptr`: Long,`contact`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_method_localstore_retain_peer_devices(`ptr`: Long,`accountId`: RustBuffer.ByValue,`active`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2312,8 +2362,12 @@ external fun uniffi_construct_core_fn_clone_orchestratorcore(`handle`: Long,unif
 ): Long
 external fun uniffi_construct_core_fn_free_orchestratorcore(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_construct_core_fn_method_orchestratorcore_account_key_step(`ptr`: Long,`account`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_admit_server_delegations(`ptr`: Long,`delegations`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+external fun uniffi_construct_core_fn_method_orchestratorcore_answer_account_key_request(`ptr`: Long,`account`: RustBuffer.ByValue,`toDeviceId`: RustBuffer.ByValue,`request`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_begin_kyber_spk_rotation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_begin_spk_rotation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2384,8 +2438,14 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_history_offer_near
 ): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_history_receive(`ptr`: Long,`userId`: RustBuffer.ByValue,`fromFile`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
+external fun uniffi_construct_core_fn_method_orchestratorcore_history_share_chat(`ptr`: Long,`store`: Long,`userId`: RustBuffer.ByValue,`chatId`: RustBuffer.ByValue,`withMedia`: Byte,`target`: RustBuffer.ByValue,`codeSecret`: RustBuffer.ByValue,`mediaKey`: RustBuffer.ByValue,`blobCache`: RustBuffer.ByValue,`elsewhere`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_construct_core_fn_method_orchestratorcore_history_take_chat(`ptr`: Long,`store`: Long,`userId`: RustBuffer.ByValue,`fromAccount`: RustBuffer.ByValue,`code`: RustBuffer.ByValue,`mediaKey`: RustBuffer.ByValue,`blobCache`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_hybrid_signature_public_key(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_import_account_keyring(`ptr`: Long,`keyring`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_construct_core_fn_method_orchestratorcore_import_hybrid_signature_private_key(`ptr`: Long,`privBytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_construct_core_fn_method_orchestratorcore_import_kyber_prekeys(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2401,6 +2461,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_import_session(`pt
 external fun uniffi_construct_core_fn_method_orchestratorcore_init_receiving_session_from_wire_payload(`ptr`: Long,`senderCertificate`: RustBuffer.ByValue,`wirePayload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_issue_device_certificate(`ptr`: Long,`subject`: RustBuffer.ByValue,`evidence`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_judge_contact_account(`ptr`: Long,`contact`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_judge_peer_devices(`ptr`: Long,`trustedDeviceIds`: RustBuffer.ByValue,`offered`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2442,6 +2504,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_reopen_session_all
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_reorder_stats(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_replace_account_key(`ptr`: Long,`account`: RustBuffer.ByValue,`mnemonic`: RustBuffer.ByValue,`stayingDeviceIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_retire_session(`ptr`: Long,`contactId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_rollback_kyber_spk_rotation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2456,6 +2520,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_set_local_user_id(
 ): Unit
 external fun uniffi_construct_core_fn_method_orchestratorcore_set_trusted_server_keys(`ptr`: Long,`keys`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_construct_core_fn_method_orchestratorcore_sign_account_key_with_phrase(`ptr`: Long,`account`: RustBuffer.ByValue,`mnemonic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_sign_bundle_data(`ptr`: Long,`bundleDataJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_sign_hybrid(`ptr`: Long,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2463,6 +2529,10 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_sign_hybrid(`ptr`:
 external fun uniffi_construct_core_fn_method_orchestratorcore_sign_hybrid_prekey(`ptr`: Long,`suiteId`: Byte,`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_sign_with_device_key(`ptr`: Long,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_take_account_key(`ptr`: Long,`account`: RustBuffer.ByValue,`fromDeviceId`: RustBuffer.ByValue,`body`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_orchestratorcore_take_chat_qr(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_verify_kt_proofs(`ptr`: Long,`deviceId`: RustBuffer.ByValue,`identityKey`: RustBuffer.ByValue,`identityProof`: RustBuffer.ByValue,`hybridIdentityKey`: RustBuffer.ByValue,`hybridProof`: RustBuffer.ByValue,`treeHead`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2658,6 +2728,8 @@ external fun uniffi_construct_core_fn_func_call_timings(uniffi_out_err: UniffiRu
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_chat_continuation_offer(`accountId`: RustBuffer.ByValue,`peerId`: RustBuffer.ByValue,`pastAccounts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_check_approver(`secret`: RustBuffer.ByValue,`proof`: RustBuffer.ByValue,`account`: RustBuffer.ByValue,`pins`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_check_front_key(`certificate`: RustBuffer.ByValue,`pin`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_compute_pow(`challenge`: RustBuffer.ByValue,`difficulty`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -2674,7 +2746,7 @@ external fun uniffi_construct_core_fn_func_create_orchestrator_core_from_keys(`k
 ): Long
 external fun uniffi_construct_core_fn_func_derive_device_id(`identityPublicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_func_device_join_request_qr(`identityPublic`: RustBuffer.ByValue,`hybridPublic`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_construct_core_fn_func_device_join_request_qr(`identityPublic`: RustBuffer.ByValue,`hybridPublic`: RustBuffer.ByValue,`secret`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_device_link_offer_qr(`token`: RustBuffer.ByValue,`fingerprint`: RustBuffer.ByValue,`secret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2702,6 +2774,8 @@ external fun uniffi_construct_core_fn_func_generate_private_keys(uniffi_out_err:
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_generated_name(`userId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_history_consent_len(uniffi_out_err: UniffiRustCallStatus, 
+): Int
 external fun uniffi_construct_core_fn_func_history_discovery_instance_name(`tag`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_history_discovery_tag(`userIdDashed`: RustBuffer.ByValue,`deviceIdHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2812,6 +2886,8 @@ external fun uniffi_construct_core_fn_func_media_retry_delays_ms(`direction`: Ru
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_media_retryable_status(`code`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+external fun uniffi_construct_core_fn_func_message_is_closed(`pastAccount`: RustBuffer.ByValue,`copiedFrom`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 external fun uniffi_construct_core_fn_func_mnemonic_to_seed(`mnemonic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_new_device_link_secret(uniffi_out_err: UniffiRustCallStatus, 
@@ -2874,6 +2950,8 @@ external fun uniffi_construct_core_fn_func_read_device_check_qr(`text`: RustBuff
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_read_device_link_qr(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_read_take_chat_qr(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_read_unread_left(`unread`: Int,`incoming`: RustBuffer.ByValue,`boundary`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_construct_core_fn_func_recovery_public_key(`mnemonic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2903,6 +2981,8 @@ external fun uniffi_construct_core_fn_func_set_core_log(`log`: Long,uniffi_out_e
 external fun uniffi_construct_core_fn_func_share_draft_decode(`kept`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_share_draft_encode(`draft`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_shared_chat_size(`store`: Long,`userId`: RustBuffer.ByValue,`chatId`: RustBuffer.ByValue,`mediaKey`: RustBuffer.ByValue,`blobCache`: RustBuffer.ByValue,`elsewhere`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_shared_profile_chosen_name(`profile`: RustBuffer.ByValue,`senderId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3143,6 +3223,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_chat_continuation_offer() != 48535.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_func_check_approver() != 17385.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_check_front_key() != 61558.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3167,7 +3250,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_derive_device_id() != 24562.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_func_device_join_request_qr() != 27188.toShort()) {
+    if (lib.uniffi_construct_core_checksum_func_device_join_request_qr() != 17981.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_device_link_offer_qr() != 35098.toShort()) {
@@ -3207,6 +3290,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_generated_name() != 23821.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_history_consent_len() != 19083.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_history_discovery_instance_name() != 37477.toShort()) {
@@ -3374,6 +3460,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_media_retryable_status() != 45258.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_func_message_is_closed() != 14150.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_mnemonic_to_seed() != 49697.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3467,6 +3556,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_read_device_link_qr() != 11830.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_func_read_take_chat_qr() != 23798.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_read_unread_left() != 1806.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3510,6 +3602,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_share_draft_encode() != 2960.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_shared_chat_size() != 65154.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_shared_profile_chosen_name() != 26380.toShort()) {
@@ -3704,6 +3799,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_fanoutretrystate_to_bytes() != 21926.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_historyexport_accept_consent() != 6957.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_historyexport_accept_reply() != 45541.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3719,6 +3817,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_historyimport_accept_sender() != 15149.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_historyimport_consent() != 923.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_historyimport_end_of_input() != 43321.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3726,6 +3827,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_historyimport_need() != 51829.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_historyimport_offer() != 11016.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_historyimport_summary() != 58417.toShort()) {
@@ -3798,6 +3902,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_chat_continuations() != 29145.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_chat_copies() != 10829.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_chat_for_peer() != 26460.toShort()) {
@@ -4034,6 +4141,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_localstore_remove() != 30144.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_localstore_remove_chat_copy() != 15042.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_localstore_replace_contact() != 29124.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4208,7 +4318,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_notificationpeek_peek() != 41718.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_account_key_step() != 54728.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_admit_server_delegations() != 9633.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_answer_account_key_request() != 52778.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_begin_kyber_spk_rotation() != 57721.toShort()) {
@@ -4316,7 +4432,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_receive() != 10000.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_share_chat() != 15275.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_history_take_chat() != 50616.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_hybrid_signature_public_key() != 3228.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_import_account_keyring() != 24406.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_import_hybrid_signature_private_key() != 18250.toShort()) {
@@ -4341,6 +4466,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_issue_device_certificate() != 9657.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_judge_contact_account() != 42820.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_judge_peer_devices() != 26370.toShort()) {
@@ -4403,6 +4531,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_reorder_stats() != 53206.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_replace_account_key() != 26902.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_retire_session() != 42888.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4424,6 +4555,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_set_trusted_server_keys() != 25656.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_sign_account_key_with_phrase() != 31238.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_sign_bundle_data() != 54061.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4434,6 +4568,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_sign_with_device_key() != 47610.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_take_account_key() != 11209.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_take_chat_qr() != 30877.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_verify_kt_proofs() != 62141.toShort()) {
@@ -7326,6 +7466,8 @@ public object FfiConverterTypeFanoutRetryState: FfiConverter<FanoutRetryState, L
  */
 public interface HistoryExportInterface {
     
+    fun `acceptConsent`(`consent`: kotlin.ByteArray)
+    
     fun `acceptReply`(`reply`: kotlin.ByteArray)
     
     fun `next`(): HistoryExportStep
@@ -7442,6 +7584,19 @@ open class HistoryExport: Disposable, AutoCloseable, HistoryExportInterface
             UniffiLib.uniffi_construct_core_fn_clone_historyexport(handle, status)
         }
     }
+
+    
+    @Throws(HistoryExportException::class)override fun `acceptConsent`(`consent`: kotlin.ByteArray)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(HistoryExportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyexport_accept_consent(
+        it,
+        FfiConverterByteArray.lower(`consent`),_status)
+}
+    }
+    
+    
 
     
     @Throws(HistoryExportException::class)override fun `acceptReply`(`reply`: kotlin.ByteArray)
@@ -7652,6 +7807,11 @@ public interface HistoryImportInterface {
     fun `acceptSender`(`account`: List<OfferedPeerDevice>): kotlin.ByteArray?
     
     /**
+     * The person takes the chat: the bytes to write back. An error unless `AwaitConsent`.
+     */
+    fun `consent`(): kotlin.ByteArray
+    
+    /**
      * After `Done` or `Skipped`, at the actual end of the input. A transfer cut short is an error;
      * call it when the person cancels too: it drops the half of a file in progress.
      */
@@ -7667,6 +7827,11 @@ public interface HistoryImportInterface {
      * Read at most this many bytes. Zero while waiting for the sender and after the end.
      */
     fun `need`(): kotlin.UInt
+    
+    /**
+     * What the contact hands over, from `AwaitConsent` on; null in any other import.
+     */
+    fun `offer`(): SharedChatOffer?
     
     /**
      * What is written so far, on a stopped import too.
@@ -7798,6 +7963,23 @@ open class HistoryImport: Disposable, AutoCloseable, HistoryImportInterface
 
     
     /**
+     * The person takes the chat: the bytes to write back. An error unless `AwaitConsent`.
+     */
+    @Throws(HistoryImportException::class)override fun `consent`(): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyimport_consent(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * After `Done` or `Skipped`, at the actual end of the input. A transfer cut short is an error;
      * call it when the person cancels too: it drops the half of a file in progress.
      */
@@ -7841,6 +8023,22 @@ open class HistoryImport: Disposable, AutoCloseable, HistoryImportInterface
     callWithHandle {
     uniffiRustCallWithError(HistoryImportException) { _status ->
     UniffiLib.uniffi_construct_core_fn_method_historyimport_need(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What the contact hands over, from `AwaitConsent` on; null in any other import.
+     */override fun `offer`(): SharedChatOffer? {
+            return FfiConverterOptionalTypeSharedChatOffer.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_historyimport_offer(
         it,
         _status)
 }
@@ -9030,6 +9228,11 @@ public interface LocalStoreInterface {
      */
     fun `chatContinuations`(`chatId`: kotlin.String): List<LocalChatContinuation>
     
+    /**
+     * Whose copies the chat holds (`LocalMessage.copied_from`), the earliest message first.
+     */
+    fun `chatCopies`(`chatId`: kotlin.String): List<LocalChatCopy>
+    
     fun `chatForPeer`(`peerId`: kotlin.String): LocalChat?
     
     /**
@@ -9371,6 +9574,12 @@ public interface LocalStoreInterface {
     fun `recordServerMessageId`(`serverId`: kotlin.String, `localId`: kotlin.String, `recordedAt`: kotlin.Long)
     
     fun `remove`(`key`: kotlin.String)
+    
+    /**
+     * Takes the whole copy out again, reactions included. Then set the chat's preview from its last
+     * message.
+     */
+    fun `removeChatCopy`(`chatId`: kotlin.String, `fromAccount`: kotlin.String): LocalRemovedCopy
     
     /**
      * Every field of the row `contact.id` set to `contact`'s, for a merge already decided; false:
@@ -9805,6 +10014,23 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     callWithHandle {
     uniffiRustCallWithError(LocalStoreException) { _status ->
     UniffiLib.uniffi_construct_core_fn_method_localstore_chat_continuations(
+        it,
+        FfiConverterString.lower(`chatId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Whose copies the chat holds (`LocalMessage.copied_from`), the earliest message first.
+     */
+    @Throws(LocalStoreException::class)override fun `chatCopies`(`chatId`: kotlin.String): List<LocalChatCopy> {
+            return FfiConverterSequenceTypeLocalChatCopy.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_chat_copies(
         it,
         FfiConverterString.lower(`chatId`),_status)
 }
@@ -11078,6 +11304,24 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * Takes the whole copy out again, reactions included. Then set the chat's preview from its last
+     * message.
+     */
+    @Throws(LocalStoreException::class)override fun `removeChatCopy`(`chatId`: kotlin.String, `fromAccount`: kotlin.String): LocalRemovedCopy {
+            return FfiConverterTypeLocalRemovedCopy.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_remove_chat_copy(
+        it,
+        FfiConverterString.lower(`chatId`),FfiConverterString.lower(`fromAccount`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -13108,7 +13352,19 @@ public object FfiConverterTypeNotificationPeek: FfiConverter<NotificationPeek, L
  */
 public interface OrchestratorCoreInterface {
     
+    /**
+     * What this device does about the account key now. At launch, after a link, after an upload the
+     * server took, and when our device list changes.
+     */
+    fun `accountKeyStep`(`account`: OwnAccountListing): AccountKeyStep
+    
     fun `admitServerDelegations`(`delegations`: List<kotlin.ByteArray>): kotlin.UInt
+    
+    /**
+     * A device asks for the key (`ControlType.AccountKeyRequest`). The body to send it as
+     * `AccountKey`; null: it is not answered.
+     */
+    fun `answerAccountKeyRequest`(`account`: OwnAccountListing, `toDeviceId`: kotlin.String, `request`: kotlin.ByteArray): kotlin.ByteArray?
     
     /**
      * The Kyber SPK alone, for its first publish; later `begin_spk_rotation` changes both.
@@ -13174,7 +13430,8 @@ public interface OrchestratorCoreInterface {
     fun `deviceCopyTagMatches`(`tag`: kotlin.String, `baseMessageId`: kotlin.String, `peerIdentityPublic`: kotlin.ByteArray): kotlin.Boolean
     
     /**
-     * Flow A, on the new device: the answer to the secret in the old device's QR.
+     * The answer to the secret in the other device's link QR, over our keys: Flow A on the new
+     * device, Flow B on the one that lets it in.
      */
     fun `deviceLinkKeyProof`(`secret`: kotlin.ByteArray): kotlin.ByteArray
     
@@ -13288,7 +13545,29 @@ public interface OrchestratorCoreInterface {
      */
     fun `historyReceive`(`userId`: kotlin.ByteArray, `fromFile`: kotlin.Boolean): HistoryReceiver
     
+    /**
+     * Hand over what the chat `chat_id` exchanged with past accounts of the person it is with now
+     * (`continue_chat`), over the local network. `target`: the device and the fingerprint of the
+     * code scanned from them, the latter as `pins`, and every device the directory lists for the
+     * chat's peer; `code_secret` is the code's. UnknownReceiver: the code is not theirs. The rest as
+     * in `history_export`.
+     */
+    fun `historyShareChat`(`store`: LocalStore, `userId`: kotlin.ByteArray, `chatId`: kotlin.String, `withMedia`: kotlin.Boolean, `target`: HistoryTarget, `codeSecret`: kotlin.ByteArray, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `elsewhere`: List<HistoryMediaElsewhere>): HistoryExport
+    
+    /**
+     * Take the chat the contact `from_account` had with a past account of ours, over the local
+     * network: they scanned `code`. `accept_sender` takes the devices the directory lists for them,
+     * and nothing is written before the person said yes (`AwaitConsent`). One import for one
+     * connection; the same code serves the next. The rest as in `history_import`.
+     */
+    fun `historyTakeChat`(`store`: LocalStore, `userId`: kotlin.ByteArray, `fromAccount`: kotlin.String, `code`: kotlin.String, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `nowMs`: kotlin.Long): HistoryImport
+    
     fun `hybridSignaturePublicKey`(): kotlin.ByteArray?
+    
+    /**
+     * The keyring saved last, at launch.
+     */
+    fun `importAccountKeyring`(`keyring`: kotlin.ByteArray)
     
     fun `importHybridSignaturePrivateKey`(`privBytes`: kotlin.ByteArray)
     
@@ -13317,6 +13596,13 @@ public interface OrchestratorCoreInterface {
      * never signed.
      */
     fun `issueDeviceCertificate`(`subject`: DeviceCertKeys, `evidence`: DeviceLinkEvidence): kotlin.ByteArray
+    
+    /**
+     * Whom of a contact's devices to believe, by their account's key where there is one. Takes the
+     * place of `judge_peer_devices`. SerializationFailed: `known` is damaged; it is not judged as if
+     * nothing were known.
+     */
+    fun `judgeContactAccount`(`contact`: ContactAccountListing): ContactJudgement
     
     /**
      * One verdict per offered device, in order. `trusted_device_ids`: the devices of the same
@@ -13404,6 +13690,13 @@ public interface OrchestratorCoreInterface {
     fun `reorderStats`(): ReorderStats
     
     /**
+     * A new key by the twelve words: a device was lost or stolen. `staying_device_ids` and this one
+     * are the account's from then on, and the server takes the rest off with the same request.
+     * OperationFailed: other words, no `address` known, or a device nothing says is ours.
+     */
+    fun `replaceAccountKey`(`account`: OwnAccountListing, `mnemonic`: kotlin.String, `stayingDeviceIds`: List<kotlin.String>): AccountKeyReplacement
+    
+    /**
      * The person reset the session with `contact_id`: the current state is retired locally and
      * the next send opens a new one. Nothing is sent. Execute the returned save.
      */
@@ -13440,6 +13733,12 @@ public interface OrchestratorCoreInterface {
     
     fun `setTrustedServerKeys`(`keys`: List<kotlin.ByteArray>)
     
+    /**
+     * The words are at hand: the phrase over the key we hold. Null: the server has it, or lists
+     * another key than ours.
+     */
+    fun `signAccountKeyWithPhrase`(`account`: OwnAccountListing, `mnemonic`: kotlin.String): AccountKeyUpload?
+    
     fun `signBundleData`(`bundleDataJson`: kotlin.ByteArray): kotlin.ByteArray
     
     fun `signHybrid`(`message`: kotlin.ByteArray): kotlin.ByteArray
@@ -13450,6 +13749,18 @@ public interface OrchestratorCoreInterface {
      * Ed25519 over `message` with this device's signing key: device auth.
      */
     fun `signWithDeviceKey`(`message`: kotlin.ByteArray): kotlin.ByteArray
+    
+    /**
+     * A device of ours handed the key over (`ControlType.AccountKey`). Then `account_key_step`.
+     */
+    fun `takeAccountKey`(`account`: OwnAccountListing, `fromDeviceId`: kotlin.String, `body`: kotlin.ByteArray): AccountKeyTaken
+    
+    /**
+     * The code this device shows a contact who kept the chat with our past account. A new secret in
+     * every one; keep the text while the code is on the screen, and give it to `history_take_chat`.
+     * It goes to nobody else, the server least of all. LocalKeysUnavailable before a hybrid key.
+     */
+    fun `takeChatQr`(): kotlin.String
     
     fun `verifyKtProofs`(`deviceId`: kotlin.String, `identityKey`: kotlin.ByteArray, `identityProof`: KtInclusionProof, `hybridIdentityKey`: kotlin.ByteArray?, `hybridProof`: KtInclusionProof?, `treeHead`: KtSignedTreeHead?): KtVerdicts
     
@@ -13559,6 +13870,24 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
         }
     }
 
+    
+    /**
+     * What this device does about the account key now. At launch, after a link, after an upload the
+     * server took, and when our device list changes.
+     */
+    @Throws(CryptoException::class)override fun `accountKeyStep`(`account`: OwnAccountListing): AccountKeyStep {
+            return FfiConverterTypeAccountKeyStep.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_account_key_step(
+        it,
+        FfiConverterTypeOwnAccountListing.lower(`account`),_status)
+}
+    }
+    )
+    }
+    
+
     override fun `admitServerDelegations`(`delegations`: List<kotlin.ByteArray>): kotlin.UInt {
             return FfiConverterUInt.lift(
     callWithHandle {
@@ -13566,6 +13895,23 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_admit_server_delegations(
         it,
         FfiConverterSequenceByteArray.lower(`delegations`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A device asks for the key (`ControlType.AccountKeyRequest`). The body to send it as
+     * `AccountKey`; null: it is not answered.
+     */override fun `answerAccountKeyRequest`(`account`: OwnAccountListing, `toDeviceId`: kotlin.String, `request`: kotlin.ByteArray): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_answer_account_key_request(
+        it,
+        FfiConverterTypeOwnAccountListing.lower(`account`),FfiConverterString.lower(`toDeviceId`),FfiConverterByteArray.lower(`request`),_status)
 }
     }
     )
@@ -13776,7 +14122,8 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 
     
     /**
-     * Flow A, on the new device: the answer to the secret in the old device's QR.
+     * The answer to the secret in the other device's link QR, over our keys: Flow A on the new
+     * device, Flow B on the one that lets it in.
      */
     @Throws(DeviceCertException::class)override fun `deviceLinkKeyProof`(`secret`: kotlin.ByteArray): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
@@ -14158,6 +14505,47 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     }
     
 
+    
+    /**
+     * Hand over what the chat `chat_id` exchanged with past accounts of the person it is with now
+     * (`continue_chat`), over the local network. `target`: the device and the fingerprint of the
+     * code scanned from them, the latter as `pins`, and every device the directory lists for the
+     * chat's peer; `code_secret` is the code's. UnknownReceiver: the code is not theirs. The rest as
+     * in `history_export`.
+     */
+    @Throws(HistoryExportException::class)override fun `historyShareChat`(`store`: LocalStore, `userId`: kotlin.ByteArray, `chatId`: kotlin.String, `withMedia`: kotlin.Boolean, `target`: HistoryTarget, `codeSecret`: kotlin.ByteArray, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `elsewhere`: List<HistoryMediaElsewhere>): HistoryExport {
+            return FfiConverterTypeHistoryExport.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryExportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_history_share_chat(
+        it,
+        FfiConverterTypeLocalStore.lower(`store`),FfiConverterByteArray.lower(`userId`),FfiConverterString.lower(`chatId`),FfiConverterBoolean.lower(`withMedia`),FfiConverterTypeHistoryTarget.lower(`target`),FfiConverterByteArray.lower(`codeSecret`),FfiConverterByteArray.lower(`mediaKey`),FfiConverterOptionalString.lower(`blobCache`),FfiConverterSequenceTypeHistoryMediaElsewhere.lower(`elsewhere`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Take the chat the contact `from_account` had with a past account of ours, over the local
+     * network: they scanned `code`. `accept_sender` takes the devices the directory lists for them,
+     * and nothing is written before the person said yes (`AwaitConsent`). One import for one
+     * connection; the same code serves the next. The rest as in `history_import`.
+     */
+    @Throws(HistoryImportException::class)override fun `historyTakeChat`(`store`: LocalStore, `userId`: kotlin.ByteArray, `fromAccount`: kotlin.String, `code`: kotlin.String, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `nowMs`: kotlin.Long): HistoryImport {
+            return FfiConverterTypeHistoryImport.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryImportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_history_take_chat(
+        it,
+        FfiConverterTypeLocalStore.lower(`store`),FfiConverterByteArray.lower(`userId`),FfiConverterString.lower(`fromAccount`),FfiConverterString.lower(`code`),FfiConverterByteArray.lower(`mediaKey`),FfiConverterOptionalString.lower(`blobCache`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
     override fun `hybridSignaturePublicKey`(): kotlin.ByteArray? {
             return FfiConverterOptionalByteArray.lift(
     callWithHandle {
@@ -14169,6 +14557,22 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     }
     )
     }
+    
+
+    
+    /**
+     * The keyring saved last, at launch.
+     */
+    @Throws(CryptoException::class)override fun `importAccountKeyring`(`keyring`: kotlin.ByteArray)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_import_account_keyring(
+        it,
+        FfiConverterByteArray.lower(`keyring`),_status)
+}
+    }
+    
     
 
     
@@ -14285,6 +14689,25 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_issue_device_certificate(
         it,
         FfiConverterTypeDeviceCertKeys.lower(`subject`),FfiConverterTypeDeviceLinkEvidence.lower(`evidence`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Whom of a contact's devices to believe, by their account's key where there is one. Takes the
+     * place of `judge_peer_devices`. SerializationFailed: `known` is damaged; it is not judged as if
+     * nothing were known.
+     */
+    @Throws(CryptoException::class)override fun `judgeContactAccount`(`contact`: ContactAccountListing): ContactJudgement {
+            return FfiConverterTypeContactJudgement.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_judge_contact_account(
+        it,
+        FfiConverterTypeContactAccountListing.lower(`contact`),_status)
 }
     }
     )
@@ -14604,6 +15027,25 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
 
     
     /**
+     * A new key by the twelve words: a device was lost or stolen. `staying_device_ids` and this one
+     * are the account's from then on, and the server takes the rest off with the same request.
+     * OperationFailed: other words, no `address` known, or a device nothing says is ours.
+     */
+    @Throws(CryptoException::class)override fun `replaceAccountKey`(`account`: OwnAccountListing, `mnemonic`: kotlin.String, `stayingDeviceIds`: List<kotlin.String>): AccountKeyReplacement {
+            return FfiConverterTypeAccountKeyReplacement.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_replace_account_key(
+        it,
+        FfiConverterTypeOwnAccountListing.lower(`account`),FfiConverterString.lower(`mnemonic`),FfiConverterSequenceString.lower(`stayingDeviceIds`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The person reset the session with `contact_id`: the current state is retired locally and
      * the next send opens a new one. Nothing is sent. Execute the returned save.
      */
@@ -14717,6 +15159,24 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     
 
     
+    /**
+     * The words are at hand: the phrase over the key we hold. Null: the server has it, or lists
+     * another key than ours.
+     */
+    @Throws(CryptoException::class)override fun `signAccountKeyWithPhrase`(`account`: OwnAccountListing, `mnemonic`: kotlin.String): AccountKeyUpload? {
+            return FfiConverterOptionalTypeAccountKeyUpload.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_sign_account_key_with_phrase(
+        it,
+        FfiConverterTypeOwnAccountListing.lower(`account`),FfiConverterString.lower(`mnemonic`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(CryptoException::class)override fun `signBundleData`(`bundleDataJson`: kotlin.ByteArray): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
     callWithHandle {
@@ -14769,6 +15229,42 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_sign_with_device_key(
         it,
         FfiConverterByteArray.lower(`message`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A device of ours handed the key over (`ControlType.AccountKey`). Then `account_key_step`.
+     */
+    @Throws(AccountKeyRefused::class)override fun `takeAccountKey`(`account`: OwnAccountListing, `fromDeviceId`: kotlin.String, `body`: kotlin.ByteArray): AccountKeyTaken {
+            return FfiConverterTypeAccountKeyTaken.lift(
+    callWithHandle {
+    uniffiRustCallWithError(AccountKeyRefused) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_take_account_key(
+        it,
+        FfiConverterTypeOwnAccountListing.lower(`account`),FfiConverterString.lower(`fromDeviceId`),FfiConverterByteArray.lower(`body`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The code this device shows a contact who kept the chat with our past account. A new secret in
+     * every one; keep the text while the code is on the screen, and give it to `history_take_chat`.
+     * It goes to nobody else, the server least of all. LocalKeysUnavailable before a hybrid key.
+     */
+    @Throws(HistoryException::class)override fun `takeChatQr`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(HistoryException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_take_chat_qr(
+        it,
+        _status)
 }
     }
     )
@@ -17511,6 +18007,295 @@ public object FfiConverterTypeAccessCallFailure: FfiConverterRustBuffer<AccessCa
 
 
 
+data class AccountKeyReplacement (
+    /**
+     * Save it before the upload: with the key taken by the server and held by nobody, only the
+     * words would help again.
+     */
+    var `keyring`: kotlin.ByteArray
+    , 
+    var `upload`: AccountKeyUpload
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountKeyReplacement: FfiConverterRustBuffer<AccountKeyReplacement> {
+    override fun read(buf: ByteBuffer): AccountKeyReplacement {
+        return AccountKeyReplacement(
+            FfiConverterByteArray.read(buf),
+            FfiConverterTypeAccountKeyUpload.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountKeyReplacement) = (
+            FfiConverterByteArray.allocationSize(value.`keyring`) +
+            FfiConverterTypeAccountKeyUpload.allocationSize(value.`upload`)
+    )
+
+    override fun write(value: AccountKeyReplacement, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`keyring`, buf)
+            FfiConverterTypeAccountKeyUpload.write(value.`upload`, buf)
+    }
+}
+
+
+
+/**
+ * The recovery phrase over an account key.
+ */
+data class AccountKeyRoot (
+    var `recoveryPublic`: kotlin.ByteArray
+    , 
+    var `signature`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountKeyRoot: FfiConverterRustBuffer<AccountKeyRoot> {
+    override fun read(buf: ByteBuffer): AccountKeyRoot {
+        return AccountKeyRoot(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountKeyRoot) = (
+            FfiConverterByteArray.allocationSize(value.`recoveryPublic`) +
+            FfiConverterByteArray.allocationSize(value.`signature`)
+    )
+
+    override fun write(value: AccountKeyRoot, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`recoveryPublic`, buf)
+            FfiConverterByteArray.write(value.`signature`, buf)
+    }
+}
+
+
+
+data class AccountKeySignature (
+    var `deviceId`: kotlin.String
+    , 
+    var `signature`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountKeySignature: FfiConverterRustBuffer<AccountKeySignature> {
+    override fun read(buf: ByteBuffer): AccountKeySignature {
+        return AccountKeySignature(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountKeySignature) = (
+            FfiConverterString.allocationSize(value.`deviceId`) +
+            FfiConverterByteArray.allocationSize(value.`signature`)
+    )
+
+    override fun write(value: AccountKeySignature, buf: ByteBuffer) {
+            FfiConverterString.write(value.`deviceId`, buf)
+            FfiConverterByteArray.write(value.`signature`, buf)
+    }
+}
+
+
+
+data class AccountKeyStep (
+    var `standing`: AccountKeyStanding
+    , 
+    /**
+     * Save it before the upload.
+     */
+    var `keyring`: kotlin.ByteArray
+    , 
+    var `upload`: AccountKeyUpload?
+    , 
+    /**
+     * The devices to ask for the key, each with `request` as the body (`AccountKeyRequest`).
+     */
+    var `ask`: List<kotlin.String>
+    , 
+    var `request`: kotlin.ByteArray?
+    , 
+    /**
+     * Listed for our account, and nothing says they are ours: the person compares their code
+     * (`check_own_device`), or takes them off.
+     */
+    var `unknown`: List<kotlin.String>
+    , 
+    /**
+     * Listed with an empty `hybrid_public`: the app there is too old to hold the key. No code can be
+     * compared with it; the person updates it, or takes it off.
+     */
+    var `outdated`: List<kotlin.String>
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountKeyStep: FfiConverterRustBuffer<AccountKeyStep> {
+    override fun read(buf: ByteBuffer): AccountKeyStep {
+        return AccountKeyStep(
+            FfiConverterTypeAccountKeyStanding.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterOptionalTypeAccountKeyUpload.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountKeyStep) = (
+            FfiConverterTypeAccountKeyStanding.allocationSize(value.`standing`) +
+            FfiConverterByteArray.allocationSize(value.`keyring`) +
+            FfiConverterOptionalTypeAccountKeyUpload.allocationSize(value.`upload`) +
+            FfiConverterSequenceString.allocationSize(value.`ask`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`request`) +
+            FfiConverterSequenceString.allocationSize(value.`unknown`) +
+            FfiConverterSequenceString.allocationSize(value.`outdated`)
+    )
+
+    override fun write(value: AccountKeyStep, buf: ByteBuffer) {
+            FfiConverterTypeAccountKeyStanding.write(value.`standing`, buf)
+            FfiConverterByteArray.write(value.`keyring`, buf)
+            FfiConverterOptionalTypeAccountKeyUpload.write(value.`upload`, buf)
+            FfiConverterSequenceString.write(value.`ask`, buf)
+            FfiConverterOptionalByteArray.write(value.`request`, buf)
+            FfiConverterSequenceString.write(value.`unknown`, buf)
+            FfiConverterSequenceString.write(value.`outdated`, buf)
+    }
+}
+
+
+
+data class AccountKeyTaken (
+    var `keyring`: kotlin.ByteArray
+    , 
+    /**
+     * Our address, when the device handed it over too: keep it if none is known.
+     */
+    var `address`: kotlin.ByteArray?
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountKeyTaken: FfiConverterRustBuffer<AccountKeyTaken> {
+    override fun read(buf: ByteBuffer): AccountKeyTaken {
+        return AccountKeyTaken(
+            FfiConverterByteArray.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountKeyTaken) = (
+            FfiConverterByteArray.allocationSize(value.`keyring`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`address`)
+    )
+
+    override fun write(value: AccountKeyTaken, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`keyring`, buf)
+            FfiConverterOptionalByteArray.write(value.`address`, buf)
+    }
+}
+
+
+
+/**
+ * What the server is given about the key. Nothing in it is secret.
+ */
+data class AccountKeyUpload (
+    var `generation`: kotlin.UInt
+    , 
+    var `publicKey`: kotlin.ByteArray
+    , 
+    var `root`: AccountKeyRoot?
+    , 
+    /**
+     * The key over each device. In a replacement, exactly the devices that stay.
+     */
+    var `devices`: List<AccountKeySignature>
+    , 
+    /**
+     * This device over the key.
+     */
+    var `membership`: kotlin.ByteArray?
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountKeyUpload: FfiConverterRustBuffer<AccountKeyUpload> {
+    override fun read(buf: ByteBuffer): AccountKeyUpload {
+        return AccountKeyUpload(
+            FfiConverterUInt.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterOptionalTypeAccountKeyRoot.read(buf),
+            FfiConverterSequenceTypeAccountKeySignature.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountKeyUpload) = (
+            FfiConverterUInt.allocationSize(value.`generation`) +
+            FfiConverterByteArray.allocationSize(value.`publicKey`) +
+            FfiConverterOptionalTypeAccountKeyRoot.allocationSize(value.`root`) +
+            FfiConverterSequenceTypeAccountKeySignature.allocationSize(value.`devices`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`membership`)
+    )
+
+    override fun write(value: AccountKeyUpload, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`generation`, buf)
+            FfiConverterByteArray.write(value.`publicKey`, buf)
+            FfiConverterOptionalTypeAccountKeyRoot.write(value.`root`, buf)
+            FfiConverterSequenceTypeAccountKeySignature.write(value.`devices`, buf)
+            FfiConverterOptionalByteArray.write(value.`membership`, buf)
+    }
+}
+
+
+
 /**
  * An avatar in the media store and the 32-byte key that opens it.
  */
@@ -18207,6 +18992,74 @@ public object FfiConverterTypeChatContinuationOffer: FfiConverterRustBuffer<Chat
 
 
 /**
+ * What the server gives for a contact's account, and what this device keeps about them.
+ */
+data class ContactAccountListing (
+    var `accountId`: kotlin.String
+    , 
+    /**
+     * Their address, from an invite or a contact card.
+     */
+    var `address`: kotlin.ByteArray?
+    , 
+    var `key`: OfferedAccountKey?
+    , 
+    var `devices`: List<OfferedAccountDevice>
+    , 
+    /**
+     * The devices of the account this client already trusts.
+     */
+    var `trustedDeviceIds`: List<kotlin.String>
+    , 
+    /**
+     * `ContactJudgement.known` from the last time; null the first time.
+     */
+    var `known`: kotlin.ByteArray?
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeContactAccountListing: FfiConverterRustBuffer<ContactAccountListing> {
+    override fun read(buf: ByteBuffer): ContactAccountListing {
+        return ContactAccountListing(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+            FfiConverterOptionalTypeOfferedAccountKey.read(buf),
+            FfiConverterSequenceTypeOfferedAccountDevice.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ContactAccountListing) = (
+            FfiConverterString.allocationSize(value.`accountId`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`address`) +
+            FfiConverterOptionalTypeOfferedAccountKey.allocationSize(value.`key`) +
+            FfiConverterSequenceTypeOfferedAccountDevice.allocationSize(value.`devices`) +
+            FfiConverterSequenceString.allocationSize(value.`trustedDeviceIds`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`known`)
+    )
+
+    override fun write(value: ContactAccountListing, buf: ByteBuffer) {
+            FfiConverterString.write(value.`accountId`, buf)
+            FfiConverterOptionalByteArray.write(value.`address`, buf)
+            FfiConverterOptionalTypeOfferedAccountKey.write(value.`key`, buf)
+            FfiConverterSequenceTypeOfferedAccountDevice.write(value.`devices`, buf)
+            FfiConverterSequenceString.write(value.`trustedDeviceIds`, buf)
+            FfiConverterOptionalByteArray.write(value.`known`, buf)
+    }
+}
+
+
+
+/**
  * Content type 27. A field of the wrong length reads as null.
  */
 data class ContactCard (
@@ -18248,6 +19101,61 @@ public object FfiConverterTypeContactCard: FfiConverterRustBuffer<ContactCard> {
             FfiConverterOptionalByteArray.write(value.`intakeKey`, buf)
             FfiConverterOptionalByteArray.write(value.`accountAddress`, buf)
             FfiConverterUInt.write(value.`intakeGeneration`, buf)
+    }
+}
+
+
+
+data class ContactJudgement (
+    /**
+     * Null: the server gave no key.
+     */
+    var `key`: AccountKeyVerdict?
+    , 
+    /**
+     * One per offered device, in order.
+     */
+    var `devices`: List<PeerDeviceVerdict>
+    , 
+    var `alarms`: List<ContactAlarm>
+    , 
+    /**
+     * Keep it once the alarms are shown: it counts them as raised.
+     */
+    var `known`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeContactJudgement: FfiConverterRustBuffer<ContactJudgement> {
+    override fun read(buf: ByteBuffer): ContactJudgement {
+        return ContactJudgement(
+            FfiConverterOptionalTypeAccountKeyVerdict.read(buf),
+            FfiConverterSequenceTypePeerDeviceVerdict.read(buf),
+            FfiConverterSequenceTypeContactAlarm.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ContactJudgement) = (
+            FfiConverterOptionalTypeAccountKeyVerdict.allocationSize(value.`key`) +
+            FfiConverterSequenceTypePeerDeviceVerdict.allocationSize(value.`devices`) +
+            FfiConverterSequenceTypeContactAlarm.allocationSize(value.`alarms`) +
+            FfiConverterByteArray.allocationSize(value.`known`)
+    )
+
+    override fun write(value: ContactJudgement, buf: ByteBuffer) {
+            FfiConverterOptionalTypeAccountKeyVerdict.write(value.`key`, buf)
+            FfiConverterSequenceTypePeerDeviceVerdict.write(value.`devices`, buf)
+            FfiConverterSequenceTypeContactAlarm.write(value.`alarms`, buf)
+            FfiConverterByteArray.write(value.`known`, buf)
     }
 }
 
@@ -20052,6 +20960,55 @@ public object FfiConverterTypeLocalChatContinuation: FfiConverterRustBuffer<Loca
 
 
 /**
+ * What one contact handed over into a chat. Times in milliseconds.
+ */
+data class LocalChatCopy (
+    var `fromAccount`: kotlin.String
+    , 
+    var `messages`: kotlin.UInt
+    , 
+    var `firstAt`: kotlin.Long
+    , 
+    var `lastAt`: kotlin.Long
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLocalChatCopy: FfiConverterRustBuffer<LocalChatCopy> {
+    override fun read(buf: ByteBuffer): LocalChatCopy {
+        return LocalChatCopy(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LocalChatCopy) = (
+            FfiConverterString.allocationSize(value.`fromAccount`) +
+            FfiConverterUInt.allocationSize(value.`messages`) +
+            FfiConverterLong.allocationSize(value.`firstAt`) +
+            FfiConverterLong.allocationSize(value.`lastAt`)
+    )
+
+    override fun write(value: LocalChatCopy, buf: ByteBuffer) {
+            FfiConverterString.write(value.`fromAccount`, buf)
+            FfiConverterUInt.write(value.`messages`, buf)
+            FfiConverterLong.write(value.`firstAt`, buf)
+            FfiConverterLong.write(value.`lastAt`, buf)
+    }
+}
+
+
+
+/**
  * A chat's media item, read through its message. `order_key`, `message_id` and `item` of the
  * last one are the next page's cursor.
  */
@@ -20599,6 +21556,13 @@ data class LocalMessage (
      * what the chat sends goes to its peer, who never had this message.
      */
     var `pastAccount`: kotlin.String? = null 
+    , 
+    /**
+     * The contact who handed this message over as a copy: they exchanged it with a past account of
+     * ours, and only their word says so. Mark it with their name. Null for our own.
+     * `message_is_closed` holds for it.
+     */
+    var `copiedFrom`: kotlin.String? = null 
     
 ){
     
@@ -20633,6 +21597,7 @@ public object FfiConverterTypeLocalMessage: FfiConverterRustBuffer<LocalMessage>
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalLong.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
@@ -20656,7 +21621,8 @@ public object FfiConverterTypeLocalMessage: FfiConverterRustBuffer<LocalMessage>
             FfiConverterOptionalString.allocationSize(value.`transcriptText`) +
             FfiConverterOptionalString.allocationSize(value.`transcriptLanguage`) +
             FfiConverterOptionalLong.allocationSize(value.`transcriptGeneratedAt`) +
-            FfiConverterOptionalString.allocationSize(value.`pastAccount`)
+            FfiConverterOptionalString.allocationSize(value.`pastAccount`) +
+            FfiConverterOptionalString.allocationSize(value.`copiedFrom`)
     )
 
     override fun write(value: LocalMessage, buf: ByteBuffer) {
@@ -20680,6 +21646,7 @@ public object FfiConverterTypeLocalMessage: FfiConverterRustBuffer<LocalMessage>
             FfiConverterOptionalString.write(value.`transcriptLanguage`, buf)
             FfiConverterOptionalLong.write(value.`transcriptGeneratedAt`, buf)
             FfiConverterOptionalString.write(value.`pastAccount`, buf)
+            FfiConverterOptionalString.write(value.`copiedFrom`, buf)
     }
 }
 
@@ -21142,6 +22109,45 @@ public object FfiConverterTypeLocalReaction: FfiConverterRustBuffer<LocalReactio
 
 
 
+data class LocalRemovedCopy (
+    var `messages`: kotlin.UInt
+    , 
+    /**
+     * The media its messages named and no other message or note does: delete their files.
+     */
+    var `media`: List<kotlin.String>
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLocalRemovedCopy: FfiConverterRustBuffer<LocalRemovedCopy> {
+    override fun read(buf: ByteBuffer): LocalRemovedCopy {
+        return LocalRemovedCopy(
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LocalRemovedCopy) = (
+            FfiConverterUInt.allocationSize(value.`messages`) +
+            FfiConverterSequenceString.allocationSize(value.`media`)
+    )
+
+    override fun write(value: LocalRemovedCopy, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`messages`, buf)
+            FfiConverterSequenceString.write(value.`media`, buf)
+    }
+}
+
+
+
 data class LocalSearchHit (
     var `messageId`: kotlin.String
     , 
@@ -21409,6 +22415,94 @@ public object FfiConverterTypeMessagePart: FfiConverterRustBuffer<MessagePart> {
 
 
 
+/**
+ * A device the server lists, with both signatures that tie it to the account key.
+ */
+data class OfferedAccountDevice (
+    var `device`: OfferedPeerDevice
+    , 
+    var `signedByAccount`: kotlin.ByteArray?
+    , 
+    var `signsAccount`: kotlin.ByteArray?
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOfferedAccountDevice: FfiConverterRustBuffer<OfferedAccountDevice> {
+    override fun read(buf: ByteBuffer): OfferedAccountDevice {
+        return OfferedAccountDevice(
+            FfiConverterTypeOfferedPeerDevice.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OfferedAccountDevice) = (
+            FfiConverterTypeOfferedPeerDevice.allocationSize(value.`device`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`signedByAccount`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`signsAccount`)
+    )
+
+    override fun write(value: OfferedAccountDevice, buf: ByteBuffer) {
+            FfiConverterTypeOfferedPeerDevice.write(value.`device`, buf)
+            FfiConverterOptionalByteArray.write(value.`signedByAccount`, buf)
+            FfiConverterOptionalByteArray.write(value.`signsAccount`, buf)
+    }
+}
+
+
+
+/**
+ * The account key the server gives for an account.
+ */
+data class OfferedAccountKey (
+    var `generation`: kotlin.UInt
+    , 
+    var `publicKey`: kotlin.ByteArray
+    , 
+    var `root`: AccountKeyRoot?
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOfferedAccountKey: FfiConverterRustBuffer<OfferedAccountKey> {
+    override fun read(buf: ByteBuffer): OfferedAccountKey {
+        return OfferedAccountKey(
+            FfiConverterUInt.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterOptionalTypeAccountKeyRoot.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OfferedAccountKey) = (
+            FfiConverterUInt.allocationSize(value.`generation`) +
+            FfiConverterByteArray.allocationSize(value.`publicKey`) +
+            FfiConverterOptionalTypeAccountKeyRoot.allocationSize(value.`root`)
+    )
+
+    override fun write(value: OfferedAccountKey, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`generation`, buf)
+            FfiConverterByteArray.write(value.`publicKey`, buf)
+            FfiConverterOptionalTypeAccountKeyRoot.write(value.`root`, buf)
+    }
+}
+
+
+
 data class OfferedPeerDevice (
     var `deviceId`: kotlin.String
     , 
@@ -21602,6 +22696,70 @@ public object FfiConverterTypeOwedReceipt: FfiConverterRustBuffer<OwedReceipt> {
             FfiConverterString.write(value.`peerId`, buf)
             FfiConverterSequenceString.write(value.`messageIds`, buf)
             FfiConverterSequenceString.write(value.`onlyDevices`, buf)
+    }
+}
+
+
+
+/**
+ * Our account as the server lists it now, and what this device keeps about it.
+ */
+data class OwnAccountListing (
+    var `accountId`: kotlin.String
+    , 
+    /**
+     * Our address: from the words, or from `AccountKeyTaken.address`. Never what the server says it
+     * is; null when neither brought it.
+     */
+    var `address`: kotlin.ByteArray?
+    , 
+    var `key`: OfferedAccountKey?
+    , 
+    /**
+     * Every device listed, this one included.
+     */
+    var `devices`: List<OfferedAccountDevice>
+    , 
+    /**
+     * As `check_own_device` takes them.
+     */
+    var `pins`: kotlin.ByteArray?
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOwnAccountListing: FfiConverterRustBuffer<OwnAccountListing> {
+    override fun read(buf: ByteBuffer): OwnAccountListing {
+        return OwnAccountListing(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+            FfiConverterOptionalTypeOfferedAccountKey.read(buf),
+            FfiConverterSequenceTypeOfferedAccountDevice.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OwnAccountListing) = (
+            FfiConverterString.allocationSize(value.`accountId`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`address`) +
+            FfiConverterOptionalTypeOfferedAccountKey.allocationSize(value.`key`) +
+            FfiConverterSequenceTypeOfferedAccountDevice.allocationSize(value.`devices`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`pins`)
+    )
+
+    override fun write(value: OwnAccountListing, buf: ByteBuffer) {
+            FfiConverterString.write(value.`accountId`, buf)
+            FfiConverterOptionalByteArray.write(value.`address`, buf)
+            FfiConverterOptionalTypeOfferedAccountKey.write(value.`key`, buf)
+            FfiConverterSequenceTypeOfferedAccountDevice.write(value.`devices`, buf)
+            FfiConverterOptionalByteArray.write(value.`pins`, buf)
     }
 }
 
@@ -22678,6 +23836,122 @@ public object FfiConverterTypeShareDraftItem: FfiConverterRustBuffer<ShareDraftI
 
 
 /**
+ * The chat a contact hands over, in their words: what the person is shown before they take it.
+ */
+data class SharedChatOffer (
+    var `fromAccount`: kotlin.String
+    , 
+    /**
+     * The accounts of ours the chat was with, as the contact says: nothing proves it.
+     */
+    var `pastAccounts`: List<kotlin.String>
+    , 
+    var `messages`: kotlin.ULong
+    , 
+    var `mediaBytes`: kotlin.ULong
+    , 
+    var `firstMessageMs`: kotlin.Long
+    , 
+    var `lastMessageMs`: kotlin.Long
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSharedChatOffer: FfiConverterRustBuffer<SharedChatOffer> {
+    override fun read(buf: ByteBuffer): SharedChatOffer {
+        return SharedChatOffer(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SharedChatOffer) = (
+            FfiConverterString.allocationSize(value.`fromAccount`) +
+            FfiConverterSequenceString.allocationSize(value.`pastAccounts`) +
+            FfiConverterULong.allocationSize(value.`messages`) +
+            FfiConverterULong.allocationSize(value.`mediaBytes`) +
+            FfiConverterLong.allocationSize(value.`firstMessageMs`) +
+            FfiConverterLong.allocationSize(value.`lastMessageMs`)
+    )
+
+    override fun write(value: SharedChatOffer, buf: ByteBuffer) {
+            FfiConverterString.write(value.`fromAccount`, buf)
+            FfiConverterSequenceString.write(value.`pastAccounts`, buf)
+            FfiConverterULong.write(value.`messages`, buf)
+            FfiConverterULong.write(value.`mediaBytes`, buf)
+            FfiConverterLong.write(value.`firstMessageMs`, buf)
+            FfiConverterLong.write(value.`lastMessageMs`, buf)
+    }
+}
+
+
+
+/**
+ * What handing a chat over sends. The times are the messages' own, in milliseconds.
+ */
+data class SharedChatSize (
+    var `messages`: kotlin.ULong
+    , 
+    var `firstMessageMs`: kotlin.Long
+    , 
+    var `lastMessageMs`: kotlin.Long
+    , 
+    var `media`: kotlin.ULong
+    , 
+    var `mediaBytes`: kotlin.ULong
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSharedChatSize: FfiConverterRustBuffer<SharedChatSize> {
+    override fun read(buf: ByteBuffer): SharedChatSize {
+        return SharedChatSize(
+            FfiConverterULong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SharedChatSize) = (
+            FfiConverterULong.allocationSize(value.`messages`) +
+            FfiConverterLong.allocationSize(value.`firstMessageMs`) +
+            FfiConverterLong.allocationSize(value.`lastMessageMs`) +
+            FfiConverterULong.allocationSize(value.`media`) +
+            FfiConverterULong.allocationSize(value.`mediaBytes`)
+    )
+
+    override fun write(value: SharedChatSize, buf: ByteBuffer) {
+            FfiConverterULong.write(value.`messages`, buf)
+            FfiConverterLong.write(value.`firstMessageMs`, buf)
+            FfiConverterLong.write(value.`lastMessageMs`, buf)
+            FfiConverterULong.write(value.`media`, buf)
+            FfiConverterULong.write(value.`mediaBytes`, buf)
+    }
+}
+
+
+
+/**
  * Content type 29: a person's name and avatar for one contact, at a version.
  */
 data class SharedProfile (
@@ -23050,6 +24324,50 @@ public object FfiConverterTypeStreamLinkStep: FfiConverterRustBuffer<StreamLinkS
 
 
 
+/**
+ * A device that waits for a chat, as its code names it (`take_chat_qr`).
+ */
+data class TakeChatCode (
+    var `deviceId`: kotlin.String
+    , 
+    var `fingerprint`: kotlin.ByteArray
+    , 
+    var `secret`: kotlin.ByteArray
+    
+){
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTakeChatCode: FfiConverterRustBuffer<TakeChatCode> {
+    override fun read(buf: ByteBuffer): TakeChatCode {
+        return TakeChatCode(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TakeChatCode) = (
+            FfiConverterString.allocationSize(value.`deviceId`) +
+            FfiConverterByteArray.allocationSize(value.`fingerprint`) +
+            FfiConverterByteArray.allocationSize(value.`secret`)
+    )
+
+    override fun write(value: TakeChatCode, buf: ByteBuffer) {
+            FfiConverterString.write(value.`deviceId`, buf)
+            FfiConverterByteArray.write(value.`fingerprint`, buf)
+            FfiConverterByteArray.write(value.`secret`, buf)
+    }
+}
+
+
+
 data class TranscriptAccountLines (
     /**
      * The rows a line stands before, in order.
@@ -23340,6 +24658,317 @@ public object FfiConverterTypeAccessSignInOutcome : FfiConverterRustBuffer<Acces
             }
             is AccessSignInOutcome.Failed -> {
                 buf.putInt(3)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+
+sealed class AccountKeyRefused(message: String): kotlin.Exception(message) {
+        
+        class Malformed(message: String) : AccountKeyRefused(message)
+        
+    /**
+     * Not the key the server lists for the account now: fetch the listing and ask again.
+     */
+        class NotTheAccounts(message: String) : AccountKeyRefused(message)
+        
+    /**
+     * Neither a device we believe nor the phrase speaks for it.
+     */
+        class Unproven(message: String) : AccountKeyRefused(message)
+        
+    /**
+     * It could not be written down.
+     */
+        class NotKept(message: String) : AccountKeyRefused(message)
+        
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<AccountKeyRefused> {
+        override fun lift(error_buf: RustBuffer.ByValue): AccountKeyRefused = FfiConverterTypeAccountKeyRefused.lift(error_buf)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountKeyRefused : FfiConverterRustBuffer<AccountKeyRefused> {
+    override fun read(buf: ByteBuffer): AccountKeyRefused {
+        
+            return when(buf.getInt()) {
+            1 -> AccountKeyRefused.Malformed(FfiConverterString.read(buf))
+            2 -> AccountKeyRefused.NotTheAccounts(FfiConverterString.read(buf))
+            3 -> AccountKeyRefused.Unproven(FfiConverterString.read(buf))
+            4 -> AccountKeyRefused.NotKept(FfiConverterString.read(buf))
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+        
+    }
+
+    override fun allocationSize(value: AccountKeyRefused): ULong {
+        return 4UL
+    }
+
+    override fun write(value: AccountKeyRefused, buf: ByteBuffer) {
+        when(value) {
+            is AccountKeyRefused.Malformed -> {
+                buf.putInt(1)
+                Unit
+            }
+            is AccountKeyRefused.NotTheAccounts -> {
+                buf.putInt(2)
+                Unit
+            }
+            is AccountKeyRefused.Unproven -> {
+                buf.putInt(3)
+                Unit
+            }
+            is AccountKeyRefused.NotKept -> {
+                buf.putInt(4)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
+
+
+
+
+enum class AccountKeyStanding {
+    
+    /**
+     * It holds the account's key.
+     */
+    HELD,
+    /**
+     * It made the first one; the server does not list it yet.
+     */
+    MADE,
+    /**
+     * The account has a key this device does not hold: it asks the devices in `ask`.
+     */
+    WAITING,
+    /**
+     * The account has no key, and this device cannot make one before the person compares a code with
+     * each device in `unknown`.
+     */
+    NEEDS_CHECK,
+    /**
+     * The server lists no key, or another one, where this device holds the account's, and no phrase
+     * speaks for the change. Tell the person.
+     */
+    DISPUTED,
+    /**
+     * The server does not list this device with its keys yet.
+     */
+    NOT_LISTED;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountKeyStanding: FfiConverterRustBuffer<AccountKeyStanding> {
+    override fun read(buf: ByteBuffer) = try {
+        AccountKeyStanding.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: AccountKeyStanding) = 4UL
+
+    override fun write(value: AccountKeyStanding, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+sealed class AccountKeyVerdict {
+    
+    /**
+     * The one known.
+     */
+    object Held : AccountKeyVerdict()
+    
+    
+    /**
+     * Nothing at all was known about the account: trusted on first use.
+     */
+    object FirstOfAccount : AccountKeyVerdict()
+    
+    
+    data class VouchedByDevice(
+        val `by`: kotlin.String) : AccountKeyVerdict()
+        
+    {
+        
+
+        companion object
+    }
+    
+    object VouchedByPhrase : AccountKeyVerdict()
+    
+    
+    /**
+     * Another key than before, by the phrase: the person restored the account or gave up a device.
+     * A calm line in the chat.
+     */
+    object Restored : AccountKeyVerdict()
+    
+    
+    /**
+     * Not taken, for now: nothing known speaks for it. The devices are judged by certificates.
+     */
+    object Unproven : AccountKeyVerdict()
+    
+    
+    /**
+     * Not taken: another key, and nobody known speaks for it. In `alarms` the first time.
+     */
+    object Replaced : AccountKeyVerdict()
+    
+    
+    /**
+     * Not taken: older than the one known.
+     */
+    object Outdated : AccountKeyVerdict()
+    
+    
+    object Malformed : AccountKeyVerdict()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountKeyVerdict : FfiConverterRustBuffer<AccountKeyVerdict>{
+    override fun read(buf: ByteBuffer): AccountKeyVerdict {
+        return when(buf.getInt()) {
+            1 -> AccountKeyVerdict.Held
+            2 -> AccountKeyVerdict.FirstOfAccount
+            3 -> AccountKeyVerdict.VouchedByDevice(
+                FfiConverterString.read(buf),
+                )
+            4 -> AccountKeyVerdict.VouchedByPhrase
+            5 -> AccountKeyVerdict.Restored
+            6 -> AccountKeyVerdict.Unproven
+            7 -> AccountKeyVerdict.Replaced
+            8 -> AccountKeyVerdict.Outdated
+            9 -> AccountKeyVerdict.Malformed
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: AccountKeyVerdict) = when(value) {
+        is AccountKeyVerdict.Held -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AccountKeyVerdict.FirstOfAccount -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AccountKeyVerdict.VouchedByDevice -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`by`)
+            )
+        }
+        is AccountKeyVerdict.VouchedByPhrase -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AccountKeyVerdict.Restored -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AccountKeyVerdict.Unproven -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AccountKeyVerdict.Replaced -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AccountKeyVerdict.Outdated -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AccountKeyVerdict.Malformed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: AccountKeyVerdict, buf: ByteBuffer) {
+        when(value) {
+            is AccountKeyVerdict.Held -> {
+                buf.putInt(1)
+                Unit
+            }
+            is AccountKeyVerdict.FirstOfAccount -> {
+                buf.putInt(2)
+                Unit
+            }
+            is AccountKeyVerdict.VouchedByDevice -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`by`, buf)
+                Unit
+            }
+            is AccountKeyVerdict.VouchedByPhrase -> {
+                buf.putInt(4)
+                Unit
+            }
+            is AccountKeyVerdict.Restored -> {
+                buf.putInt(5)
+                Unit
+            }
+            is AccountKeyVerdict.Unproven -> {
+                buf.putInt(6)
+                Unit
+            }
+            is AccountKeyVerdict.Replaced -> {
+                buf.putInt(7)
+                Unit
+            }
+            is AccountKeyVerdict.Outdated -> {
+                buf.putInt(8)
+                Unit
+            }
+            is AccountKeyVerdict.Malformed -> {
+                buf.putInt(9)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -25884,6 +27513,77 @@ public object FfiConverterTypeCfeSecureStoreSlot : FfiConverterRustBuffer<CfeSec
 
 
 /**
+ * To tell the person, once each.
+ */
+sealed class ContactAlarm {
+    
+    data class Device(
+        val `deviceId`: kotlin.String) : ContactAlarm()
+        
+    {
+        
+
+        companion object
+    }
+    
+    object AccountKey : ContactAlarm()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeContactAlarm : FfiConverterRustBuffer<ContactAlarm>{
+    override fun read(buf: ByteBuffer): ContactAlarm {
+        return when(buf.getInt()) {
+            1 -> ContactAlarm.Device(
+                FfiConverterString.read(buf),
+                )
+            2 -> ContactAlarm.AccountKey
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: ContactAlarm) = when(value) {
+        is ContactAlarm.Device -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`deviceId`)
+            )
+        }
+        is ContactAlarm.AccountKey -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: ContactAlarm, buf: ByteBuffer) {
+        when(value) {
+            is ContactAlarm.Device -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`deviceId`, buf)
+                Unit
+            }
+            is ContactAlarm.AccountKey -> {
+                buf.putInt(2)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
  * A silent frame other than a call signal (`ControlFrameDecrypted`), by KNST byte 5. Switch over
  * it; a client keeps no list of numbers of its own (todo 427).
  */
@@ -25917,6 +27617,18 @@ sealed class ControlType {
     
     
     /**
+     * The account key from a device of ours: `take_account_key`. From anybody else it is refused there.
+     */
+    object AccountKey : ControlType()
+    
+    
+    /**
+     * A device asks for the key its body names: `answer_account_key_request`.
+     */
+    object AccountKeyRequest : ControlType()
+    
+    
+    /**
      * A number from the silent range (128 up) this build does not know: from a newer version. Drop it.
      */
     data class Unknown(
@@ -25946,7 +27658,9 @@ public object FfiConverterTypeControlType : FfiConverterRustBuffer<ControlType>{
             5 -> ControlType.ContactCard
             6 -> ControlType.Profile
             7 -> ControlType.ReadSync
-            8 -> ControlType.Unknown(
+            8 -> ControlType.AccountKey
+            9 -> ControlType.AccountKeyRequest
+            10 -> ControlType.Unknown(
                 FfiConverterUByte.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -25996,6 +27710,18 @@ public object FfiConverterTypeControlType : FfiConverterRustBuffer<ControlType>{
                 4UL
             )
         }
+        is ControlType.AccountKey -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ControlType.AccountKeyRequest -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
         is ControlType.Unknown -> {
             // Add the size for the Int that specifies the variant plus the size needed for all fields
             (
@@ -26035,8 +27761,16 @@ public object FfiConverterTypeControlType : FfiConverterRustBuffer<ControlType>{
                 buf.putInt(7)
                 Unit
             }
-            is ControlType.Unknown -> {
+            is ControlType.AccountKey -> {
                 buf.putInt(8)
+                Unit
+            }
+            is ControlType.AccountKeyRequest -> {
+                buf.putInt(9)
+                Unit
+            }
+            is ControlType.Unknown -> {
+                buf.putInt(10)
                 FfiConverterUByte.write(value.`number`, buf)
                 Unit
             }
@@ -26918,12 +28652,14 @@ sealed class DeviceLinkQr {
     
     /**
      * Flow B, shown by the new device; `device_id` is the one of `identity_public`.
-     * `fingerprint` null: it is let in, unvouched.
+     * `fingerprint` null: it is let in, unvouched. `secret`: approve with `device_link_key_proof`
+     * over it, so the new device knows who let it in; null: an older code.
      */
     data class JoinRequest(
         val `deviceId`: kotlin.String, 
         val `identityPublic`: kotlin.ByteArray, 
         val `fingerprint`: kotlin.ByteArray?, 
+        val `secret`: kotlin.ByteArray?, 
         val `name`: kotlin.String, 
         val `platform`: kotlin.String) : DeviceLinkQr()
         
@@ -26953,6 +28689,7 @@ public object FfiConverterTypeDeviceLinkQr : FfiConverterRustBuffer<DeviceLinkQr
                 FfiConverterString.read(buf),
                 FfiConverterByteArray.read(buf),
                 FfiConverterOptionalByteArray.read(buf),
+                FfiConverterOptionalByteArray.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 )
@@ -26977,6 +28714,7 @@ public object FfiConverterTypeDeviceLinkQr : FfiConverterRustBuffer<DeviceLinkQr
                 + FfiConverterString.allocationSize(value.`deviceId`)
                 + FfiConverterByteArray.allocationSize(value.`identityPublic`)
                 + FfiConverterOptionalByteArray.allocationSize(value.`fingerprint`)
+                + FfiConverterOptionalByteArray.allocationSize(value.`secret`)
                 + FfiConverterString.allocationSize(value.`name`)
                 + FfiConverterString.allocationSize(value.`platform`)
             )
@@ -26997,6 +28735,7 @@ public object FfiConverterTypeDeviceLinkQr : FfiConverterRustBuffer<DeviceLinkQr
                 FfiConverterString.write(value.`deviceId`, buf)
                 FfiConverterByteArray.write(value.`identityPublic`, buf)
                 FfiConverterOptionalByteArray.write(value.`fingerprint`, buf)
+                FfiConverterOptionalByteArray.write(value.`secret`, buf)
                 FfiConverterString.write(value.`name`, buf)
                 FfiConverterString.write(value.`platform`, buf)
                 Unit
@@ -27876,9 +29615,18 @@ sealed class HistoryExportException: kotlin.Exception() {
     }
     
     /**
-     * Our account lists no such device.
+     * Our account, or the contact's, lists no such device.
      */
     class UnknownReceiver(
+        ) : HistoryExportException() {
+        override val message
+            get() = ""
+    }
+    
+    /**
+     * The chat exchanged nothing with an account it was with before.
+     */
+    class NothingToShare(
         ) : HistoryExportException() {
         override val message
             get() = ""
@@ -27925,9 +29673,10 @@ public object FfiConverterTypeHistoryExportError : FfiConverterRustBuffer<Histor
                 FfiConverterTypeHistoryError.read(buf),
                 )
             2 -> HistoryExportException.UnknownReceiver()
-            3 -> HistoryExportException.StoreClosed()
-            4 -> HistoryExportException.Storage()
-            5 -> HistoryExportException.Stopped()
+            3 -> HistoryExportException.NothingToShare()
+            4 -> HistoryExportException.StoreClosed()
+            5 -> HistoryExportException.Storage()
+            6 -> HistoryExportException.Stopped()
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
     }
@@ -27940,6 +29689,10 @@ public object FfiConverterTypeHistoryExportError : FfiConverterRustBuffer<Histor
                 + FfiConverterTypeHistoryError.allocationSize(value.`reason`)
             )
             is HistoryExportException.UnknownReceiver -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is HistoryExportException.NothingToShare -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
             )
@@ -27969,16 +29722,20 @@ public object FfiConverterTypeHistoryExportError : FfiConverterRustBuffer<Histor
                 buf.putInt(2)
                 Unit
             }
-            is HistoryExportException.StoreClosed -> {
+            is HistoryExportException.NothingToShare -> {
                 buf.putInt(3)
                 Unit
             }
-            is HistoryExportException.Storage -> {
+            is HistoryExportException.StoreClosed -> {
                 buf.putInt(4)
                 Unit
             }
-            is HistoryExportException.Stopped -> {
+            is HistoryExportException.Storage -> {
                 buf.putInt(5)
+                Unit
+            }
+            is HistoryExportException.Stopped -> {
+                buf.putInt(6)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -28006,6 +29763,14 @@ sealed class HistoryExportStep {
      * Read `history_reply_len()` bytes and pass them to `accept_reply`.
      */
     object AwaitReply : HistoryExportStep()
+    
+    
+    /**
+     * Only in `history_share_chat`: the person is shown what they are given, and nothing of it is
+     * sent yet. Read `history_consent_len()` bytes, for as long as they think, and pass them to
+     * `accept_consent`. A connection that ends instead is a no.
+     */
+    object AwaitConsent : HistoryExportStep()
     
     
     /**
@@ -28041,10 +29806,11 @@ public object FfiConverterTypeHistoryExportStep : FfiConverterRustBuffer<History
                 FfiConverterByteArray.read(buf),
                 )
             2 -> HistoryExportStep.AwaitReply
-            3 -> HistoryExportStep.NeedMedia(
+            3 -> HistoryExportStep.AwaitConsent
+            4 -> HistoryExportStep.NeedMedia(
                 FfiConverterString.read(buf),
                 )
-            4 -> HistoryExportStep.Done
+            5 -> HistoryExportStep.Done
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
         }
     }
@@ -28058,6 +29824,12 @@ public object FfiConverterTypeHistoryExportStep : FfiConverterRustBuffer<History
             )
         }
         is HistoryExportStep.AwaitReply -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is HistoryExportStep.AwaitConsent -> {
             // Add the size for the Int that specifies the variant plus the size needed for all fields
             (
                 4UL
@@ -28089,13 +29861,17 @@ public object FfiConverterTypeHistoryExportStep : FfiConverterRustBuffer<History
                 buf.putInt(2)
                 Unit
             }
-            is HistoryExportStep.NeedMedia -> {
+            is HistoryExportStep.AwaitConsent -> {
                 buf.putInt(3)
+                Unit
+            }
+            is HistoryExportStep.NeedMedia -> {
+                buf.putInt(4)
                 FfiConverterString.write(value.`mediaId`, buf)
                 Unit
             }
             is HistoryExportStep.Done -> {
-                buf.putInt(4)
+                buf.putInt(5)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -28119,7 +29895,7 @@ sealed class HistoryImportException: kotlin.Exception() {
     }
     
     /**
-     * Our account lists no device with the id the transfer names.
+     * Our account, or the contact's, lists no device with the id the transfer names.
      */
     class UnknownSender(
         ) : HistoryImportException() {
@@ -28482,6 +30258,13 @@ sealed class HistoryStatus {
     }
     
     /**
+     * Only in `history_take_chat`. Show the person `HistoryImport.offer()`. Yes: write
+     * `HistoryImport.consent()` back and go on. No: `end_of_input()` and close the connection.
+     */
+    object AwaitConsent : HistoryStatus()
+    
+    
+    /**
      * A verified skip: nothing follows.
      */
     object Skipped : HistoryStatus()
@@ -28508,8 +30291,9 @@ public object FfiConverterTypeHistoryStatus : FfiConverterRustBuffer<HistoryStat
             2 -> HistoryStatus.AwaitKeys(
                 FfiConverterString.read(buf),
                 )
-            3 -> HistoryStatus.Skipped
-            4 -> HistoryStatus.Done
+            3 -> HistoryStatus.AwaitConsent
+            4 -> HistoryStatus.Skipped
+            5 -> HistoryStatus.Done
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
         }
     }
@@ -28526,6 +30310,12 @@ public object FfiConverterTypeHistoryStatus : FfiConverterRustBuffer<HistoryStat
             (
                 4UL
                 + FfiConverterString.allocationSize(value.`senderDeviceId`)
+            )
+        }
+        is HistoryStatus.AwaitConsent -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
             )
         }
         is HistoryStatus.Skipped -> {
@@ -28553,12 +30343,16 @@ public object FfiConverterTypeHistoryStatus : FfiConverterRustBuffer<HistoryStat
                 FfiConverterString.write(value.`senderDeviceId`, buf)
                 Unit
             }
-            is HistoryStatus.Skipped -> {
+            is HistoryStatus.AwaitConsent -> {
                 buf.putInt(3)
                 Unit
             }
-            is HistoryStatus.Done -> {
+            is HistoryStatus.Skipped -> {
                 buf.putInt(4)
+                Unit
+            }
+            is HistoryStatus.Done -> {
+                buf.putInt(5)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -33105,6 +34899,70 @@ public object FfiConverterOptionalTypeLocalMediaReader: FfiConverterRustBuffer<L
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeAccountKeyRoot: FfiConverterRustBuffer<AccountKeyRoot?> {
+    override fun read(buf: ByteBuffer): AccountKeyRoot? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAccountKeyRoot.read(buf)
+    }
+
+    override fun allocationSize(value: AccountKeyRoot?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAccountKeyRoot.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AccountKeyRoot?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAccountKeyRoot.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeAccountKeyUpload: FfiConverterRustBuffer<AccountKeyUpload?> {
+    override fun read(buf: ByteBuffer): AccountKeyUpload? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAccountKeyUpload.read(buf)
+    }
+
+    override fun allocationSize(value: AccountKeyUpload?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAccountKeyUpload.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AccountKeyUpload?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAccountKeyUpload.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeAvatarRef: FfiConverterRustBuffer<AvatarRef?> {
     override fun read(buf: ByteBuffer): AvatarRef? {
         if (buf.get().toInt() == 0) {
@@ -33873,6 +35731,38 @@ public object FfiConverterOptionalTypeMailboxGapInterval: FfiConverterRustBuffer
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeOfferedAccountKey: FfiConverterRustBuffer<OfferedAccountKey?> {
+    override fun read(buf: ByteBuffer): OfferedAccountKey? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeOfferedAccountKey.read(buf)
+    }
+
+    override fun allocationSize(value: OfferedAccountKey?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeOfferedAccountKey.allocationSize(value)
+        }
+    }
+
+    override fun write(value: OfferedAccountKey?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeOfferedAccountKey.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeOwedCopy: FfiConverterRustBuffer<OwedCopy?> {
     override fun read(buf: ByteBuffer): OwedCopy? {
         if (buf.get().toInt() == 0) {
@@ -34129,6 +36019,38 @@ public object FfiConverterOptionalTypeSessionTokenClaims: FfiConverterRustBuffer
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeSharedChatOffer: FfiConverterRustBuffer<SharedChatOffer?> {
+    override fun read(buf: ByteBuffer): SharedChatOffer? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSharedChatOffer.read(buf)
+    }
+
+    override fun allocationSize(value: SharedChatOffer?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSharedChatOffer.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SharedChatOffer?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSharedChatOffer.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeSharedProfile: FfiConverterRustBuffer<SharedProfile?> {
     override fun read(buf: ByteBuffer): SharedProfile? {
         if (buf.get().toInt() == 0) {
@@ -34247,6 +36169,70 @@ public object FfiConverterOptionalTypeStreamCursorSkip: FfiConverterRustBuffer<S
         } else {
             buf.put(1)
             FfiConverterTypeStreamCursorSkip.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeTakeChatCode: FfiConverterRustBuffer<TakeChatCode?> {
+    override fun read(buf: ByteBuffer): TakeChatCode? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeTakeChatCode.read(buf)
+    }
+
+    override fun allocationSize(value: TakeChatCode?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeTakeChatCode.allocationSize(value)
+        }
+    }
+
+    override fun write(value: TakeChatCode?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeTakeChatCode.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeAccountKeyVerdict: FfiConverterRustBuffer<AccountKeyVerdict?> {
+    override fun read(buf: ByteBuffer): AccountKeyVerdict? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAccountKeyVerdict.read(buf)
+    }
+
+    override fun allocationSize(value: AccountKeyVerdict?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAccountKeyVerdict.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AccountKeyVerdict?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAccountKeyVerdict.write(value, buf)
         }
     }
 }
@@ -34877,6 +36863,34 @@ public object FfiConverterSequenceByteArray: FfiConverterRustBuffer<List<kotlin.
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeAccountKeySignature: FfiConverterRustBuffer<List<AccountKeySignature>> {
+    override fun read(buf: ByteBuffer): List<AccountKeySignature> {
+        val len = buf.getInt()
+        return List<AccountKeySignature>(len) {
+            FfiConverterTypeAccountKeySignature.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AccountKeySignature>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAccountKeySignature.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AccountKeySignature>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAccountKeySignature.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeBlockWish: FfiConverterRustBuffer<List<BlockWish>> {
     override fun read(buf: ByteBuffer): List<BlockWish> {
         val len = buf.getInt()
@@ -35287,6 +37301,34 @@ public object FfiConverterSequenceTypeLocalChatContinuation: FfiConverterRustBuf
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeLocalChatContinuation.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeLocalChatCopy: FfiConverterRustBuffer<List<LocalChatCopy>> {
+    override fun read(buf: ByteBuffer): List<LocalChatCopy> {
+        val len = buf.getInt()
+        return List<LocalChatCopy>(len) {
+            FfiConverterTypeLocalChatCopy.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LocalChatCopy>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeLocalChatCopy.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LocalChatCopy>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeLocalChatCopy.write(it, buf)
         }
     }
 }
@@ -35801,6 +37843,34 @@ public object FfiConverterSequenceTypeLocalSearchHit: FfiConverterRustBuffer<Lis
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeOfferedAccountDevice: FfiConverterRustBuffer<List<OfferedAccountDevice>> {
+    override fun read(buf: ByteBuffer): List<OfferedAccountDevice> {
+        val len = buf.getInt()
+        return List<OfferedAccountDevice>(len) {
+            FfiConverterTypeOfferedAccountDevice.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<OfferedAccountDevice>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeOfferedAccountDevice.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<OfferedAccountDevice>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeOfferedAccountDevice.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeOfferedPeerDevice: FfiConverterRustBuffer<List<OfferedPeerDevice>> {
     override fun read(buf: ByteBuffer): List<OfferedPeerDevice> {
         val len = buf.getInt()
@@ -36043,6 +38113,34 @@ public object FfiConverterSequenceTypeCfeAction: FfiConverterRustBuffer<List<Cfe
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeCfeAction.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeContactAlarm: FfiConverterRustBuffer<List<ContactAlarm>> {
+    override fun read(buf: ByteBuffer): List<ContactAlarm> {
+        val len = buf.getInt()
+        return List<ContactAlarm>(len) {
+            FfiConverterTypeContactAlarm.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ContactAlarm>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeContactAlarm.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ContactAlarm>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeContactAlarm.write(it, buf)
         }
     }
 }
@@ -36581,6 +38679,22 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
+         * Flow B, on the new device: our link QR carried `secret`, and the device that let us in answered
+         * with `proof`. `account`: every device the directory lists for us now. The pins to keep, that
+         * device among them; null when no device listed made the proof: keep the pins there are, and
+         * have the person compare a check code.
+         */ fun `checkApprover`(`secret`: kotlin.ByteArray, `proof`: kotlin.ByteArray, `account`: List<OfferedPeerDevice>, `pins`: kotlin.ByteArray?): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_check_approver(
+    
+        FfiConverterByteArray.lower(`secret`),FfiConverterByteArray.lower(`proof`),FfiConverterSequenceTypeOfferedPeerDevice.lower(`account`),FfiConverterOptionalByteArray.lower(`pins`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Whether this certificate (the first of the chain, DER) carries the key the front is pinned
          * to, whatever the key's type. `pin`: hex SHA-256 of the SubjectPublicKeyInfo. No authority
          * and no date is checked: the pin is all a front is known by.
@@ -36677,14 +38791,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
 
         /**
          * The Flow B code of the device that holds these keys: its id and fingerprint follow from them.
-         * InvalidKeyData unless `identity_public` is 32 bytes.
+         * `secret`: `new_device_link_secret`, kept until `check_approver`. InvalidKeyData unless
+         * `identity_public` and `secret` are 32 bytes.
          */
-    @Throws(CryptoException::class) fun `deviceJoinRequestQr`(`identityPublic`: kotlin.ByteArray, `hybridPublic`: kotlin.ByteArray, `name`: kotlin.String, `platform`: kotlin.String): kotlin.String {
+    @Throws(CryptoException::class) fun `deviceJoinRequestQr`(`identityPublic`: kotlin.ByteArray, `hybridPublic`: kotlin.ByteArray, `secret`: kotlin.ByteArray, `name`: kotlin.String, `platform`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCallWithError(CryptoException) { _status ->
     UniffiLib.uniffi_construct_core_fn_func_device_join_request_qr(
     
-        FfiConverterByteArray.lower(`identityPublic`),FfiConverterByteArray.lower(`hybridPublic`),FfiConverterString.lower(`name`),FfiConverterString.lower(`platform`),_status)
+        FfiConverterByteArray.lower(`identityPublic`),FfiConverterByteArray.lower(`hybridPublic`),FfiConverterByteArray.lower(`secret`),FfiConverterString.lower(`name`),FfiConverterString.lower(`platform`),_status)
 }
     )
     }
@@ -36860,6 +38975,19 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_generated_name(
     
         FfiConverterString.lower(`userId`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * How many bytes to read for `HistoryExport.accept_consent`.
+         */ fun `historyConsentLen`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_history_consent_len(
+    
+        _status)
 }
     )
     }
@@ -37562,6 +39690,20 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
+        /**
+         * The message can only be read, forwarded and deleted on this device (`LocalMessage.past_account`,
+         * `copied_from`): no edit, no deletion for all, no resend, no answer, no reaction.
+         */ fun `messageIsClosed`(`pastAccount`: kotlin.String?, `copiedFrom`: kotlin.String?): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_message_is_closed(
+    
+        FfiConverterOptionalString.lower(`pastAccount`),FfiConverterOptionalString.lower(`copiedFrom`),_status)
+}
+    )
+    }
+    
+
     @Throws(CryptoException::class) fun `mnemonicToSeed`(`mnemonic`: kotlin.String): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
     uniffiRustCallWithError(CryptoException) { _status ->
@@ -37995,6 +40137,20 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     
 
         /**
+         * The code of a contact who waits for the chat with their past account (`take_chat_qr`); null
+         * when it is not one. Then `history_share_chat`.
+         */ fun `readTakeChatQr`(`text`: kotlin.String): TakeChatCode? {
+            return FfiConverterOptionalTypeTakeChatCode.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_read_take_chat_qr(
+    
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Of the `unread` newest of `incoming` (oldest first), how many are past `boundary`: by the
          * position of the boundary's message when it is there, by time when it is not. Only lowers.
          */ fun `readUnreadLeft`(`unread`: kotlin.UInt, `incoming`: List<ReadIncoming>, `boundary`: ReadBoundary): kotlin.UInt {
@@ -38208,6 +40364,21 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_share_draft_encode(
     
         FfiConverterTypeShareDraft.lower(`draft`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What `history_share_chat` would send, for the person to decide: ask before the camera opens.
+         * No messages: there is nothing to hand over. Arguments as there.
+         */
+    @Throws(HistoryExportException::class) fun `sharedChatSize`(`store`: LocalStore, `userId`: kotlin.ByteArray, `chatId`: kotlin.String, `mediaKey`: kotlin.ByteArray, `blobCache`: kotlin.String?, `elsewhere`: List<HistoryMediaElsewhere>): SharedChatSize {
+            return FfiConverterTypeSharedChatSize.lift(
+    uniffiRustCallWithError(HistoryExportException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_shared_chat_size(
+    
+        FfiConverterTypeLocalStore.lower(`store`),FfiConverterByteArray.lower(`userId`),FfiConverterString.lower(`chatId`),FfiConverterByteArray.lower(`mediaKey`),FfiConverterOptionalString.lower(`blobCache`),FfiConverterSequenceTypeHistoryMediaElsewhere.lower(`elsewhere`),_status)
 }
     )
     }

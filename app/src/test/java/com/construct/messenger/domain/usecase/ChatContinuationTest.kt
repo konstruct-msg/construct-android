@@ -38,7 +38,7 @@ class ChatContinuationTest {
     private val contacts = CoreContactStore(feed, { ME })
     private val chats = CoreChatStore(feed) { ME }
     private val messages = CoreMessageStore(feed, { ME })
-    private val continuation = ChatContinuationUseCase(chats, contacts, messages) { "Photo" }
+    private val continuation = ChatContinuationUseCase(chats, contacts, messages, mock()) { "Photo" }
     private val repository = MessagesRepositoryImpl(
         messages = messages,
         keystoreManager = mock<KeystoreManager>().also { whenever(it.getUserId()).thenReturn(ME) },
@@ -83,7 +83,7 @@ class ChatContinuationTest {
     private suspend fun shown(account: String): List<Message> = repository.observeContact(account).first()
     private suspend fun offer(account: String) = continuation.observe(account).first()
 
-    /** Mutations: `startsNextAccount` or `endsPastAccount` never set, or set on every row; `isOfPastAccount` lost. */
+    /** Mutations: `startsNextAccount` or `endsPastAccount` never set, or set on every row; `isClosed` lost. */
     @Test
     fun theHistoryStaysAndALineSaysWhereTheNewAccountBegins() = runBlocking {
         val chat = setUp()
@@ -106,7 +106,7 @@ class ChatContinuationTest {
     @Test
     fun anOrdinaryChatHasNoLine() = runBlocking {
         setUp()
-        assertFalse(shown(OLD).any { it.startsNextAccount || it.endsPastAccount || it.isOfPastAccount })
+        assertFalse(shown(OLD).any { it.startsNextAccount || it.endsPastAccount || it.isClosed })
     }
 
     /** Mutation: `observeNextAccount` names the account's own peer — every chat would leave itself. */
@@ -184,7 +184,7 @@ class ChatContinuationTest {
         assertTrue(continuation.separate(chat, OLD))
         assertEquals(listOf("a", "b"), shown(OLD).map { it.id })
         assertEquals(listOf("c"), shown(NEW).map { it.id })
-        assertFalse((shown(OLD) + shown(NEW)).any { it.isOfPastAccount || it.startsNextAccount || it.endsPastAccount })
+        assertFalse((shown(OLD) + shown(NEW)).any { it.isClosed || it.startsNextAccount || it.endsPastAccount })
         assertEquals("text b", chats.forPeer(OLD)!!.lastMessageText)
         assertEquals("text c", chats.forPeer(NEW)!!.lastMessageText)
         assertFalse("there is nothing left to take out", continuation.separate(chat, OLD))
@@ -200,7 +200,7 @@ class ChatContinuationTest {
         write("after", theirs, 6)
         assertTrue(continuation.continueWith(chat, NEW))
         assertEquals(setOf("a", "b", "between", "after"), shown(NEW).map { it.id }.toSet())
-        assertEquals(setOf("a", "b"), shown(NEW).filter { it.isOfPastAccount }.map { it.id }.toSet())
+        assertEquals(setOf("a", "b"), shown(NEW).filter { it.isClosed }.map { it.id }.toSet())
         assertEquals("one line", 1, shown(NEW).count { it.startsNextAccount })
     }
 

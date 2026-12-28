@@ -177,7 +177,9 @@ class HistoryTransferViewModel @Inject constructor(
             HistoryTransferFailure.STALE -> if (nearby) R.string.history_failed_not_understood else R.string.history_failed_stale
             HistoryTransferFailure.OTHER_ACCOUNT -> R.string.history_failed_other_account
             HistoryTransferFailure.NOT_VERIFIED -> R.string.history_failed_not_verified
-            HistoryTransferFailure.DEVICE_GONE -> R.string.history_failed_device_gone
+            // A shared chat's own two (`SharedChatViewModel.textOf`): the account's history never ends in them.
+            HistoryTransferFailure.NOT_THEIR_CODE, HistoryTransferFailure.DEVICE_GONE -> R.string.history_failed_device_gone
+            HistoryTransferFailure.NOTHING_TO_SHARE -> R.string.history_failed_unknown
             HistoryTransferFailure.DEVICE_NOT_READY -> R.string.history_failed_device_not_ready
             HistoryTransferFailure.THIS_DEVICE_NOT_READY -> R.string.history_failed_this_device_not_ready
             HistoryTransferFailure.STORAGE -> R.string.history_failed_storage

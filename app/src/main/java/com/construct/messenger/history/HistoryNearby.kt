@@ -25,6 +25,9 @@ interface NearbyNames {
     suspend fun find(name: String): List<NearbyPlace>
 }
 
+/** The person on the other device did not take what was offered. */
+class HistoryDeclinedException : IOException("the other person did not take the chat")
+
 /** The local network does not serve this app: no service, or the system refused the name. */
 class NearbyUnavailableException(message: String) : IOException(message)
 
@@ -108,6 +111,19 @@ class HistoryCall(private val offer: HistoryOffer) : HistoryOutput, Closeable {
         }
     }
 
+    /**
+     * The [size] bytes that say the other person takes the chat. They read what is offered first, and
+     * that takes as long as it takes. A connection they closed instead is a no: [HistoryDeclinedException].
+     */
+    suspend fun consent(size: Int): ByteArray {
+        val connection = checkNotNull(answered) { "nobody has answered yet" }
+        return try {
+            connection.patiently { connection.readExactly(size) }
+        } catch (e: EOFException) {
+            throw HistoryDeclinedException()
+        }
+    }
+
     override fun close() {
         answered?.close()
     }
@@ -137,6 +153,16 @@ class HistoryConnection internal constructor(private val socket: Socket) : Histo
 
     override suspend fun write(bytes: ByteArray) = socket.unlessCancelled { socket.getOutputStream().write(bytes) }
 
+    /** [block] may wait for a person, not for a device. */
+    internal suspend fun <T> patiently(block: suspend () -> T): T {
+        socket.soTimeout = PERSON_MS
+        return try {
+            block()
+        } finally {
+            if (!socket.isClosed) socket.soTimeout = SILENCE_MS
+        }
+    }
+
     override fun close() = socket.close()
 
     private companion object {
@@ -144,6 +170,9 @@ class HistoryConnection internal constructor(private val socket: Socket) : Histo
 
         /** The other device asks the server who we are before it answers; longer than this it is gone. */
         const val SILENCE_MS = 60_000
+
+        /** Somebody reads what they are offered; after this long nobody is there. */
+        const val PERSON_MS = 10 * 60_000
     }
 }
 
