@@ -24,6 +24,7 @@ internal class FakeChatStore : ChatStore {
     override suspend fun ofAccount(accountId: String): ChatRecord? = forPeer(accountId)
     override fun observeOfAccount(accountId: String): Flow<AccountChat?> =
         flow { emit(forPeer(accountId)?.let { AccountChat(it, emptyList()) }) }
+    override fun observeLeftAccounts(): Flow<Set<String>> = flow { emit(emptySet()) }
     override suspend fun continuations(id: String): List<ChatContinuation> = emptyList()
     override suspend fun continueWith(id: String, accountId: String, atMs: Long): Boolean = error("on the core's store only")
     override suspend fun separate(id: String, pastAccount: String): List<String>? = error("on the core's store only")

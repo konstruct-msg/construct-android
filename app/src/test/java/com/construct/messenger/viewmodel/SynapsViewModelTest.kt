@@ -5,6 +5,7 @@ import com.construct.messenger.data.local.PendingInviteStore
 import com.construct.messenger.data.mock.MockChatsRepository
 import com.construct.messenger.data.model.Contact
 import com.construct.messenger.data.repository.AcceptInviteResult
+import com.construct.messenger.data.repository.ChatsRepository
 import com.construct.messenger.data.repository.ContactsRepository
 import com.construct.messenger.data.repository.FindUserResult
 import com.construct.messenger.data.repository.IncomingContactRequest
@@ -87,6 +88,23 @@ class SynapsViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.lastMintedLink!!.startsWith("konstruct://add"))
+    }
+
+    /** Mutation: the cloud shows an old account beside the new one. */
+    @Test
+    fun aPersonWithANewAccountIsShownOnce() = runTest {
+        val repo = FakeContacts().apply { contacts.value = listOf(Contact("old", "Ann"), Contact("new", "Ann")) }
+        val left = MutableStateFlow(setOf("old"))
+        val chats = object : ChatsRepository by MockChatsRepository() {
+            override val leftAccounts = left
+        }
+        val viewModel = SynapsViewModel(repo, chats, PendingInviteStore())
+        advanceUntilIdle()
+        assertEquals(listOf("new"), viewModel.uiState.value.cloud.map { it.userId })
+
+        left.value = emptySet()
+        advanceUntilIdle()
+        assertEquals(listOf("old", "new"), viewModel.uiState.value.cloud.map { it.userId })
     }
 
     private companion object {
