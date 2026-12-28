@@ -50,6 +50,12 @@ class FakeNearbyNames : NearbyNames {
     var once = false
     private val found = AtomicInteger()
 
+    /**
+     * Not 127.0.0.1: macOS gives a socket for every address a port that another program already holds
+     * on that one alone, and the connection is then theirs. Seen with the Docker machine's.
+     */
+    private val loopback = InetAddress.getByName("::1")
+
     override suspend fun <T> advertised(name: String, port: Int, block: suspend () -> T): T {
         count.incrementAndGet()
         offered[name] = port
@@ -64,7 +70,7 @@ class FakeNearbyNames : NearbyNames {
         while (true) {
             if (stale.isNotEmpty()) return listOf(place(stale.removeAt(0)))
             offered[name]?.let { port ->
-                if (racing) Socket(InetAddress.getLoopbackAddress(), port).close()
+                if (racing) Socket(loopback, port).close()
                 val nth = found.incrementAndGet()
                 if (once && nth > 1) return@let
                 val cut = cutSecondAfter?.takeIf { nth == 2 } ?: return listOf(place(port))
@@ -74,7 +80,7 @@ class FakeNearbyNames : NearbyNames {
         }
     }
 
-    private fun place(port: Int) = NearbyPlace(InetSocketAddress(InetAddress.getLoopbackAddress(), port))
+    private fun place(port: Int) = NearbyPlace(InetSocketAddress(loopback, port))
 
     /** A door to [port] that shuts both ways after [bytes] from it. */
     private fun cutting(port: Int, bytes: Int): Int {
@@ -82,7 +88,7 @@ class FakeNearbyNames : NearbyNames {
         thread(isDaemon = true) {
             door.use {
                 door.accept().use { near ->
-                    Socket(InetAddress.getLoopbackAddress(), port).use { far ->
+                    Socket(loopback, port).use { far ->
                         thread(isDaemon = true) { runCatching { near.getInputStream().copyTo(far.getOutputStream()) } }
                         repeat(bytes) { near.getOutputStream().write(far.getInputStream().read()) }
                     }
