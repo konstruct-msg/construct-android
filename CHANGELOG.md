@@ -9,6 +9,16 @@ stored on the phone and go with it.
 **Обновление:** ставьте новый APK поверх старого. Не удаляйте приложение перед этим: ключи и переписка
 хранятся на телефоне и пропадут вместе с ним.
 
+## 0.45.1
+
+**Why update:** a friend who made a new account is no longer shown twice in Synapses.
+
+- If you continued a chat with a friend's new account, Synapses shows only that account. The old one is on its card, where you can separate the two. If the old account writes to you again, it is shown again.
+
+**Зачем обновляться:** собеседник, который завёл новый аккаунт, больше не показывается в «Синапсах» дважды.
+
+- Если вы продолжили чат с новым аккаунтом собеседника, в «Синапсах» остаётся только он. Прежний аккаунт есть в его карточке, там же их можно разделить. Если прежний аккаунт снова вам напишет, он появится опять.
+
 ## 0.45.0
 
 **Why update:** a newly linked device no longer starts empty: your chats, photos and files can be brought over to it.
