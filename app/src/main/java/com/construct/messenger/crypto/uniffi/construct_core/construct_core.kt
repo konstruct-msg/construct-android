@@ -1512,10 +1512,6 @@ external fun uniffi_construct_core_checksum_method_mlsstore_encrypt(
 ): Short
 external fun uniffi_construct_core_checksum_method_mlsstore_epoch(
 ): Short
-external fun uniffi_construct_core_checksum_method_mlsstore_export_cfe(
-): Short
-external fun uniffi_construct_core_checksum_method_mlsstore_generate_key_package(
-): Short
 external fun uniffi_construct_core_checksum_method_mlsstore_join_from_welcome(
 ): Short
 external fun uniffi_construct_core_checksum_method_mlsstore_leave_group(
@@ -1616,8 +1612,6 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_import_hybri
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_import_kyber_prekeys(
 ): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_import_mls_store(
-): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_import_one_time_prekeys(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_import_orchestrator_state(
@@ -1638,9 +1632,9 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_kyber_one_ti
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_mint_invite(
 ): Short
-external fun uniffi_construct_core_checksum_method_orchestratorcore_new_mls_store(
-): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_one_time_prekey_count(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_open_mls_store(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_open_receiving(
 ): Short
@@ -2382,10 +2376,6 @@ external fun uniffi_construct_core_fn_method_mlsstore_encrypt(`ptr`: Long,`group
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_mlsstore_epoch(`ptr`: Long,`groupId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
-external fun uniffi_construct_core_fn_method_mlsstore_export_cfe(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_mlsstore_generate_key_package(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_mlsstore_join_from_welcome(`ptr`: Long,`welcome`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_mlsstore_leave_group(`ptr`: Long,`groupId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2496,8 +2486,6 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_import_hybrid_sign
 ): Unit
 external fun uniffi_construct_core_fn_method_orchestratorcore_import_kyber_prekeys(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-external fun uniffi_construct_core_fn_method_orchestratorcore_import_mls_store(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_import_one_time_prekeys(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_construct_core_fn_method_orchestratorcore_import_orchestrator_state(`ptr`: Long,`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2518,10 +2506,10 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_kyber_one_time_pre
 ): Int
 external fun uniffi_construct_core_fn_method_orchestratorcore_mint_invite(`ptr`: Long,`userId`: RustBuffer.ByValue,`server`: RustBuffer.ByValue,`addr`: RustBuffer.ByValue,`purpose`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_construct_core_fn_method_orchestratorcore_new_mls_store(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_one_time_prekey_count(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+external fun uniffi_construct_core_fn_method_orchestratorcore_open_mls_store(`ptr`: Long,`store`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 external fun uniffi_construct_core_fn_method_orchestratorcore_open_receiving(`ptr`: Long,`device`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_open_sealed(`ptr`: Long,`sealedInner`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -4373,12 +4361,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_mlsstore_epoch() != 36436.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_mlsstore_export_cfe() != 58130.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_construct_core_checksum_method_mlsstore_generate_key_package() != 26940.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_method_mlsstore_join_from_welcome() != 58231.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4529,9 +4511,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_import_kyber_prekeys() != 16146.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_import_mls_store() != 61532.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_import_one_time_prekeys() != 20260.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4562,10 +4541,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_mint_invite() != 27883.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_new_mls_store() != 46483.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_one_time_prekey_count() != 21478.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_one_time_prekey_count() != 21478.toShort()) {
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_open_mls_store() != 20966.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_open_receiving() != 45752.toShort()) {
@@ -12986,23 +12965,21 @@ public object FfiConverterTypeMailboxGapState: FfiConverter<MailboxGapState, Lon
  * decrypted by the store that generated the KeyPackage it addresses, so key
  * package generation, joining and all group operations share this object.
  *
- * Persistence contract: after every mutating call, persist `export_cfe()`
- * in the platform secure store. In particular, persist BEFORE uploading a
- * generated key package — otherwise an inviter's Welcome will reference
- * private keys the device no longer holds.
+ * Every call is kept in the local store before it returns, whole or not at all, so what it
+ * returns may be sent at once. `StoreUnavailable`: it could not be written and did not happen.
  */
 public interface MlsStoreInterface {
     
     /**
      * Accept an invite: a KeyPackage good for this group and this invite only
-     * (both ids are the 16 bytes of a UUID). Persist before sending the answer.
+     * (both ids are the 16 bytes of a UUID).
      * It can be used for 84 days; the person is asked again after that.
      */
     fun `acceptInvite`(`groupId`: kotlin.ByteArray, `inviteId`: kotlin.ByteArray): InviteAcceptance
     
     /**
      * Add the devices that accepted, in one commit. The commit is not applied:
-     * persist, SubmitCommit with `epoch()`, then `confirm_commit` or
+     * SubmitCommit with `epoch()`, then `confirm_commit` or
      * `discard_commit`. `NoConsent` if an answer is for another group or
      * invite; `CommitPending` while an earlier commit waits.
      */
@@ -13041,17 +13018,6 @@ public interface MlsStoreInterface {
      * Current MLS epoch. Increments on every commit.
      */
     fun `epoch`(`groupId`: kotlin.ByteArray): kotlin.ULong
-    
-    /**
-     * Snapshot the entire MLS storage as a CFE blob (msg_type 0x44).
-     */
-    fun `exportCfe`(): kotlin.ByteArray
-    
-    /**
-     * Generate a KeyPackage for publishing (PublishKeyPackage). Writes its
-     * private material into this store — persist before uploading.
-     */
-    fun `generateKeyPackage`(): kotlin.ByteArray
     
     /**
      * Join a group from a Welcome message addressed to a KeyPackage
@@ -13094,10 +13060,8 @@ public interface MlsStoreInterface {
  * decrypted by the store that generated the KeyPackage it addresses, so key
  * package generation, joining and all group operations share this object.
  *
- * Persistence contract: after every mutating call, persist `export_cfe()`
- * in the platform secure store. In particular, persist BEFORE uploading a
- * generated key package — otherwise an inviter's Welcome will reference
- * private keys the device no longer holds.
+ * Every call is kept in the local store before it returns, whole or not at all, so what it
+ * returns may be sent at once. `StoreUnavailable`: it could not be written and did not happen.
  */
 open class MlsStore: Disposable, AutoCloseable, MlsStoreInterface
 {
@@ -13198,7 +13162,7 @@ open class MlsStore: Disposable, AutoCloseable, MlsStoreInterface
     
     /**
      * Accept an invite: a KeyPackage good for this group and this invite only
-     * (both ids are the 16 bytes of a UUID). Persist before sending the answer.
+     * (both ids are the 16 bytes of a UUID).
      * It can be used for 84 days; the person is asked again after that.
      */
     @Throws(MlsException::class)override fun `acceptInvite`(`groupId`: kotlin.ByteArray, `inviteId`: kotlin.ByteArray): InviteAcceptance {
@@ -13217,7 +13181,7 @@ open class MlsStore: Disposable, AutoCloseable, MlsStoreInterface
     
     /**
      * Add the devices that accepted, in one commit. The commit is not applied:
-     * persist, SubmitCommit with `epoch()`, then `confirm_commit` or
+     * SubmitCommit with `epoch()`, then `confirm_commit` or
      * `discard_commit`. `NoConsent` if an answer is for another group or
      * invite; `CommitPending` while an earlier commit waits.
      */
@@ -13332,41 +13296,6 @@ open class MlsStore: Disposable, AutoCloseable, MlsStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_mlsstore_epoch(
         it,
         FfiConverterByteArray.lower(`groupId`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Snapshot the entire MLS storage as a CFE blob (msg_type 0x44).
-     */
-    @Throws(MlsException::class)override fun `exportCfe`(): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    callWithHandle {
-    uniffiRustCallWithError(MlsException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_mlsstore_export_cfe(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Generate a KeyPackage for publishing (PublishKeyPackage). Writes its
-     * private material into this store — persist before uploading.
-     */
-    @Throws(MlsException::class)override fun `generateKeyPackage`(): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
-    callWithHandle {
-    uniffiRustCallWithError(MlsException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_mlsstore_generate_key_package(
-        it,
-        _status)
 }
     }
     )
@@ -14106,11 +14035,6 @@ public interface OrchestratorCoreInterface {
     
     fun `importKyberPrekeys`(`data`: kotlin.ByteArray)
     
-    /**
-     * An MLS store restored from `MlsStore.export_cfe()`, signing with this device's key.
-     */
-    fun `importMlsStore`(`data`: kotlin.ByteArray): MlsStore
-    
     fun `importOneTimePrekeys`(`data`: kotlin.ByteArray)
     
     /**
@@ -14168,12 +14092,13 @@ public interface OrchestratorCoreInterface {
      */
     fun `mintInvite`(`userId`: kotlin.String, `server`: kotlin.String, `addr`: kotlin.ByteArray, `purpose`: InviteUse, `nowS`: kotlin.Long): Invite
     
-    /**
-     * A fresh MLS store signing with this device's Ed25519 key.
-     */
-    fun `newMlsStore`(): MlsStore
-    
     fun `oneTimePrekeyCount`(): kotlin.UInt
+    
+    /**
+     * The MLS state of this device, kept in `store`, signing with this device's Ed25519 key. One
+     * at a time: two would each hold their own copy of a group.
+     */
+    fun `openMlsStore`(`store`: LocalStore): MlsStore
     
     fun `openReceiving`(`device`: kotlin.String): ReceivingOpenResult
     
@@ -15141,23 +15066,6 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     
 
     
-    /**
-     * An MLS store restored from `MlsStore.export_cfe()`, signing with this device's key.
-     */
-    @Throws(MlsException::class)override fun `importMlsStore`(`data`: kotlin.ByteArray): MlsStore {
-            return FfiConverterTypeMlsStore.lift(
-    callWithHandle {
-    uniffiRustCallWithError(MlsException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_import_mls_store(
-        it,
-        FfiConverterByteArray.lower(`data`),_status)
-}
-    }
-    )
-    }
-    
-
-    
     @Throws(CryptoException::class)override fun `importOneTimePrekeys`(`data`: kotlin.ByteArray)
         = 
     callWithHandle {
@@ -15328,15 +15236,11 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     }
     
 
-    
-    /**
-     * A fresh MLS store signing with this device's Ed25519 key.
-     */
-    @Throws(MlsException::class)override fun `newMlsStore`(): MlsStore {
-            return FfiConverterTypeMlsStore.lift(
+    override fun `oneTimePrekeyCount`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
     callWithHandle {
-    uniffiRustCallWithError(MlsException) { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_new_mls_store(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_one_time_prekey_count(
         it,
         _status)
 }
@@ -15345,13 +15249,17 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     }
     
 
-    override fun `oneTimePrekeyCount`(): kotlin.UInt {
-            return FfiConverterUInt.lift(
+    
+    /**
+     * The MLS state of this device, kept in `store`, signing with this device's Ed25519 key. One
+     * at a time: two would each hold their own copy of a group.
+     */override fun `openMlsStore`(`store`: LocalStore): MlsStore {
+            return FfiConverterTypeMlsStore.lift(
     callWithHandle {
     uniffiRustCall() { _status ->
-    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_one_time_prekey_count(
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_open_mls_store(
         it,
-        _status)
+        FfiConverterTypeLocalStore.lower(`store`),_status)
 }
     }
     )
@@ -31780,6 +31688,8 @@ sealed class MlsException(message: String): kotlin.Exception(message) {
         
         class CommitPending(message: String) : MlsException(message)
         
+        class StoreUnavailable(message: String) : MlsException(message)
+        
         class EncryptionException(message: String) : MlsException(message)
         
 
@@ -31803,7 +31713,8 @@ public object FfiConverterTypeMlsError : FfiConverterRustBuffer<MlsException> {
             6 -> MlsException.CommitException(FfiConverterString.read(buf))
             7 -> MlsException.NoConsent(FfiConverterString.read(buf))
             8 -> MlsException.CommitPending(FfiConverterString.read(buf))
-            9 -> MlsException.EncryptionException(FfiConverterString.read(buf))
+            9 -> MlsException.StoreUnavailable(FfiConverterString.read(buf))
+            10 -> MlsException.EncryptionException(FfiConverterString.read(buf))
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
         
@@ -31847,8 +31758,12 @@ public object FfiConverterTypeMlsError : FfiConverterRustBuffer<MlsException> {
                 buf.putInt(8)
                 Unit
             }
-            is MlsException.EncryptionException -> {
+            is MlsException.StoreUnavailable -> {
                 buf.putInt(9)
+                Unit
+            }
+            is MlsException.EncryptionException -> {
+                buf.putInt(10)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
