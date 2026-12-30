@@ -1028,6 +1028,8 @@ external fun uniffi_construct_core_checksum_func_sealed_copy_name(
 ): Short
 external fun uniffi_construct_core_checksum_func_sealed_seal_sender_cert(
 ): Short
+external fun uniffi_construct_core_checksum_func_server_trust_ask_due(
+): Short
 external fun uniffi_construct_core_checksum_func_session_token_claims(
 ): Short
 external fun uniffi_construct_core_checksum_func_set_core_log(
@@ -3012,6 +3014,8 @@ external fun uniffi_construct_core_fn_func_sealed_copy_name(`message`: RustBuffe
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sealed_seal_sender_cert(`certBytes`: RustBuffer.ByValue,`recipientIdentityKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_server_trust_ask_due(`need`: RustBuffer.ByValue,`answeredAtS`: RustBuffer.ByValue,`nowS`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 external fun uniffi_construct_core_fn_func_session_token_claims(`token`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_set_core_log(`log`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -3633,6 +3637,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_sealed_seal_sender_cert() != 23474.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_server_trust_ask_due() != 43573.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_session_token_claims() != 18331.toShort()) {
@@ -34085,6 +34092,43 @@ public object FfiConverterTypeSendFailureKind : FfiConverterRustBuffer<SendFailu
 
 
 
+enum class ServerTrustNeed {
+    
+    /**
+     * The connection is up, and nothing is known to be missing.
+     */
+    ROUTINE,
+    /**
+     * The core could not check a signature for want of the key: `awaiting_server_key` of a
+     * receiving open, or the verdict `Unavailable` on a transparency proof.
+     */
+    KEY_MISSING;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeServerTrustNeed: FfiConverterRustBuffer<ServerTrustNeed> {
+    override fun read(buf: ByteBuffer) = try {
+        ServerTrustNeed.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ServerTrustNeed) = 4UL
+
+    override fun write(value: ServerTrustNeed, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 enum class ShareDraftStage {
     
     IMPORTING,
@@ -40881,6 +40925,22 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_sealed_seal_sender_cert(
     
         FfiConverterByteArray.lower(`certBytes`),FfiConverterByteArray.lower(`recipientIdentityKey`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Whether to call `ServerTrustService.GetServerTrust` now. `answered_at_s` is the Unix second
+         * of the last answer, an empty one included, and null when there was none: a failed ask does
+         * not count. One ask at a time. What came goes to `admit_server_delegations`, and after
+         * `KeyMissing` the open is tried again once.
+         */ fun `serverTrustAskDue`(`need`: ServerTrustNeed, `answeredAtS`: kotlin.Long?, `nowS`: kotlin.Long): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_server_trust_ask_due(
+    
+        FfiConverterTypeServerTrustNeed.lower(`need`),FfiConverterOptionalLong.lower(`answeredAtS`),FfiConverterLong.lower(`nowS`),_status)
 }
     )
     }

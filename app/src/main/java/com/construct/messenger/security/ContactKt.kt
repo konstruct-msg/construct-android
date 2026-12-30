@@ -4,10 +4,12 @@ import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.local.ContactStore
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.stealth.ServerKeysProvider
+import com.construct.messenger.stealth.ServerTrustRefresh
 import javax.inject.Inject
 import javax.inject.Singleton
 import shared.proto.services.v1.KeyServiceOuterClass.GetPreKeyBundleResponse
 import uniffi.construct_core.KtVerdict
+import uniffi.construct_core.ServerTrustNeed
 
 /**
  * Judges the KT proofs a fetched bundle carries and records the verdict on the contact. Not
@@ -19,6 +21,7 @@ import uniffi.construct_core.KtVerdict
 class ContactKt @Inject constructor(
     private val cryptoManager: CryptoManager,
     private val serverKeys: ServerKeysProvider,
+    private val serverTrust: ServerTrustRefresh,
     private val contacts: ContactStore,
     private val log: KtLog,
 ) {
@@ -43,7 +46,9 @@ class ContactKt @Inject constructor(
         val status = KtCheck.statusOf(verdicts?.identity)
         when (verdicts?.identity) {
             KtVerdict.VERIFIED -> log.recordVerified()
-            KtVerdict.UNAVAILABLE, null -> Unit
+            // The proof stays unjudged; the next bundle's is judged with the key.
+            KtVerdict.UNAVAILABLE -> serverTrust.ifDue(ServerTrustNeed.KEY_MISSING)
+            null -> Unit
             else -> {
                 log.recordFailure()
                 Log.e(TAG, "KT: proof FAILED for device ${response.deviceId.take(8)}… — ${verdicts.identity}")
