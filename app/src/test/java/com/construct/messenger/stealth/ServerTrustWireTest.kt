@@ -1,10 +1,8 @@
 package com.construct.messenger.stealth
 
 import com.google.protobuf.ByteString
-import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import shared.proto.core.v1.EnvelopeOuterClass
 
@@ -16,13 +14,13 @@ import shared.proto.core.v1.EnvelopeOuterClass
 class ServerTrustWireTest {
 
     @Test
-    fun `served delegations are read, and a document without them keeps the cache`() {
-        val json = JSONObject("""{"bundle_verification_key":"x","server_trust":{"delegations":["AQID","","!!","BAU="]}}""")
-        val decoded = ServerDelegations.decode(ServerDelegations.served(json)!!)
+    fun `held delegations are read back, and an entry that does not decode is skipped`() {
+        val kept = ServerDelegations.encode(listOf(byteArrayOf(1, 2, 3), byteArrayOf(4, 5)))
+        kept.put("").put("!!")
+        val decoded = ServerDelegations.decode(kept)
         assertEquals(2, decoded.size)
         assertArrayEquals(byteArrayOf(1, 2, 3), decoded[0])
         assertArrayEquals(byteArrayOf(4, 5), decoded[1])
-        assertNull(ServerDelegations.served(JSONObject("""{"bundle_verification_key":"x"}""")))
     }
 
     /** Mutation: drop `serverKid` or `serverSignatureHybrid` in `toCore` — this reddens. */

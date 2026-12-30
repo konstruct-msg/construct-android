@@ -6,7 +6,7 @@ import com.construct.messenger.crypto.KyberPrekeyService
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.local.SessionStateStore
 import com.construct.messenger.service.SessionManager
-import com.construct.messenger.stealth.StealthSenderService
+import com.construct.messenger.stealth.ServerTrustRefresh
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,7 +32,7 @@ import uniffi.construct_core.SenderCertificate
 class ReceivingOpenUseCase @Inject constructor(
     private val cryptoManager: CryptoManager,
     private val sessionManager: SessionManager,
-    private val stealthSender: StealthSenderService,
+    private val serverTrust: ServerTrustRefresh,
     private val sessionStateStore: SessionStateStore,
     private val keystoreManager: KeystoreManager,
     private val uploadPreKeys: UploadPreKeysUseCase,
@@ -68,7 +68,7 @@ class ReceivingOpenUseCase @Inject constructor(
         }
         return try {
             if (!cryptoManager.isMessagingReady) return Outcome.Unreachable
-            val result = cryptoManager.openReceiving(device, stealthSender.serverTrust())
+            val result = serverTrust.openHoldingTheKey { trust -> cryptoManager.openReceiving(device, trust) }
             // First: the open burned a Kyber one-time key. Until this blob is stored, a restart
             // brings the key back and a replay of the message would open again.
             result.kyberPrekeys?.let { blob -> kyberPrekeys.persist(ByteArray(blob.size) { blob[it].toByte() }) }

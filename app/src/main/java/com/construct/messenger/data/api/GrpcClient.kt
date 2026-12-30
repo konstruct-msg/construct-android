@@ -28,6 +28,7 @@ import shared.proto.services.v1.KeyServiceGrpcKt.KeyServiceCoroutineStub
 import shared.proto.services.v1.MediaServiceGrpcKt.MediaServiceCoroutineStub
 import shared.proto.services.v1.MessagingServiceGrpcKt.MessagingServiceCoroutineStub
 import shared.proto.services.v1.NotificationServiceGrpcKt.NotificationServiceCoroutineStub
+import shared.proto.services.v1.ServerTrustServiceGrpcKt.ServerTrustServiceCoroutineStub
 import shared.proto.services.v1.StickerServiceGrpcKt.StickerServiceCoroutineStub
 import shared.proto.services.v1.UserServiceGrpcKt.UserServiceCoroutineStub
 import shared.proto.services.v1.VeilServiceGrpcKt.VeilServiceCoroutineStub
@@ -304,6 +305,12 @@ class GrpcClient @Inject constructor(
      * (`decisions/sticker-packs-content-addressed.md`). **Canon:** iOS `StickerPackFetcher`.
      */
     val stickers: StickerServiceCoroutineStub get() = StickerServiceCoroutineStub(channels.sealed)
+
+    /**
+     * [ServerTrustServiceCoroutineStub] on the channel with no token: public keys, the same for
+     * everyone, and a token would say which account asks for them.
+     */
+    val serverTrust: ServerTrustServiceCoroutineStub get() = ServerTrustServiceCoroutineStub(channels.sealed)
 
     /** Call signalling: `InitiateCall`, TURN credentials and the `Signal` stream (`calls/SignalingClient`). */
     val signaling: SignalingServiceCoroutineStub get() = SignalingServiceCoroutineStub(channels.auth)

@@ -17,17 +17,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Fetches and caches the two server keys stealth depends on, from
+ * The server's public keys stealth depends on, cached. Two come from
  * `https://<host>/.well-known/construct-server`:
  *
  *  - `token_encryption_key` — X25519 public key tokens are sealed to
  *    (`ppSealTokenBytes`), so relay operators can't read spent tokens;
  *  - `bundle_verification_key` / `bundle_signing_key` — Ed25519 key that
- *    verifies SenderCertificates (and prekey bundles / KT tree heads);
- *  - `server_trust.delegations` — the server's hybrid signing keys, each signed by the offline
- *    root. Public data: the core keeps only those a root pinned in its build signed
- *    (`decisions/server-keys-rooted-offline-and-hybrid.md`). **Canon:** iOS
- *    `ServerKeyManager.cachedServerDelegations`.
+ *    verifies SenderCertificates (and prekey bundles / KT tree heads).
+ *
+ * The third, the delegations of the server's hybrid signing keys, each signed by the offline root,
+ * is brought by [ServerTrustRefresh] on its own time. Public data: the core keeps only those a
+ * root pinned in its build signed (`decisions/server-keys-rooted-offline-and-hybrid.md`).
+ * **Canon:** iOS `ServerKeyManager.cachedServerDelegations`.
  *
  * Mirrors iOS `ServerKeyManager` + the bundle-key half of `VeilCertFetcher`
  * (including the cache-before-relay-guard fix from 2026-07-03). Cache TTL 24h —
@@ -53,6 +54,23 @@ class ServerKeysProvider @Inject constructor(
         return runCatching { ServerDelegations.decode(JSONArray(stored)) }.getOrDefault(emptyList())
     }
 
+    /** When `ServerTrustService` last answered, Unix seconds; null: never. */
+    fun trustAnsweredAt(): Long? = prefs.getLong(KEY_TRUST_ANSWERED_AT, 0L).takeIf { it != 0L }
+
+    /**
+     * An answer of `ServerTrustService`. The list is replaced whole: the server serves every
+     * delegation a client may still need. An empty one leaves the held list — the server has none
+     * to say anything about — and is an answer all the same.
+     */
+    fun storeServerTrust(delegations: List<ByteArray>) {
+        val editor = prefs.edit()
+        if (delegations.isNotEmpty()) {
+            editor.putString(KEY_DELEGATIONS, ServerDelegations.encode(delegations).toString())
+        }
+        editor.putLong(KEY_TRUST_ANSWERED_AT, System.currentTimeMillis() / 1000).apply()
+        Log.i(TAG, "${delegations.size} server key delegation(s) served")
+    }
+
     /** Everything a certificate is judged by, for the core. */
     fun trust(): ServerTrust = ServerTrust(listOfNotNull(bundleVerificationKey()), serverDelegations())
 
@@ -61,8 +79,7 @@ class ServerKeysProvider @Inject constructor(
      *
      * Not under VEIL On: the document is fetched straight from the API domain, outside the
      * tunnel, and On never goes direct (vault `decisions/veil-on-never-goes-direct.md`, point 2).
-     * Until the server serves it over the tunnelled gRPC, On lives on the cache and the root
-     * pinned in the build.
+     * On lives on the cached keys and on the delegations, which come over gRPC.
      */
     suspend fun prefetch() {
         if (!veilModes.state.value.allowsDirectPath) return
@@ -99,12 +116,6 @@ class ServerKeysProvider @Inject constructor(
             decode32(bundleKeyB64)?.let {
                 editor.putString(KEY_BUNDLE_VERIFY, Base64.encodeToString(it, Base64.NO_WRAP))
             }
-            // Replaced whole when served: the gateway serves every delegation a client may still
-            // need. Kept when absent — a server that does not serve them yet says nothing.
-            ServerDelegations.served(json)?.let { list ->
-                editor.putString(KEY_DELEGATIONS, list.toString())
-                Log.i(TAG, "${ServerDelegations.decode(list).size} server key delegation(s) cached")
-            }
             editor.putLong(KEY_FETCHED_AT, System.currentTimeMillis()).apply()
             Log.i(TAG, "server keys cached from well-known")
         } catch (e: Exception) {
@@ -132,14 +143,15 @@ class ServerKeysProvider @Inject constructor(
         const val KEY_BUNDLE_VERIFY = "bundle_verification_key"
         const val KEY_FETCHED_AT = "fetched_at"
         const val KEY_DELEGATIONS = "trust_delegations"
+        const val KEY_TRUST_ANSWERED_AT = "trust_answered_at"
         const val CACHE_TTL_MS = 24 * 60 * 60 * 1000L
     }
 }
 
-/** `server_trust.delegations` in the well-known document: base64, one per delegated key. */
+/** The held delegations as they are kept: base64, one per delegated key. */
 internal object ServerDelegations {
-    /** The list as served, or null when the document has none — then the cache is kept. */
-    fun served(json: JSONObject): JSONArray? = json.optJSONObject("server_trust")?.optJSONArray("delegations")
+    fun encode(delegations: List<ByteArray>): JSONArray =
+        JSONArray(delegations.map { java.util.Base64.getEncoder().encodeToString(it) })
 
     /** Each entry that decodes; one that does not is skipped, the core judges the rest. */
     fun decode(list: JSONArray): List<ByteArray> = (0 until list.length()).mapNotNull { i ->

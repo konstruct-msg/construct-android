@@ -19,6 +19,7 @@ import com.construct.messenger.domain.usecase.UploadPreKeysUseCase
 import com.construct.messenger.stealth.BlindTokenService
 import com.construct.messenger.stealth.IntakeCredentials
 import com.construct.messenger.stealth.ServerKeysProvider
+import com.construct.messenger.stealth.ServerTrustRefresh
 import com.construct.messenger.ui.components.ConnectionStatus
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,6 +45,7 @@ import shared.proto.core.v1.Identity.UserId
 import shared.proto.services.v1.MessagingServiceOuterClass.PendingMessage
 import uniffi.construct_core.CfeIncomingEvent
 import uniffi.construct_core.CryptoException
+import uniffi.construct_core.ServerTrustNeed
 
 /**
  * Process-scoped messaging lifecycle. Owns session restore, the receive pipeline,
@@ -73,6 +75,7 @@ class MessagingRuntime @Inject constructor(
     private val messagingService: MessagingService,
     private val uploadPreKeys: UploadPreKeysUseCase,
     private val serverKeys: ServerKeysProvider,
+    private val serverTrust: ServerTrustRefresh,
     private val blindTokens: BlindTokenService,
     private val intake: IntakeCredentials,
     private val rotateSignedPreKey: RotateSignedPreKeyUseCase,
@@ -279,6 +282,7 @@ class MessagingRuntime @Inject constructor(
                                 grpcClient.sentinel.getTrustStatus(GetTrustStatusRequest.getDefaultInstance()).trustLevelValue
                             }
                         }
+                        scope.launch { serverTrust.ifDue(ServerTrustNeed.ROUTINE) }
                         // Resends the network refused; the core will not ask for them again.
                         pendingResends.drainSoon()
                         // Copies a recipient device refused (TODO 155); they also go by their own due time.
