@@ -307,6 +307,10 @@ class ProcessorEffectsImpl @Inject constructor(
             // that asked for it asks again.
             ControlType.AccountKey, ControlType.AccountKeyRequest ->
                 Log.i(TAG, "session control ${control.logName()} from ${accountId.take(8)}… — not held by this version")
+            // Which chats another device of ours joined (vault todo 472): this version cannot join chats.
+            // Dropped for good; the sender counts it as delivered. `take_chat_joins` reads it.
+            ControlType.ChatJoins ->
+                Log.i(TAG, "session control ${control.logName()} from ${accountId.take(8)}… — chats are not joined by this version")
             // Ping / ready from a build before 2026-09-27: they closed a confirm window that no
             // longer exists.
             ControlType.SessionPing, ControlType.SessionReady ->

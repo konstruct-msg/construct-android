@@ -790,6 +790,8 @@ external fun uniffi_construct_core_checksum_func_compute_pow_with_progress(
 ): Short
 external fun uniffi_construct_core_checksum_func_compute_safety_number(
 ): Short
+external fun uniffi_construct_core_checksum_func_contact_account_code(
+): Short
 external fun uniffi_construct_core_checksum_func_contact_card_encode(
 ): Short
 external fun uniffi_construct_core_checksum_func_contact_card_read(
@@ -1058,6 +1060,8 @@ external fun uniffi_construct_core_checksum_func_sr_generate_vault_key(
 ): Short
 external fun uniffi_construct_core_checksum_func_sr_reconstruct_vault_key(
 ): Short
+external fun uniffi_construct_core_checksum_func_take_checked_contact_key(
+): Short
 external fun uniffi_construct_core_checksum_func_transcript_account_lines(
 ): Short
 external fun uniffi_construct_core_checksum_func_transcript_day_headers(
@@ -1245,6 +1249,10 @@ external fun uniffi_construct_core_checksum_method_localstore_chat_continuations
 external fun uniffi_construct_core_checksum_method_localstore_chat_copies(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_chat_for_peer(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_chat_joins_sent(
+): Short
+external fun uniffi_construct_core_checksum_method_localstore_chat_joins_to_send(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_chat_media(
 ): Short
@@ -1464,6 +1472,8 @@ external fun uniffi_construct_core_checksum_method_localstore_sharing_with(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_stage_photo_upload(
 ): Short
+external fun uniffi_construct_core_checksum_method_localstore_take_chat_joins(
+): Short
 external fun uniffi_construct_core_checksum_method_localstore_undo_chat_continuation(
 ): Short
 external fun uniffi_construct_core_checksum_method_localstore_unindexed_media_messages(
@@ -1641,6 +1651,8 @@ external fun uniffi_construct_core_checksum_method_orchestratorcore_open_sealed_
 external fun uniffi_construct_core_checksum_method_orchestratorcore_opened_handled(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_opens_without_one_time_prekey(
+): Short
+external fun uniffi_construct_core_checksum_method_orchestratorcore_own_account_code(
 ): Short
 external fun uniffi_construct_core_checksum_method_orchestratorcore_peer_handshake_held(
 ): Short
@@ -2096,6 +2108,10 @@ external fun uniffi_construct_core_fn_method_localstore_chat_copies(`ptr`: Long,
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_chat_for_peer(`ptr`: Long,`peerId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_method_localstore_chat_joins_sent(`ptr`: Long,`body`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_construct_core_fn_method_localstore_chat_joins_to_send(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_chat_media(`ptr`: Long,`chatId`: RustBuffer.ByValue,`kinds`: RustBuffer.ByValue,`beforeOrderKey`: RustBuffer.ByValue,`beforeMessageId`: RustBuffer.ByValue,`beforeItem`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_chat_media_older_than(`ptr`: Long,`chatId`: RustBuffer.ByValue,`beforeTimestamp`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2314,6 +2330,8 @@ external fun uniffi_construct_core_fn_method_localstore_sharing_with(`ptr`: Long
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_stage_photo_upload(`ptr`: Long,`placeholder`: RustBuffer.ByValue,`photo`: RustBuffer.ByValue,`albumTemplate`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+external fun uniffi_construct_core_fn_method_localstore_take_chat_joins(`ptr`: Long,`body`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_undo_chat_continuation(`ptr`: Long,`chatId`: RustBuffer.ByValue,`pastAccount`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_localstore_unindexed_media_messages(`ptr`: Long,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -2514,6 +2532,8 @@ external fun uniffi_construct_core_fn_method_orchestratorcore_opened_handled(`pt
 ): Unit
 external fun uniffi_construct_core_fn_method_orchestratorcore_opens_without_one_time_prekey(`ptr`: Long,`contactId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+external fun uniffi_construct_core_fn_method_orchestratorcore_own_account_code(`ptr`: Long,`accountId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_method_orchestratorcore_peer_handshake_held(`ptr`: Long,`devices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 external fun uniffi_construct_core_fn_method_orchestratorcore_pending_message_count(`ptr`: Long,`contactId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2765,6 +2785,8 @@ external fun uniffi_construct_core_fn_func_compute_pow(`challenge`: RustBuffer.B
 external fun uniffi_construct_core_fn_func_compute_pow_with_progress(`challenge`: RustBuffer.ByValue,`difficulty`: Int,`progressCallback`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_compute_safety_number(`myDeviceId`: RustBuffer.ByValue,`theirDeviceId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_contact_account_code(`accountId`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_contact_card_encode(`card`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3034,6 +3056,8 @@ external fun uniffi_construct_core_fn_func_sr_generate_vault_key(uniffi_out_err:
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_sr_reconstruct_vault_key(`mnemonics`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_construct_core_fn_func_take_checked_contact_key(`known`: RustBuffer.ByValue,`accountId`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`code`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_transcript_account_lines(`rows`: RustBuffer.ByValue,`starts`: RustBuffer.ByValue,`endsWithChat`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_construct_core_fn_func_transcript_day_headers(`days`: RustBuffer.ByValue,`today`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -3264,6 +3288,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_compute_safety_number() != 8965.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_func_contact_account_code() != 20245.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_func_contact_card_encode() != 42693.toShort()) {
@@ -3668,6 +3695,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_func_sr_reconstruct_vault_key() != 55657.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_func_take_checked_contact_key() != 31152.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_func_transcript_account_lines() != 11080.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3948,6 +3978,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_chat_for_peer() != 26460.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_chat_joins_sent() != 14167.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_localstore_chat_joins_to_send() != 57395.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_localstore_chat_media() != 15048.toShort()) {
@@ -4277,6 +4313,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_construct_core_checksum_method_localstore_stage_photo_upload() != 3206.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_construct_core_checksum_method_localstore_take_chat_joins() != 49331.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_construct_core_checksum_method_localstore_undo_chat_continuation() != 58254.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4542,6 +4581,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_opens_without_one_time_prekey() != 14083.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_construct_core_checksum_method_orchestratorcore_own_account_code() != 7626.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_construct_core_checksum_method_orchestratorcore_peer_handshake_held() != 14228.toShort()) {
@@ -9654,6 +9696,19 @@ public interface LocalStoreInterface {
     fun `chatForPeer`(`peerId`: kotlin.String): LocalChat?
     
     /**
+     * `body` went to every one of our other devices. If the chats changed meanwhile there is a new
+     * one to send.
+     */
+    fun `chatJoinsSent`(`body`: kotlin.ByteArray)
+    
+    /**
+     * The body to send our other devices as `ChatJoins` (type 130), and nobody else; null while
+     * they need none. Ask at launch, after `continue_chat` and `undo_chat_continuation`, after
+     * `take_chat_joins`, and when a device is linked. Once it is sent: `chat_joins_sent`.
+     */
+    fun `chatJoinsToSend`(): kotlin.ByteArray?
+    
+    /**
      * A page of a chat's media of `kinds` (all when empty), newest first. The cursor is the last
      * item of the previous page — all three of `before_*` or none — so a cut album continues.
      */
@@ -10130,6 +10185,12 @@ public interface LocalStoreInterface {
     fun `stagePhotoUpload`(`placeholder`: LocalMessage, `photo`: kotlin.ByteArray, `albumTemplate`: kotlin.ByteArray): kotlin.Boolean
     
     /**
+     * Joins and separates the chats here as the person did on the device `body` is from
+     * (`ControlType.ChatJoins`). The chats whose preview has to be set from their last message.
+     */
+    fun `takeChatJoins`(`body`: kotlin.ByteArray): List<kotlin.String>
+    
+    /**
      * Takes the past account out again, with its messages: both chats, or null when the chat was
      * never with it. Both previews lose their text; set them from each transcript's last message.
      */
@@ -10465,6 +10526,42 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_chat_for_peer(
         it,
         FfiConverterString.lower(`peerId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * `body` went to every one of our other devices. If the chats changed meanwhile there is a new
+     * one to send.
+     */
+    @Throws(LocalStoreException::class)override fun `chatJoinsSent`(`body`: kotlin.ByteArray)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_chat_joins_sent(
+        it,
+        FfiConverterByteArray.lower(`body`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The body to send our other devices as `ChatJoins` (type 130), and nobody else; null while
+     * they need none. Ask at launch, after `continue_chat` and `undo_chat_continuation`, after
+     * `take_chat_joins`, and when a device is linked. Once it is sent: `chat_joins_sent`.
+     */
+    @Throws(LocalStoreException::class)override fun `chatJoinsToSend`(): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_chat_joins_to_send(
+        it,
+        _status)
 }
     }
     )
@@ -12235,6 +12332,24 @@ open class LocalStore: Disposable, AutoCloseable, LocalStoreInterface
     UniffiLib.uniffi_construct_core_fn_method_localstore_stage_photo_upload(
         it,
         FfiConverterTypeLocalMessage.lower(`placeholder`),FfiConverterByteArray.lower(`photo`),FfiConverterByteArray.lower(`albumTemplate`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Joins and separates the chats here as the person did on the device `body` is from
+     * (`ControlType.ChatJoins`). The chats whose preview has to be set from their last message.
+     */
+    @Throws(LocalStoreException::class)override fun `takeChatJoins`(`body`: kotlin.ByteArray): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LocalStoreException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_localstore_take_chat_joins(
+        it,
+        FfiConverterByteArray.lower(`body`),_status)
 }
     }
     )
@@ -14083,6 +14198,12 @@ public interface OrchestratorCoreInterface {
     
     fun `opensWithoutOneTimePrekey`(`contactId`: kotlin.String): kotlin.Boolean
     
+    /**
+     * Our own code, to read to a contact: six groups of five digits, of the key this device holds.
+     * Null while it holds none.
+     */
+    fun `ownAccountCode`(`accountId`: kotlin.String): kotlin.String?
+    
     fun `peerHandshakeHeld`(`devices`: List<kotlin.String>): kotlin.Boolean
     
     fun `pendingMessageCount`(`contactId`: kotlin.String): kotlin.UInt
@@ -15312,6 +15433,23 @@ open class OrchestratorCore: Disposable, AutoCloseable, OrchestratorCoreInterfac
     UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_opens_without_one_time_prekey(
         it,
         FfiConverterString.lower(`contactId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Our own code, to read to a contact: six groups of five digits, of the key this device holds.
+     * Null while it holds none.
+     */override fun `ownAccountCode`(`accountId`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_method_orchestratorcore_own_account_code(
+        it,
+        FfiConverterString.lower(`accountId`),_status)
 }
     }
     )
@@ -25252,13 +25390,14 @@ sealed class AccountKeyVerdict {
     
     
     /**
-     * Not taken: another key, and nobody known speaks for it. In `alarms` the first time.
+     * Not taken: another key, and nobody known speaks for it. In `alarms` the first time; the way
+     * out is `take_checked_contact_key`.
      */
     object Replaced : AccountKeyVerdict()
     
     
     /**
-     * Not taken: older than the one known.
+     * Not taken: older than the one known. `take_checked_contact_key` takes this one too.
      */
     object Outdated : AccountKeyVerdict()
     
@@ -28047,6 +28186,13 @@ sealed class ControlType {
     
     
     /**
+     * The joined chats a device of ours holds: `LocalStore.take_chat_joins`. From anybody else, and
+     * from a device the account key does not vouch for, it is dropped.
+     */
+    object ChatJoins : ControlType()
+    
+    
+    /**
      * A number from the silent range (128 up) this build does not know: from a newer version. Drop it.
      */
     data class Unknown(
@@ -28078,7 +28224,8 @@ public object FfiConverterTypeControlType : FfiConverterRustBuffer<ControlType>{
             7 -> ControlType.ReadSync
             8 -> ControlType.AccountKey
             9 -> ControlType.AccountKeyRequest
-            10 -> ControlType.Unknown(
+            10 -> ControlType.ChatJoins
+            11 -> ControlType.Unknown(
                 FfiConverterUByte.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -28140,6 +28287,12 @@ public object FfiConverterTypeControlType : FfiConverterRustBuffer<ControlType>{
                 4UL
             )
         }
+        is ControlType.ChatJoins -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
         is ControlType.Unknown -> {
             // Add the size for the Int that specifies the variant plus the size needed for all fields
             (
@@ -28187,8 +28340,12 @@ public object FfiConverterTypeControlType : FfiConverterRustBuffer<ControlType>{
                 buf.putInt(9)
                 Unit
             }
-            is ControlType.Unknown -> {
+            is ControlType.ChatJoins -> {
                 buf.putInt(10)
+                Unit
+            }
+            is ControlType.Unknown -> {
+                buf.putInt(11)
                 FfiConverterUByte.write(value.`number`, buf)
                 Unit
             }
@@ -31423,6 +31580,11 @@ sealed class LocalStoreException(message: String): kotlin.Exception(message) {
         
         class Closed(message: String) : LocalStoreException(message)
         
+    /**
+     * The bytes another device sent do not read; nothing was changed.
+     */
+        class Malformed(message: String) : LocalStoreException(message)
+        
         class Storage(message: String) : LocalStoreException(message)
         
 
@@ -31442,7 +31604,8 @@ public object FfiConverterTypeLocalStoreError : FfiConverterRustBuffer<LocalStor
             2 -> LocalStoreException.KeyLength(FfiConverterString.read(buf))
             3 -> LocalStoreException.SchemaTooNew(FfiConverterString.read(buf))
             4 -> LocalStoreException.Closed(FfiConverterString.read(buf))
-            5 -> LocalStoreException.Storage(FfiConverterString.read(buf))
+            5 -> LocalStoreException.Malformed(FfiConverterString.read(buf))
+            6 -> LocalStoreException.Storage(FfiConverterString.read(buf))
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
         
@@ -31470,8 +31633,12 @@ public object FfiConverterTypeLocalStoreError : FfiConverterRustBuffer<LocalStor
                 buf.putInt(4)
                 Unit
             }
-            is LocalStoreException.Storage -> {
+            is LocalStoreException.Malformed -> {
                 buf.putInt(5)
+                Unit
+            }
+            is LocalStoreException.Storage -> {
+                buf.putInt(6)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -39212,6 +39379,21 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+
+        /**
+         * The code of the key the server gives for a contact, to compare with the one they read off
+         * their own screen (`own_account_code`): by voice or in person, never in the chat itself. Null:
+         * it is no key.
+         */ fun `contactAccountCode`(`accountId`: kotlin.String, `key`: OfferedAccountKey): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_contact_account_code(
+    
+        FfiConverterString.lower(`accountId`),FfiConverterTypeOfferedAccountKey.lower(`key`),_status)
+}
+    )
+    }
+    
  fun `contactCardEncode`(`card`: ContactCard): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
     uniffiRustCall() { _status ->
@@ -41004,6 +41186,22 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     UniffiLib.uniffi_construct_core_fn_func_sr_reconstruct_vault_key(
     
         FfiConverterSequenceString.lower(`mnemonics`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The person compared `code`, as shown, and it is the same. `known`: `ContactJudgement.known`;
+         * the new one to keep. Then `judge_contact_account` at once: a device the key did not sign is an
+         * alarm. OperationFailed: `key` is not the one the code was shown for; show the code again.
+         */
+    @Throws(CryptoException::class) fun `takeCheckedContactKey`(`known`: kotlin.ByteArray?, `accountId`: kotlin.String, `key`: OfferedAccountKey, `code`: kotlin.String): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.uniffi_construct_core_fn_func_take_checked_contact_key(
+    
+        FfiConverterOptionalByteArray.lower(`known`),FfiConverterString.lower(`accountId`),FfiConverterTypeOfferedAccountKey.lower(`key`),FfiConverterString.lower(`code`),_status)
 }
     )
     }

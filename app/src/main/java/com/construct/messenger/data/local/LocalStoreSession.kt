@@ -71,6 +71,8 @@ class LocalStoreSession private constructor(val feed: LocalStoreFeed) {
             is LocalStoreException.SchemaTooNew -> Failure.SchemaTooNew
             is LocalStoreException.KeyLength,
             is LocalStoreException.Closed,
+            // Of `take_chat_joins` only: opening reads nothing another device sent.
+            is LocalStoreException.Malformed,
             is LocalStoreException.Storage,
             -> Failure.Storage(e.message ?: e.javaClass.simpleName)
         }
