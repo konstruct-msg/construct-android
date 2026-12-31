@@ -81,7 +81,7 @@
     "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
     "tests": "AccountKeyServiceTest",
     "find": "if (words != null && step.standing",
-    "replace": "if (words == null && step.standing"
+    "replace": "if (words != null && uploads > MAX_UPLOADS && step.standing"
   },
   {
     "name": "old-app-left-out",

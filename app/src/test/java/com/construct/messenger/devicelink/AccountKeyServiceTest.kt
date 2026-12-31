@@ -7,6 +7,7 @@ import com.google.protobuf.ByteString
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -168,13 +169,15 @@ class AccountKeyServiceTest {
     /** Asked while a pass is under way: another pass follows it. Mutation: it is let go. */
     @Test
     fun `what is asked during a pass is not lost`() = bench {
+        val phrase = generateMnemonic(12u)
         val first = add()
-        val second = add(linkedBy = first, knows = listOf(first))
-        server.meanwhile = { first.service.refresh() }
+        first.address = recoveryPublicKey(phrase).copyOf(32)
+        server.meanwhile = {
+            first.service.sign(phrase)
+            yield()
+        }
         first.refresh()
-        second.refresh()
-        deliver()
-        assertEquals(AccountKeyStanding.HELD, second.standing)
+        assertNotNull(server.key?.root)
     }
 
     // ── What the person is told ─────────────────────────────────────────────
