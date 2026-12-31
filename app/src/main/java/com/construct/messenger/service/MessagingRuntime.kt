@@ -89,6 +89,7 @@ class MessagingRuntime @Inject constructor(
     private val receipts: DeliveryReceipts,
     private val deviceMetadata: DeviceMetadataPublisher,
     private val contactAvatars: ContactAvatars,
+    private val accountKeys: com.construct.messenger.devicelink.AccountKeyService,
     // Lazy: the profile is sent through the send path, which reaches back into the runtime.
     private val shareProfile: dagger.Lazy<com.construct.messenger.domain.usecase.ShareProfileUseCase>,
     private val blockSync: com.construct.messenger.data.repository.BlockSyncService,
@@ -392,6 +393,8 @@ class MessagingRuntime @Inject constructor(
             }
             runCatching { rotateSignedPreKey.rotateIfNeeded() }
                 .onFailure { Log.w(TAG, "SPK rotation failed", it) }
+            // After the hybrid identity is out ([kyberPrekeys]): it is what signs the account's key.
+            accountKeys.refresh()
             // The own device set is known from here on; it is what invalidates the description.
             deviceMetadata.publishIfNeeded()
             // After login or a restored session: what did not reach the server, then its list (TODO 170).

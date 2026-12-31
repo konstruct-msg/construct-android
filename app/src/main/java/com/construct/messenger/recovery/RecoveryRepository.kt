@@ -4,6 +4,7 @@ import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.invite.AccountAddress
+import com.construct.messenger.devicelink.AccountKeyService
 import com.construct.messenger.diagnostics.Log
 import com.google.protobuf.ByteString
 import io.grpc.Status
@@ -69,6 +70,7 @@ class RecoveryRepository @Inject constructor(
     private val cryptoManager: CryptoManager,
     private val keystoreManager: KeystoreManager,
     private val vault: RecoveryPhraseVault,
+    private val accountKeys: AccountKeyService,
 ) {
     fun hasOwnAddress(): Boolean = keystoreManager.getOwnAccountAddress() != null
 
@@ -100,7 +102,10 @@ class RecoveryRepository @Inject constructor(
     suspend fun setUp(words: List<String>): SetUpOutcome {
         val userId = keystoreManager.getUserId() ?: error("not authenticated")
         val (outcome, publicKey) = send(words.joinToString(" "), userId)
-        if (outcome == SetUpOutcome.DONE) keystoreManager.saveOwnAccountAddress(publicKey)
+        if (outcome == SetUpOutcome.DONE) {
+            keystoreManager.saveOwnAccountAddress(publicKey)
+            signAccountKey(words.joinToString(" "))
+        }
         return outcome
     }
 
@@ -139,6 +144,11 @@ class RecoveryRepository @Inject constructor(
             afterFailedSetUp(runCatching { status() }.getOrNull(), publicKey)
         }
         return outcome to publicKey
+    }
+
+    /** With [phrase] in hand, known to be the account's: it signs the account's key (vault todo 465). */
+    fun signAccountKey(phrase: String) {
+        accountKeys.sign(phrase)
     }
 
     fun saveOwnAddress(publicKey: ByteArray) = keystoreManager.saveOwnAccountAddress(publicKey)
@@ -180,6 +190,7 @@ class RecoveryRepository @Inject constructor(
         keystoreManager.saveOwnAccountAddress(publicKey)
         runCatching { upgradeIfEd25519Only(normalized, status) }
             .onFailure { if (it is CancellationException) throw it }
+        signAccountKey(normalized)
         return null
     }
 

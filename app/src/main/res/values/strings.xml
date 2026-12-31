@@ -381,6 +381,12 @@
     <string name="device_revoke_confirm_title">Remove device</string>
     <string name="device_revoke_confirm_message">Remove \"%1$s\"? It will be signed out and erase everything it holds the next time it connects.</string>
     <string name="device_active_now">Active now</string>
+    <string name="device_unverified">This device is not verified</string>
+    <string name="device_verify">Verify code</string>
+    <string name="device_outdated">Old version of the app</string>
+    <string name="device_unverified_hint">If the device is yours, open “Code of this device” on it and scan it here. Remove a device you do not know.</string>
+    <string name="device_outdated_hint">Update Konstruct on the device with the old version: until then your contacts cannot be sure it is yours.</string>
+    <string name="account_key_disputed">The server names another key for the account than this device holds, and your phrase does not confirm it. Check the list and remove devices you do not know.</string>
     <string name="device_added">Added %1$s</string>
     <string name="devices_load_failed">Couldn’t load the device list. Check the connection and try again.</string>
     <string name="devices_revoke_failed">Couldn’t remove the device. Try again.</string>

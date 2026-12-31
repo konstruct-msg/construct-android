@@ -48,6 +48,8 @@ class RecoveryKeyProvisioner(private val deps: Dependencies) {
         /** Derives, signs and sends `SetRecoveryKey`: what came of it and the public key. */
         suspend fun upload(phrase: String, userId: String): Pair<SetUpOutcome, ByteArray>
         fun rememberAddress(publicKey: ByteArray)
+        /** The phrase over the account's key, while it is at hand. */
+        fun signAccountKey(phrase: String)
         val store: RecoveryPhraseStore
     }
 
@@ -59,6 +61,7 @@ class RecoveryKeyProvisioner(private val deps: Dependencies) {
             override fun generatePhrase() = repository.newPhrase().joinToString(" ")
             override suspend fun upload(phrase: String, userId: String) = repository.send(phrase, userId)
             override fun rememberAddress(publicKey: ByteArray) = repository.saveOwnAddress(publicKey)
+            override fun signAccountKey(phrase: String) = repository.signAccountKey(phrase)
             override val store: RecoveryPhraseStore = vault
         },
     )
@@ -133,6 +136,7 @@ class RecoveryKeyProvisioner(private val deps: Dependencies) {
             SetUpOutcome.DONE -> Unit
         }
         deps.rememberAddress(publicKey)
+        deps.signAccountKey(phrase)
         if (!store.promotePending(userId)) {
             // Set, address known, but the phrase could not move behind authentication. It stays
             // pending — readable, never lost — and the next run retries the move.

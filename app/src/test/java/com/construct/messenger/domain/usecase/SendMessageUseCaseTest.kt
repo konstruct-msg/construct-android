@@ -1141,6 +1141,35 @@ class SendMessageUseCaseTest {
     }
 
     /**
+     * A letter about the account's key goes to the devices named and no others, in a frame of its
+     * own type; it counts as sent only when each of them took it. Mutations: every own device gets
+     * it; one that is not listed is not noticed.
+     */
+    @Test
+    fun `a letter about the account's key goes to the devices named`() = runTest {
+        val h = harness(devices = listOf(pinnedDevice))
+        val named = "33333333333333333333333333333333"
+        val other = "c".repeat(32)
+        whenever(h.sessionManager.discoverOwnDeviceBundles(myId)).thenReturn(
+            listOf(named, other).map { SessionManager.PeerBundle(myId, it, byteArrayOf(8), bundle = mock<BinaryKeyBundle>()) },
+        )
+        whenever(h.sessionManager.ensureSessionForDevice(myId, named)).thenReturn(SessionManager.SessionPeer(myId, named, byteArrayOf(8)))
+        whenever(h.crypto.deviceCopyTag(any(), eq(named), any())).thenReturn("ownownownownown0")
+        whenever(h.crypto.planSend(any(), any(), any(), any())).thenAnswer { call ->
+            call.getArgument<List<String>>(1).map { DeliveryTarget(it, DeliveryAudience.OWN_REPLICA) }
+        }
+        val request = com.construct.messenger.devicelink.AccountKeyService.Letter.REQUEST
+
+        assertTrue(h.useCase().sendAccountKeyLetter(request, byteArrayOf(5), setOf(named)))
+        val frame = framesSentTo(h, named).single()
+        assertEquals(KnstFrame.TYPE_ACCOUNT_KEY_REQUEST, frame.contentType)
+        assertEquals(listOf<Byte>(5), frame.payload.toList())
+        verify(h.crypto).planSend(eq(emptyList()), eq(listOf(named)), eq(ourDevice), eq(true))
+
+        assertFalse(h.useCase().sendAccountKeyLetter(request, byteArrayOf(5), setOf(named, "d".repeat(32))))
+    }
+
+    /**
      * Todo 321, step 3: a send to someone whose devices this device knows does not ask the key
      * server first. On a bad path that request held every message for up to 30 s.
      *

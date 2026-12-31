@@ -21,6 +21,7 @@ import com.construct.messenger.data.local.ContactRecord
 import com.construct.messenger.data.local.refreshChatPreview
 import com.construct.messenger.data.model.DeliveryStatus
 import com.construct.messenger.data.model.ReplyRef
+import com.construct.messenger.devicelink.AccountKeyMail
 import com.construct.messenger.domain.usecase.ReceivingOpenUseCase
 import com.construct.messenger.domain.usecase.SendContactCardUseCase
 import com.construct.messenger.invite.AccountAddressBook
@@ -79,6 +80,8 @@ class ProcessorEffectsImpl @Inject constructor(
     private val mediaArrivals: com.construct.messenger.media.MediaArrivals = com.construct.messenger.media.MediaArrivals.NONE,
     // How far this account has read, synced with its other devices (TODO 153).
     private val readState: com.construct.messenger.readsync.ReadState = com.construct.messenger.readsync.ReadState.NONE,
+    // The account's key between its devices (vault todo 465).
+    private val accountKeyMail: AccountKeyMail = AccountKeyMail.NONE,
 ) : ProcessorEffects {
 
     override suspend fun onDecrypted(contactId: String, messageId: String, part: MessagePart, envelope: EnvelopeFacts) {
@@ -303,10 +306,17 @@ class ProcessorEffectsImpl @Inject constructor(
             }
             // A liveness probe: decrypting it exercised the ratchet, which was the point.
             ControlType.Heartbeat -> Log.d(TAG, "heartbeat from ${accountId.take(8)}…")
-            // The account's own key (vault todo 465): this version does not hold one yet, and a device
-            // that asked for it asks again.
-            ControlType.AccountKey, ControlType.AccountKeyRequest ->
-                Log.i(TAG, "session control ${control.logName()} from ${accountId.take(8)}… — not held by this version")
+            // The account's own key, and a device asking for it: only off a session with a device of
+            // ours. Which of them is believed, and answered, is the core's (vault todo 465).
+            ControlType.AccountKey, ControlType.AccountKeyRequest -> {
+                val myId = keystoreManager.getUserId()
+                when {
+                    myId == null || CardRoute.of(myId, sessionManager.accountIdForDevice(contactId), accountId) != CardRoute.OWN_DEVICE ->
+                        Log.w(TAG, "session control ${control.logName()} from ${accountId.take(8)}…, not from our device — dropped")
+                    control == ControlType.AccountKey -> accountKeyMail.receiveKey(body, contactId, myId)
+                    else -> accountKeyMail.receiveRequest(body, contactId, myId)
+                }
+            }
             // Which chats another device of ours joined (vault todo 472): this version cannot join chats.
             // Dropped for good; the sender counts it as delivered. `take_chat_joins` reads it.
             ControlType.ChatJoins ->

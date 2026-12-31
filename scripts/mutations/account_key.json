@@ -1,0 +1,163 @@
+[
+  {
+    "name": "no-second-listing",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "            listing = list(accountId)\n            step = d.step(listing)\n",
+    "replace": "            break\n"
+  },
+  {
+    "name": "address-not-kept",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "                    d.rememberAddress(address)\n",
+    "replace": ""
+  },
+  {
+    "name": "request-not-sent",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "if (asking && request != null",
+    "replace": "if (!asking && request != null"
+  },
+  {
+    "name": "a-request-asks-in-turn",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "            requests[fromDeviceId] = body\n",
+    "replace": "            requests[fromDeviceId] = body\n            asks = true\n"
+  },
+  {
+    "name": "unanswered-request-dropped",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "                if (body == null) {\n",
+    "replace": "                if (body == null) {\n                    requests.remove(device)\n"
+  },
+  {
+    "name": "answer-let-go-unsent",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "if (sent && requests[device] === request)",
+    "replace": "if (requests[device] === request)"
+  },
+  {
+    "name": "already-exists-ends",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "it == Status.Code.ALREADY_EXISTS || ",
+    "replace": ""
+  },
+  {
+    "name": "account-not-looked-at-again",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "if (d.currentAccount() != accountId) throw AccountLeft()",
+    "replace": ""
+  },
+  {
+    "name": "waits-across-accounts",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "        handed.clear()\n        requests.clear()\n",
+    "replace": ""
+  },
+  {
+    "name": "asked-meanwhile-lost",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "        what()\n        wanted = true\n        running?.let { it.join(); return@launch }",
+    "replace": "        what()\n        running?.let { it.join(); return@launch }\n        wanted = true"
+  },
+  {
+    "name": "disputed-needs-nobody",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "get() = isDisputed || unknown.isNotEmpty()",
+    "replace": "get() = unknown.isNotEmpty()"
+  },
+  {
+    "name": "words-not-used",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "if (words != null && step.standing",
+    "replace": "if (words == null && step.standing"
+  },
+  {
+    "name": "old-app-left-out",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyListing.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "get() = bundles.map { entry ->",
+    "replace": "get() = bundles.filter { it.bundle.hybridIdentityKey != null }.map { entry ->"
+  },
+  {
+    "name": "answers-as-they-come",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyListing.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "if (listed.accountKey?.generation == given) return",
+    "replace": "if (true) return"
+  },
+  {
+    "name": "record-not-read",
+    "file": "app/src/main/java/com/construct/messenger/crypto/AccountKeyCrypto.kt",
+    "tests": "AccountKeyCryptoTest",
+    "find": "keystoreManager.accountKeyring(accountId)?.let(core::importAccountKeyring)",
+    "replace": ""
+  },
+  {
+    "name": "save-not-checked",
+    "file": "app/src/main/java/com/construct/messenger/crypto/AccountKeyCrypto.kt",
+    "tests": "AccountKeyCryptoTest",
+    "find": "        check(keystoreManager.saveAccountKeyring(accountId, keyring)) { \"the account's key was not saved\" }",
+    "replace": "        keystoreManager.saveAccountKeyring(accountId, keyring)"
+  },
+  {
+    "name": "broken-record-passed-over",
+    "file": "app/src/main/java/com/construct/messenger/crypto/AccountKeyCrypto.kt",
+    "tests": "AccountKeyCryptoTest",
+    "find": "?.let(core::importAccountKeyring)",
+    "replace": "?.let { runCatching { core.importAccountKeyring(it) } }"
+  },
+  {
+    "name": "any-account",
+    "file": "app/src/main/java/com/construct/messenger/crypto/AccountKeyCrypto.kt",
+    "tests": "AccountKeyCryptoTest",
+    "find": "        check(readFor == accountId) { \"the core holds another account's key\" }\n",
+    "replace": ""
+  },
+  {
+    "name": "key-from-anyone",
+    "file": "app/src/main/java/com/construct/messenger/service/ProcessorEffectsImpl.kt",
+    "tests": "ProcessorEffectsImplTest",
+    "find": "                    myId == null || CardRoute.of(myId, sessionManager.accountIdForDevice(contactId), accountId) != CardRoute.OWN_DEVICE ->",
+    "replace": "                    myId == null ->"
+  },
+  {
+    "name": "kinds-swapped",
+    "file": "app/src/main/java/com/construct/messenger/service/ProcessorEffectsImpl.kt",
+    "tests": "ProcessorEffectsImplTest",
+    "find": "control == ControlType.AccountKey -> accountKeyMail",
+    "replace": "control != ControlType.AccountKey -> accountKeyMail"
+  },
+  {
+    "name": "letter-to-every-device",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "SendMessageUseCaseTest",
+    "find": "            toOwn = { it in named },\n",
+    "replace": ""
+  },
+  {
+    "name": "missing-device-unnoticed",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/SendMessageUseCase.kt",
+    "tests": "SendMessageUseCaseTest",
+    "find": "return tally.reachedOwn.mapTo(HashSet()) { it.lowercase() } == named",
+    "replace": "return tally.replicaAccepted > 0"
+  },
+  {
+    "name": "nobody-told-it-is-ours",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/DeviceCertificateIssuer.kt",
+    "tests": "DeviceCertificateIssuerTest",
+    "find": "                onVouched()\n",
+    "replace": ""
+  }
+]

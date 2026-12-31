@@ -5,6 +5,8 @@ import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.local.ContactStore
 import com.construct.messenger.data.local.PeerDeviceRegistry
+import com.construct.messenger.devicelink.AccountBundles
+import com.construct.messenger.devicelink.NamedAccountKey
 import com.construct.messenger.security.PeerDeviceVetting
 import com.construct.messenger.data.model.IdentityIds
 import shared.proto.core.v1.Crypto.CryptoSuite
@@ -170,7 +172,9 @@ class SessionManager @Inject constructor(
     suspend fun discoverPeerBundles(
         contactId: String,
         rememberAsContact: Boolean = true,
-    ): List<PeerBundle> {
+    ): List<PeerBundle> = fetchBundles(contactId, rememberAsContact).devices
+
+    private suspend fun fetchBundles(contactId: String, rememberAsContact: Boolean): AccountBundles {
         val accountId = accountFor(contactId)
         val response = grpcClient.sealedKey.getPreKeyBundles(
             GetPreKeyBundlesRequest.newBuilder()
@@ -212,7 +216,7 @@ class SessionManager @Inject constructor(
                     .onFailure { Log.w(TAG, "device vetting failed for ${accountId.take(8)}…: ${it.message}") }
             }
         }
-        return bundles
+        return AccountBundles(bundles, if (response.hasAccountKey()) NamedAccountKey(response.accountKey) else null)
     }
 
     /** Own devices are fetched through the same server answer but are not contacts in the store. */
@@ -249,6 +253,9 @@ class SessionManager @Inject constructor(
 
     suspend fun discoverOwnDeviceBundles(accountId: String): List<PeerBundle> =
         discoverPeerBundles(accountId, rememberAsContact = false)
+
+    /** Our own devices with the account key the answer names (`AccountKeyListing`). */
+    suspend fun ownAccountBundles(accountId: String): AccountBundles = fetchBundles(accountId, rememberAsContact = false)
 
     private suspend fun accountFor(contactId: String): String =
         if (IdentityIds.isCryptoDeviceId(contactId)) {

@@ -1,12 +1,16 @@
 package com.construct.messenger.ui.screens.settings
 
+import android.Manifest
 import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,12 +60,16 @@ import com.construct.messenger.R
 import com.construct.messenger.data.model.DevicePlatform
 import com.construct.messenger.data.model.LinkedDevice
 import com.construct.messenger.ui.components.CTConfirmDialog
+import com.construct.messenger.ui.components.CTStatus
+import com.construct.messenger.ui.components.CTStatusBadge
+import com.construct.messenger.ui.screens.invite.hasCameraPermission
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.CTFont
 import com.construct.messenger.ui.theme.CTIcon
 import com.construct.messenger.ui.theme.CTLayout
 import com.construct.messenger.ui.theme.CTSpace
 import com.construct.messenger.viewmodel.AccountEvent
+import com.construct.messenger.viewmodel.DeviceConcern
 import com.construct.messenger.viewmodel.DevicesUiState
 import com.construct.messenger.viewmodel.DevicesViewModel
 import java.util.Date
@@ -85,6 +94,12 @@ fun DevicesRoute(
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {
         viewModel.eventsFlow.collect { if (it is AccountEvent.SignedOut) onSignedOut() }
+    }
+    val context = LocalContext.current
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) viewModel.startScan() }
+    if (ui.scanning) {
+        DeviceCodeScanner(onScanned = viewModel::onScanned, onCancel = viewModel::stopScan)
+        return
     }
     var confirm by remember { mutableStateOf<DevicesConfirm?>(null) }
     confirm?.let { open ->
@@ -144,6 +159,7 @@ fun DevicesRoute(
         onSendHistory = onSendHistory,
         onReceiveHistory = onReceiveHistory,
         onShowCode = onShowCode,
+        onVerify = { if (context.hasCameraPermission()) viewModel.startScan() else camera.launch(Manifest.permission.CAMERA) },
     )
 }
 
@@ -164,6 +180,7 @@ private fun DevicesScreen(
     onSendHistory: () -> Unit = {},
     onReceiveHistory: () -> Unit = {},
     onShowCode: () -> Unit = {},
+    onVerify: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -190,6 +207,16 @@ private fun DevicesScreen(
                 return@Column
             }
 
+            if (ui.accountKey?.isDisputed == true) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = CTLayout.edgePad * 2, vertical = CTSpace.s),
+                    horizontalArrangement = Arrangement.spacedBy(CTSpace.s),
+                ) {
+                    CTStatusBadge(status = CTStatus.ERROR)
+                    Text(stringResource(R.string.account_key_disputed), style = CTFont.secondary, color = CTColor.text)
+                }
+            }
+
             ui.current?.let { current ->
                 SettingsHeading(title = stringResource(R.string.this_device))
                 SettingsRows { DeviceRow(device = current, onRevoke = null) }
@@ -203,6 +230,8 @@ private fun DevicesScreen(
                         if (index > 0) SettingsDivider()
                         DeviceRow(
                             device = device,
+                            concern = DeviceConcern.of(device.id, ui.accountKey),
+                            onVerify = onVerify,
                             // The server refuses to revoke the primary device, and refuses a linked
                             // device anything but itself; no control that can only fail.
                             onRevoke = if (!ui.removesOthers || device.isPrimary) null
@@ -210,6 +239,7 @@ private fun DevicesScreen(
                         )
                     }
                 }
+                DeviceConcern.among(others.map { it.id }, ui.accountKey).forEach { Hint(stringResource(it.hint)) }
                 if (ui.removesOthers && others.size > 1) Hint(stringResource(R.string.other_devices_hint))
             }
 
@@ -268,7 +298,12 @@ private fun DevicesScreen(
 }
 
 @Composable
-private fun DeviceRow(device: LinkedDevice, onRevoke: (() -> Unit)?) {
+private fun DeviceRow(
+    device: LinkedDevice,
+    onRevoke: (() -> Unit)?,
+    concern: DeviceConcern? = null,
+    onVerify: () -> Unit = {},
+) {
     val context = LocalContext.current
     Row(
         modifier = Modifier
@@ -300,6 +335,12 @@ private fun DeviceRow(device: LinkedDevice, onRevoke: (() -> Unit)?) {
                 // The server keeps no last-seen (migration 013), so the date added is all there is.
                 val added = DateFormat.getMediumDateFormat(context).format(Date(device.createdAt * 1000))
                 Text(text = stringResource(R.string.device_added, added), style = CTFont.secondary, color = CTColor.textDim)
+            }
+            if (concern != null) {
+                Text(text = stringResource(concern.label), style = CTFont.secondary, color = CTColor.warning)
+            }
+            if (concern == DeviceConcern.UNVERIFIED) {
+                TextButton(onClick = onVerify, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.device_verify)) }
             }
         }
         if (onRevoke != null) {

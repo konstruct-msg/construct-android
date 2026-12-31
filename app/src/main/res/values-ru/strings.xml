@@ -385,6 +385,12 @@
     <string name="device_revoke_confirm_title">Удалить устройство</string>
     <string name="device_revoke_confirm_message">Удалить «%1$s»? Устройство выйдет и сотрёт всё, что на нём есть, как только подключится.</string>
     <string name="device_active_now">Активно сейчас</string>
+    <string name="device_unverified">Это устройство не сверено</string>
+    <string name="device_verify">Сверить код</string>
+    <string name="device_outdated">Старая версия приложения</string>
+    <string name="device_unverified_hint">Если устройство ваше, откройте на нём «Код этого устройства» и отсканируйте его здесь. Незнакомое устройство удалите.</string>
+    <string name="device_outdated_hint">Обновите Konstruct на устройстве со старой версией: до этого ваши контакты не смогут убедиться, что оно ваше.</string>
+    <string name="account_key_disputed">Сервер называет для аккаунта другой ключ, чем хранит это устройство, и ваша фраза его не подтверждает. Проверьте список и удалите незнакомые устройства.</string>
     <string name="device_added">Добавлено %1$s</string>
     <string name="devices_load_failed">Не удалось загрузить список устройств. Проверьте соединение и попробуйте ещё раз.</string>
     <string name="devices_revoke_failed">Не удалось удалить устройство. Попробуйте ещё раз.</string>
