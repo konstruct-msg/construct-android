@@ -52,6 +52,7 @@ class RecoveryKeyProvisionerTest {
     private var uploadThrows = false
     private val uploads = mutableListOf<String>()
     private var generated = 0
+    private val signedWith = mutableListOf<String>()
 
     /** A phrase's public key, as the fake derives it. */
     private fun keyOf(phrase: String) = phrase.toByteArray()
@@ -74,6 +75,7 @@ class RecoveryKeyProvisionerTest {
             return uploadOutcome to keyOf(phrase)
         }
         override fun rememberAddress(publicKey: ByteArray) { address = publicKey }
+        override fun signAccountKey(phrase: String) { signedWith += phrase }
         override val store: RecoveryPhraseStore = this@RecoveryKeyProvisionerTest.store
     })
 
@@ -88,6 +90,8 @@ class RecoveryKeyProvisionerTest {
         assertEquals("phrase-1", store.held?.first)
         assertNull(store.pending)
         assertArrayEquals(keyOf("phrase-1"), address)
+        // Mutation: the words go by without signing the account's key.
+        assertEquals(listOf("phrase-1"), signedWith)
     }
 
     /** Mutation: generate a fresh phrase on every run — the retry sets a second key whose first

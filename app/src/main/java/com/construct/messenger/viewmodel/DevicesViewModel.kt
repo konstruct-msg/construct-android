@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.construct.messenger.R
 import com.construct.messenger.data.model.LinkedDevice
 import com.construct.messenger.data.repository.AuthRepository
+import com.construct.messenger.data.repository.DeviceCodeRepository
 import com.construct.messenger.data.repository.DevicesRepository
+import com.construct.messenger.devicelink.AccountKeyState
 import com.construct.messenger.diagnostics.Log
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -28,6 +30,10 @@ data class DevicesUiState(
     /** Devices "sign out of all others" could not take out, by label; shown once, then cleared. */
     val notSignedOut: List<String> = emptyList(),
     val signingOut: Boolean = false,
+    /** What the account's key says of the devices listed. */
+    val accountKey: AccountKeyState? = null,
+    /** The camera is open for another device's code. */
+    val scanning: Boolean = false,
 ) {
     val current: LinkedDevice? get() = devices.firstOrNull { it.isCurrent }
     val others: List<LinkedDevice> get() = devices.filterNot { it.isCurrent }
@@ -38,6 +44,28 @@ data class DevicesUiState(
      * decisions/access-renews-by-device-signature п. 5). A list without this device says no.
      */
     val removesOthers: Boolean get() = current?.isPrimary == true
+}
+
+/** Why a device in the list needs the person. */
+enum class DeviceConcern(@StringRes val label: Int, @StringRes val hint: Int) {
+    /** Nothing says it is ours. */
+    UNVERIFIED(R.string.device_unverified, R.string.device_unverified_hint),
+
+    /** Its app is from before the account's key. */
+    OUTDATED(R.string.device_outdated, R.string.device_outdated_hint);
+
+    companion object {
+        fun of(deviceId: String, state: AccountKeyState?): DeviceConcern? = when {
+            state == null -> null
+            deviceId in state.unknown -> UNVERIFIED
+            deviceId in state.outdated -> OUTDATED
+            else -> null
+        }
+
+        /** Each once, however many devices it is about. */
+        fun among(deviceIds: List<String>, state: AccountKeyState?): List<DeviceConcern> =
+            deviceIds.mapNotNull { of(it, state) }.distinct().sorted()
+    }
 }
 
 /**
@@ -51,6 +79,7 @@ data class DevicesUiState(
 class DevicesViewModel @Inject constructor(
     private val devicesRepository: DevicesRepository,
     private val authRepository: AuthRepository,
+    private val codes: DeviceCodeRepository,
 ) : ViewModel() {
     private val state = MutableStateFlow(DevicesUiState())
     val uiState: StateFlow<DevicesUiState> = state.asStateFlow()
@@ -59,11 +88,13 @@ class DevicesViewModel @Inject constructor(
     val eventsFlow: SharedFlow<AccountEvent> = events.asSharedFlow()
 
     init {
+        viewModelScope.launch { devicesRepository.accountKey.collect { key -> state.update { it.copy(accountKey = key) } } }
         refresh()
     }
 
     fun refresh() {
         state.update { it.copy(loading = true) }
+        devicesRepository.refreshAccountKey()
         viewModelScope.launch {
             val result = attempt(R.string.devices_load_failed) { devicesRepository.list() }
             state.update { it.copy(loading = false, devices = result ?: it.devices) }
@@ -103,6 +134,20 @@ class DevicesViewModel @Inject constructor(
         viewModelScope.launch {
             authRepository.logout()
             events.emit(AccountEvent.SignedOut)
+        }
+    }
+
+    fun startScan() = state.update { it.copy(scanning = true) }
+
+    fun stopScan() = state.update { it.copy(scanning = false) }
+
+    /** The code of a device nothing vouches for: once it is known, the account's key signs it. */
+    fun onScanned(text: String) {
+        if (!state.value.scanning) return
+        stopScan()
+        viewModelScope.launch {
+            val answer = attempt(R.string.history_failed_network) { codes.check(text) } ?: return@launch
+            state.update { it.copy(error = HistoryTransferViewModel.errorOf(answer)) }
         }
     }
 

@@ -617,6 +617,9 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
     // responder init decapsulates inside it. The app persists the store and carries the public
     // halves to the server — `KyberPrekeyService`.
 
+    /** [body] with the core, under the lock every call takes. For [AccountKeyCrypto]. */
+    internal fun <T> withOrchestrator(body: (OrchestratorCore) -> T): T = synchronized(coreLock) { body(requireOrchestrator()) }
+
     private fun requireOrchestrator(): OrchestratorCore =
         orchestrator ?: error("orchestrator not ready — setLocalUserId first")
 

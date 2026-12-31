@@ -81,6 +81,7 @@ class ProcessorEffectsImplTest {
         val receipts = mock<DeliveryReceipts>()
         /** What read sync was told: markers (and from whom), and arrivals. */
         val readState = RecordingReadState()
+        val keyMail = RecordingKeyMail()
         val keystore = mock<KeystoreManager>().also { whenever(it.getUserId()).thenReturn(myId) }
         val effects = ProcessorEffectsImpl(
             cryptoManager = mock<CryptoManager>(),
@@ -107,7 +108,14 @@ class ProcessorEffectsImplTest {
             callSignals = callSignals,
             mediaArrivals = { kind, _ -> arrived += kind },
             readState = readState,
+            accountKeyMail = keyMail,
         )
+    }
+
+    class RecordingKeyMail : com.construct.messenger.devicelink.AccountKeyMail {
+        val letters = mutableListOf<String>()
+        override fun receiveKey(body: ByteArray, fromDeviceId: String, accountId: String) { letters += "key $fromDeviceId $accountId" }
+        override fun receiveRequest(body: ByteArray, fromDeviceId: String, accountId: String) { letters += "request $fromDeviceId $accountId" }
     }
 
     class RecordingReadState : com.construct.messenger.readsync.ReadState {
@@ -138,6 +146,24 @@ class ProcessorEffectsImplTest {
         inbox.effects.onControlFrame(theirs, "r2", ControlType.ReadSync, ByteArray(0), facts())
         inbox.effects.onControlFrame("dev-unknown", "r3", ControlType.ReadSync, ByteArray(0), facts())
         assertEquals(listOf(true, false, false), inbox.readState.markers)
+    }
+
+    /**
+     * A letter about the account's key is taken only off a session with a device of this account
+     * (vault todo 465). Mutations: trust every sender; swap the two kinds.
+     */
+    @Test
+    fun `the account's key is taken only from a device of this account`() = kotlinx.coroutines.test.runTest {
+        val inbox = Inbox(alerts, myId)
+        wheneverBlocking { inbox.sessionManager.accountIdForDevice("dev-own") }.thenReturn(myId)
+        wheneverBlocking { inbox.sessionManager.accountIdForDevice("dev-peer") }.thenReturn(peer)
+        for (type in listOf(ControlType.AccountKey, ControlType.AccountKeyRequest)) {
+            for (device in listOf("dev-own", "dev-peer", "dev-unknown")) {
+                inbox.effects.onControlFrame(device, "k", type, byteArrayOf(1), facts())
+            }
+        }
+        inbox.effects.onControlFrame("dev-unknown", "k", ControlType.AccountKey, byteArrayOf(1), facts(account = myId))
+        assertEquals(listOf("key dev-own $myId", "request dev-own $myId"), inbox.keyMail.letters)
     }
 
     /**

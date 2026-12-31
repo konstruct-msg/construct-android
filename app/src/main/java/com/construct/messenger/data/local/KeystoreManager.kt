@@ -358,6 +358,19 @@ class KeystoreManager @Inject constructor(
     fun getKyberPrekeys(): ByteArray? =
         prefs.getString(KEY_KYBER_PREKEYS, null)?.let { Base64.decode(it, Base64.NO_WRAP) }
 
+    /**
+     * The core's record of the account's key (CFE, `AccountKeyStep.keyring`) for [accountId]. Same
+     * storage envelope as [savePrivateKeys]. Not cleared by [clearTokens]: an ended session is not
+     * the account leaving this device, and this may be the only one that holds the key; sign-out
+     * wipes everything. Throws when the record is there and cannot be read.
+     */
+    fun accountKeyring(accountId: String): ByteArray? =
+        prefs.getString(KEY_ACCOUNT_KEYRING_PREFIX + accountId, null)?.let { Base64.decode(it, Base64.NO_WRAP) }
+
+    /** `commit()`: what the record holds is published right after. Returns whether it reached disk. */
+    fun saveAccountKeyring(accountId: String, keyring: ByteArray): Boolean =
+        prefs.edit().putString(KEY_ACCOUNT_KEYRING_PREFIX + accountId, Base64.encodeToString(keyring, Base64.NO_WRAP)).commit()
+
     /** With the identity it belongs to: a new identity must not inherit the old one's Kyber keys. */
     fun deleteKyberPrekeys() {
         prefs.edit().remove(KEY_KYBER_PREKEYS).commit()
@@ -385,6 +398,7 @@ class KeystoreManager @Inject constructor(
         const val KEY_PRIVATE_KEYS = "private_keys_cfe"
         const val KEY_KYBER_PREKEYS = "kyber_prekeys_cfe"
         const val KEY_ACCOUNT_ADDRESS = "account_address"
+        const val KEY_ACCOUNT_KEYRING_PREFIX = "account_keyring_cfe:"
         const val KEY_RECOVERY_PREFIX = "recovery_phrase."
         const val KEY_RECOVERY_ACCOUNT_SUFFIX = ".account"
         const val KEY_CONTACT_CARD_SENT_TO = "contact_card_sent_to.v2"

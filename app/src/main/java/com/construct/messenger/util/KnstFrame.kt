@@ -43,11 +43,20 @@ object KnstFrame {
      */
     const val TYPE_READ_SYNC = 30
 
+    /** The account's key from one of its devices to another, and a device asking for it (vault todo 465). */
+    const val TYPE_ACCOUNT_KEY = 128
+    const val TYPE_ACCOUNT_KEY_REQUEST = 129
+
+    /** Which chats this account joined, between its devices (vault todo 472); not sent by this version. */
+    private const val TYPE_CHAT_JOINS = 130
+
     /**
      * Types that may go only to this account's other devices — never addressed to a contact, and
      * dropped when they come from one. construct-protos `knst_content_types.json` `own_devices_only`.
      */
-    fun isOwnDevicesOnly(contentType: Int): Boolean = contentType == TYPE_SENDER_SYNC || contentType == TYPE_READ_SYNC
+    fun isOwnDevicesOnly(contentType: Int): Boolean = contentType in OWN_DEVICES_ONLY
+
+    private val OWN_DEVICES_ONLY = setOf(TYPE_SENDER_SYNC, TYPE_READ_SYNC, TYPE_ACCOUNT_KEY, TYPE_ACCOUNT_KEY_REQUEST, TYPE_CHAT_JOINS)
 
     /** iOS `ChunkedDeliveryConfig.maxChunks`: 256 × 3770 B, a little under 1 MB of plaintext. */
     const val MAX_CHUNKS = 256

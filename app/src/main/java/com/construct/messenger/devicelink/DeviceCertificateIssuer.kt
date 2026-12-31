@@ -43,6 +43,7 @@ class DeviceCertificateIssuer internal constructor(
     private val sessionManager: SessionManager,
     private val cryptoManager: CryptoManager,
     private val keystoreManager: KeystoreManager,
+    private val onVouched: () -> Unit,
     private val scope: CoroutineScope,
 ) {
     @Inject constructor(
@@ -50,7 +51,8 @@ class DeviceCertificateIssuer internal constructor(
         sessionManager: SessionManager,
         cryptoManager: CryptoManager,
         keystoreManager: KeystoreManager,
-    ) : this(devices, sessionManager, cryptoManager, keystoreManager, CoroutineScope(SupervisorJob() + Dispatchers.IO))
+        accountKeys: AccountKeyService,
+    ) : this(devices, sessionManager, cryptoManager, keystoreManager, { accountKeys.refresh() }, CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
     private val jobs = ConcurrentHashMap<String, Job>()
     private val vouched = MutableStateFlow<String?>(null)
@@ -135,6 +137,8 @@ class DeviceCertificateIssuer internal constructor(
                 devices.publishCertificate(deviceId, certificate)
                 Log.i(TAG, "device=${deviceId.take(8)}… vouched")
                 vouched.value = deviceId
+                // It is ours now: the account's key signs it, and its request is answered.
+                onVouched()
                 return
             } catch (e: CancellationException) {
                 throw e

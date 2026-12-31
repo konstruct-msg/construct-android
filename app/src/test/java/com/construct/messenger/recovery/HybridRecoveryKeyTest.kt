@@ -44,7 +44,7 @@ class HybridRecoveryKeyTest {
         whenever(it.getUserId()).thenReturn(ACCOUNT)
         whenever(it.savePrivateKeys(any())).thenReturn(true)
     }
-    private val repository = RecoveryRepository(grpc, crypto, keystore, mock())
+    private val repository = RecoveryRepository(grpc, crypto, keystore, mock(), mock())
 
     /** Mutation: the address as the key's last 32 bytes — every existing account changes address. */
     @Test

@@ -171,7 +171,7 @@ class HistoryTransferRepositoryTest {
             on { getDeviceId() } doReturn device.id
         }
         val previews = AndroidMediaPreviewText(context)
-        val codes = DeviceCodeRepositoryImpl(crypto, keystore, sessions, pins)
+        val codes = DeviceCodeRepositoryImpl(crypto, keystore, sessions, pins, mock())
         val transfers = HistoryTransferRepositoryImpl(
             context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, HistoryNearby(wifi), transfersOn, comesBackMs,
         )

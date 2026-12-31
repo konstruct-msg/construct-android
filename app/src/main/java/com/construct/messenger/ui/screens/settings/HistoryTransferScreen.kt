@@ -85,18 +85,7 @@ fun HistoryTransferRoute(onLeave: () -> Unit, onShowCode: () -> Unit, viewModel:
 
     if (ui.transfer.isUnderWay) KeepScreenOn()
     if (ui.scanning) {
-        BackHandler(onBack = viewModel::stopScan)
-        Box(Modifier.fillMaxSize().background(CTColor.mediaGround)) {
-            ScannerViewport(
-                onNotAnInvite = {},
-                onInvite = viewModel::onScanned,
-                recognise = { text, _ -> text.trim().takeIf(::isDeviceCodeText) },
-            )
-            OutlinedButton(
-                onClick = viewModel::stopScan,
-                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(CTSpace.xl),
-            ) { Text(stringResource(R.string.action_cancel), color = CTColor.onMedia) }
-        }
+        DeviceCodeScanner(onScanned = viewModel::onScanned, onCancel = viewModel::stopScan)
         return
     }
     ui.codeError?.let { message ->
@@ -137,6 +126,23 @@ fun HistoryTransferRoute(onLeave: () -> Unit, onShowCode: () -> Unit, viewModel:
             pasteCode = viewModel::onScanned,
         ),
     )
+}
+
+/** The camera, for the code another device of the account shows. */
+@Composable
+internal fun DeviceCodeScanner(onScanned: (String) -> Unit, onCancel: () -> Unit) {
+    BackHandler(onBack = onCancel)
+    Box(Modifier.fillMaxSize().background(CTColor.mediaGround)) {
+        ScannerViewport(
+            onNotAnInvite = {},
+            onInvite = onScanned,
+            recognise = { text, _ -> text.trim().takeIf(::isDeviceCodeText) },
+        )
+        OutlinedButton(
+            onClick = onCancel,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(CTSpace.xl),
+        ) { Text(stringResource(R.string.action_cancel), color = CTColor.onMedia) }
+    }
 }
 
 private const val HISTORY_MIME = "application/octet-stream"

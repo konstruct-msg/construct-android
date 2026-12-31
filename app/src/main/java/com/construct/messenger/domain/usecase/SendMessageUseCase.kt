@@ -1,6 +1,7 @@
 package com.construct.messenger.domain.usecase
 
 import com.construct.messenger.util.ServerMessageOrder
+import com.construct.messenger.devicelink.AccountKeyService
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.MessagingService
@@ -472,9 +473,29 @@ class SendMessageUseCase @Inject constructor(
         val tally = deliverCopies(
             OutgoingKind.OWN_DEVICES, myId, myId, UUID.randomUUID().toString(), System.currentTimeMillis(), card, pinned = null,
             replicaContentType = ContentType.CONTENT_TYPE_CONTACT_CARD_VALUE,
-            skipOwn = skipping,
+            toOwn = { it !in skipping },
         )
         return tally.reachedOwn
+    }
+
+    /**
+     * A letter about the account's key to [devices], our own and no others: framed as read markers
+     * are. True when every one of them took it. **Canon:** iOS
+     * `MultiDeviceSendCoordinator.sendAccountKeyFrame`.
+     */
+    suspend fun sendAccountKeyLetter(letter: AccountKeyService.Letter, body: ByteArray, devices: Set<String>): Boolean {
+        val myId = keystoreManager.getUserId() ?: return false
+        if (!cryptoManager.isMessagingReady || devices.isEmpty()) return false
+        val named = devices.mapTo(HashSet()) { it.lowercase() }
+        val tally = deliverCopies(
+            OutgoingKind.OWN_DEVICES, myId, myId, UUID.randomUUID().toString(), System.currentTimeMillis(), body, pinned = null,
+            replicaContentType = when (letter) {
+                AccountKeyService.Letter.KEY -> KnstFrame.TYPE_ACCOUNT_KEY
+                AccountKeyService.Letter.REQUEST -> KnstFrame.TYPE_ACCOUNT_KEY_REQUEST
+            },
+            toOwn = { it in named },
+        )
+        return tally.reachedOwn.mapTo(HashSet()) { it.lowercase() } == named
     }
 
     /**
@@ -590,8 +611,8 @@ class SendMessageUseCase @Inject constructor(
          * type of their own — read markers (30) — framed as they are.
          */
         replicaContentType: Int = KnstFrame.TYPE_SENDER_SYNC,
-        /** Own devices that already have this (lowercase ids); not sent again. */
-        skipOwn: Set<String> = emptySet(),
+        /** Which of our own devices this is for, by lowercase id. */
+        toOwn: (String) -> Boolean = { true },
         /** [baseMessageId] is a stored message: the recipients' copies are held until taken. */
         hasRow: Boolean = false,
     ): DeliveryTally {
@@ -610,7 +631,7 @@ class SendMessageUseCase @Inject constructor(
         val ownBundles = if (recipientsOnly) {
             emptyList()
         } else {
-            ownDeviceSet(myId).filter { it.deviceId.lowercase() !in skipOwn }
+            ownDeviceSet(myId).filter { toOwn(it.deviceId.lowercase()) }
         }
 
         val targets = cryptoManager.planSend(

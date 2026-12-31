@@ -5,12 +5,15 @@ import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.data.model.DevicePlatform
 import com.construct.messenger.data.model.LinkedDevice
+import com.construct.messenger.devicelink.AccountKeyService
+import com.construct.messenger.devicelink.AccountKeyState
 import com.construct.messenger.diagnostics.Log
 import com.google.protobuf.ByteString
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import shared.proto.core.v1.Identity
@@ -48,6 +51,12 @@ interface DevicesRepository {
     /** Publish the certificate by which this device vouches for [subjectDeviceId]. */
     suspend fun publishCertificate(subjectDeviceId: String, certificate: ByteArray)
 
+    /** What the account's key says of the devices listed; null until it is read. */
+    val accountKey: StateFlow<AccountKeyState?>
+
+    /** Read the account's key again, and do what is left to do about it. */
+    fun refreshAccountKey()
+
     sealed interface LinkResult {
         data object Pending : LinkResult
         /** [proof] is empty from a new device that predates device certificates. */
@@ -61,7 +70,14 @@ class DevicesRepositoryImpl @Inject constructor(
     private val grpcClient: GrpcClient,
     private val cryptoManager: CryptoManager,
     private val keystoreManager: KeystoreManager,
+    private val accountKeys: AccountKeyService,
 ) : DevicesRepository {
+
+    override val accountKey: StateFlow<AccountKeyState?> get() = accountKeys.state
+
+    override fun refreshAccountKey() {
+        accountKeys.refresh()
+    }
 
     override suspend fun list(): List<LinkedDevice> {
         val ownId = keystoreManager.getDeviceId()

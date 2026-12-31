@@ -114,6 +114,7 @@ fun SettingsRoute(
         account = ui.account,
         connection = ui.connection,
         navigation = navigation,
+        devicesNeedPerson = ui.devicesNeedPerson,
         // Loading says nothing yet; a known "not set up", or a silent key not yet copied, shows it.
         recoveryMissing = recovery.needsBackup,
         recoveryHeld = recovery.held,
@@ -127,6 +128,7 @@ fun SettingsScreen(
     account: OwnAccount?,
     connection: ConnectionStatus,
     navigation: SettingsNavigation,
+    devicesNeedPerson: Boolean = false,
     recoveryMissing: Boolean = false,
     recoveryHeld: HeldPhrase = HeldPhrase.NONE,
     // A parameter so the preview can pin it: the code is the commit count, and a screenshot
@@ -191,6 +193,7 @@ fun SettingsScreen(
                 CTSettingsRow(
                     label = stringResource(R.string.settings_row_devices),
                     icon = Icons.Outlined.Laptop,
+                    status = if (devicesNeedPerson) CTStatus.WARNING else null,
                     disclosure = true,
                     modifier = Modifier.clickable(onClick = navigation.onDevices),
                 )

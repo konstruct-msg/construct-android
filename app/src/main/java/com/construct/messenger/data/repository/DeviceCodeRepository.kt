@@ -3,6 +3,7 @@ package com.construct.messenger.data.repository
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.local.HistoryPinStore
 import com.construct.messenger.data.local.KeystoreManager
+import com.construct.messenger.devicelink.AccountKeyService
 import com.construct.messenger.diagnostics.Log
 import com.construct.messenger.security.PeerDeviceVetting
 import com.construct.messenger.service.SessionManager
@@ -41,6 +42,7 @@ class DeviceCodeRepositoryImpl @Inject constructor(
     private val keystore: KeystoreManager,
     private val sessions: SessionManager,
     private val pins: HistoryPinStore,
+    private val accountKeys: AccountKeyService,
 ) : DeviceCodeRepository {
     override suspend fun code(): String = crypto.deviceCheckQr()
 
@@ -51,6 +53,7 @@ class DeviceCodeRepositoryImpl @Inject constructor(
         val answer = when (val found = crypto.checkOwnDevice(code, listed, pins.current())) {
             is DeviceCheck.Known -> {
                 pins.keep(found.pins)
+                accountKeys.refresh()
                 DeviceCodeAnswer.KNOWN
             }
             DeviceCheck.ThisDevice -> DeviceCodeAnswer.THIS_DEVICE

@@ -43,7 +43,10 @@ class DeviceCertificateIssuerTest {
         }
     }
 
-    private fun TestScope.issuer() = DeviceCertificateIssuer(devices, sessionManager, crypto, keystore, backgroundScope)
+    private var toldOurs = 0
+
+    private fun TestScope.issuer() =
+        DeviceCertificateIssuer(devices, sessionManager, crypto, keystore, { toldOurs++ }, backgroundScope)
 
     /** The certificate [devices] was handed for [new], as a peer that trusts [old] reads it. */
     private suspend fun publishedVerdict(): PeerDeviceVerdict {
@@ -70,6 +73,8 @@ class DeviceCertificateIssuerTest {
         assertEquals(PeerDeviceVerdict.Vouched(old.id), publishedVerdict())
         // Only now can it be sent the history (mutation: say so before the certificate is out).
         assertEquals(new.id, issuer.lastVouched.value)
+        // And its request for the account's key answered (mutation: nobody is told).
+        assertEquals(1, toldOurs)
     }
 
     /**

@@ -287,6 +287,7 @@ class RecoveryViewModel @Inject constructor(
         if (backup) {
             // The key is on the server already; copying it was all that was left. The phrase
             // leaves the device now, and "never stored" holds again.
+            repository.signAccountKey(words.joinToString(" "))
             vault.forgetHeld()
             state.update { it.copy(stage = RecoveryStage.Ready, held = held(), quizAnswers = emptyMap(), errorRes = null) }
             return
