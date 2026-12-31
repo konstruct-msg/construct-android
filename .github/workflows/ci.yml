@@ -88,4 +88,5 @@ jobs:
           path: |
             app/build/verify
             app/build/reports/tests
+            app/build/outputs/roborazzi
           retention-days: 14

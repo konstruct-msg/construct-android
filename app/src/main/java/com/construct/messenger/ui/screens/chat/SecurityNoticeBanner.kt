@@ -25,7 +25,8 @@ import com.construct.messenger.ui.theme.CTSpace
 
 /**
  * A contact's security event or failed KT proof, above the transcript until the user
- * acknowledges it. **Canon:** iOS `ChatKeyChangeBannerView` — Verify opens the safety numbers.
+ * acknowledges it. One about the account's key can only be put away here: the numbers clear it.
+ * **Canon:** iOS `ChatKeyChangeBannerView` — Verify opens the safety numbers.
  */
 @Composable
 fun SecurityNoticeBanner(
@@ -33,8 +34,10 @@ fun SecurityNoticeBanner(
     contactName: String,
     onVerify: () -> Unit,
     onAcknowledge: () -> Unit,
+    onHide: () -> Unit,
 ) {
-    val (title, body) = trustAlertText(alert ?: return, contactName)
+    if (alert == null || !alert.isInChat) return
+    val (title, body) = trustAlertText(alert, contactName)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -56,8 +59,9 @@ fun SecurityNoticeBanner(
             TextButton(onClick = onVerify) {
                 Text(stringResource(R.string.key_change_verify), style = CTFont.bodyEmphasis, color = CTColor.accent)
             }
-            TextButton(onClick = onAcknowledge) {
-                Text(stringResource(R.string.security_notice_acknowledge), style = CTFont.body, color = CTColor.textDim)
+            TextButton(onClick = if (alert.canBeAcknowledged) onAcknowledge else onHide) {
+                val away = if (alert.canBeAcknowledged) R.string.security_notice_acknowledge else R.string.security_notice_hide
+                Text(stringResource(away), style = CTFont.body, color = CTColor.textDim)
             }
         }
     }
@@ -72,6 +76,9 @@ fun trustAlertText(alert: ContactTrustAlert, contactName: String): Pair<String, 
     ContactTrustAlert.UNVOUCHED_DEVICE ->
         stringResource(R.string.unvouched_device_banner_title) to
             stringResource(R.string.unvouched_device_banner_subtitle_fmt, contactName)
+    ContactTrustAlert.ACCOUNT_KEY_REPLACED, ContactTrustAlert.ACCOUNT_KEY_HIDDEN ->
+        stringResource(R.string.security_notice_key_title) to
+            stringResource(R.string.security_notice_key_body_fmt, contactName)
     ContactTrustAlert.VERIFICATION_FAILED ->
         stringResource(R.string.key_change_banner_title_failed) to
             stringResource(R.string.key_change_banner_subtitle_failed)

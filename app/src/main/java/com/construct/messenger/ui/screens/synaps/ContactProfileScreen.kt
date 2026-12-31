@@ -576,7 +576,7 @@ private fun SecuritySection(ui: ContactProfileUiState, onSafetyNumbers: () -> Un
     }
 }
 
-/** iOS `keyChangeWarningBlock`: stays until they verify or acknowledge it. */
+/** iOS `keyChangeWarningBlock`: stays until they verify or acknowledge it; one about the key, until the numbers are compared. */
 @Composable
 private fun SecurityNoticeBlock(alert: ContactTrustAlert, name: String, onVerify: () -> Unit, onAcknowledge: () -> Unit) {
     val (title, body) = com.construct.messenger.ui.screens.chat.trustAlertText(alert, name)
@@ -603,16 +603,18 @@ private fun SecurityNoticeBlock(alert: ContactTrustAlert, name: String, onVerify
                     .clickable(onClick = onVerify)
                     .padding(horizontal = CTSpace.m, vertical = CTSpace.s),
             )
-            Text(
-                text = stringResource(R.string.security_notice_acknowledge),
-                style = CTFont.secondary,
-                color = CTColor.accent,
-                modifier = Modifier
-                    .background(CTColor.bgMsg, control)
-                    .border(1.dp, CTColor.accent.copy(alpha = 0.5f), control)
-                    .clickable(onClick = onAcknowledge)
-                    .padding(horizontal = CTSpace.m, vertical = CTSpace.s),
-            )
+            if (alert.canBeAcknowledged) {
+                Text(
+                    text = stringResource(R.string.security_notice_acknowledge),
+                    style = CTFont.secondary,
+                    color = CTColor.accent,
+                    modifier = Modifier
+                        .background(CTColor.bgMsg, control)
+                        .border(1.dp, CTColor.accent.copy(alpha = 0.5f), control)
+                        .clickable(onClick = onAcknowledge)
+                        .padding(horizontal = CTSpace.m, vertical = CTSpace.s),
+                )
+            }
         }
     }
 }

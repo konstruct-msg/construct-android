@@ -223,7 +223,7 @@ class CoreMessageStore(
             isSentByMe = isSentByMe,
             timestamp = timestampMs,
             orderKey = orderKeyOrLocal(),
-            body = LocalMessagePayload.encode(this),
+            body = if (isWordless(contentType)) ByteArray(0) else LocalMessagePayload.encode(this),
             contentType = contentType.toShort(),
             deliveryStatus = deliveryStatus.code(),
             retryCount = 0,

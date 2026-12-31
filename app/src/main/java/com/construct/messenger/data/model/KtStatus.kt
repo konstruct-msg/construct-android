@@ -31,17 +31,30 @@ enum class ContactTrustAlert {
     /** Their account has a device none of its devices we trust vouched for. */
     UNVOUCHED_DEVICE,
 
+    /** Their account has another key, and nothing says the change was theirs. */
+    ACCOUNT_KEY_REPLACED,
+
+    /** The same, put away in the chat. */
+    ACCOUNT_KEY_HIDDEN,
+
     /** The key server's proof for their bundle did not verify. */
     VERIFICATION_FAILED,
     ;
 
+    /** Whether the chat says it above the messages. The badge, the list and the card always do. */
+    val isInChat: Boolean get() = this != ACCOUNT_KEY_HIDDEN
+
+    /** Whether "I've checked" puts it away. Not for the key: only the comparison does. */
+    val canBeAcknowledged: Boolean get() = this != ACCOUNT_KEY_REPLACED && this != ACCOUNT_KEY_HIDDEN
+
     companion object {
         /** A pending event outranks a failed proof: it is the one the user has to acknowledge. */
-        fun of(notice: SecurityNotice, kt: KtStatus): ContactTrustAlert? = when {
-            notice == SecurityNotice.ADDRESS_CHANGED -> ADDRESS_CHANGED
-            notice == SecurityNotice.UNVOUCHED_DEVICE -> UNVOUCHED_DEVICE
-            kt == KtStatus.FAILED -> VERIFICATION_FAILED
-            else -> null
+        fun of(notice: SecurityNotice, kt: KtStatus): ContactTrustAlert? = when (notice) {
+            SecurityNotice.ADDRESS_CHANGED -> ADDRESS_CHANGED
+            SecurityNotice.UNVOUCHED_DEVICE -> UNVOUCHED_DEVICE
+            SecurityNotice.ACCOUNT_KEY_REPLACED -> ACCOUNT_KEY_REPLACED
+            SecurityNotice.ACCOUNT_KEY_HIDDEN -> ACCOUNT_KEY_HIDDEN
+            SecurityNotice.NONE -> VERIFICATION_FAILED.takeIf { kt == KtStatus.FAILED }
         }
     }
 }

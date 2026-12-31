@@ -170,7 +170,7 @@ class HistoryTransferRepositoryTest {
             on { getUserId() } doReturn ME
             on { getDeviceId() } doReturn device.id
         }
-        val previews = AndroidMediaPreviewText(context)
+        val previews = AndroidMediaPreviewText(context, com.construct.messenger.data.local.FakeContactStore())
         val codes = DeviceCodeRepositoryImpl(crypto, keystore, sessions, pins, mock())
         val transfers = HistoryTransferRepositoryImpl(
             context, stores, crypto, keystore, sessions, pins, originals, transferred, previews, HistoryNearby(wifi), transfersOn, comesBackMs,
@@ -277,6 +277,41 @@ class HistoryTransferRepositoryTest {
             assertEquals(emptyList<String>(), b.core.unindexedMediaMessages(10u))
         }
         assertTrue("the person's file is theirs", written.exists())
+    }
+
+    /**
+     * What this app says in words of its own is this device's: a contact's restored account, a message
+     * of a newer version. On the other device each would be an empty message. Mutation: their rows
+     * are stored as an empty text.
+     */
+    @Test
+    fun whatTheAppSaysItselfStaysHere() {
+        old.live()
+        runBlocking { new.pins.holdScanned(old.device.fingerprint) }
+        val said = listOf(
+            com.construct.messenger.data.local.CONTENT_TYPE_ACCOUNT_RESTORED,
+            com.construct.messenger.data.local.CONTENT_TYPE_UNSUPPORTED,
+        ).map { type ->
+            MessageRecord(
+                id = "said-$type", chatId = "", text = "", isSentByMe = false, timestampMs = 6_000L + type,
+                deliveryStatus = DeliveryStatus.DELIVERED, contentType = type,
+            )
+        }
+        runBlocking {
+            val b = old.stores.backing()
+            val chat = b.chats.forPeer(PEER)!!.id
+            said.forEach { assertTrue(b.messages.insert(it.copy(chatId = chat))) }
+            assertEquals(said.first().id, b.messages.latestVisible(chat)?.id)
+            assertEquals("", b.messages.get(said.first().id)?.text)
+        }
+
+        send()
+        receive()
+        runBlocking {
+            val b = new.stores.backing()
+            assertEquals("hello", b.messages.get("m-text")?.text)
+            said.forEach { assertNull(b.messages.get(it.id)) }
+        }
     }
 
     /** The second time nothing is added and nothing changes. Mutation: count `kept` as added. */

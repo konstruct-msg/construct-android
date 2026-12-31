@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import com.construct.messenger.R
 import com.construct.messenger.data.model.Message
 import com.construct.messenger.ui.theme.CTColor
@@ -31,7 +32,16 @@ import java.util.Date
  * **Canon:** iOS `UnsupportedMessageRow`, shown as a system row.
  */
 @Composable
-fun UnsupportedMessageRow(message: Message) {
+fun UnsupportedMessageRow(message: Message) = SystemRow(stringResource(R.string.unsupported_message_row), message.timestamp)
+
+/** [contactName] restored their account by the recovery phrase: said, and no alarm (vault todo 465). */
+@Composable
+fun AccountRestoredLine(message: Message, contactName: String) =
+    SystemRow(stringResource(R.string.account_restored_row_fmt, contactName), message.timestamp)
+
+/** What the app says in the transcript, in words of its own. */
+@Composable
+private fun SystemRow(text: String, timestamp: Long) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(CornerRadius.control)
     Box(modifier = Modifier.fillMaxWidth().padding(vertical = CTSpace.xs), contentAlignment = Alignment.Center) {
@@ -45,17 +55,22 @@ fun UnsupportedMessageRow(message: Message) {
             horizontalArrangement = Arrangement.spacedBy(CTSpace.xs),
         ) {
             Text(
-                text = stringResource(R.string.unsupported_message_row),
+                text = text,
                 style = CTFont.secondary,
                 color = CTColor.textDim,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f, fill = false),
             )
             Text(
-                text = DateFormat.getTimeFormat(context).format(Date(message.timestamp)),
+                text = DateFormat.getTimeFormat(context).format(Date(timestamp)),
                 style = CTFont.caption,
                 color = CTColor.textDim,
             )
         }
     }
 }
+
+@Preview(widthDp = 360)
+@Composable
+private fun AccountRestoredLinePreview() =
+    AccountRestoredLine(Message(id = "m", chatId = "c", body = "", isOutgoing = false, timestamp = 1_767_100_000_000), "Bob")

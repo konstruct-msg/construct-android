@@ -1,0 +1,359 @@
+[
+  {
+    "name": "key-not-handed-over",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "key = listing.key, devices = devices,\n                trustedDeviceIds = (trustedBefore",
+    "replace": "key = null, devices = devices,\n                trustedDeviceIds = (trustedBefore"
+  },
+  {
+    "name": "device-alarm-wins",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "ContactAlarm.AccountKey in judgement.alarms -> SecurityNotice.ACCOUNT_KEY_REPLACED",
+    "replace": "ContactAlarm.AccountKey in judgement.alarms -> SecurityNotice.UNVOUCHED_DEVICE"
+  },
+  {
+    "name": "known-not-kept",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "{ trust.keep(accountId, known); true } == true",
+    "replace": "{ true } == true"
+  },
+  {
+    "name": "kept-though-nobody-warned",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "val shown = show(accountId, judgement) && keep(accountId, judgement.known)",
+    "replace": "val shown = keep(accountId, judgement.known) && show(accountId, judgement)"
+  },
+  {
+    "name": "card-not-looked-at",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "isLost || ContactAlarm.AccountKey",
+    "replace": "ContactAlarm.AccountKey"
+  },
+  {
+    "name": "hidden-is-lost",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "standing?.isAboutAccountKey == false",
+    "replace": "standing != SecurityNotice.ACCOUNT_KEY_REPLACED"
+  },
+  {
+    "name": "refused-settles",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": " && judgement.key != AccountKeyVerdict.Replaced",
+    "replace": ""
+  },
+  {
+    "name": "unproven-settles",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "judgement.key != AccountKeyVerdict.Unproven && ",
+    "replace": ""
+  },
+  {
+    "name": "judged-at-once-without-key",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "was named and not given — judged on the next answer\")\n                    return\n",
+    "replace": "was named and not given — judged on the next answer\")\n"
+  },
+  {
+    "name": "never-judged-without-key",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "                !trust.keyIsOwed(accountId) -> {",
+    "replace": "                true -> {"
+  },
+  {
+    "name": "owed-not-cleared",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "                    trust.setKeyOwed(accountId, false)\n",
+    "replace": ""
+  },
+  {
+    "name": "generation-not-compared",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "if (answer.hasKey() && answer.key.generation.toUInt() == named.generation) return answer",
+    "replace": "if (answer.hasKey()) return answer"
+  },
+  {
+    "name": "read-once-only",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "private const val READS = 2",
+    "replace": "private const val READS = 1"
+  },
+  {
+    "name": "never-settled",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "            if (isSettled(accountId, offer)) return\n",
+    "replace": ""
+  },
+  {
+    "name": "devices-left-out-of-offer",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "            offered.forEach { device ->",
+    "replace": "            offered.take(1).forEach { device ->"
+  },
+  {
+    "name": "known-left-out-of-offer",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "was.offer == offer && was.known.contentEquals(trust.known(accountId))",
+    "replace": "was.offer == offer"
+  },
+  {
+    "name": "trusted-when-it-came",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "(trustedBefore + trustedNow)",
+    "replace": "trustedBefore"
+  },
+  {
+    "name": "our-own-judged",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "if (!isOurs(accountId)) look(",
+    "replace": "look("
+  },
+  {
+    "name": "our-own-by-case",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "equals(keystore.getUserId(), ignoreCase = true)",
+    "replace": "equals(keystore.getUserId())"
+  },
+  {
+    "name": "no-row",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "        restoredRow.write(accountId, publicKey)\n",
+    "replace": "        Unit\n"
+  },
+  {
+    "name": "restored-keeps-warning",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "        notices.accountKeySettled(accountId, deviceUnvouched = false, onlyKeyNotice = true)\n",
+    "replace": ""
+  },
+  {
+    "name": "restored-after-alarm",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "        if (judgement.key == AccountKeyVerdict.Restored && key != null) restored(accountId, key.publicKey)\n        val shown = show(accountId, judgement) && keep(accountId, judgement.known)\n",
+    "replace": "        val shown = show(accountId, judgement) && keep(accountId, judgement.known)\n        if (judgement.key == AccountKeyVerdict.Restored && key != null) restored(accountId, key.publicKey)\n"
+  },
+  {
+    "name": "check-keeps-nothing",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "        trust.keep(accountId, judgement.known)\n        registry",
+    "replace": "        registry"
+  },
+  {
+    "name": "check-any-number",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "takeCheckedContactKey(trust.known(accountId), accountId, key, code)",
+    "replace": "takeCheckedContactKey(trust.known(accountId), accountId, key, uniffi.construct_core.contactAccountCode(accountId, key)!!)"
+  },
+  {
+    "name": "check-hides-a-device",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "notices.accountKeySettled(accountId, deviceUnvouched = left)",
+    "replace": "notices.accountKeySettled(accountId, deviceUnvouched = false)"
+  },
+  {
+    "name": "check-on-unread",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "checkNotNull(registry.trusted(accountId)) { \"the trusted devices cannot be read\" }",
+    "replace": "registry.trusted(accountId).orEmpty()"
+  },
+  {
+    "name": "unvouched-settles-unseen",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "PeerDeviceJudgementTest",
+    "find": "PeerDeviceVerdict.Unvouched -> alarmsShown",
+    "replace": "PeerDeviceVerdict.Unvouched -> true"
+  },
+  {
+    "name": "changed-settles",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "PeerDeviceJudgementTest",
+    "find": "PeerDeviceVerdict.KeyChanged, PeerDeviceVerdict.Invalid -> false",
+    "replace": "PeerDeviceVerdict.KeyChanged, PeerDeviceVerdict.Invalid -> true"
+  },
+  {
+    "name": "failed-keep-settles",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "PeerDeviceJudgementTest",
+    "find": "&& keep(accountId, judgement.known)",
+    "replace": "&& (keep(accountId, judgement.known) || true)"
+  },
+  {
+    "name": "certificate-dropped",
+    "file": "app/src/main/java/com/construct/messenger/security/PeerDeviceVetting.kt",
+    "tests": "PeerDeviceVettingTest",
+    "find": "OfferedPeerDevice(entry.deviceId, it, entry.deviceCertificate)",
+    "replace": "OfferedPeerDevice(entry.deviceId, it, null)"
+  },
+  {
+    "name": "row-per-verdict",
+    "file": "app/src/main/java/com/construct/messenger/security/AccountRestoredRow.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "return \"$PREFIX${accountId.lowercase()}-$key\"",
+    "replace": "return \"$PREFIX${accountId.lowercase()}-$key${System.nanoTime()}\""
+  },
+  {
+    "name": "row-without-preview",
+    "file": "app/src/main/java/com/construct/messenger/security/AccountRestoredRow.kt",
+    "tests": "ContactAccountKeyTest",
+    "find": "        messages.refreshChatPreview(chats, chat.id, preview::of)\n",
+    "replace": ""
+  },
+  {
+    "name": "covered-by-another",
+    "file": "app/src/main/java/com/construct/messenger/security/SecurityNotices.kt",
+    "tests": "SecurityNoticesTest",
+    "find": "        if (standing == SecurityNotice.ACCOUNT_KEY_REPLACED && event != SecurityNotice.ACCOUNT_KEY_REPLACED) return true\n",
+    "replace": ""
+  },
+  {
+    "name": "nobody-reads-as-warned",
+    "file": "app/src/main/java/com/construct/messenger/security/SecurityNotices.kt",
+    "tests": "SecurityNoticesTest",
+    "find": "(contacts.get(userId) ?: return false).securityNotice",
+    "replace": "(contacts.get(userId) ?: return true).securityNotice"
+  },
+  {
+    "name": "key-can-be-acknowledged",
+    "file": "app/src/main/java/com/construct/messenger/security/SecurityNotices.kt",
+    "tests": "SecurityNoticesTest",
+    "find": "        if (alert?.canBeAcknowledged != true) return\n",
+    "replace": ""
+  },
+  {
+    "name": "hide-anything",
+    "file": "app/src/main/java/com/construct/messenger/security/SecurityNotices.kt",
+    "tests": "SecurityNoticesTest",
+    "find": "        if (contacts.get(userId)?.securityNotice != SecurityNotice.ACCOUNT_KEY_REPLACED.code) return\n",
+    "replace": ""
+  },
+  {
+    "name": "phrase-clears-all",
+    "file": "app/src/main/java/com/construct/messenger/security/SecurityNotices.kt",
+    "tests": "SecurityNoticesTest",
+    "find": "        if (onlyKeyNotice && !SecurityNotice.of(row.securityNotice).isAboutAccountKey) return\n",
+    "replace": ""
+  },
+  {
+    "name": "phrase-clears-the-proof",
+    "file": "app/src/main/java/com/construct/messenger/security/SecurityNotices.kt",
+    "tests": "SecurityNoticesTest",
+    "find": "if (!onlyKeyNotice) forgetFailedProof",
+    "replace": "forgetFailedProof"
+  },
+  {
+    "name": "hidden-stays-hidden",
+    "file": "app/src/main/java/com/construct/messenger/data/model/SecurityNotice.kt",
+    "tests": "SecurityNoticesTest",
+    "find": "if (isAboutAccountKey) ACCOUNT_KEY_REPLACED else event",
+    "replace": "if (isAboutAccountKey) this else event"
+  },
+  {
+    "name": "wordless-as-empty-text",
+    "file": "app/src/main/java/com/construct/messenger/data/local/CoreMessageStore.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "if (isWordless(contentType)) ByteArray(0) else LocalMessagePayload.encode(this)",
+    "replace": "LocalMessagePayload.encode(this)"
+  },
+  {
+    "name": "restored-not-listed",
+    "file": "app/src/main/java/com/construct/messenger/data/local/MessageStore.kt",
+    "tests": "HistoryTransferRepositoryTest",
+    "find": "contentType == CONTENT_TYPE_UNSUPPORTED || contentType == CONTENT_TYPE_ACCOUNT_RESTORED",
+    "replace": "contentType == CONTENT_TYPE_UNSUPPORTED"
+  },
+  {
+    "name": "preview-says-nothing",
+    "file": "app/src/main/java/com/construct/messenger/service/MediaPreviewText.kt",
+    "tests": "MediaPreviewTextTest",
+    "find": "    if (row.contentType == CONTENT_TYPE_ACCOUNT_RESTORED) return AccountRestoredRow.accountOf(row.id)?.let { accountRestored(it) }.orEmpty()\n",
+    "replace": ""
+  },
+  {
+    "name": "named-key-left-out",
+    "file": "app/src/main/java/com/construct/messenger/service/SessionManager.kt",
+    "tests": "SessionManagerTest",
+    "find": "vetting.vet(accountId, bundles, accountKey, trustedBefore)",
+    "replace": "vetting.vet(accountId, bundles, null, trustedBefore)"
+  },
+  {
+    "name": "trusted-after-recorded",
+    "file": "app/src/main/java/com/construct/messenger/service/SessionManager.kt",
+    "tests": "SessionManagerTest",
+    "find": "vetting.vet(accountId, bundles, accountKey, trustedBefore)",
+    "replace": "vetting.vet(accountId, bundles, accountKey, peerDeviceRegistry.trusted(accountId)!!)"
+  },
+  {
+    "name": "one-record-for-all",
+    "file": "app/src/main/java/com/construct/messenger/data/local/PeerAccountTrustStore.kt",
+    "tests": "PeerAccountTrustStoreTest",
+    "find": "blobs.put(KNOWN + accountId, known)",
+    "replace": "blobs.put(KNOWN, known)"
+  },
+  {
+    "name": "own-code-unread",
+    "file": "app/src/main/java/com/construct/messenger/crypto/AccountKeyCrypto.kt",
+    "tests": "AccountKeyCryptoTest",
+    "find": "withKeyring(accountId) { it.ownAccountCode(accountId) }",
+    "replace": "cryptoManager.withOrchestrator { it.ownAccountCode(accountId) }"
+  },
+  {
+    "name": "refusal-is-a-match",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SafetyNumberViewModel.kt",
+    "tests": "SafetyNumberViewModelTest",
+    "find": "                SafetyCheck.FAILED\n            }",
+    "replace": "                SafetyCheck.MATCHED\n            }"
+  },
+  {
+    "name": "offline-is-no-key",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SafetyNumberViewModel.kt",
+    "tests": "SafetyNumberViewModelTest",
+    "find": "SafetyNumbers.Devices(devices(), loaded = false)",
+    "replace": "SafetyNumbers.Devices(devices(), loaded = true)"
+  },
+  {
+    "name": "device-left-unsaid",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SafetyNumberViewModel.kt",
+    "tests": "SafetyNumberViewModelTest",
+    "find": "SafetyCheck.MATCHED_DEVICE_LEFT else SafetyCheck.MATCHED\n",
+    "replace": "SafetyCheck.MATCHED else SafetyCheck.MATCHED\n"
+  },
+  {
+    "name": "ours-hides-theirs",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/SafetyNumberViewModel.kt",
+    "tests": "SafetyNumberViewModelTest",
+    "find": "SafetyNumbers.Accounts(own(), theirs)",
+    "replace": "SafetyNumbers.Accounts(source.own(), theirs)"
+  },
+  {
+    "name": "restored-takes-the-line",
+    "file": "app/src/main/java/com/construct/messenger/ui/screens/chat/ChatScreen.kt",
+    "tests": "StatusLineInAGroupTest",
+    "find": "get() = callId == null && !isAccountRestored",
+    "replace": "get() = callId == null"
+  }
+]

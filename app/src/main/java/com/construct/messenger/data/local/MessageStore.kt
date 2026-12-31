@@ -199,12 +199,24 @@ const val CONTENT_TYPE_CALL = 3
 const val CONTENT_TYPE_UNSUPPORTED = 4
 
 /**
+ * [MessageRecord.contentType] of the line that a contact restored their account
+ * ([com.construct.messenger.security.AccountRestoredRow]): no text — the words are the UI's. iOS
+ * `MessageContentType.accountRestored`, the same number.
+ */
+const val CONTENT_TYPE_ACCOUNT_RESTORED = 5
+
+/** Rows the UI says in words of its own: their body is empty, and so a history transfer leaves them out. */
+internal fun isWordless(contentType: Int): Boolean =
+    contentType == CONTENT_TYPE_UNSUPPORTED || contentType == CONTENT_TYPE_ACCOUNT_RESTORED
+
+/**
  * Whether a row is shown — in the transcript and as the chat list's line: a regular message
- * (control types are never user-visible), a call, or a message this version cannot show.
+ * (control types are never user-visible), a call, a message this version cannot show, or the line
+ * of a restored account.
  * **Canon:** iOS `MessageRecord.isListed`.
  */
 fun isListedContentType(contentType: Int): Boolean =
-    contentType == 0 || contentType == CONTENT_TYPE_CALL || contentType == CONTENT_TYPE_UNSUPPORTED
+    contentType == 0 || contentType == CONTENT_TYPE_CALL || isWordless(contentType)
 
 internal fun MessageRecord.orderKeyOrLocal(): String = orderKey.ifEmpty { ServerMessageOrder.local(timestampMs, id) }
 
@@ -218,7 +230,7 @@ suspend fun MessageStore.applyEdit(row: MessageRecord, text: String) =
  * follows the transcript rather than the newest timestamp — a peer whose clock runs ahead, or a
  * message that reached the server late, otherwise left the list naming one the chat shows higher up.
  */
-suspend fun MessageStore.refreshChatPreview(chats: ChatStore, chatId: String, previewOf: (MessageRecord) -> String) {
+suspend fun MessageStore.refreshChatPreview(chats: ChatStore, chatId: String, previewOf: suspend (MessageRecord) -> String) {
     val latest = latestVisible(chatId)
-    chats.setPreview(chatId, latest?.let(previewOf), latest?.timestampMs)
+    chats.setPreview(chatId, latest?.let { previewOf(it) }, latest?.timestampMs)
 }

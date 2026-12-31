@@ -428,6 +428,7 @@ fun ChatScreen(
             contactName = uiState.contactName,
             onVerify = onOpenSafetyNumbers,
             onAcknowledge = viewModel::acknowledgeSecurityNotice,
+            onHide = viewModel::hideSecurityNotice,
         )
         AtRiskSessionBanner(visible = uiState.sessionAtRisk)
 
@@ -458,6 +459,10 @@ fun ChatScreen(
                 // A message of a type this version does not know: the row says so (todo 427).
                 if (message.isUnsupported) {
                     UnsupportedMessageRow(message)
+                    return@Column
+                }
+                if (message.isAccountRestored) {
+                    AccountRestoredLine(message, uiState.contactName)
                     return@Column
                 }
                 // A call stands in its conversation (`CallTranscript`); the log says what it was.
@@ -893,9 +898,9 @@ internal fun showsStatusLine(message: Message, nextInGroup: Message?): Boolean {
     }
 }
 
-/** A call stands in the transcript without the time line. */
+/** A call and the line of a restored account stand in the transcript without the time line. */
 private val Message.hasStatusLine: Boolean
-    get() = callId == null
+    get() = callId == null && !isAccountRestored
 
 /**
  * iOS `ChatNavBarView`: a floating glass capsule — back disc, the name upper-cased and tracked

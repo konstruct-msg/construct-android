@@ -112,7 +112,7 @@ class SharedChatTransferTest {
             on { getDeviceId() } doReturn device.id
         }
         private val originals: OwnOriginals = mock { on { sizes() } doReturn emptyMap() }
-        val previews = AndroidMediaPreviewText(context)
+        val previews = AndroidMediaPreviewText(context, com.construct.messenger.data.local.FakeContactStore())
         val transfers = HistoryTransferRepositoryImpl(
             context, stores, crypto, keystore, sessions, HistoryPinStore(FakeSessionBlobStore()), originals,
             transferred, previews, HistoryNearby(wifi), scope,

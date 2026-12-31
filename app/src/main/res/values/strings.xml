@@ -533,6 +533,20 @@
     <string name="key_change_toast_open">Open</string>
     <string name="key_change_verify">Verify</string>
     <string name="security_notice_acknowledge">I\'ve checked</string>
+    <string name="account_key_toast_fmt">%1$s\'s security key changed. Open the chat to compare safety numbers.</string>
+    <string name="security_notice_key_title">Security key changed</string>
+    <string name="security_notice_key_body_fmt">%1$s\'s account has a new security key, and nothing confirms the change was theirs. Compare safety numbers with them in person or on a call.</string>
+    <string name="security_notice_hide">Hide</string>
+    <string name="account_restored_row_fmt">%1$s restored their account</string>
+    <string name="safety_numbers_yours">Your numbers</string>
+    <string name="safety_numbers_theirs_fmt">%1$s\'s numbers</string>
+    <string name="safety_numbers_instruction_key_fmt">Meet or call %1$s, and have them open Safety numbers in your chat too. “Your numbers” on one screen must be the same as the other person\'s on the other. Do not send the numbers in this chat.</string>
+    <string name="safety_numbers_own_missing">This device has not received your account\'s security key yet. Open Konstruct on your other device and come back in a minute.</string>
+    <string name="safety_numbers_match">Numbers match</string>
+    <string name="safety_numbers_checked_fmt">Checked. Konstruct will warn you if %1$s\'s security key changes.</string>
+    <string name="safety_numbers_checked_device_fmt">The numbers match, but %1$s has a device their security key does not confirm. Ask if it is theirs.</string>
+    <string name="safety_numbers_check_failed">The check could not be saved. Try again.</string>
+    <string name="safety_numbers_load_failed_fmt">Couldn\'t check whether %1$s\'s account has a security key. Below are the numbers of their devices.</string>
     <string name="session_at_risk_title">Contact\'s keys aren\'t fresh</string>
     <string name="session_at_risk_subtitle">They\'ve been offline a while. Messages still send securely; keys refresh when they\'re back.</string>
     <!-- Contact profile (iOS UserProfileView) -->
