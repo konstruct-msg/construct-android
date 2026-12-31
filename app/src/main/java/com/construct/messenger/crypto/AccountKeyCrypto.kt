@@ -54,6 +54,9 @@ class AccountKeyCrypto @Inject constructor(
             core.replaceAccountKey(account, phrase, staying).also { keep(it.keyring, account.accountId) }.upload
         }
 
+    /** The numbers of our account's key, for a contact to compare; null while this device does not hold it. */
+    fun ownCode(accountId: String): String? = withKeyring(accountId) { it.ownAccountCode(accountId) }
+
     /**
      * The core once it has read this account's record. Read on first use and not when the core is
      * built: nothing at a start needs it. A record that does not read throws, here or from the

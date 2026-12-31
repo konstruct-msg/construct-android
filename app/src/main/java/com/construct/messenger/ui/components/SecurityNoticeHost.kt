@@ -32,7 +32,8 @@ fun SecurityNoticeHost(
     LaunchedEffect(viewModel) {
         viewModel.announcements.collect { event ->
             val message = when (event.notice) {
-                SecurityNotice.NONE -> return@collect
+                SecurityNotice.NONE, SecurityNotice.ACCOUNT_KEY_HIDDEN -> return@collect
+                SecurityNotice.ACCOUNT_KEY_REPLACED -> context.getString(R.string.account_key_toast_fmt, event.name)
                 SecurityNotice.ADDRESS_CHANGED -> context.getString(R.string.address_change_toast_fmt, event.name)
                 SecurityNotice.UNVOUCHED_DEVICE -> context.getString(R.string.unvouched_device_toast_fmt, event.name)
             }

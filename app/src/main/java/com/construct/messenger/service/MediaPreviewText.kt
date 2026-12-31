@@ -2,9 +2,13 @@ package com.construct.messenger.service
 
 import android.content.Context
 import com.construct.messenger.R
+import com.construct.messenger.data.local.CONTENT_TYPE_ACCOUNT_RESTORED
 import com.construct.messenger.data.local.CONTENT_TYPE_UNSUPPORTED
+import com.construct.messenger.data.local.ContactStore
 import com.construct.messenger.data.local.MessageRecord
+import com.construct.messenger.data.local.resolvedName
 import com.construct.messenger.data.model.MessageMedia
+import com.construct.messenger.security.AccountRestoredRow
 import com.construct.messenger.util.MediaWire
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -20,11 +24,15 @@ fun interface MediaPreviewText {
 
     /** The line for a message this version cannot show ([CONTENT_TYPE_UNSUPPORTED]). */
     fun unsupportedMessage(): String = ""
+
+    /** The line for a contact who restored their account ([CONTENT_TYPE_ACCOUNT_RESTORED]). */
+    suspend fun accountRestored(accountId: String): String = ""
 }
 
 /** The chat list's line for a stored message: its media's, or its text. */
-fun MediaPreviewText.of(row: MessageRecord): String {
+suspend fun MediaPreviewText.of(row: MessageRecord): String {
     if (row.contentType == CONTENT_TYPE_UNSUPPORTED) return unsupportedMessage()
+    if (row.contentType == CONTENT_TYPE_ACCOUNT_RESTORED) return AccountRestoredRow.accountOf(row.id)?.let { accountRestored(it) }.orEmpty()
     val kind = row.mediaType ?: return row.text
     val bytes = row.mediaPayload ?: return row.text
     return of(MediaWire.Stored(kind, bytes, row.text))
@@ -32,7 +40,11 @@ fun MediaPreviewText.of(row: MessageRecord): String {
 
 class AndroidMediaPreviewText @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val contacts: ContactStore,
 ) : MediaPreviewText {
+    override suspend fun accountRestored(accountId: String): String =
+        context.getString(R.string.account_restored_row_fmt, contacts.get(accountId).resolvedName(accountId))
+
     override fun unsupportedMessage(): String = context.getString(R.string.unsupported_message_row)
 
     override fun of(media: MediaWire.Stored): String {

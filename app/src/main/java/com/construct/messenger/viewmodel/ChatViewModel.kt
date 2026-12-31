@@ -277,6 +277,10 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch { securityNotices.acknowledge(contactId) }
     }
 
+    fun hideSecurityNotice() {
+        viewModelScope.launch { securityNotices.hideInChat(contactId) }
+    }
+
     fun onDraftChange(value: String) {
         draft.value = value
         _incomingShareId.value?.let { id -> viewModelScope.launch { incomingShares.editText(id, value) } }

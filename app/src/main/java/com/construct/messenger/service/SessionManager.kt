@@ -208,15 +208,12 @@ class SessionManager @Inject constructor(
             bundles.map { PeerDeviceRegistry.PeerDevice(it.deviceId, it.identityPublic) },
             response.activeDevicesList,
         )
+        val accountKey = if (response.hasAccountKey()) NamedAccountKey(response.accountKey) else null
         if (rememberAsContact) {
             bundles.forEach { rememberIdentity(accountId, it.identityPublic) }
-            // Only ever an alarm, so a fault in it must not cost the send that asked for the bundles.
-            if (trustedBefore != null) {
-                runCatching { vetting.vet(accountId, bundles, trustedBefore) }
-                    .onFailure { Log.w(TAG, "device vetting failed for ${accountId.take(8)}…: ${it.message}") }
-            }
+            if (trustedBefore != null) vetting.vet(accountId, bundles, accountKey, trustedBefore)
         }
-        return AccountBundles(bundles, if (response.hasAccountKey()) NamedAccountKey(response.accountKey) else null)
+        return AccountBundles(bundles, accountKey)
     }
 
     /** Own devices are fetched through the same server answer but are not contacts in the store. */
@@ -256,6 +253,9 @@ class SessionManager @Inject constructor(
 
     /** Our own devices with the account key the answer names (`AccountKeyListing`). */
     suspend fun ownAccountBundles(accountId: String): AccountBundles = fetchBundles(accountId, rememberAsContact = false)
+
+    /** A contact's devices with the account key the answer names, recorded and judged as any full answer is. */
+    suspend fun contactAccountBundles(accountId: String): AccountBundles = fetchBundles(accountId, rememberAsContact = true)
 
     private suspend fun accountFor(contactId: String): String =
         if (IdentityIds.isCryptoDeviceId(contactId)) {

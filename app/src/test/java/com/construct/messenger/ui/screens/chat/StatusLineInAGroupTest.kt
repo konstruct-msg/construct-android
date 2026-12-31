@@ -55,6 +55,9 @@ class StatusLineInAGroupTest {
     @Test
     fun aCallInTheGroupDoesNotTakeTheLineAway() {
         assertTrue(row(DeliveryStatus.DELIVERED).shows(row(DeliveryStatus.DELIVERED, call = true)))
+        val theirs = row(DeliveryStatus.DELIVERED, mine = false)
+        assertTrue("nor does the line of a restored account", theirs.shows(row(DeliveryStatus.DELIVERED, mine = false, restored = true)))
+        assertFalse(theirs.shows(theirs))
     }
 
     @Test
@@ -98,6 +101,7 @@ class StatusLineInAGroupTest {
         mine: Boolean = true,
         edited: Boolean = false,
         call: Boolean = false,
+        restored: Boolean = false,
         at: Long = 1_700_000_000_000L,
         id: String = "m",
     ) = Message(
@@ -109,5 +113,6 @@ class StatusLineInAGroupTest {
         deliveryStatus = status,
         isEdited = edited,
         callId = if (call) "call-$id" else null,
+        isAccountRestored = restored,
     )
 }

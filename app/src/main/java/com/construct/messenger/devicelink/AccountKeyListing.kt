@@ -65,6 +65,12 @@ class AccountKeyListing(
             )
         }
 
+    /**
+     * The devices that can be judged as a contact's: one with no hybrid key can open no session
+     * yet, and waits for the answer that brings it.
+     */
+    val judgedDevices: List<OfferedAccountDevice> get() = devices.filter { it.device.keys.hybridPublic.isNotEmpty() }
+
     fun own(accountId: String, address: ByteArray?, pins: ByteArray?): OwnAccountListing =
         OwnAccountListing(accountId = accountId, address = address, key = key, devices = devices, pins = pins)
 

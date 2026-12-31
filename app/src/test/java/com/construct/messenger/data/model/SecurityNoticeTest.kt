@@ -23,4 +23,12 @@ class SecurityNoticeTest {
         assertEquals(SecurityNotice.UNVOUCHED_DEVICE, SecurityNotice.of(3))
         assertEquals(ContactTrustAlert.UNVOUCHED_DEVICE, ContactTrustAlert.of(SecurityNotice.UNVOUCHED_DEVICE, KtStatus.FAILED))
     }
+
+    /** The same 4 and 5 as iOS, for the same reason; the hidden one is a warning all the same. */
+    @Test
+    fun aReplacedKeyIsTheSameNumberAsOnIos() {
+        assertEquals(SecurityNotice.ACCOUNT_KEY_REPLACED, SecurityNotice.of(4))
+        assertEquals(SecurityNotice.ACCOUNT_KEY_HIDDEN, SecurityNotice.of(5))
+        assertEquals(ContactTrustAlert.ACCOUNT_KEY_HIDDEN, ContactTrustAlert.of(SecurityNotice.ACCOUNT_KEY_HIDDEN, KtStatus.VERIFIED))
+    }
 }

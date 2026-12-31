@@ -16,6 +16,7 @@ import org.mockito.kotlin.whenever
 import uniffi.construct_core.AccountKeyStanding
 import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.OfferedAccountKey
+import uniffi.construct_core.contactAccountCode
 import uniffi.construct_core.generateMnemonic
 import uniffi.construct_core.recoveryPublicKey
 
@@ -131,5 +132,23 @@ class AccountKeyCryptoTest {
         val step = AccountKeyCrypto(again.crypto, keystore)
             .step(again.listing(OfferedAccountKey(next.generation, next.publicKey, next.root)).copy(address = address))
         assertTrue("${step.standing}", step.standing == AccountKeyStanding.HELD || step.standing == AccountKeyStanding.MADE)
+    }
+
+    /**
+     * What we read out is what the contact's screen shows for us. Mutation: the record is not read
+     * first — a device that holds the key says it has none.
+     */
+    @Test
+    fun `our numbers are the ones a contact sees for our key`() {
+        val device = Device()
+        assertEquals("no key here yet", null, AccountKeyCrypto(device.crypto, keystore).ownCode(ACCOUNT))
+        val upload = AccountKeyCrypto(device.crypto, keystore).step(device.listing()).upload!!
+        val key = OfferedAccountKey(upload.generation, upload.publicKey, upload.root)
+        AccountKeyCrypto(device.crypto, keystore).step(device.listing(key))
+
+        val again = Device(device.crypto.exportPrivateKeys())
+        val ours = AccountKeyCrypto(again.crypto, keystore).ownCode(ACCOUNT)
+        assertNotNull(ours)
+        assertEquals(contactAccountCode(ACCOUNT, key), ours)
     }
 }

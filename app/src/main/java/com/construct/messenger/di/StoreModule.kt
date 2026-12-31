@@ -25,6 +25,16 @@ abstract class StoreModule {
     ): JudgedDeviceStore
 
     @Binds
+    abstract fun bindContactKeySource(
+        source: com.construct.messenger.security.SealedContactKeySource
+    ): com.construct.messenger.security.ContactKeySource
+
+    @Binds
+    abstract fun bindSafetyNumberSource(
+        source: com.construct.messenger.viewmodel.LiveSafetyNumberSource
+    ): com.construct.messenger.viewmodel.SafetyNumberSource
+
+    @Binds
     @Singleton
     abstract fun bindAtRiskSessionStore(
         store: com.construct.messenger.data.local.DataStoreAtRiskSessionStore

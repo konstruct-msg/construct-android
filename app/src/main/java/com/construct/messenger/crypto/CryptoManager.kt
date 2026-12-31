@@ -5,6 +5,8 @@ import com.construct.messenger.service.OrchestratorGateway
 import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.CfeAction
 import uniffi.construct_core.CfeIncomingEvent
+import uniffi.construct_core.ContactAccountListing
+import uniffi.construct_core.ContactJudgement
 import uniffi.construct_core.DeliveryTarget
 import uniffi.construct_core.DeviceCertKeys
 import uniffi.construct_core.DeviceCheck
@@ -25,7 +27,6 @@ import uniffi.construct_core.LocalStore
 import uniffi.construct_core.OfferedPeerDevice
 import uniffi.construct_core.OrchestratorCore
 import uniffi.construct_core.OtpkPair
-import uniffi.construct_core.PeerDeviceVerdict
 import uniffi.construct_core.PowProgressCallback
 import uniffi.construct_core.PowSolution
 import uniffi.construct_core.ReceivingOpenResult
@@ -267,13 +268,12 @@ class CryptoManager @Inject constructor() : OrchestratorGateway, OrchestratorSta
     // and the core opens inside its answer to `OpenSession` — a stale bundle included, at risk.
 
     /**
-     * One verdict per [offered] device of a peer's account, in order — the core's, the same on
-     * every client (`decisions/devices-of-an-account-sign-each-other.md`). [trustedDeviceIds]:
-     * the devices of that account this client trusted before the answer. Null before login: only
-     * the orchestrator holds the hybrid keys those devices were pinned with.
+     * What the core makes of a contact's account: its key, each of its devices, and what to warn
+     * about — the same on every client (`decisions/the-account-key-is-made-passed-and-replaced.md`).
+     * Null before login: only the orchestrator holds the hybrid keys those devices were pinned with.
      */
-    fun judgePeerDevices(trustedDeviceIds: List<String>, offered: List<OfferedPeerDevice>): List<PeerDeviceVerdict>? =
-        synchronized(coreLock) { orchestrator?.judgePeerDevices(trustedDeviceIds, offered) }
+    fun judgeContactAccount(contact: ContactAccountListing): ContactJudgement? =
+        synchronized(coreLock) { orchestrator?.judgeContactAccount(contact) }
 
     /**
      * On the account's device: vouch for [subject], a device being linked to this account. The

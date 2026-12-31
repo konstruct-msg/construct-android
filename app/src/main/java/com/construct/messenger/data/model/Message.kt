@@ -25,6 +25,8 @@ data class Message(
     val callId: String? = null,
     /** A message of a type this version does not know: the row says so ([CONTENT_TYPE_UNSUPPORTED]). */
     val isUnsupported: Boolean = false,
+    /** The line that the contact restored their account ([CONTENT_TYPE_ACCOUNT_RESTORED]). */
+    val isAccountRestored: Boolean = false,
     /** Of a past account of the chat, or a copy a contact handed over (`MessageRecord.isClosed`). */
     val isClosed: Boolean = false,
     /** The contact whose copy it is (todo 466); the transcript says so. Null for our own. */

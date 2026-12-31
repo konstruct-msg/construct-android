@@ -177,8 +177,9 @@ class SessionManagerTest {
     /**
      * The devices trusted before the answer go to the vetting, not those after it: once it is
      * recorded every device it names is known and none could ever be new. The certificate is
-     * carried from the served bundle. Mutation: read `trusted` after `recordAll` — the newcomer
-     * is in the trusted list and the alarm can never fire.
+     * carried from the served bundle, and the key the answer names goes with them. Mutations: read
+     * `trusted` after `recordAll` — the newcomer is in the trusted list and the alarm can never
+     * fire; the named key left out — a contact who restored their account is an alarm.
      */
     @Test
     fun discoverPeerBundles_vetsAgainstTheDevicesKnownBeforeTheAnswer() = runTest {
@@ -202,13 +203,19 @@ class SessionManagerTest {
             GetPreKeyBundlesResponse.newBuilder()
                 .addBundles(served(1, null))
                 .addBundles(served(2, byteArrayOf(7, 7)))
+                .setAccountKey(
+                    shared.proto.services.v1.KeyServiceOuterClass.AccountKeyHint.newBuilder()
+                        .setGeneration(4).setFingerprint(ByteString.copyFrom(byteArrayOf(5))),
+                )
                 .build(),
         )
 
         manager.discoverPeerBundles("acct")
 
         val bundles = argumentCaptor<List<SessionManager.PeerBundle>>()
-        verify(vetting).vet(eq("acct"), bundles.capture(), eq(listOf(old)))
+        val named = argumentCaptor<com.construct.messenger.devicelink.NamedAccountKey>()
+        verify(vetting).vet(eq("acct"), bundles.capture(), named.capture(), eq(listOf(old)))
+        assertEquals(com.construct.messenger.devicelink.NamedAccountKey(4u, ByteString.copyFrom(byteArrayOf(5))), named.firstValue)
         assertNull(bundles.firstValue[0].deviceCertificate)
         assertArrayEquals(byteArrayOf(7, 7), bundles.firstValue[1].deviceCertificate)
     }
@@ -224,7 +231,7 @@ class SessionManagerTest {
 
         manager.discoverPeerBundles("acct")
 
-        verify(vetting, org.mockito.kotlin.never()).vet(org.mockito.kotlin.any(), org.mockito.kotlin.any(), org.mockito.kotlin.any())
+        verify(vetting, org.mockito.kotlin.never()).vet(org.mockito.kotlin.any(), org.mockito.kotlin.any(), org.mockito.kotlin.anyOrNull(), org.mockito.kotlin.any())
     }
 
     /**
@@ -335,6 +342,6 @@ class SessionManagerTest {
         manager.discoverOwnDeviceBundles("acct")
 
         verify(peerDeviceRegistry, org.mockito.kotlin.never()).trusted(org.mockito.kotlin.any())
-        verify(vetting, org.mockito.kotlin.never()).vet(org.mockito.kotlin.any(), org.mockito.kotlin.any(), org.mockito.kotlin.any())
+        verify(vetting, org.mockito.kotlin.never()).vet(org.mockito.kotlin.any(), org.mockito.kotlin.any(), org.mockito.kotlin.anyOrNull(), org.mockito.kotlin.any())
     }
 }

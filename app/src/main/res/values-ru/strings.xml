@@ -537,6 +537,20 @@
     <string name="key_change_toast_open">Открыть</string>
     <string name="key_change_verify">Проверить</string>
     <string name="security_notice_acknowledge">Проверено</string>
+    <string name="account_key_toast_fmt">Ключ безопасности %1$s сменился. Откройте чат, чтобы сверить защитные числа.</string>
+    <string name="security_notice_key_title">Ключ безопасности сменился</string>
+    <string name="security_notice_key_body_fmt">У аккаунта %1$s новый ключ безопасности, и ничто не подтверждает, что его сменил сам владелец. Сверьте защитные числа при встрече или по звонку.</string>
+    <string name="security_notice_hide">Скрыть</string>
+    <string name="account_restored_row_fmt">%1$s восстановил(а) аккаунт</string>
+    <string name="safety_numbers_yours">Ваши числа</string>
+    <string name="safety_numbers_theirs_fmt">Числа %1$s</string>
+    <string name="safety_numbers_instruction_key_fmt">Встретьтесь или созвонитесь с %1$s: на втором устройстве тоже нужно открыть «Защитные числа» в вашем чате. «Ваши числа» на одном экране должны совпасть с числами собеседника на другом. Не присылайте числа в этот чат.</string>
+    <string name="safety_numbers_own_missing">Это устройство ещё не получило ключ безопасности вашего аккаунта. Откройте Konstruct на другом своём устройстве и вернитесь через минуту.</string>
+    <string name="safety_numbers_match">Числа совпали</string>
+    <string name="safety_numbers_checked_fmt">Проверено. Konstruct предупредит, если ключ безопасности %1$s сменится.</string>
+    <string name="safety_numbers_checked_device_fmt">Числа совпали, но у %1$s есть устройство, которое этот ключ не подтверждает. Спросите, чьё оно.</string>
+    <string name="safety_numbers_check_failed">Не удалось сохранить проверку. Попробуйте ещё раз.</string>
+    <string name="safety_numbers_load_failed_fmt">Не удалось узнать, есть ли у аккаунта %1$s ключ безопасности. Ниже числа устройств.</string>
     <string name="session_at_risk_title">Ключи контакта не обновлены</string>
     <string name="session_at_risk_subtitle">Контакт давно не в сети. Сообщения по-прежнему шифруются; ключи обновятся, когда он вернётся.</string>
     <!-- Профиль контакта (iOS UserProfileView) -->

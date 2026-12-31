@@ -1,16 +1,9 @@
 package com.construct.messenger.security
 
-import com.construct.messenger.crypto.CryptoManager
-import com.construct.messenger.data.local.ChatPresence
 import com.construct.messenger.data.local.ContactRecord
 import com.construct.messenger.data.local.ContactStore
-import com.construct.messenger.data.local.FakeContactStore
-import com.construct.messenger.data.local.FakeJudgedDeviceStore
-import com.construct.messenger.data.local.FakePeerDeviceStore
 import com.construct.messenger.data.local.PeerDeviceRecord
-import com.construct.messenger.data.local.PeerDeviceRegistry
 import com.construct.messenger.data.model.SecurityNotice
-import com.construct.messenger.service.SessionManager.PeerBundle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,56 +12,30 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 import uniffi.construct_core.PeerDeviceVerdict
-import uniffi.construct_core.deriveDeviceId
 
 /**
  * `todo/268`: a device seen is not a device judged. Real core, real keys, and the order
- * `SessionManager.discoverPeerBundles` uses (`SessionManagerTest` holds it to that order). Each way
+ * `SessionManager.fetchBundles` uses (`SessionManagerTest` holds it to that order). Each way
  * a device can reach the registry without a verdict must still raise the alarm on the next answer.
  * **Canon:** iOS `DeviceCertificateLinkTests`.
  */
 class PeerDeviceJudgementTest {
-    private val me = CoreTestDevice.create()
     private val phone = CoreTestDevice.create()
     private val mac = CoreTestDevice.create()
     private val rogue = CoreTestDevice.create()
-    private val contacts = FakeContactStore().also { it.rows[PEER] = ContactRecord(id = PEER, isContact = true) }
-    private val rows = FakePeerDeviceStore()
-    private val judged = FakeJudgedDeviceStore()
-    private var coreUp = true
-    private val crypto: CryptoManager = mock<CryptoManager>().also {
-        whenever(it.deriveDeviceIdFromIdentity(any())).thenAnswer { c -> deriveDeviceId(c.getArgument(0)) }
-        whenever(it.judgePeerDevices(any(), any())).thenAnswer { c ->
-            if (coreUp) me.core.judgePeerDevices(c.getArgument(0), c.getArgument(1)) else null
-        }
-    }
-    private val registry = PeerDeviceRegistry(rows, contacts, crypto, judged)
-    private val vetting = vettingOn(contacts)
 
-    private fun vettingOn(store: ContactStore) =
-        PeerDeviceVetting(crypto, store, SecurityNotices(store, ChatPresence()), registry)
+    private fun bench(body: suspend ContactVettingBench.() -> Unit) = runTest { ContactVettingBench(this).body() }
 
-    /** What `discoverPeerBundles` does with a full answer. */
-    private suspend fun answer(vararg bundles: PeerBundle, active: List<String> = emptyList(), with: PeerDeviceVetting = vetting) {
-        val trustedBefore = registry.trusted(PEER)
-        registry.recordAll(PEER, bundles.map { PeerDeviceRegistry.PeerDevice(it.deviceId, it.identityPublic) }, active)
-        bundles.forEach { contacts.rememberIdentity(PEER, it.identityPublic) }
-        if (trustedBefore != null) with.vet(PEER, bundles.toList(), trustedBefore)
-    }
+    private fun ContactVettingBench.assertAlarm() = assertEquals(SecurityNotice.UNVOUCHED_DEVICE, notice())
 
-    private fun notice() = SecurityNotice.of(contacts.rows.getValue(PEER).securityNotice)
-
-    private fun assertAlarm() = assertEquals(SecurityNotice.UNVOUCHED_DEVICE, notice())
-
-    private fun assertNoAlarm() = assertEquals(SecurityNotice.NONE, notice())
+    private fun ContactVettingBench.assertNoAlarm() = assertEquals(SecurityNotice.NONE, notice())
 
     private fun CoreTestDevice.withoutHybridKey() = served().copy(bundle = bundle.copy(hybridIdentityKey = null))
 
     /** The control: the path that always worked. */
     @Test
-    fun aDeviceFirstSeenInAFullAnswerRaisesTheAlarm() = runTest {
+    fun aDeviceFirstSeenInAFullAnswerRaisesTheAlarm() = bench {
         answer(phone.served())
         answer(phone.served(), rogue.served())
         assertAlarm()
@@ -76,7 +43,7 @@ class PeerDeviceJudgementTest {
 
     /** Seen on the 263 stand. Mutation: `trusted` reads every row again — it is pinned, no alarm. */
     @Test
-    fun aDeviceFirstServedWithoutItsHybridKeyRaisesTheAlarmOnceItHasOne() = runTest {
+    fun aDeviceFirstServedWithoutItsHybridKeyRaisesTheAlarmOnceItHasOne() = bench {
         answer(phone.served())
         answer(phone.served(), rogue.withoutHybridKey())
         assertNoAlarm()
@@ -86,7 +53,7 @@ class PeerDeviceJudgementTest {
 
     /** `SessionManager.recordOpenedDevice`, `fetchPeerBundleData` and `fetchIdentityKey` all do this. */
     @Test
-    fun aDeviceFirstSeenOutsideAFullAnswerRaisesTheAlarm() = runTest {
+    fun aDeviceFirstSeenOutsideAFullAnswerRaisesTheAlarm() = bench {
         answer(phone.served())
         registry.record(PEER, rogue.id, rogue.bundle.identityPublic)
         answer(phone.served(), rogue.served())
@@ -95,7 +62,7 @@ class PeerDeviceJudgementTest {
 
     /** Mutation: mark before the core's answer — the device is settled with no verdict. */
     @Test
-    fun aDeviceAnsweredWhileTheCoreWasDownRaisesTheAlarmOnceItIsUp() = runTest {
+    fun aDeviceAnsweredWhileTheCoreWasDownRaisesTheAlarmOnceItIsUp() = bench {
         answer(phone.served())
         coreUp = false
         answer(phone.served(), rogue.served())
@@ -107,7 +74,7 @@ class PeerDeviceJudgementTest {
 
     /** The honest version of the same: a linked device that wrote first is vouched for, and stays silent. */
     @Test
-    fun aLinkedDeviceThatWroteFirstIsSilentAndJudged() = runTest {
+    fun aLinkedDeviceThatWroteFirstIsSilentAndJudged() = bench {
         answer(phone.served())
         registry.record(PEER, mac.id, mac.bundle.identityPublic)
         answer(phone.served(), mac.served(phone.vouch(mac)))
@@ -118,7 +85,7 @@ class PeerDeviceJudgementTest {
 
     /** The alarm is once. Mutation: `markJudged` writes nothing — it fires again after being read. */
     @Test
-    fun aDeviceAlarmedAboutIsNotAlarmedAboutAgain() = runTest {
+    fun aDeviceAlarmedAboutIsNotAlarmedAboutAgain() = bench {
         answer(phone.served())
         answer(phone.served(), rogue.served())
         assertAlarm()
@@ -129,13 +96,13 @@ class PeerDeviceJudgementTest {
 
     /** An alarm that could not be raised is owed. Mutation: mark before raising — it is lost. */
     @Test
-    fun anAlarmThatCouldNotBeRaisedIsRaisedAgain() = runTest {
+    fun anAlarmThatCouldNotBeRaisedIsRaisedAgain() = bench {
         answer(phone.served())
         val broken = mock<ContactStore> {
             onBlocking { get(any()) } doAnswer { ContactRecord(id = PEER, isContact = true) }
             onBlocking { setSecurityNotice(any(), any()) } doAnswer { throw java.io.IOException("store") }
         }
-        runCatching { answer(phone.served(), rogue.served(), with = vettingOn(broken)) }
+        answer(phone.served(), rogue.served(), with = vetting(store = broken))
         assertFalse(rogue.id in judged.judged)
         answer(phone.served(), rogue.served())
         assertAlarm()
@@ -147,7 +114,7 @@ class PeerDeviceJudgementTest {
      * Mutation: drop `formerlyTrusted` from `trusted` — first meeting, no alarm.
      */
     @Test
-    fun aDeviceLeftAfterEveryJudgedOneRetiredIsNoFirstMeeting() = runTest {
+    fun aDeviceLeftAfterEveryJudgedOneRetiredIsNoFirstMeeting() = bench {
         answer(phone.served())
         answer(rogue.withoutHybridKey(), active = listOf(rogue.id))
         assertEquals(listOf(rogue.id), rows.forAccount(PEER).map { it.deviceId })
@@ -157,7 +124,7 @@ class PeerDeviceJudgementTest {
 
     /** The same with no row left at all, and the contact's key overwritten by the answer that emptied it. */
     @Test
-    fun aKeyTheEmptyingAnswerBroughtIsNoRoot() = runTest {
+    fun aKeyTheEmptyingAnswerBroughtIsNoRoot() = bench {
         answer(phone.served())
         answer(rogue.withoutHybridKey(), active = listOf(mac.id))
         assertEquals(emptyList<PeerDeviceRecord>(), rows.forAccount(PEER))
@@ -167,7 +134,7 @@ class PeerDeviceJudgementTest {
 
     /** Mutation: `retire` keeps the mark — it comes back pinned. */
     @Test
-    fun aRetiredDeviceIsJudgedAgainIfItComesBack() = runTest {
+    fun aRetiredDeviceIsJudgedAgainIfItComesBack() = bench {
         answer(phone.served(), mac.served(phone.vouch(mac)))
         answer(phone.served(), active = listOf(phone.id))
         answer(phone.served(), mac.served(), active = listOf(phone.id, mac.id))
@@ -176,7 +143,7 @@ class PeerDeviceJudgementTest {
 
     /** A verified invite's device is the root. Mutation: no mark in `pinInvited` — a first meeting, no alarm. */
     @Test
-    fun anInvitesDeviceIsWhatTheOthersAreJudgedAgainst() = runTest {
+    fun anInvitesDeviceIsWhatTheOthersAreJudgedAgainst() = bench {
         registry.pinInvited(PEER, phone.bundle.identityPublic)
         answer(phone.served(), rogue.served())
         assertAlarm()
@@ -184,7 +151,7 @@ class PeerDeviceJudgementTest {
 
     /** A contact with a key and no row yet: its key's device. Mutation: drop `resolveDeviceId` from `trusted`. */
     @Test
-    fun anAccountWithNoRowsKeepsItsPinnedDevice() = runTest {
+    fun anAccountWithNoRowsKeepsItsPinnedDevice() = bench {
         contacts.rememberIdentity(PEER, phone.bundle.identityPublic)
         assertEquals(listOf(phone.id), registry.trusted(PEER))
         answer(phone.served(), rogue.served())
@@ -193,7 +160,7 @@ class PeerDeviceJudgementTest {
 
     /** The same contact after a send wrote its row. Mutation: no mark in `resolveDeviceId` — a first meeting. */
     @Test
-    fun aPinnedKeyResolvedBeforeTheFirstAnswerStaysTheRoot() = runTest {
+    fun aPinnedKeyResolvedBeforeTheFirstAnswerStaysTheRoot() = bench {
         contacts.rememberIdentity(PEER, phone.bundle.identityPublic)
         registry.resolveDeviceId(PEER)
         answer(phone.served(), rogue.served())
@@ -201,7 +168,7 @@ class PeerDeviceJudgementTest {
     }
 
     @Test
-    fun nothingTrustedAndNothingBeforeIsAFirstMeeting() = runTest {
+    fun nothingTrustedAndNothingBeforeIsAFirstMeeting() = bench {
         answer(phone.served(), mac.served())
         assertNoAlarm()
         assertEquals(setOf(phone.id, mac.id), registry.trusted(PEER)!!.toSet())
@@ -209,7 +176,7 @@ class PeerDeviceJudgementTest {
 
     /** Null is not empty. Mutation: return an empty list — a first meeting, and the rogue is accepted. */
     @Test
-    fun aFailedReadJudgesNothing() = runTest {
+    fun aFailedReadJudgesNothing() = bench {
         answer(phone.served())
         judged.failing = true
         assertNull(registry.trusted(PEER))
@@ -218,7 +185,7 @@ class PeerDeviceJudgementTest {
 
     /** Delivery does not depend on the marks. Mutation: let the seed's failure out of `record` — the row is lost. */
     @Test
-    fun aDeviceIsRecordedEvenWhenTheMarksFail() = runTest {
+    fun aDeviceIsRecordedEvenWhenTheMarksFail() = bench {
         judged.failing = true
         registry.record(PEER, phone.id, phone.bundle.identityPublic)
         assertEquals(listOf(phone.id), rows.forAccount(PEER).map { it.deviceId })
@@ -226,7 +193,7 @@ class PeerDeviceJudgementTest {
 
     /** An update must not turn every contact into a first meeting. Mutation: the seed marks nothing. */
     @Test
-    fun theSeedMarksTheRowsThatWereThere() = runTest {
+    fun theSeedMarksTheRowsThatWereThere() = bench {
         rows.record(PeerDeviceRecord(phone.id, PEER, phone.bundle.identityPublic, 1))
         answer(phone.served(), rogue.served())
         assertAlarm()
@@ -234,7 +201,7 @@ class PeerDeviceJudgementTest {
 
     /** Mutation: `seedIfDue` always runs — every row reads as judged on the next read. */
     @Test
-    fun theSeedRunsOnce() = runTest {
+    fun theSeedRunsOnce() = bench {
         answer(phone.served())
         registry.record(PEER, rogue.id, rogue.bundle.identityPublic)
         assertEquals(listOf(phone.id), registry.trusted(PEER))
@@ -242,20 +209,43 @@ class PeerDeviceJudgementTest {
 
     /** The first thing after the update may be a write. Mutation: no seed in `record` — the new row reads as old. */
     @Test
-    fun aRowWrittenBeforeTheFirstReadIsNotTakenForAnOldOne() = runTest {
+    fun aRowWrittenBeforeTheFirstReadIsNotTakenForAnOldOne() = bench {
         rows.record(PeerDeviceRecord(phone.id, PEER, phone.bundle.identityPublic, 1))
         registry.record(PEER, rogue.id, rogue.bundle.identityPublic)
         assertEquals(listOf(phone.id), registry.trusted(PEER))
     }
 
-    /** Mutation: `settled` keeps them — a device presenting another key reads as pinned from then on. */
+    /** What is known could not be written: the next answer warns again. Mutation: marked all the same — the device is pinned. */
     @Test
-    fun keyChangedAndInvalidSettleNothing() {
-        val offered = PeerDeviceVetting.offered(listOf(phone.served(), mac.served(), rogue.served()))
-        assertEquals(
-            listOf(rogue.id),
-            PeerDeviceVetting.settled(offered, listOf(PeerDeviceVerdict.KeyChanged, PeerDeviceVerdict.Invalid, PeerDeviceVerdict.Unvouched)),
+    fun aVerdictThatCouldNotBeKeptIsHadAgain() = bench {
+        answer(phone.served())
+        blobs.writesFail = true
+        answer(phone.served(), rogue.served())
+        assertFalse(rogue.id in judged.judged)
+        contacts.setSecurityNotice(PEER, SecurityNotice.NONE.code)
+        blobs.writesFail = false
+        answer(phone.served(), rogue.served())
+        assertAlarm()
+    }
+
+    /** What is known could not be read: nothing is judged. Mutation: read as nothing known — a first meeting, all is accepted. */
+    @Test
+    fun aRecordThatDoesNotReadJudgesNothing() = bench {
+        blobs.readsFail = true
+        answer(phone.served())
+        assertEquals(emptySet<String>(), judged.judged)
+    }
+
+    /** Mutations: `KeyChanged` or `Invalid` settles; an alarm nobody saw does. */
+    @Test
+    fun whatAVerdictSettles() {
+        val ids = listOf("pinned", "first", "vouched", "unvouched", "changed", "invalid")
+        val verdicts = listOf(
+            PeerDeviceVerdict.Pinned, PeerDeviceVerdict.FirstOfAccount, PeerDeviceVerdict.Vouched("pinned"),
+            PeerDeviceVerdict.Unvouched, PeerDeviceVerdict.KeyChanged, PeerDeviceVerdict.Invalid,
         )
+        assertEquals(ids.take(4), PeerDeviceVetting.settled(ids, verdicts, alarmsShown = true))
+        assertEquals(ids.take(3), PeerDeviceVetting.settled(ids, verdicts, alarmsShown = false))
     }
 
     private companion object {
