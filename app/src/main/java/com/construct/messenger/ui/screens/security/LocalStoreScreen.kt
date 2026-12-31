@@ -24,8 +24,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.construct.messenger.R
+import com.construct.messenger.data.local.LocalStoreSession
 import com.construct.messenger.ui.components.CTConfirmDialog
 import com.construct.messenger.ui.theme.CTSpace
+
+/** The core's store would not open: what this failure leaves the person to do. */
+@Composable
+fun LocalStoreFailedScreen(failure: LocalStoreSession.Failure, onRetry: () -> Unit, onErase: () -> Unit) {
+    if (failure.opensAfterUpdate) LocalStoreTooNewScreen() else LocalStoreUnreadableScreen(onRetry, onErase)
+}
+
+/**
+ * A newer build wrote the store (TODO 481). **Canon:** iOS `StoreTooNewView`. No button: only an
+ * update opens it, and erasing is what the person must not do here.
+ */
+@Composable
+private fun LocalStoreTooNewScreen() {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(CTSpace.xl),
+            verticalArrangement = Arrangement.spacedBy(CTSpace.l),
+        ) {
+            Text(stringResource(R.string.store_too_new_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.store_too_new_body), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
 
 /**
  * The core's store is on this device and would not open. **Canon:** iOS `KeysRecoveryView`,
@@ -33,7 +57,7 @@ import com.construct.messenger.ui.theme.CTSpace
  * recovery phrase is not offered — it brings back the account, not what this device kept.
  */
 @Composable
-fun LocalStoreUnreadableScreen(onRetry: () -> Unit, onErase: () -> Unit) {
+private fun LocalStoreUnreadableScreen(onRetry: () -> Unit, onErase: () -> Unit) {
     var confirmErase by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -83,4 +107,10 @@ fun LocalStoreUnreadableScreen(onRetry: () -> Unit, onErase: () -> Unit) {
 @Composable
 private fun LocalStoreUnreadableScreenPreview() {
     LocalStoreUnreadableScreen(onRetry = {}, onErase = {})
+}
+
+@Preview
+@Composable
+private fun LocalStoreTooNewScreenPreview() {
+    LocalStoreTooNewScreen()
 }
