@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onRoot
 import com.construct.messenger.ui.components.LocalDecorRandom
 import com.construct.messenger.ui.theme.CTColor
 import com.construct.messenger.ui.theme.KonstructMessengerTheme
+import com.dropbox.differ.SimpleImageComparator
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Before
@@ -42,7 +44,7 @@ import sergio.sastre.composable.preview.scanner.core.preview.ComposablePreview
  * `backgroundColor` is fixed to the dark value and would lie in the light pass.
  *
  * `./gradlew recordRoborazziDebug` rewrites the references; `verifyRoborazziDebug` (and
- * `scripts/verify.sh`) fails on a changed pixel; a plain `test` run draws without comparing.
+ * `scripts/verify.sh`) fails on a pixel changed by more than [twoLevels]; a plain `test` run draws without comparing.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -61,6 +63,17 @@ class PreviewScreenshotTest(
     fun pinZoneAndLocale() {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         Locale.setDefault(Locale.US)
+    }
+
+    /**
+     * A pixel may differ by 2 of 255 in each channel (√12/255 ≈ 0.0136); the library stops at 1.
+     * Translucent text over the translucent ground is rounded one way on a Mac and another on CI's
+     * Linux, and one such pixel in a screen was a failure nobody could see.
+     */
+    private val twoLevels by lazy {
+        RoborazziOptions(
+            compareOptions = RoborazziOptions.CompareOptions(imageComparator = SimpleImageComparator(maxDistance = 0.0137f)),
+        )
     }
 
     @get:Rule
@@ -87,8 +100,8 @@ class PreviewScreenshotTest(
         val path = "src/test/screenshots/$id.${if (dark) "dark" else "light"}.png"
         // A dialog draws in its own window, which the root node does not include: a preview named
         // …DialogPreview is captured as the whole screen, dim and all, as a person sees it.
-        if (preview.methodName.endsWith("DialogPreview")) captureScreenRoboImage(path)
-        else compose.onRoot().captureRoboImage(path)
+        if (preview.methodName.endsWith("DialogPreview")) captureScreenRoboImage(path, roborazziOptions = twoLevels)
+        else compose.onRoot().captureRoboImage(path, roborazziOptions = twoLevels)
     }
 
     companion object {
