@@ -21,6 +21,20 @@ internal class AccountKeyTestServer {
     val signatures = HashMap<String, AccountSignatures>()
     val uploads = mutableListOf<Pair<String, AccountKeyUpload>>()
 
+    val replacements = mutableListOf<AccountKeyUpload>()
+
+    /** What the server does with the next replacements, in turn; after them it takes each. */
+    val answers = ArrayDeque<Answer>()
+
+    sealed interface Answer {
+        /** The answer does not arrive, and the key was [taken] or not. */
+        data class Lost(val taken: Boolean) : Answer
+        data class Refused(val code: Status.Code) : Answer
+        data object SaidButNotDone : Answer
+    }
+
+    val listed get() = bundles.map { it.deviceId }.toSet()
+
     /** Runs once, before the next upload is looked at. */
     var meanwhile: (suspend () -> Unit)? = null
 
@@ -33,6 +47,30 @@ internal class AccountKeyTestServer {
         uploads += from to upload
         key = OfferedAccountKey(upload.generation, upload.publicKey, upload.root ?: held?.root)
         upload.devices.forEach { signatures[it.deviceId] = AccountSignatures(it.signature, signatures[it.deviceId]?.overAccount) }
+        upload.membership?.let { signatures[from] = AccountSignatures(signatures[from]?.byAccount, it) }
+    }
+
+    /** The next generation, signed by the phrase; the devices it does not sign are taken off. */
+    fun replace(upload: AccountKeyUpload, from: String) {
+        replacements += upload
+        when (val answer = answers.removeFirstOrNull()) {
+            is Answer.Refused -> throw answer.code.toStatus().asException()
+            is Answer.Lost -> {
+                if (answer.taken) take(upload, from)
+                throw Status.UNAVAILABLE.asException()
+            }
+            Answer.SaidButNotDone -> Unit
+            null -> take(upload, from)
+        }
+    }
+
+    private fun take(upload: AccountKeyUpload, from: String) {
+        if (upload.generation != (key?.generation ?: 0u) + 1u) throw Status.FAILED_PRECONDITION.asException()
+        val stay = upload.devices.map { it.deviceId }.toSet()
+        key = OfferedAccountKey(upload.generation, upload.publicKey, upload.root)
+        bundles.retainAll { it.deviceId in stay }
+        signatures.clear()
+        upload.devices.forEach { signatures[it.deviceId] = AccountSignatures(it.signature, null) }
         upload.membership?.let { signatures[from] = AccountSignatures(signatures[from]?.byAccount, it) }
     }
 }
@@ -58,7 +96,13 @@ internal class AccountKeyTestBench(private val test: TestScope) {
         suspend fun refresh() = service.refresh().join()
 
         override fun currentAccount() = signedIn
-        override suspend fun fetch(accountId: String) = server.listing()
+
+        /** How many more times the listing answers; null: always. */
+        var fetches: Int? = null
+        override suspend fun fetch(accountId: String): AccountKeyListing {
+            fetches?.let { if (it == 0) throw Status.UNAVAILABLE.asException() else fetches = it - 1 }
+            return server.listing()
+        }
         override fun step(account: OwnAccountListing) = device.core.accountKeyStep(account)
         override fun take(account: OwnAccountListing, fromDeviceId: String, body: ByteArray) =
             device.core.takeAccountKey(account, fromDeviceId, body)
@@ -66,6 +110,9 @@ internal class AccountKeyTestBench(private val test: TestScope) {
             device.core.answerAccountKeyRequest(account, toDeviceId, request)
         override fun sign(account: OwnAccountListing, phrase: String) = device.core.signAccountKeyWithPhrase(account, phrase)
         override suspend fun publish(upload: AccountKeyUpload) = server.publish(upload, id)
+        override fun replace(account: OwnAccountListing, phrase: String, staying: List<String>) =
+            device.core.replaceAccountKey(account, phrase, staying).upload
+        override suspend fun publishReplacement(upload: AccountKeyUpload) = server.replace(upload, id)
         override suspend fun send(letter: AccountKeyService.Letter, body: ByteArray, devices: Set<String>): Boolean {
             if (!letterboxWorks) return false
             devices.sorted().forEach { post += Letter(letter, body, id, it) }

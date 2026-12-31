@@ -6,6 +6,7 @@ import com.construct.messenger.data.local.KeystoreManager
 import com.construct.messenger.invite.AccountAddress
 import com.construct.messenger.devicelink.AccountKeyService
 import com.construct.messenger.diagnostics.Log
+import com.construct.messenger.domain.usecase.normalizePhrase
 import com.google.protobuf.ByteString
 import io.grpc.Status
 import kotlinx.coroutines.CancellationException
@@ -177,8 +178,15 @@ class RecoveryRepository @Inject constructor(
      * holds. The phrase never leaves the device; the server can only make the check fail.
      * Returns `null` on success.
      */
-    suspend fun confirm(phrase: String): ConfirmFailure? {
-        val normalized = phrase.trim().lowercase().split(Regex("\\s+")).joinToString(" ")
+    suspend fun confirm(phrase: String): ConfirmFailure? =
+        check(phrase) ?: run {
+            signAccountKey(normalizePhrase(phrase))
+            null
+        }
+
+    /** [confirm] without signing the account's key: the phrase is about to replace it. */
+    suspend fun check(phrase: String): ConfirmFailure? {
+        val normalized = normalizePhrase(phrase)
         if (!cryptoManager.isValidMnemonic(normalized)) return ConfirmFailure.INVALID_PHRASE
         val status = status()
         val fingerprint = status.fingerprint
@@ -190,7 +198,6 @@ class RecoveryRepository @Inject constructor(
         keystoreManager.saveOwnAccountAddress(publicKey)
         runCatching { upgradeIfEd25519Only(normalized, status) }
             .onFailure { if (it is CancellationException) throw it }
-        signAccountKey(normalized)
         return null
     }
 

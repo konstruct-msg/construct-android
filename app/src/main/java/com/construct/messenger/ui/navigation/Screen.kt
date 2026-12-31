@@ -56,6 +56,9 @@ sealed class Screen(val route: String) {
     data object Account : Screen("settings/account")
     /** The account's devices: list, revoke, sign out (iOS `DevicesView`). */
     data object Devices : Screen("settings/devices")
+
+    /** A device was lost or stolen, or the account needs a new key (iOS `DeviceLostView`). */
+    data object DeviceLost : Screen("settings/devices/lost")
     /** Link a new device to this account. */
     data object DeviceLink : Screen("settings/devices/link")
 

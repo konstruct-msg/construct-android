@@ -8,6 +8,7 @@ import com.construct.messenger.data.model.LinkedDevice
 import com.construct.messenger.devicelink.AccountKeyService
 import com.construct.messenger.devicelink.AccountKeyState
 import com.construct.messenger.diagnostics.Log
+import com.construct.messenger.service.DeviceMetadataPublisher
 import com.google.protobuf.ByteString
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -57,6 +58,12 @@ interface DevicesRepository {
     /** Read the account's key again, and do what is left to do about it. */
     fun refreshAccountKey()
 
+    /**
+     * A new key for the account by [phrase], for [staying] of its devices: the rest are signed out.
+     * Returns once the server lists the new key; throws when it did not take it.
+     */
+    suspend fun replaceAccountKey(phrase: String, staying: Set<String>)
+
     sealed interface LinkResult {
         data object Pending : LinkResult
         /** [proof] is empty from a new device that predates device certificates. */
@@ -71,12 +78,19 @@ class DevicesRepositoryImpl @Inject constructor(
     private val cryptoManager: CryptoManager,
     private val keystoreManager: KeystoreManager,
     private val accountKeys: AccountKeyService,
+    private val deviceMetadata: DeviceMetadataPublisher,
 ) : DevicesRepository {
 
     override val accountKey: StateFlow<AccountKeyState?> get() = accountKeys.state
 
     override fun refreshAccountKey() {
         accountKeys.refresh()
+    }
+
+    override suspend fun replaceAccountKey(phrase: String, staying: Set<String>) {
+        accountKeys.replace(phrase, staying)
+        // What is sealed to our devices is sealed again without the ones that left.
+        deviceMetadata.publishIfNeeded()
     }
 
     override suspend fun list(): List<LinkedDevice> {

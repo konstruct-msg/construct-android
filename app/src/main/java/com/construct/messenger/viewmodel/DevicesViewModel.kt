@@ -89,7 +89,6 @@ class DevicesViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { devicesRepository.accountKey.collect { key -> state.update { it.copy(accountKey = key) } } }
-        refresh()
     }
 
     fun refresh() {

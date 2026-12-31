@@ -1,0 +1,198 @@
+[
+  {
+    "name": "staying-not-named",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "replaceKey(current, next.words, next.staying)",
+    "replace": "replaceKey(current, next.words, null)"
+  },
+  {
+    "name": "answer-is-the-effect",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "                d.publishReplacement(upload)\n",
+    "replace": "                d.publishReplacement(upload)\n                return\n"
+  },
+  {
+    "name": "unanswered-let-go",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "            unanswered = Unanswered(upload, stay)\n",
+    "replace": ""
+  },
+  {
+    "name": "unanswered-whoever-stays",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "?.takeIf { it.generation == next && sent.staying == stay }",
+    "replace": "?.takeIf { it.generation == next }"
+  },
+  {
+    "name": "arrived-whoever-stays",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "sent != null && sent.staying == staying && sent",
+    "replace": "sent != null && sent"
+  },
+  {
+    "name": "a-lost-answer-is-a-refusal",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "} else if (refused(e)) {",
+    "replace": "} else if (true) {"
+  },
+  {
+    "name": "a-refusal-is-asked-again",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "} else if (refused(e)) {",
+    "replace": "} else if (false) {"
+  },
+  {
+    "name": "moved-on-keeps-the-upload",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "                if (listingMovedOn(e)) {\n                    unanswered = null\n",
+    "replace": "                if (listingMovedOn(e)) {\n"
+  },
+  {
+    "name": "recovery-words-unused",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "        val words = recovered ?: return\n",
+    "replace": "        val words = recovered?.takeIf { it.isEmpty() } ?: return\n"
+  },
+  {
+    "name": "recovery-words-let-go-early",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "            replaceKey(current, words, staying = null)\n            recovered = null\n",
+    "replace": "            recovered = null\n            replaceKey(current, words, staying = null)\n"
+  },
+  {
+    "name": "recovery-words-kept",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "            replaceKey(current, words, staying = null)\n            recovered = null\n",
+    "replace": "            replaceKey(current, words, staying = null)\n"
+  },
+  {
+    "name": "held-already-without-the-words",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "                phrase = words\n",
+    "replace": ""
+  },
+  {
+    "name": "words-outlive-the-account",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "        requests.clear()\n        recovered = null\n",
+    "replace": "        requests.clear()\n"
+  },
+  {
+    "name": "needs-words-not-said",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "isDisputed || needsWords || unknown",
+    "replace": "isDisputed || unknown"
+  },
+  {
+    "name": "needs-words-too-early",
+    "file": "app/src/main/java/com/construct/messenger/devicelink/AccountKeyService.kt",
+    "tests": "AccountKeyServiceTest",
+    "find": "AccountKeyStanding.WAITING && step.ask.isEmpty() && step",
+    "replace": "AccountKeyStanding.WAITING && step"
+  },
+  {
+    "name": "new-key-not-saved",
+    "file": "app/src/main/java/com/construct/messenger/crypto/AccountKeyCrypto.kt",
+    "tests": "AccountKeyCryptoTest",
+    "find": "core.replaceAccountKey(account, phrase, staying).also { keep(it.keyring, account.accountId) }.upload",
+    "replace": "core.replaceAccountKey(account, phrase, staying).upload"
+  },
+  {
+    "name": "recovery-forgets-the-words",
+    "file": "app/src/main/java/com/construct/messenger/domain/usecase/RecoverAccountUseCase.kt",
+    "tests": "HybridRecoveryKeyTest",
+    "find": "        accountKeys.recovered(response.tokens.userId, normalizedPhrase)\n",
+    "replace": ""
+  },
+  {
+    "name": "this-device-goes",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "filter { it.isCurrent || !isGone(it) }",
+    "replace": "filter { !it.isCurrent && !isGone(it) }"
+  },
+  {
+    "name": "an-unvouched-one-stays",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "concern(device) != null || device.id in marked",
+    "replace": "device.id in marked"
+  },
+  {
+    "name": "the-only-one-unmarked",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "marked = if (known.devices == null) firstMarked(listed) else it.marked",
+    "replace": "marked = it.marked"
+  },
+  {
+    "name": "marks-reset-on-return",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "marked = if (known.devices == null) firstMarked(listed) else it.marked",
+    "replace": "marked = firstMarked(listed)"
+  },
+  {
+    "name": "words-as-typed",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "replaceAccountKey(normalizePhrase(typed), staying)",
+    "replace": "replaceAccountKey(typed, staying)"
+  },
+  {
+    "name": "other-words-go-on",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "ConfirmFailure.OTHER_ACCOUNT -> R.string.recovery_confirm_other_account",
+    "replace": "ConfirmFailure.OTHER_ACCOUNT -> { devices.replaceAccountKey(typed, staying); null }"
+  },
+  {
+    "name": "core-refusal-as-any",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "        R.string.device_lost_refused\n",
+    "replace": "        UserError.from(e).text\n"
+  },
+  {
+    "name": "held-phrase-asked-for",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "HeldPhrase.HELD -> PhraseSource.HELD",
+    "replace": "HeldPhrase.HELD -> PhraseSource.TYPED"
+  },
+  {
+    "name": "no-phrase-asked-for",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "        else -> PhraseSource.NONE\n",
+    "replace": "        else -> PhraseSource.TYPED\n"
+  },
+  {
+    "name": "unread-is-empty",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "state.update { it.copy(unavailable = true) }",
+    "replace": "state.update { it.copy(devices = emptyList(), source = PhraseSource.TYPED) }"
+  },
+  {
+    "name": "words-stay-on-the-screen",
+    "file": "app/src/main/java/com/construct/messenger/viewmodel/DeviceLostViewModel.kt",
+    "tests": "DeviceLostViewModelTest",
+    "find": "done = true, phrase = \"\")",
+    "replace": "done = true)"
+  }
+]
