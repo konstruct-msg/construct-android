@@ -46,6 +46,15 @@ class AccountKeyCrypto @Inject constructor(
         withKeyring(account.accountId) { it.signAccountKeyWithPhrase(account, phrase) }
 
     /**
+     * The next key by the twelve words, for [staying] of the devices listed. The record is written
+     * before the upload is given out: a key the server took and nobody held would need the words again.
+     */
+    fun replace(account: OwnAccountListing, phrase: String, staying: List<String>): AccountKeyUpload =
+        withKeyring(account.accountId) { core ->
+            core.replaceAccountKey(account, phrase, staying).also { keep(it.keyring, account.accountId) }.upload
+        }
+
+    /**
      * The core once it has read this account's record. Read on first use and not when the core is
      * built: nothing at a start needs it. A record that does not read throws, here or from the
      * core: without it the core would make a second key, or ask for one it has.

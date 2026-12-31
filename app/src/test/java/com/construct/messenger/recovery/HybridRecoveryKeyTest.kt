@@ -3,6 +3,7 @@ package com.construct.messenger.recovery
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.local.KeystoreManager
+import com.construct.messenger.devicelink.AccountKeyService
 import com.construct.messenger.domain.usecase.RecoverAccountUseCase
 import com.construct.messenger.domain.usecase.UploadPreKeysUseCase
 import kotlinx.coroutines.test.runTest
@@ -75,7 +76,7 @@ class HybridRecoveryKeyTest {
     }
 
     /**
-     * The claim names the device it registers and carries no `challenge`. Mutation: sign with
+     * The claim names the device it registers and carries no `challenge`; the words then make the account's next key. Mutation: sign with
      * another device id, or keep the old challenge — the comparison or the emptiness check fails.
      */
     @Test
@@ -84,7 +85,9 @@ class HybridRecoveryKeyTest {
             RecoverAccountResponse.newBuilder().setTokens(AuthTokensResponse.newBuilder().setUserId(ACCOUNT)).build(),
         )
 
-        RecoverAccountUseCase(crypto, grpc, keystore, mock<UploadPreKeysUseCase>())(phrase)
+        val accountKeys = mock<AccountKeyService>()
+        RecoverAccountUseCase(crypto, grpc, keystore, mock<UploadPreKeysUseCase>(), accountKeys)("  ${phrase.uppercase()} ")
+        verify(accountKeys).recovered(ACCOUNT, phrase)
 
         val sent = argumentCaptor<RecoverAccountRequest>().also { verify(stub).recoverAccount(it.capture(), any()) }.firstValue
         val keys = sent.newDevice.publicKeys

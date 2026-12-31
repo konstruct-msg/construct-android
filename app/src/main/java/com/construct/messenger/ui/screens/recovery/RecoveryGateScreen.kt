@@ -75,6 +75,7 @@ import com.construct.messenger.ui.theme.CTIcon
 import com.construct.messenger.ui.theme.CTLayout
 import com.construct.messenger.ui.theme.CTSpace
 import com.construct.messenger.ui.theme.CornerRadius
+import javax.crypto.Cipher
 
 /**
  * Shows [content] once this device knows the account's address, the recovery gate until then.
@@ -263,7 +264,13 @@ private fun RecoveryGateScreen(
                     ) { Text(stringResource(R.string.recovery_confirm_action)) }
                 }
                 RecoveryStage.BackupIntro -> {
-                    val unlock = rememberHeldUnlock(viewModel)
+                    val unlock = rememberHeldUnlock(
+                        reason = stringResource(R.string.recovery_backup_auth_reason),
+                        unlock = viewModel::unlock,
+                        onOpen = viewModel::openHeld,
+                        onFailed = viewModel::openFailed,
+                        onLost = viewModel::heldLost,
+                    )
                     ErrorLine(ui.errorRes)
                     Button(
                         shape = OutlinedTextFieldDefaults.shape,
@@ -477,33 +484,38 @@ private fun WordChoice(label: String, options: List<String>, picked: String?, on
  * phone being unlocked, with nobody asked.
  */
 @Composable
-private fun rememberHeldUnlock(viewModel: RecoveryViewModel): () -> Unit {
+internal fun rememberHeldUnlock(
+    reason: String,
+    unlock: () -> RecoveryPhraseVault.Unlock,
+    onOpen: (Cipher) -> Unit,
+    onFailed: () -> Unit,
+    onLost: () -> Unit,
+): () -> Unit {
     val context = LocalContext.current
-    val reason = stringResource(R.string.recovery_backup_auth_reason)
     val credential = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
-        when (val unlock = viewModel.unlock()) {
-            is RecoveryPhraseVault.Unlock.Prompt -> viewModel.openHeld(unlock.cipher)
-            RecoveryPhraseVault.Unlock.Lost -> viewModel.heldLost()
-            RecoveryPhraseVault.Unlock.Credential -> viewModel.openFailed()
+        when (val opens = unlock()) {
+            is RecoveryPhraseVault.Unlock.Prompt -> onOpen(opens.cipher)
+            RecoveryPhraseVault.Unlock.Lost -> onLost()
+            RecoveryPhraseVault.Unlock.Credential -> onFailed()
         }
     }
-    return remember(viewModel, context) {
+    return remember(reason, context) {
         {
-            val unlock = viewModel.unlock()
+            val opens = unlock()
             when {
-                unlock == RecoveryPhraseVault.Unlock.Lost -> viewModel.heldLost()
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && unlock is RecoveryPhraseVault.Unlock.Prompt -> {
+                opens == RecoveryPhraseVault.Unlock.Lost -> onLost()
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && opens is RecoveryPhraseVault.Unlock.Prompt -> {
                     val activity = context as? FragmentActivity
                     if (activity == null) {
-                        viewModel.openFailed()
+                        onFailed()
                     } else {
                         BiometricPrompt(
                             activity,
                             ContextCompat.getMainExecutor(activity),
                             object : BiometricPrompt.AuthenticationCallback() {
                                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                                    result.cryptoObject?.cipher?.let(viewModel::openHeld) ?: viewModel.openFailed()
+                                    result.cryptoObject?.cipher?.let(onOpen) ?: onFailed()
                                 }
                             },
                         ).authenticate(
@@ -511,14 +523,14 @@ private fun rememberHeldUnlock(viewModel: RecoveryViewModel): () -> Unit {
                                 .setTitle(reason)
                                 .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
                                 .build(),
-                            BiometricPrompt.CryptoObject(unlock.cipher),
+                            BiometricPrompt.CryptoObject(opens.cipher),
                         )
                     }
                 }
                 else -> context.getSystemService(KeyguardManager::class.java)
                     ?.createConfirmDeviceCredentialIntent(reason, null)
                     ?.let(credential::launch)
-                    ?: viewModel.openFailed()
+                    ?: onFailed()
             }
         }
     }

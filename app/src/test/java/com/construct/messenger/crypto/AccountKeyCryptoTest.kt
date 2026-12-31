@@ -6,6 +6,7 @@ import com.construct.messenger.security.CoreTestDevice.Companion.ACCOUNT
 import com.construct.messenger.service.SessionManager.PeerBundle
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +16,8 @@ import org.mockito.kotlin.whenever
 import uniffi.construct_core.AccountKeyStanding
 import uniffi.construct_core.BinaryKeyBundle
 import uniffi.construct_core.OfferedAccountKey
+import uniffi.construct_core.generateMnemonic
+import uniffi.construct_core.recoveryPublicKey
 
 /** The record of the account's key on this device. **Canon:** iOS `AccountKeyRecordTests`. */
 class AccountKeyCryptoTest {
@@ -101,5 +104,32 @@ class AccountKeyCryptoTest {
         val other = device.listing().copy(accountId = "e7a4e3d2-0000-4000-8000-000000000002")
         assertTrue(runCatching { crypto.step(other) }.isFailure)
         assertEquals(setOf(ACCOUNT), records.keys)
+    }
+
+    /**
+     * The next key is on disk before anything goes to the server: a start in between has it.
+     * Mutation: the record is not written, or the save's answer is not read.
+     */
+    @Test
+    fun `the new key is on disk before it goes out`() {
+        val phrase = generateMnemonic(12u)
+        val device = Device()
+        val crypto = AccountKeyCrypto(device.crypto, keystore)
+        val first = crypto.step(device.listing()).upload!!
+        val address = recoveryPublicKey(phrase).copyOf(32)
+        val listing = device.listing(OfferedAccountKey(first.generation, first.publicKey, first.root)).copy(address = address)
+        val before = records.getValue(ACCOUNT)
+
+        saves = false
+        assertTrue(runCatching { crypto.replace(listing, phrase, listOf(device.id)) }.isFailure)
+        saves = true
+        val next = crypto.replace(listing, phrase, listOf(device.id))
+        assertEquals(first.generation + 1u, next.generation)
+        assertFalse(before.contentEquals(records.getValue(ACCOUNT)))
+
+        val again = Device(device.crypto.exportPrivateKeys())
+        val step = AccountKeyCrypto(again.crypto, keystore)
+            .step(again.listing(OfferedAccountKey(next.generation, next.publicKey, next.root)).copy(address = address))
+        assertTrue("${step.standing}", step.standing == AccountKeyStanding.HELD || step.standing == AccountKeyStanding.MADE)
     }
 }

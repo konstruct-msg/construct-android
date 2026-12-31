@@ -1,15 +1,19 @@
 package com.construct.messenger.devicelink
 
 import com.construct.messenger.devicelink.AccountKeyTestBench.Companion.ACCOUNT
+import com.construct.messenger.devicelink.AccountKeyTestServer.Answer
 import com.construct.messenger.security.CoreTestDevice
 import com.construct.messenger.viewmodel.DeviceConcern
 import com.google.protobuf.ByteString
+import io.grpc.Status
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -178,6 +182,263 @@ class AccountKeyServiceTest {
         }
         first.refresh()
         assertNotNull(server.key?.root)
+    }
+
+    // ── A new key by the phrase ─────────────────────────────────────────────
+
+    private class Three(val phrase: String, val lost: AccountKeyTestBench.Phone, val second: AccountKeyTestBench.Phone, val third: AccountKeyTestBench.Phone) {
+        val staying = setOf(second.id, third.id)
+    }
+
+    /** Three devices that hold one key, signed by the phrase's account. */
+    private suspend fun AccountKeyTestBench.three(): Three {
+        val phrase = generateMnemonic(12u)
+        val first = add()
+        first.address = address(phrase)
+        val second = add(linkedBy = first, knows = listOf(first))
+        val third = add(linkedBy = first, knows = listOf(first))
+        listOf(first, second, third).forEach { it.refresh() }
+        deliver()
+        assertEquals(List(3) { AccountKeyStanding.HELD }, listOf(first, second, third).map { it.standing })
+        return Three(phrase, first, second, third)
+    }
+
+    private fun address(phrase: String) = recoveryPublicKey(phrase).copyOf(32)
+
+    private suspend fun refusalOf(block: suspend () -> Unit): Exception = try {
+        block()
+        throw AssertionError("it was done")
+    } catch (e: Exception) {
+        e
+    }
+
+    private fun AccountKeyTestServer.keysOffered() = replacements.map { ByteString.copyFrom(it.publicKey) }.toSet().size
+
+    /**
+     * Any device of ours does it. The lost one is off, and the one that stays gets the new key by
+     * asking for it. Mutations: the devices that stay are not named; the new key is not read back.
+     */
+    @Test
+    fun `a lost device has no part in the new key`() = bench {
+        val at = three()
+        val old = server.key!!.publicKey
+
+        at.second.service.replace(at.phrase, at.staying)
+        assertEquals(2u, server.key?.generation)
+        assertFalse(old.contentEquals(server.key?.publicKey))
+        assertEquals(at.staying, server.listed)
+        at.second.refresh()
+        assertEquals(AccountKeyStanding.HELD, at.second.standing)
+
+        at.third.refresh()
+        assertEquals(AccountKeyStanding.WAITING, at.third.standing)
+        deliver()
+        assertEquals(AccountKeyStanding.HELD, at.third.standing)
+
+        // Its request is not answered: it is nobody's device now.
+        at.lost.refresh()
+        assertFalse(deliver().any { it.kind == AccountKeyService.Letter.KEY })
+        assertNotEquals(AccountKeyStanding.HELD, at.lost.standing)
+    }
+
+    /**
+     * The server took the key and its answer was lost: the listing says so, and no other is made.
+     * Mutations: an unanswered upload is let go; it counts as a refusal.
+     */
+    @Test
+    fun `an answer lost is read from the listing`() = bench {
+        val at = three()
+        server.answers += Answer.Lost(taken = true)
+        at.second.service.replace(at.phrase, at.staying)
+        assertEquals(1, server.replacements.size)
+        assertEquals(2u, server.key?.generation)
+        at.second.refresh()
+        assertEquals(AccountKeyStanding.HELD, at.second.standing)
+    }
+
+    /**
+     * The server says yes and goes on listing the old key: nobody is told the lost device is off.
+     * Mutation: the answer is taken for the effect.
+     */
+    @Test
+    fun `the listing says it is done and not the answer`() = bench {
+        val at = three()
+        repeat(4) { server.answers += Answer.SaidButNotDone }
+        refusalOf { at.second.service.replace(at.phrase, at.staying) }
+        assertEquals(3, server.listed.size)
+        assertEquals(1, server.keysOffered())
+    }
+
+    /**
+     * The upload may be there still, so the same one goes out again, in this attempt and in the one
+     * the person makes after it. Mutation: a new key each time.
+     */
+    @Test
+    fun `the same key goes out again`() = bench {
+        val at = three()
+        repeat(4) { server.answers += Answer.Lost(taken = false) }
+        refusalOf { at.second.service.replace(at.phrase, at.staying) }
+        assertEquals(1u, server.key?.generation)
+        at.second.service.replace(at.phrase, at.staying)
+        assertEquals(5, server.replacements.size)
+        assertEquals(1, server.keysOffered())
+        assertEquals(2u, server.key?.generation)
+    }
+
+    /**
+     * The person marks another device after an attempt that failed: what goes out names the devices
+     * chosen now. Mutation: an unanswered upload goes out whoever stays.
+     */
+    @Test
+    fun `another choice is another upload`() = bench {
+        val at = three()
+        repeat(4) { server.answers += Answer.Lost(taken = false) }
+        refusalOf { at.second.service.replace(at.phrase, at.staying) }
+        at.second.service.replace(at.phrase, setOf(at.second.id))
+        assertEquals(setOf(at.second.id), server.listed)
+    }
+
+    /**
+     * The server took a key whose answer was lost, and the person now marks one device more.
+     * Mutation: the key that arrived is enough whoever was to stay.
+     */
+    @Test
+    fun `a key that arrived is not the answer to another choice`() = bench {
+        val at = three()
+        server.answers += Answer.Lost(taken = true)
+        at.second.fetches = 1
+        refusalOf { at.second.service.replace(at.phrase, at.staying) }
+        assertEquals(at.staying, server.listed)
+        at.second.fetches = null
+        at.second.service.replace(at.phrase, setOf(at.second.id))
+        assertEquals(setOf(at.second.id), server.listed)
+        assertEquals(3u, server.key?.generation)
+    }
+
+    /** A refusal is final: it is not asked again. Mutation: a refusal is asked again. */
+    @Test
+    fun `a refusal ends it`() = bench {
+        val at = three()
+        server.answers += Answer.Refused(Status.Code.PERMISSION_DENIED)
+        val refusal = refusalOf { at.second.service.replace(at.phrase, at.staying) }
+        assertEquals(Status.Code.PERMISSION_DENIED, Status.fromThrowable(refusal).code)
+        assertEquals(1, server.replacements.size)
+        assertEquals(3, server.listed.size)
+    }
+
+    /**
+     * Another device's key came in between: the next one is made from what the server lists now.
+     * Mutation: FAILED_PRECONDITION is an answer like any other.
+     */
+    @Test
+    fun `a key that came between is followed`() = bench {
+        val at = three()
+        server.answers += Answer.Refused(Status.Code.FAILED_PRECONDITION)
+        at.second.service.replace(at.phrase, at.staying)
+        assertEquals(2, server.keysOffered())
+    }
+
+    /**
+     * All devices are gone and the words brought the account to a new one. Nothing is done before
+     * its keys are listed; then the words make the next key without anybody asking.
+     * Mutations: the words are not used; they are let go though nothing was replaced.
+     */
+    @Test
+    fun `a recovered account gets a key`() = bench {
+        val phrase = generateMnemonic(12u)
+        val old = add()
+        old.address = address(phrase)
+        old.refresh()
+
+        server.bundles.clear()
+        val new = add()
+        new.address = old.address
+        val listed = server.bundles.toList()
+        server.bundles.clear()
+        new.service.recovered(ACCOUNT, phrase)
+        new.refresh()
+        assertEquals(1u, server.key?.generation)
+
+        server.bundles += listed
+        new.refresh()
+        assertEquals(AccountKeyStanding.HELD, new.standing)
+        assertEquals(2u, server.key?.generation)
+        new.refresh()
+        assertEquals("once", 1, server.replacements.size)
+    }
+
+    /**
+     * Once the key is replaced the words are gone: a later key of another device is not replaced by
+     * them. Mutation: the words are kept after they did their work.
+     */
+    @Test
+    fun `the words of a recovery work once`() = bench {
+        val phrase = generateMnemonic(12u)
+        val new = add()
+        new.address = address(phrase)
+        new.service.recovered(ACCOUNT, phrase)
+        new.refresh()
+        assertEquals(1, server.replacements.size)
+
+        val other = CoreTestDevice.create()
+        server.key = OfferedAccountKey(2u, other.served().bundle.hybridIdentityKey!!, null)
+        new.refresh()
+        assertEquals(AccountKeyStanding.DISPUTED, new.standing)
+        assertEquals(1, server.replacements.size)
+    }
+
+    /**
+     * An account that had no key yet gets its first one signed by the words. Mutation: a key that is
+     * held already ends it without the words.
+     */
+    @Test
+    fun `a recovered account with no key gets its first`() = bench {
+        val phrase = generateMnemonic(12u)
+        val new = add()
+        new.address = address(phrase)
+        // Refused as a replacement four times over, the pass makes the first key by itself.
+        repeat(4) { server.answers += Answer.Lost(taken = false) }
+        new.service.recovered(ACCOUNT, phrase)
+        new.refresh()
+        assertEquals(AccountKeyStanding.HELD, new.standing)
+        assertNull(server.key?.root)
+        new.refresh()
+        assertNotNull(server.key?.root)
+        assertEquals(1u, server.key?.generation)
+    }
+
+    /**
+     * After a restart the words are not here. The device says so instead of waiting for ever.
+     * Mutations: `needsPerson` leaves it out; it is said where another device can hand the key over.
+     */
+    @Test
+    fun `a device nobody can hand the key to asks for the words`() = bench {
+        val first = add()
+        first.refresh()
+        val second = add(linkedBy = first, knows = listOf(first))
+        second.refresh()
+        assertEquals(AccountKeyStanding.WAITING, second.standing)
+        assertEquals(false, second.state?.needsWords)
+
+        server.bundles.removeAt(0)
+        second.refresh()
+        assertEquals(AccountKeyStanding.WAITING, second.standing)
+        assertEquals(true, second.state?.needsWords)
+        assertEquals(true, second.state?.needsPerson)
+    }
+
+    /** Mutation: the words outlive a change of account. */
+    @Test
+    fun `the words of a recovery belong to its account`() = bench {
+        val phrase = generateMnemonic(12u)
+        add().refresh()
+        server.bundles.clear()
+        val new = add()
+        new.address = address(phrase)
+        new.service.recovered("another-account", phrase)
+        new.refresh()
+        assertEquals(0, server.replacements.size)
+        assertEquals(true, new.state?.needsWords)
     }
 
     // ── What the person is told ─────────────────────────────────────────────

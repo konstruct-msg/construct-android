@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.DevicesOther
+import androidx.compose.material.icons.filled.GppMaybe
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PhoneIphone
@@ -55,6 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.construct.messenger.R
 import com.construct.messenger.data.model.DevicePlatform
@@ -89,12 +92,15 @@ fun DevicesRoute(
     onSendHistory: () -> Unit,
     onReceiveHistory: () -> Unit,
     onShowCode: () -> Unit,
+    onLost: () -> Unit,
     viewModel: DevicesViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {
         viewModel.eventsFlow.collect { if (it is AccountEvent.SignedOut) onSignedOut() }
     }
+    // Also on the way back from "device lost": the list is another by then.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     val context = LocalContext.current
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) viewModel.startScan() }
     if (ui.scanning) {
@@ -159,6 +165,7 @@ fun DevicesRoute(
         onSendHistory = onSendHistory,
         onReceiveHistory = onReceiveHistory,
         onShowCode = onShowCode,
+        onLost = onLost,
         onVerify = { if (context.hasCameraPermission()) viewModel.startScan() else camera.launch(Manifest.permission.CAMERA) },
     )
 }
@@ -180,6 +187,7 @@ private fun DevicesScreen(
     onSendHistory: () -> Unit = {},
     onReceiveHistory: () -> Unit = {},
     onShowCode: () -> Unit = {},
+    onLost: () -> Unit = {},
     onVerify: () -> Unit = {},
 ) {
     Column(
@@ -214,6 +222,21 @@ private fun DevicesScreen(
                 ) {
                     CTStatusBadge(status = CTStatus.ERROR)
                     Text(stringResource(R.string.account_key_disputed), style = CTFont.secondary, color = CTColor.text)
+                }
+            }
+
+            if (ui.accountKey?.needsWords == true) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = CTLayout.edgePad * 2, vertical = CTSpace.s),
+                    horizontalArrangement = Arrangement.spacedBy(CTSpace.s),
+                ) {
+                    CTStatusBadge(status = CTStatus.WARNING)
+                    Column {
+                        Text(stringResource(R.string.account_key_needs_words), style = CTFont.secondary, color = CTColor.text)
+                        TextButton(onClick = onLost, contentPadding = PaddingValues(0.dp)) {
+                            Text(stringResource(R.string.account_key_enter_words))
+                        }
+                    }
                 }
             }
 
@@ -291,7 +314,11 @@ private fun DevicesScreen(
                         onClick = { onConfirm(DevicesConfirm.SignOutOthers) },
                     )
                 }
+                if (others.isNotEmpty()) {
+                    SignOutButton(icon = Icons.Default.GppMaybe, title = stringResource(R.string.device_lost), onClick = onLost)
+                }
             }
+            if (others.isNotEmpty()) Hint(stringResource(R.string.device_lost_hint))
             if (!ui.removesOthers && others.isNotEmpty()) Hint(stringResource(R.string.sign_out_others_primary_only))
         }
     }
@@ -367,7 +394,7 @@ private fun Hint(text: String) {
 }
 
 @Composable
-private fun LinkedDevice.label(): String = name ?: stringResource(R.string.device_unnamed)
+internal fun LinkedDevice.label(): String = name ?: stringResource(R.string.device_unnamed)
 
 private val DevicePlatform?.icon: ImageVector
     get() = when (this) {

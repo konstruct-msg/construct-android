@@ -15,6 +15,7 @@ import io.grpc.Status
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import shared.proto.services.v1.AuthServiceOuterClass.PublishAccountKeyRequest
+import shared.proto.services.v1.AuthServiceOuterClass.ReplaceAccountKeyRequest
 import shared.proto.services.v1.KeyServiceOuterClass.GetAccountKeyRequest
 import uniffi.construct_core.AccountKeyStanding
 import uniffi.construct_core.AccountKeyStep
@@ -54,11 +56,16 @@ data class AccountKeyState(
     val unknown: Set<String> = emptySet(),
     /** The app there is too old to hold the key. */
     val outdated: Set<String> = emptySet(),
+    /**
+     * This device has no key and no other can hand it over: only the twelve words make a new one.
+     * A recovery makes it by itself; this is what is left when it was cut short.
+     */
+    val needsWords: Boolean = false,
 ) {
     /** The server names another key than the one held here, and nobody speaks for it. */
     val isDisputed: Boolean get() = standing == AccountKeyStanding.DISPUTED
 
-    val needsPerson: Boolean get() = isDisputed || unknown.isNotEmpty()
+    val needsPerson: Boolean get() = isDisputed || needsWords || unknown.isNotEmpty()
 }
 
 /**
@@ -86,6 +93,10 @@ class AccountKeyService internal constructor(
         fun sign(account: OwnAccountListing, phrase: String): AccountKeyUpload?
         suspend fun publish(upload: AccountKeyUpload)
 
+        /** The next key, signed by the phrase, for the devices that stay. On disk by the time this returns. */
+        fun replace(account: OwnAccountListing, phrase: String, staying: List<String>): AccountKeyUpload
+        suspend fun publishReplacement(upload: AccountKeyUpload)
+
         /** True when every device named got it. */
         suspend fun send(letter: Letter, body: ByteArray, devices: Set<String>): Boolean
         fun address(): ByteArray?
@@ -110,6 +121,25 @@ class AccountKeyService internal constructor(
     private val handed = LinkedHashMap<String, ByteArray>()
     internal val requests = LinkedHashMap<String, ByteArray>()
     private var phrase: String? = null
+
+    /**
+     * The words this account was recovered with, until its key is ours. In memory alone: after a
+     * restart [AccountKeyState.needsWords] asks for them again.
+     */
+    private var recovered: String? = null
+    private val replacements = ArrayDeque<Replacement>()
+
+    /**
+     * A new key whose upload was not answered. The server may have it, so the same one goes out
+     * again: another in its place, and the account's key could be one nobody holds.
+     */
+    private var unanswered: Unanswered? = null
+
+    private class Replacement(val words: String, val staying: Set<String>) {
+        val done = CompletableDeferred<Unit>()
+    }
+
+    private class Unanswered(val upload: AccountKeyUpload, val staying: Set<String>)
 
     private var account: String? = null
     private var running: Job? = null
@@ -150,6 +180,29 @@ class AccountKeyService internal constructor(
      */
     fun sign(phrase: String): Job = start { this.phrase = phrase }
 
+    /**
+     * The account came back by its twelve words, to this device alone. Its key left with the devices
+     * that held it, so the words make the next one, once the server lists this device with its keys:
+     * the [refresh] after they are published.
+     */
+    fun recovered(accountId: String, phrase: String) {
+        scope.launch {
+            enter(accountId)
+            recovered = phrase
+        }
+    }
+
+    /**
+     * A new key by the twelve words: a device was lost or stolen. [staying], this device among them,
+     * are the account's from then on, and the server takes the rest off. Returns once the server
+     * lists the new key; throws when it did not take it.
+     */
+    suspend fun replace(phrase: String, staying: Set<String>) {
+        val asked = Replacement(phrase, staying)
+        start { replacements += asked }
+        asked.done.await()
+    }
+
     // ── One pass at a time ──────────────────────────────────────────────────
 
     private fun enter(accountId: String) {
@@ -158,6 +211,8 @@ class AccountKeyService internal constructor(
         stateFlow.value = null
         handed.clear()
         requests.clear()
+        recovered = null
+        unanswered = null
     }
 
     /** Notes [what] is asked, and makes passes until nothing is; one that comes meanwhile waits for them. */
@@ -169,11 +224,81 @@ class AccountKeyService internal constructor(
         try {
             while (wanted) {
                 wanted = false
+                replaceWhatIsAsked()
                 pass()
             }
         } finally {
             running = null
         }
+    }
+
+    private suspend fun replaceWhatIsAsked() {
+        while (true) {
+            val next = replacements.removeFirstOrNull() ?: break
+            try {
+                val current = d.currentAccount()?.takeIf { it.isNotEmpty() } ?: throw AccountLeft()
+                enter(current)
+                replaceKey(current, next.words, next.staying)
+                next.done.complete(Unit)
+            } catch (e: Exception) {
+                next.done.completeExceptionally(e)
+                if (e is CancellationException) throw e
+                Log.e(TAG, "not replaced", e)
+            }
+        }
+        val current = d.currentAccount()?.takeIf { it.isNotEmpty() } ?: return
+        enter(current)
+        val words = recovered ?: return
+        try {
+            replaceKey(current, words, staying = null)
+            recovered = null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "recovered, the key not replaced yet", e)
+        }
+    }
+
+    /**
+     * Until the server lists the new key. [staying] null: after a recovery, every device listed
+     * stays, and a key this device holds already will do.
+     */
+    private suspend fun replaceKey(accountId: String, words: String, staying: Set<String>?) {
+        var failure: Exception = AccountKeyListing.ChangesWhileRead()
+        repeat(MAX_UPLOADS) {
+            val listing = list(accountId)
+            // The key that went out before is ours from the moment the server lists it.
+            val step = d.step(listing)
+            val sent = unanswered
+            val arrived = sent != null && sent.staying == staying && sent.upload.publicKey.contentEquals(listing.key?.publicKey)
+            if (arrived || (staying == null && step.standing == AccountKeyStanding.HELD)) {
+                unanswered = null
+                // The first key of an account may have gone out without the words.
+                phrase = words
+                Log.i(TAG, "replaced generation=${listing.key?.generation ?: 0}")
+                return
+            }
+            val stay = staying ?: listing.devices.mapTo(HashSet()) { it.device.deviceId }
+            val next = (listing.key?.generation ?: 0u) + 1u
+            val upload = sent?.upload?.takeIf { it.generation == next && sent.staying == stay }
+                ?: d.replace(listing, words, stay.sorted())
+            unanswered = Unanswered(upload, stay)
+            try {
+                d.publishReplacement(upload)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failure = e
+                if (listingMovedOn(e)) {
+                    unanswered = null
+                } else if (refused(e)) {
+                    unanswered = null
+                    throw e
+                }
+                Log.i(TAG, "replacement not confirmed (${Status.fromThrowable(e).code}) — read again")
+            }
+        }
+        throw failure
     }
 
     private suspend fun pass() {
@@ -208,7 +333,12 @@ class AccountKeyService internal constructor(
             listing = list(accountId)
             step = d.step(listing)
         }
-        stateFlow.value = AccountKeyState(step.standing, step.unknown.toSet(), step.outdated.toSet())
+        stateFlow.value = AccountKeyState(
+            step.standing,
+            step.unknown.toSet(),
+            step.outdated.toSet(),
+            needsWords = step.standing == AccountKeyStanding.WAITING && step.ask.isEmpty() && step.unknown.isEmpty(),
+        )
         Log.i(
             TAG,
             "${step.standing} generation=${listing.key?.generation ?: 0} devices=${listing.devices.size} " +
@@ -292,6 +422,14 @@ class AccountKeyService internal constructor(
         fun listingMovedOn(e: Exception): Boolean =
             Status.fromThrowable(e).code.let { it == Status.Code.ALREADY_EXISTS || it == Status.Code.FAILED_PRECONDITION }
 
+        /** The server looked at it and said no. Anything else may have come after it was written. */
+        fun refused(e: Exception): Boolean = when (Status.fromThrowable(e).code) {
+            Status.Code.INVALID_ARGUMENT, Status.Code.PERMISSION_DENIED, Status.Code.UNAUTHENTICATED,
+            Status.Code.UNIMPLEMENTED, Status.Code.RESOURCE_EXHAUSTED,
+            -> true
+            else -> false
+        }
+
         fun short(devices: List<String>): String = devices.joinToString(",") { it.take(8) }
     }
 }
@@ -319,6 +457,13 @@ class LiveAccountKeyDependencies @Inject constructor(
 
     override suspend fun publish(upload: AccountKeyUpload) {
         grpc.device.publishAccountKey(PublishAccountKeyRequest.newBuilder().setUpload(upload.toWire()).build())
+    }
+
+    override fun replace(account: OwnAccountListing, phrase: String, staying: List<String>) =
+        crypto.replace(account, phrase, staying)
+
+    override suspend fun publishReplacement(upload: AccountKeyUpload) {
+        grpc.device.replaceAccountKey(ReplaceAccountKeyRequest.newBuilder().setUpload(upload.toWire()).build())
     }
 
     override suspend fun send(letter: AccountKeyService.Letter, body: ByteArray, devices: Set<String>): Boolean =

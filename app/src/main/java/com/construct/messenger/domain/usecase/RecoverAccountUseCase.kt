@@ -4,6 +4,7 @@ import android.os.Build
 import com.construct.messenger.crypto.CryptoManager
 import com.construct.messenger.data.api.GrpcClient
 import com.construct.messenger.data.local.KeystoreManager
+import com.construct.messenger.devicelink.AccountKeyService
 import com.construct.messenger.recovery.RecoveryRepository
 import com.google.protobuf.ByteString
 import javax.inject.Inject
@@ -26,12 +27,15 @@ import shared.proto.services.v1.AuthServiceOuterClass.RecoverAccountRequest
  *    (`devices_revoked`).
  * 4. Tokens, keys and — since the server just accepted a signature by it — the account's address
  *    (the key's Ed25519 half) are stored; one-time prekeys go up in the background.
+ * 5. The words make the account's next key once this device's own keys are published
+ *    ([AccountKeyService.recovered]): contacts take it by the address, with no alarm.
  */
 class RecoverAccountUseCase @Inject constructor(
     private val cryptoManager: CryptoManager,
     private val grpcClient: GrpcClient,
     private val keystoreManager: KeystoreManager,
     private val uploadPreKeysUseCase: UploadPreKeysUseCase,
+    private val accountKeys: AccountKeyService,
 ) {
     /** Returns the new device id, or throws [InvalidRecoveryPhrase] / the RPC's error. */
     suspend operator fun invoke(phrase: String): String {
@@ -74,6 +78,8 @@ class RecoverAccountUseCase @Inject constructor(
         keystoreManager.saveTokens(response.tokens, deviceId)
         keystoreManager.savePrivateKeys(cryptoManager.exportPrivateKeys())
         keystoreManager.saveOwnAccountAddress(RecoveryRepository.addressOf(claim.publicKey))
+        // The account's key left with the devices that held it.
+        accountKeys.recovered(response.tokens.userId, normalizedPhrase)
         uploadPreKeysUseCase(deviceId, count = INITIAL_OTPK_COUNT, replaceExisting = true)
         return deviceId
     }

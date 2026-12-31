@@ -33,6 +33,7 @@ import com.construct.messenger.ui.screens.security.PinFlow
 import com.construct.messenger.ui.screens.security.PinSetupScreen
 import com.construct.messenger.ui.screens.settings.AccountScreen
 import com.construct.messenger.ui.screens.settings.AppearanceRoute
+import com.construct.messenger.ui.screens.settings.DeviceLostRoute
 import com.construct.messenger.ui.screens.settings.DevicesRoute
 import com.construct.messenger.ui.screens.settings.DataStorageRoute
 import com.construct.messenger.ui.screens.settings.IssuedInvitesRoute
@@ -358,8 +359,15 @@ fun KonstructNavHost(
         composable(Screen.DeviceCode.route) {
             com.construct.messenger.ui.screens.settings.DeviceCodeRoute(onNavigateBack = { navController.popBackStack() })
         }
+        composable(Screen.DeviceLost.route) {
+            DeviceLostRoute(
+                onNavigateBack = { navController.popBackStack() },
+                onSetUpPhrase = { navController.navigate(Screen.RecoverySetup.route) { launchSingleTop = true } },
+            )
+        }
         composable(Screen.Devices.route) {
             DevicesRoute(
+                onLost = { navController.navigate(Screen.DeviceLost.route) { launchSingleTop = true } },
                 onNavigateBack = { navController.popBackStack() },
                 onLinkDevice = { navController.navigate(Screen.DeviceLink.route) },
                 onSendHistory = { navController.navigate(Screen.HistoryTransfer.send()) { launchSingleTop = true } },
