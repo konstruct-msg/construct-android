@@ -34,7 +34,7 @@ import com.construct.messenger.data.local.PendingInviteStore
 import com.construct.messenger.service.MessageNotifier
 import com.construct.messenger.ui.navigation.KonstructNavHost
 import com.construct.messenger.ui.theme.CTColor
-import com.construct.messenger.ui.screens.security.LocalStoreUnreadableScreen
+import com.construct.messenger.ui.screens.security.LocalStoreFailedScreen
 import com.construct.messenger.ui.screens.security.PinLockScreen
 import com.construct.messenger.ui.theme.ChatText
 import com.construct.messenger.ui.theme.KonstructMessengerTheme
@@ -182,8 +182,9 @@ class MainActivity : FragmentActivity() {
                     }
                     // Over the app, under the lock: the screens below wait for the store (TODO 136).
                     val store by localStores.state.collectAsStateWithLifecycle()
-                    when (store) {
-                        is LocalStores.State.Failed -> LocalStoreUnreadableScreen(
+                    when (val state = store) {
+                        is LocalStores.State.Failed -> LocalStoreFailedScreen(
+                            failure = state.failure,
                             onRetry = localStores::retry,
                             onErase = { LocalDataWipe.run(this@MainActivity, "store_unreadable") },
                         )

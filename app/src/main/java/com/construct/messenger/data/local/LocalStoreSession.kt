@@ -18,6 +18,9 @@ class LocalStoreSession private constructor(val feed: LocalStoreFeed) {
     val store: LocalStore get() = feed.store
 
     sealed interface Failure {
+        /** The data is whole and an update opens it: a retry cannot help, erasing would lose it. */
+        val opensAfterUpdate: Boolean get() = this == SchemaTooNew
+
         /** The Keystore did not hand the key over. Not opened, so not created either. */
         data object KeyUnavailable : Failure
 

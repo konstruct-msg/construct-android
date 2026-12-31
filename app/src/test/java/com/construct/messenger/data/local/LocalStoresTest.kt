@@ -20,6 +20,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import uniffi.construct_core.LocalStoreException
 
 /** The core's store at launch, real and in a file (TODO 136); Room is gone and leaves only its file. */
 @RunWith(RobolectricTestRunner::class)
@@ -103,6 +104,22 @@ class LocalStoresTest {
     fun noKeyAndNoFileAnswersNothing() {
         wrap.failWrap = true
         assertTrue(launch().settled() is LocalStores.State.Failed)
+    }
+
+    /**
+     * The one failure an update mends: the other screen says to unlock and offers to erase the
+     * device (TODO 481). Mutation: the same answer for every failure — reddens, either way.
+     */
+    @Test
+    fun onlyAStoreFromANewerBuildWaitsForAnUpdate() {
+        val newer = LocalStoreSession.failureOf(LocalStoreException.SchemaTooNew("9 > 8"))
+        assertTrue(newer.opensAfterUpdate)
+        val others = listOf(
+            LocalStoreSession.Failure.KeyUnavailable,
+            LocalStoreSession.failureOf(LocalStoreException.WrongKey("")),
+            LocalStoreSession.failureOf(LocalStoreException.Storage("disk")),
+        )
+        others.forEach { assertFalse("$it", it.opensAfterUpdate) }
     }
 
     private companion object {

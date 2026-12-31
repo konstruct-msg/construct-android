@@ -1,0 +1,16 @@
+[
+  {
+    "name": "a-newer-store-is-offered-to-be-erased",
+    "file": "app/src/main/java/com/construct/messenger/data/local/LocalStoreSession.kt",
+    "tests": "LocalStoresTest",
+    "find": "get() = this == SchemaTooNew",
+    "replace": "get() = false"
+  },
+  {
+    "name": "every-failure-asks-for-an-update",
+    "file": "app/src/main/java/com/construct/messenger/data/local/LocalStoreSession.kt",
+    "tests": "LocalStoresTest",
+    "find": "get() = this == SchemaTooNew",
+    "replace": "get() = true"
+  }
+]
